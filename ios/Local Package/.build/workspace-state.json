@@ -1,0 +1,24 @@
+{
+  "object" : {
+    "artifacts" : [
+      {
+        "kind" : "xcframework",
+        "packageRef" : {
+          "identity" : "local package",
+          "kind" : "root",
+          "location" : "/Users/zijiren/workspace/flutter/phantom/ios/Local Package",
+          "name" : "Local Package"
+        },
+        "path" : "/Users/zijiren/workspace/flutter/phantom/ios/Frameworks/Libcore.xcframework",
+        "source" : {
+          "type" : "local"
+        },
+        "targetName" : "Libcore"
+      }
+    ],
+    "dependencies" : [
+
+    ]
+  },
+  "version" : 6
+}

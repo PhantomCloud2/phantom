@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:phantom/store/index.dart';
+import 'package:phantom/view/page/my/order.dart';
+import 'package:phantom/view/page/my/ticket/index.dart';
+import 'package:provider/provider.dart';
+
+class Stat extends StatefulWidget {
+  const Stat({bool o = true, bool t = true, super.key})
+      : _o = o,
+        _t = t;
+
+  final bool _o;
+  final bool _t;
+
+  @override
+  State<Stat> createState() => _StatState();
+}
+
+class _StatState extends State<Stat> {
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        if (widget._o) _buildOrder(context),
+        if (widget._t) _buildTicket(context),
+      ],
+    );
+  }
+
+  Widget _buildOrder(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final store = Provider.of<GlobalStore>(context);
+    final stat = store.stat[0];
+
+    return stat != 0
+        ? Card(
+            elevation: 0.0,
+            margin: const EdgeInsets.symmetric(vertical: 6.0),
+            color: theme.colorScheme.errorContainer,
+            child: ListTile(
+              leading: const Icon(Icons.error_outline),
+              title: const Text('你有未支付的订单'),
+              trailing: TextButton(
+                onPressed: () {
+                  store.toggleBottomNav();
+                  Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const MyOrder()))
+                      .then((_) => store.toggleBottomNav())
+                      .then((_) => store.fetchStat());
+                  // Navigator.of(context).pop()
+                },
+                child: Text(
+                  '立即支付',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            ),
+          )
+        : const SizedBox();
+  }
+
+  Widget _buildTicket(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final store = Provider.of<GlobalStore>(context);
+    final stat = store.stat[1];
+    return stat != 0
+        ? Card(
+            elevation: 0.0,
+            margin: const EdgeInsets.symmetric(vertical: 6.0),
+            color: theme.colorScheme.secondaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text('有 $stat 条工单正在处理'),
+              trailing: TextButton(
+                onPressed: () {
+                  store.toggleBottomNav();
+                  Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const TicketListPage()))
+                      .then((_) => store.toggleBottomNav())
+                      .then((_) => store.fetchStat());
+                },
+                child: Text(
+                  '立即查看',
+                  style: TextStyle(color: theme.colorScheme.secondary),
+                ),
+              ),
+            ),
+          )
+        : const SizedBox();
+  }
+}

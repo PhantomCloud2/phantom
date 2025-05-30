@@ -1,0 +1,14 @@
+{
+    "cmake.ignoreCMakeListsMissing": true,
+    "cSpell.words": [
+        "autofocus",
+        "fullscreen",
+        "LTRB",
+        "prefs",
+        "singbox",
+        "urltest"
+    ],
+    "Codegeex.RepoIndex": true,
+    "dbcode.connections": [],
+    "makefile.configureOnOpen": false
+}

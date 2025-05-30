@@ -1,0 +1,103 @@
+import 'package:dio/dio.dart';
+import 'package:phantom/types/index.dart';
+import 'package:phantom/types/user.dart';
+import '../http_client.dart';
+
+class UserService {
+  final _http = HttpClient().dio;
+
+// 用户信息
+  Future<NyaResponse<UserInfo>> info() async {
+    try {
+      final response = await _http.get('/user/info');
+      final data = NyaResponse<UserInfo>.fromJson(
+        response.data,
+        (data) => UserInfo.fromJson(data),
+      );
+      return data;
+    } on DioException catch (e) {
+      final errMsg = e.response?.data['message'] ?? e.message;
+      throw errMsg;
+    }
+    // } on DioException catch (e) {
+    //   if (e.response != null) {
+    //     final errMsg = e.response?.data['message'] ?? 'Unknown error';
+    //     throw Exception(errMsg);
+    //   } else {
+    //     throw Exception('网络请求失败: ${e}');
+    //   }
+    // }
+  }
+
+  // 用户设置
+  Future<NyaResponse<UserCommonConfig>> getUserCommonConfig() async {
+    try {
+      final response = await _http.get('/user/comm/config');
+      final data = NyaResponse<UserCommonConfig>.fromJson(
+        response.data,
+        (data) => UserCommonConfig.fromJson(data),
+      );
+      return data;
+    } on DioException catch (e) {
+      final errMsg = e.response?.data['message'] ?? e.message;
+      throw errMsg;
+    }
+  }
+
+  // 订阅信息
+  Future<NyaResponse<Subscribe>> getSubscribe() async {
+    try {
+      print('开始获取订阅信息：${_http.options.baseUrl}');
+      final response = await _http.get('/user/getSubscribe');
+      final data = NyaResponse<Subscribe>.fromJson(
+        response.data,
+        (data) => Subscribe.fromJson(data),
+      );
+      return data;
+    } on DioException catch (e) {
+      final errMsg = e.response?.data['message'] ?? e.message;
+      throw errMsg;
+    }
+  }
+
+  // 修改密码
+  Future<NyaResponse<bool>> changePassword(
+      String oldPassword, String newPassword) async {
+    try {
+      final response = await _http.post('/user/changePassword', data: {
+        'old_password': oldPassword,
+        'new_password': newPassword,
+      });
+      final data = NyaResponse<bool>.fromJson(
+        response.data,
+        (data) => (data),
+      );
+      return data;
+      // return NyaResponse<void>.fromJson(response.data, (data) => null);
+    } on DioException catch (e) {
+      final errMsg = e.response?.data['message'] ?? e.message;
+      throw errMsg;
+    }
+  }
+
+  // 未完成的工单、订单
+  Future<NyaResponse<List<int>>> getStat() async {
+    final response = await _http.get('/user/getStat');
+    final data = NyaResponse<List<int>>.fromJson(
+      response.data,
+      (data) => List<int>.from(data),
+    );
+    return data;
+  }
+
+  // 客户端下载地址
+  Future<NyaResponse<AppVersion>> getAppVersion(String token) async {
+    final response = await _http
+        .get('/client/app/getVersion', queryParameters: {'token': token});
+    final data = NyaResponse<AppVersion>.fromJson(
+      response.data,
+      (data) => AppVersion.fromJson(data),
+    );
+    return data;
+  }
+}

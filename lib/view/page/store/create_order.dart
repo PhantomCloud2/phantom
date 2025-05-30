@@ -1,0 +1,393 @@
+import 'package:flutter/material.dart';
+import 'package:phantom/data/const.dart';
+import 'package:phantom/services/apis/user.dart';
+import 'package:phantom/store/index.dart';
+import 'package:phantom/types/plan.dart';
+import 'package:phantom/utils/index.dart';
+import 'package:phantom/view/page/my/order.dart';
+import 'package:phantom/view/page/store/index.dart';
+import 'package:phantom/view/page/store/payment.dart';
+import 'package:phantom/view/page/store/widget/use_coupon.dart';
+import 'package:provider/provider.dart';
+
+final userService = UserService();
+
+class CreateOrder extends StatefulWidget {
+  const CreateOrder({super.key, required this.plan});
+  final Plan plan;
+
+  @override
+  State<CreateOrder> createState() => _CreateOrderState();
+}
+
+class _CreateOrderState extends State<CreateOrder> {
+  bool _isLoading = false;
+  late String _selectedPeriod;
+  dynamic totalPrice = 0;
+  double periodPrice = 0;
+  Map<String, dynamic> discount = {
+    'has': false,
+    'type': 1,
+    'name': '',
+    'code': '',
+    'value': 0,
+    'couponValue': 0,
+    'limit': [],
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedPeriod = getFirstPrice(widget.plan)[0]['period'];
+    periodPrice = getFirstPrice(widget.plan)[0]['price'] / 100;
+    totalPrice = getFirstPrice(widget.plan)[0]['price'] / 100;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // print(widget.period);
+    final p = widget.plan;
+    return Scaffold(
+        appBar: AppBar(
+          title: const Text("创建订单"),
+        ),
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                payPeriod(context),
+                UseCoupon(periodPrice, p.id, useCoupon),
+                _buildPrice(context),
+              ],
+            ),
+          ),
+        ));
+  }
+
+  Widget payPeriod(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final store = Provider.of<GlobalStore>(context);
+    final uC = store.uC;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      elevation: 0.0,
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(8)), // 设置圆角半径
+            child: Container(
+              color: theme.colorScheme.surfaceContainer,
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '付款周期',
+                    style: TextStyle(
+                      fontSize: theme.textTheme.titleMedium?.fontSize,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4.0),
+            child: Column(
+              children: [
+                ...filterPeriod(widget.plan).map((item) => RadioListTile(
+                      value: item['value'],
+                      title: Row(
+                        children: [
+                          Text(item['label'] ?? ''),
+                          const Spacer(),
+                          Text(
+                            '${(widget.plan.toJson()[item['value']] / 100).toStringAsFixed(2)} ${uC?.currencySymbol}',
+                            style: TextStyle(color: theme.colorScheme.primary),
+                          ),
+                        ],
+                      ),
+                      groupValue: _selectedPeriod,
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedPeriod = item['value'];
+                          periodPrice =
+                              (widget.plan.toJson()[item['value']] / 100);
+                          updateTotalPrice();
+                          // print(
+                          //     "已选择： ${widget.plan.toJson()[item['value']] / 100}   item value: ${item['value']}");
+                        });
+                      },
+                    ))
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPrice(BuildContext context) {
+    final p = widget.plan;
+    final store = Provider.of<GlobalStore>(context);
+    final uC = store.uC;
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      elevation: 0.0,
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+            child: Container(
+              color: theme.colorScheme.surfaceContainer,
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '订单总额',
+                    style: TextStyle(
+                      fontSize: theme.textTheme.titleMedium?.fontSize,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+              padding: const EdgeInsets.all(18.0),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Text('名称',
+                          style: TextStyle(
+                            fontSize: theme.textTheme.bodyMedium?.fontSize,
+                            fontWeight: FontWeight.w600,
+                          )),
+                      const Spacer(),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text(p.name),
+                      const Spacer(),
+                      Text(
+                          '${periodPrice.toStringAsFixed(2)} ${uC?.currencySymbol}'),
+                    ],
+                  ),
+                  const Divider(),
+                  if (discount['has']) ...[
+                    Row(
+                      children: [
+                        Text('折扣',
+                            style: TextStyle(
+                              fontSize: theme.textTheme.bodyMedium?.fontSize,
+                              fontWeight: FontWeight.w600,
+                            )),
+                        const Spacer(),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Text(discount['name']),
+                        const Spacer(),
+                        Text(
+                            '- ${discount['value'].toStringAsFixed(2)} ${uC?.currencySymbol}',
+                            style: const TextStyle(color: Colors.lightGreen)),
+                      ],
+                    ),
+                    const Divider(),
+                  ],
+                  Row(
+                    children: [
+                      Text('总计',
+                          style: TextStyle(
+                            fontSize: theme.textTheme.bodyMedium?.fontSize,
+                            fontWeight: FontWeight.w600,
+                          )),
+                      const Spacer(),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Spacer(),
+                      Text(
+                          '${totalPrice.toStringAsFixed(2)} ${uC?.currencySymbol}',
+                          style: TextStyle(
+                              color: theme.colorScheme.primary,
+                              fontSize:
+                                  theme.textTheme.displaySmall?.fontSize)),
+                    ],
+                  ),
+                  const Divider(),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 40,
+                    child: FilledButton(
+                      onPressed: () async {
+                        await _submit();
+                      },
+                      child: _isLoading
+                          ? SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: theme.colorScheme.onSecondary),
+                            )
+                          : const Text('立即下单'),
+                    ),
+                  ),
+                ],
+              )),
+        ],
+      ),
+    );
+  }
+
+  void useCoupon(Coupon coupon) {
+    // 弹出Snackbar
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('该优惠码有效')),
+    );
+    setState(() {
+      discount['has'] = true;
+      discount['name'] = coupon.name;
+      discount['type'] = coupon.type;
+      discount['code'] = coupon.code;
+      discount['couponValue'] = coupon.value;
+      // discount['value'] = coupon.type == 2
+      //     ? (periodPrice * (coupon.value / 100))
+      //     : (coupon.value / 100);
+
+      if ((coupon.limitPeriod ?? []).isNotEmpty) {
+        discount['limit'] = coupon.limitPeriod;
+        // TODO: 限制付款周期
+        _selectedPeriod = coupon.limitPeriod![0];
+      }
+
+      updateTotalPrice();
+    });
+  }
+
+  void updateTotalPrice() {
+    // print('periodPrice: $periodPrice, discount: ${discount['value']}');
+
+    setState(() {
+      discount['value'] = discount['type'] == 2
+          ? (periodPrice * (discount['couponValue'] / 100))
+          : (discount['couponValue'] / 100);
+      totalPrice = (periodPrice - discount['value']);
+    });
+  }
+
+  Future<void> _submit() async {
+    setState(() {
+      _isLoading = true;
+    });
+    final store = Provider.of<GlobalStore>(context, listen: false);
+    final u = store.userInfo;
+    if (u?.planId != 1) {
+      await Future.delayed(const Duration(seconds: 2));
+    }
+
+    try {
+      final res = await planService.createOrder(
+          widget.plan.id, _selectedPeriod, discount['code']);
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => Payment(
+                    tradeNo: res.data,
+                  ))).then((_) => Navigator.of(context).pop());
+      // showDialog(
+      //   // ignore: use_build_context_synchronously
+      //   context: context,
+      //   builder: (BuildContext context) {
+      //     return AlertDialog(
+      //       title: const Text('下单成功'),
+      //       content: const Text('下单成功，请前往支付'),
+      //       actions: <Widget>[
+      //         TextButton(
+      //           child: const Text('确定'),
+      //           onPressed: () {
+      //             if (!mounted) return;
+
+      //           },
+      //         ),
+      //       ],
+      //     );
+      //   },
+      // ).then((_) {
+      //   Navigator.of(context).pop();
+      // });
+    } catch (e) {
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: const Text('提示'),
+            content: Text(e.toString()),
+            actions: <Widget>[
+              TextButton(
+                child: const Text('查看订单'),
+                onPressed: () {
+                  Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const MyOrder()))
+                      .then((_) => Navigator.of(context).pop());
+                },
+              ),
+              TextButton(
+                child: const Text('确定'),
+                onPressed: () {
+                  Navigator.of(context).pop(); // 关闭弹窗
+                },
+              ),
+            ],
+          );
+        },
+      );
+      // store.showAlert(context, e.toString());
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   SnackBar(
+      //     content: Text(e.toString()),
+      //   ),
+      // );
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+}
+
+// 付款周期过滤
+List<Map<String, dynamic>> filterPeriod(Plan plan) {
+  final keys = periodText.keys.where((item) {
+    final value = (plan as dynamic).toJson()[item];
+    return value != null && value != 0; // 排除null和0值
+  }).toList();
+
+  return keys.map((item) {
+    return {
+      'label': periodText[item],
+      'value': item,
+    };
+  }).toList();
+}

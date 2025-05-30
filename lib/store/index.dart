@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:phantom/services/apis/index.dart';
+import 'package:phantom/services/apis/user.dart';
+import 'package:phantom/types/index.dart';
+import 'package:phantom/types/user.dart';
+import 'package:phantom/services/http_client.dart';
+
+class GlobalStore extends ChangeNotifier {
+  bool isLogin = false;
+  String backendUrl = '';
+  String crispWebsiteID = 'f04e9965-b9f6-4df2-938d-0c576bce536a';
+
+  initBackendUrl(Map<String, dynamic> u) async {
+    backendUrl = HttpClient().dio.options.baseUrl = u['url'];
+    if ((u['websiteID']) != null) crispWebsiteID = u['websiteID'];
+    print('初始化后端地址: $backendUrl');
+  }
+
+  CommonConfig? config;
+
+  Future<void> fetchCommonConfig() async {
+    final c = CommonService();
+
+    try {
+      final res = await c.getCommonConfig();
+      config = res.data;
+      notifyListeners(); // 通知监听组件更新
+      print('站点配置信息获取成功: ${config.toString()}');
+    } catch (e) {
+      print('初始化站点配置信息时发生错误: $e');
+    }
+  }
+
+  void toggleLogin() {
+    isLogin = !isLogin;
+    notifyListeners(); // 通知监听组件更新
+  }
+
+  bool _showBottomNav = true;
+  bool get showBottomNav => _showBottomNav;
+
+  void toggleBottomNav() {
+    _showBottomNav = !_showBottomNav;
+    notifyListeners();
+  }
+
+  UserInfo? userInfo;
+  Future<void> fetchUserInfo() async {
+    final userService = UserService();
+
+    try {
+      final res = await userService.info();
+      userInfo = res.data;
+      notifyListeners(); // 通知监听组件更新
+      print('用户信息获取成功: ${userInfo.toString()}');
+    } catch (e) {
+      print('初始化用户信息时发生错误: $e');
+    }
+  }
+
+  UserCommonConfig? uC;
+  Future<void> fetchUserCommonConfig() async {
+    final userService = UserService();
+
+    try {
+      final res = await userService.getUserCommonConfig();
+      uC = res.data;
+      print('用户配置获取成功: ${res.data.toString()}');
+    } catch (e) {
+      print('初始化用户配置时发生错误: $e');
+    }
+  }
+
+  Subscribe? sub;
+  Map<String, double> get flowData {
+    final totalFlow = (sub?.transferEnable ?? 0) / 1024 / 1024 / 1024;
+    final usedUploadFlow = (sub?.u ?? 0) / 1024 / 1024 / 1024;
+    final usedDownFlow = (sub?.d ?? 0) / 1024 / 1024 / 1024;
+    final usedFlow = usedDownFlow + usedUploadFlow;
+    final remainFlow = totalFlow - usedFlow;
+    final usedPercent = (usedFlow / totalFlow) * 100;
+
+    return {
+      'totalFlow': double.parse(totalFlow.toStringAsFixed(2)),
+      'usedUploadFlow': double.parse(usedUploadFlow.toStringAsFixed(2)),
+      'usedDownFlow': double.parse(usedDownFlow.toStringAsFixed(2)),
+      'usedFlow': double.parse(usedFlow.toStringAsFixed(2)),
+      'remainFlow': double.parse(remainFlow.toStringAsFixed(2)),
+      'usedPercent': usedPercent,
+    };
+  }
+
+  Future<void> fetchSubscription() async {
+    final userService = UserService();
+
+    try {
+      final res = await userService.getSubscribe();
+      sub = res.data;
+      notifyListeners();
+    } catch (e) {
+      print('获取订阅信息时发生错误: $e');
+    }
+  }
+
+  List<int> stat = [];
+  Future<void> fetchStat() async {
+    final userService = UserService();
+    try {
+      final res = await userService.getStat();
+      stat = res.data;
+      notifyListeners();
+      print('获取统计信息成功: ${stat.toString()}');
+    } catch (e) {
+      print('获取统计信息时发生错误: $e');
+    }
+  }
+
+  AppVersion? v;
+  Future<void> fetchVersion() async {
+    final userService = UserService();
+    try {
+      final res = await userService.getAppVersion(sub?.token ?? '');
+      v = res.data;
+      notifyListeners();
+      print('获取版本信息成功: ${v.toString()}');
+    } catch (e) {
+      print('获取版本信息时发生错误: $e');
+    }
+  }
+
+  void showAlert(BuildContext context, String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('提示'),
+          content: Text(message),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('确定'),
+              onPressed: () {
+                Navigator.of(context).pop(); // 关闭弹窗
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

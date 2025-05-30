@@ -1,0 +1,164 @@
+import 'package:flutter/material.dart';
+import 'package:phantom/view/auth/reset.dart';
+import 'package:provider/provider.dart' as provider;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:phantom/store/index.dart';
+import 'package:phantom/view/auth/login.dart';
+import 'package:phantom/view/auth/register.dart';
+import 'package:phantom/view/page/home/index.dart';
+import 'package:phantom/view/page/store/index.dart';
+import 'package:phantom/view/page/my/index.dart';
+import 'package:phantom/view/widget/bottom_nav.dart';
+import 'package:phantom/data/route.dart';
+import 'package:phantom/view/widget/fade_transition_page.dart';
+import 'package:phantom/view/page/splash.dart';
+import 'package:phantom/view/page/onboarding.dart';
+
+class UwU extends ConsumerWidget {
+  const UwU({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return const PhantomApp();
+  }
+}
+
+class PhantomApp extends ConsumerStatefulWidget {
+  const PhantomApp({
+    super.key,
+  });
+
+  @override
+  ConsumerState<PhantomApp> createState() => _PhantomAppState();
+}
+
+final appShellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'app shell');
+
+class _PhantomAppState extends ConsumerState<PhantomApp> {
+  @override
+  Widget build(BuildContext context) {
+    _initApp(context);
+    return MaterialApp.router(
+      title: 'Phantom',
+      themeMode: ThemeMode.system,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        useMaterial3: true,
+      ),
+      builder: (context, child) {
+        if (child == null) {
+          throw ('No child in .router constructor builder');
+        }
+        return child;
+      },
+      routerConfig: _createRouter(),
+    );
+  }
+
+  Future<void> _initApp(BuildContext ctx) async {
+    // 基本初始化已经在 SplashPage 中完成
+    // 这里可以保留一些全局性的初始化逻辑
+    print('应用程序初始化');
+  }
+
+  GoRouter _createRouter() {
+    return GoRouter(
+      debugLogDiagnostics: true,
+      // 将初始路由设置为启动页面
+      initialLocation: '/',
+      routes: [
+        // 启动页面路由
+        GoRoute(
+          path: '/',
+          pageBuilder: (context, state) => FadeTransitionPage(
+            key: state.pageKey,
+            child: const SplashPage(),
+          ),
+        ),
+
+        // 引导页面路由
+        GoRoute(
+          path: '/onboarding',
+          pageBuilder: (context, state) => FadeTransitionPage(
+            key: state.pageKey,
+            child: const OnboardingPage(),
+          ),
+        ),
+
+        // auth
+        ShellRoute(
+          navigatorKey: GlobalKey<NavigatorState>(debugLabel: 'auth'),
+          builder: (context, state, child) {
+            return Scaffold(
+              body: child,
+            );
+          },
+          routes: [
+            GoRoute(
+              path: '/auth/login',
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const LoginPage(),
+              ),
+            ),
+            GoRoute(
+              path: '/auth/register',
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const RegisterPage(),
+              ),
+            ),
+            GoRoute(
+              path: '/auth/reset',
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const ResetPage(),
+              ),
+            ),
+          ],
+        ),
+
+        // main
+        ShellRoute(
+          navigatorKey: appShellNavigatorKey,
+          builder: (context, state, child) {
+            final store = provider.Provider.of<GlobalStore>(context);
+            return Scaffold(
+              body: child,
+              bottomNavigationBar: store.showBottomNav
+                  ? BottomNav(
+                      selectedIndex: paths.keys
+                          .firstWhere((k) => paths[k] == state.uri.path),
+                    )
+                  : null,
+            );
+          },
+          routes: [
+            GoRoute(
+              path: paths[1]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const HomeView(),
+              ),
+            ),
+            GoRoute(
+              path: paths[0]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const StorePage(),
+              ),
+            ),
+            GoRoute(
+              path: paths[2]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const MyInfoPage(),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

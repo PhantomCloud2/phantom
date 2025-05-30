@@ -1,0 +1,53 @@
+package com.phantom
+
+import android.util.Log
+import com.google.gson.Gson
+import com.phantom.utils.CommandClient
+import com.phantom.utils.ParsedOutboundGroup
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.plugin.common.EventChannel
+import io.nekohasekai.libbox.OutboundGroup
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+class GroupsChannel(private val scope: CoroutineScope) : FlutterPlugin, CommandClient.Handler {
+    companion object {
+        const val CHANNEL = "com.phantom.app/groups"
+        val gson: Gson by lazy { Gson() }
+    }
+
+    private val client = CommandClient(scope, CommandClient.ConnectionType.Groups, this)
+    private var channel: EventChannel? = null
+    private var event: EventChannel.EventSink? = null
+
+    override fun updateGroups(groups: List<OutboundGroup>) {
+        scope.launch(Dispatchers.Main) {
+            val parsedGroups = groups.map { ParsedOutboundGroup.fromOutbound(it) }
+            event?.success(gson.toJson(parsedGroups))
+        }
+    }
+
+    override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
+        channel = EventChannel(flutterPluginBinding.binaryMessenger, CHANNEL).apply {
+            setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    event = events
+                    client.connect()
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    event = null
+                    client.disconnect()
+                }
+            })
+        }
+    }
+
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        event = null
+        client.disconnect()
+        channel?.setStreamHandler(null)
+        channel = null
+    }
+}

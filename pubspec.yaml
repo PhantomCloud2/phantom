@@ -1,0 +1,118 @@
+name: phantom
+description: "Phantom VPN"
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.3
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.8
+  grpc: ^4.0.1
+  fpdart: ^1.1.0
+  combine: ^0.5.7
+  ffi: ^2.1.3
+  loggy: ^2.0.3
+  rxdart: ^0.28.0
+  watcher: ^1.1.0
+  path: ^1.9.0
+  riverpod_annotation: ^2.3.5
+  freezed_annotation: ^2.4.4
+  riverpod: ^2.5.1
+  dartx: ^1.2.0
+  protobuf: ^3.1.0
+  dart_mappable: ^4.2.2
+  slang: ^3.31.2
+  slang_flutter: ^3.31.0
+  flutter_svg: ^2.0.10+1
+  vector_graphics: ^1.1.11+1
+  hooks_riverpod: ^2.5.2
+  shared_preferences: ^2.3.2
+  path_provider: ^2.1.4
+  json_annotation: ^4.9.0
+  http: ^1.2.2
+  go_router: ^14.6.0
+  provider: ^6.1.2
+  dio: ^5.7.0
+  html: ^0.15.5
+  url_launcher: ^6.3.1
+  package_info_plus: ^8.3.0
+  country_flags: ^3.2.0
+  flutter_launcher_icons: ^0.14.3
+  crisp_chat: ^2.2.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  ffigen: ^14.0.1
+  lint: ^2.3.0
+  build_runner: ^2.4.12
+  json_serializable: ^6.9.0
+  freezed: ^2.5.7
+  riverpod_generator: ^2.4.3
+  dart_mappable_builder: ^4.2.3
+  slang_build_runner: ^3.31.0
+  flutter_gen_runner: ^5.7.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/app-logo.png
+    - assets/images/logo.png
+    - assets/images/logo-t.png
+    - assets/images/logo-n.png
+
+  fonts:
+    - family: MiSans
+      fonts:
+        - asset: assets/fonts/MiSans-Regular.ttf
+    # - family: Shabnam
+    #   fonts:
+    #     - asset: assets/fonts/Shabnam.ttf
+    # - family: Roboto
+    #   fonts:
+    #     - asset: assets/fonts/Roboto.ttf
+    - family: Emoji
+      fonts:
+        - asset: assets/fonts/Emoji.ttf
+flutter_gen:
+  output: lib/gen/
+  integrations:
+    flutter_svg: true
+
+ffigen:
+  name: "SingboxNativeLibrary"
+  description: "Bindings to Singbox"
+  silence-enum-warning: true
+  output: "lib/gen/singbox_generated_bindings.dart"
+  headers:
+    entry-points:
+      - "libcore.h"

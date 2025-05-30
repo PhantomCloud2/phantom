@@ -1,0 +1,174 @@
+import Foundation
+import Libcore
+
+public class CommandClient: ObservableObject {
+    public enum ConnectionType {
+        case status
+        case groups
+        case log
+        case groupsInfoOnly
+    }
+    
+    // MARK: - Properties
+    private let connectionType: ConnectionType
+    private let logMaxLines: Int
+    private var commandClient: LibboxCommandClient?
+    private var connectTask: Task<Void, Error>?
+    
+    @Published private(set) var isConnected: Bool
+    @Published private(set) var status: LibboxStatusMessage?
+    @Published private(set) var groups: [SBGroup]?
+    @Published private(set) var logList: [String]
+    
+    // MARK: - Initialization
+    public init(_ connectionType: ConnectionType, logMaxLines: Int = 300) {
+        self.connectionType = connectionType
+        self.logMaxLines = logMaxLines
+        self.logList = []
+        self.isConnected = false
+    }
+    
+    // MARK: - Public Methods
+    public func connect() {
+        guard !isConnected else { return }
+        connectTask?.cancel()
+        connectTask = Task { await connect0() }
+    }
+    
+    public func disconnect() {
+        connectTask?.cancel()
+        connectTask = nil
+        do {
+            try commandClient?.disconnect()
+        } catch {
+            print("Error disconnecting: \(error)")
+        }
+        commandClient = nil
+    }
+    
+    // MARK: - Private Methods
+    private nonisolated func connect0() async {
+        let clientOptions = configureClientOptions()
+        let client = LibboxNewCommandClient(clientHandler(self), clientOptions)!
+        
+        do {
+            try await attemptConnection(client)
+        } catch {
+            try? client.disconnect()
+        }
+    }
+    
+    private nonisolated func configureClientOptions() -> LibboxCommandClientOptions {
+        let options = LibboxCommandClientOptions()
+        options.command = commandForConnectionType()
+        options.statusInterval = Int64(2 * NSEC_PER_SEC)
+        return options
+    }
+    
+    private nonisolated func commandForConnectionType() -> Int32 {
+        switch connectionType {
+        case .status: return LibboxCommandStatus
+        case .groups: return LibboxCommandGroup
+        case .log: return LibboxCommandLog
+        case .groupsInfoOnly: return LibboxCommandGroupInfoOnly
+        }
+    }
+    
+    private nonisolated func attemptConnection(_ client: LibboxCommandClient) async throws {
+        for i in 0..<10 {
+            try await Task.sleep(nanoseconds: UInt64(Double(100 + (i * 50)) * Double(NSEC_PER_MSEC)))
+            try Task.checkCancellation()
+            do {
+                try client.connect()
+                await MainActor.run { commandClient = client }
+                return
+            } catch {}
+            try Task.checkCancellation()
+        }
+    }
+}
+
+// MARK: - ClientHandler
+extension CommandClient {
+    private class clientHandler: NSObject, LibboxCommandClientHandlerProtocol {
+        private weak var commandClient: CommandClient?
+        
+        init(_ commandClient: CommandClient) {
+            self.commandClient = commandClient
+        }
+        
+        func connected() {
+            DispatchQueue.main.async { [weak self] in
+                guard let client = self?.commandClient else { return }
+                if client.connectionType == .log {
+                    client.logList = []
+                }
+                client.isConnected = true
+            }
+        }
+        
+        func disconnected(_: String?) {
+            DispatchQueue.main.async { [weak self] in
+                self?.commandClient?.isConnected = false
+            }
+        }
+        
+        func clearLog() {
+            DispatchQueue.main.async { [weak self] in
+                self?.commandClient?.logList.removeAll()
+            }
+        }
+        
+        func writeLog(_ message: String?) {
+            guard let message = message else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let client = self?.commandClient else { return }
+                if client.logList.count > client.logMaxLines {
+                    client.logList.removeFirst()
+                }
+                client.logList.append(message)
+            }
+        }
+        
+        func writeStatus(_ message: LibboxStatusMessage?) {
+            DispatchQueue.main.async { [weak self] in
+                self?.commandClient?.status = message
+            }
+        }
+        
+        func writeGroups(_ groups: LibboxOutboundGroupIteratorProtocol?) {
+            guard let groups = groups else { return }
+            let sbGroups = processGroups(groups)
+            DispatchQueue.main.async { [weak self] in
+                self?.commandClient?.groups = sbGroups
+            }
+        }
+        
+        private func processGroups(_ groups: LibboxOutboundGroupIteratorProtocol) -> [SBGroup] {
+            var sbGroups = [SBGroup]()
+            while groups.hasNext() {
+                guard let group = groups.next() else { continue }
+                sbGroups.append(SBGroup(tag: group.tag,
+                                        type: group.type,
+                                        selected: group.selected,
+                                        items: processGroupItems(group.getItems())))
+            }
+            return sbGroups
+        }
+        
+        private func processGroupItems(_ groupItems: LibboxOutboundGroupItemIteratorProtocol?) -> [SBItem] {
+            var items = [SBItem]()
+            while groupItems?.hasNext() ?? false {
+                guard let item = groupItems?.next() else { continue }
+                items.append(SBItem(tag: item.tag,
+                                    type: item.type,
+                                    urlTestDelay: Int(item.urlTestDelay)))
+            }
+            return items
+        }
+        
+        func initializeClashMode(_ modeList: LibboxStringIteratorProtocol?, currentMode: String?) {}
+        
+        func updateClashMode(_ newMode: String?) {}
+    }
+}
