@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:phantom/data/const.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_proxy_type.dart';
@@ -10,7 +12,6 @@ import 'package:phantom/singbox/service/singbox_service.dart';
 import 'package:phantom/store/index.dart';
 import 'package:http/http.dart' as http;
 import 'package:phantom/view/page/home/widget/sb_stat.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:country_flags/country_flags.dart';
 import 'package:phantom/app.dart' show appShellNavigatorKey;
 
@@ -29,15 +30,26 @@ class SingboxState extends ChangeNotifier {
   }
 
   Future<void> logToFile(dynamic message) async {
-    final directory = await getExternalStorageDirectory();
-
-    final downloadDirectory = Directory('${directory!.path}/Download');
-
-    // 如果下载目录不存在，则创建它
-    if (!await downloadDirectory.exists()) {
-      await downloadDirectory.create(recursive: true);
+    Directory? directory;
+    if (Platform.isAndroid) {
+      directory = await getExternalStorageDirectory();
+      if (directory != null) {
+        directory = Directory('${directory.path}/Download');
+      }
+    } else {
+      directory = await getApplicationDocumentsDirectory();
     }
-    final file = File('${downloadDirectory.path}/log.txt');
+
+    if (directory == null) {
+      print('Unable to get directory for logging.');
+      return;
+    }
+
+    // Create directory if it doesn't exist
+    if (!await directory.exists()) {
+      await directory.create(recursive: true);
+    }
+    final file = File('${directory.path}/log.txt');
     print(message);
     await file.writeAsString('${message}\n', mode: FileMode.append);
   }
