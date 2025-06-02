@@ -16,9 +16,9 @@ const Map<String, String> orderStatusText = {
   '3': '已完成',
 };
 
-// https://amaoe.wihebook.me/u.json
 //
-const serviceUrl = 'https://phantomapi.oss-ap-northeast-1.aliyuncs.com/u.json';
+//'https://phantomapi.oss-ap-northeast-1.aliyuncs.com/u.json'
+const serviceUrl = 'https://amaoe.wihebook.me/u.json';
 
 const Map<String, String> countryCodes = {
   '阿尔巴尼亚': 'AL',
