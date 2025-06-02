@@ -8,11 +8,11 @@ import 'package:phantom/services/http_client.dart';
 class GlobalStore extends ChangeNotifier {
   bool isLogin = false;
   String backendUrl = '';
-  String crispWebsiteID = 'f04e9965-b9f6-4df2-938d-0c576bce536a';
+  String chatUrl = '';
 
   initBackendUrl(Map<String, dynamic> u) async {
     backendUrl = HttpClient().dio.options.baseUrl = u['url'];
-    if ((u['websiteID']) != null) crispWebsiteID = u['websiteID'];
+    chatUrl = u['chatUrl'];
     print('初始化后端地址: $backendUrl');
   }
 

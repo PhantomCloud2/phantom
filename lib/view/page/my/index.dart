@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:crisp_chat/crisp_chat.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/view/page/my/change_pwd.dart';
-import 'package:phantom/view/page/my/crisp.dart';
 // import 'package:phantom/view/page/my/crisp.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
 import 'package:provider/provider.dart';
-// import 'package:shared_preferences/shared_preferences.dart';
-// import 'package:url_launcher/url_launcher.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:phantom/view/page/my/settings/index.dart';
 
 final userService = UserService();
@@ -283,18 +280,28 @@ class _ColMenusState extends State<ColMenus> {
             leading: const Icon(Icons.contact_phone_outlined),
             trailing: const Icon(Icons.chevron_right),
             onTap: () async {
-              // TODO: 还原
-              // final u = Uri.parse(widget.store.chatUrl)
-              //     .replace(queryParameters: queryParameters);
-              // await launchUrl(u, mode: LaunchMode.inAppWebView);
+              final queryParameters = {
+                'email': widget.store.userInfo?.email ?? '',
+                'Plan': widget.store.sub?.plan?.name ?? '',
+                'Balance': widget.store.userInfo?.balance.toString() ?? '',
+                'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
+                        (widget.store.sub?.expiredAt ?? 0) * 1000)
+                    .toString()
+                    .split('.')[0],
+                'UsedTraffic': widget.store.flowData['usedFlow'].toString(),
+                'AllTraffic': widget.store.flowData['totalFlow'].toString(),
+              };
 
+              final u = Uri.parse(widget.store.chatUrl)
+                  .replace(queryParameters: queryParameters);
+              await launchUrl(u, mode: LaunchMode.inAppWebView);
+
+              // 弃案
               // widget.store.toggleBottomNav();
               // Navigator.push(
               //   context,
               //   MaterialPageRoute(builder: (_) => const CrispPage()),
               // ).then((_) => widget.store.toggleBottomNav());
-
-              // 弃案
             },
           ),
           ListTile(
@@ -312,36 +319,5 @@ class _ColMenusState extends State<ColMenus> {
         ],
       ),
     );
-  }
-
-  Future<void> openCrisp() async {
-    final queryParameters = {
-      'email': widget.store.userInfo?.email ?? '',
-      'Plan': widget.store.sub?.plan?.name ?? '',
-      'Balance': widget.store.userInfo?.balance.toString() ?? '',
-      'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
-              (widget.store.sub?.expiredAt ?? 0) * 1000)
-          .toString()
-          .split('.')[0],
-      'UsedTraffic': widget.store.flowData['usedFlow'].toString(),
-      'AllTraffic': widget.store.flowData['totalFlow'].toString(),
-    };
-
-    final email = widget.store.userInfo?.email ?? '';
-
-    CrispConfig config = CrispConfig(
-      websiteID: widget.store.crispWebsiteID,
-      user: User(
-        email: email,
-      ),
-    );
-
-    FlutterCrispChat.openCrispChat(config: config);
-
-    queryParameters.forEach((k, v) {
-      FlutterCrispChat.setSessionString(key: k, value: v);
-    });
-
-    await FlutterCrispChat.resetCrispChatSession();
   }
 }
