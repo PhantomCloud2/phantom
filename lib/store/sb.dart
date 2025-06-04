@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:phantom/data/const.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_proxy_type.dart';
@@ -22,6 +21,9 @@ class SingboxState extends ChangeNotifier {
   bool cd = false;
   final _isPhantomFlag = true;
   String _host = '';
+
+  // 是否取消启动
+  bool _operationCancelled = false;
 
   String? _selected;
 
@@ -77,7 +79,8 @@ class SingboxState extends ChangeNotifier {
       //if (status == const SingboxStatus.stopped())
       return;
     } else if (status == const SingboxStatus.starting()) {
-      return;
+      _operationCancelled = true;
+      await _stop();
     } else {
       await _start();
     }
@@ -85,6 +88,7 @@ class SingboxState extends ChangeNotifier {
 
   // 启动
   Future<void> _start() async {
+    _operationCancelled = false;
     _updateStatus(const SingboxStatus.starting());
     await logToFile('Starting');
     final setupResult = await _singboxService.setup(true).run();
@@ -95,14 +99,31 @@ class SingboxState extends ChangeNotifier {
         // 重置状态为停止
         _updateStatus(const SingboxStatus.stopped());
       },
-      (_) => _fetchConfigAndStart(),
+      (_) {
+        if (_operationCancelled) {
+          _updateStatus(const SingboxStatus.stopped());
+          return;
+        }
+        _fetchConfigAndStart();
+      },
     );
   }
 
   Future<void> _fetchConfigAndStart() async {
+    if (_operationCancelled) {
+      _updateStatus(const SingboxStatus.stopped());
+      return;
+    }
+
     await logToFile('Fetching configuration');
     try {
       final response = await _fetchConfiguration();
+
+      if (_operationCancelled) {
+        _updateStatus(const SingboxStatus.stopped());
+        return;
+      }
+
       if (response.statusCode == 200) {
         await logToFile('Fetched, prepare to start');
         await _startService(response.body);
@@ -114,16 +135,29 @@ class SingboxState extends ChangeNotifier {
       // await logToFile('Get configuration：$data');
       // await logToFile(' configuration to String：${data.toString()}');
     } catch (err) {
-      _handleError('Failed to fetch configuration', err.toString());
+      if (!_operationCancelled) {
+        _handleError('Failed to fetch configuration', err.toString());
+      }
     }
   }
 
   Future<void> _startService(String config) async {
+    if (_operationCancelled) {
+      _updateStatus(const SingboxStatus.stopped());
+      return;
+    }
+
     await logToFile('Starting service');
     final startResult =
         await _singboxService.start(config, 'Phantom', false).run();
     cd = false;
     notifyListeners();
+
+    if (_operationCancelled) {
+      _updateStatus(const SingboxStatus.stopped());
+      return;
+    }
+
     startResult.fold(
       (error) {
         // 检查是否是权限相关错误
@@ -146,6 +180,7 @@ class SingboxState extends ChangeNotifier {
 
 // 停止
   Future<void> _stop() async {
+    _operationCancelled = true;
     await logToFile('Stopping service');
     final stopResult = await _singboxService.stop().run();
     stopResult.fold(
