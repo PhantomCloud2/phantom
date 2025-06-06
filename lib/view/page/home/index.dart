@@ -351,6 +351,10 @@ class _HomeViewState extends State<HomeView> {
     final exp =
         ((expAt.millisecondsSinceEpoch - now) / (1000 * 60 * 60 * 24)).floor();
 
+    final isStarting = sb.status == const SingboxStatus.starting();
+    final isStopping = sb.status == const SingboxStatus.stopping();
+    final shouldDisableButton = isStopping || (sb.cd && !isStarting);
+
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(50),
@@ -366,9 +370,35 @@ class _HomeViewState extends State<HomeView> {
       ),
       child: IconButton.filled(
         icon: isLoading
-            ? const CircularProgressIndicator() // 显示转圈圈
+            ? Stack(
+                alignment: Alignment.center,
+                children: [
+                  // // 底层图标（半透明）
+                  // Opacity(
+                  //   opacity: 0.2,
+                  //   child: Icon(
+                  //     isStared ? Icons.public : Icons.public_off,
+                  //     color: isStared ? color.primary : color.surface,
+                  //   ),
+                  // ),
+                  // 上层进度指示器
+                  SizedBox(
+                    width: connectIconSize,
+                    height: connectIconSize,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3.0,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          isStared ? color.primary : color.surface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              )
             : Icon(isStared ? Icons.public : Icons.public_off),
-        onPressed: isLoading
+        onPressed: shouldDisableButton
             ? null
             : () async {
                 if (store.sub?.plan?.name.isEmpty == true || exp <= 0) {
@@ -395,14 +425,15 @@ class _HomeViewState extends State<HomeView> {
                     },
                   );
                 } else {
-                  // 倒计时启动
-                  if (!isStared) {
+                  // 倒计时启动，只有在非starting状态下才设置cd和延迟
+                  if (!isStared && !isStarting) {
                     setState(() {
                       sb.cd = true;
                     });
                     print('isLoading: $isLoading');
                     await Future.delayed(const Duration(seconds: 1));
                   }
+                  // 无论是什么状态，都调用toggleService
                   sb.toggleService();
                 }
               },
