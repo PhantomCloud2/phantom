@@ -51,7 +51,14 @@ class BoxService(
             workingDir.mkdirs()
             val tempDir = Application.application.cacheDir
             tempDir.mkdirs()
-            Libbox.setup(baseDir.path, workingDir.path, tempDir.path, false)
+            val setupOptions = io.nekohasekai.libbox.SetupOptions().apply {
+                basePath = baseDir.path
+                workingPath = workingDir.path
+                tempPath = tempDir.path
+                fixAndroidStack = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1 ||
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+            }
+            Libbox.setup(setupOptions)
             Libbox.redirectStderr(File(workingDir, "stderr.log").path)
             initializeOnce = true
         }
@@ -94,8 +101,9 @@ class BoxService(
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Action.SERVICE_CLOSE -> stopService()
-                Action.SERVICE_RELOAD -> serviceReload()
+                Action.SERVICE_CLOSE -> {
+                    stopService()
+                }
                 PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         serviceUpdateIdleMode()
@@ -125,17 +133,11 @@ class BoxService(
 
             activeProfileName = Settings.activeProfileName
 
-            if (Settings.debugMode) {
-                File(workingDir, "current-config.json").writeText(selectedConfig)
-            }
-
             withContext(Dispatchers.Main) {
                 notification.show(activeProfileName, R.string.status_starting)
-                binder.broadcast { it.onServiceResetLogs(emptyList()) }
             }
 
             DefaultNetworkMonitor.start()
-            Libbox.registerLocalDNSTransport(LocalResolver)
             Libbox.setMemoryLimit(!Settings.disableMemoryLimit)
 
             val newService = try {
@@ -150,6 +152,20 @@ class BoxService(
             }
 
             newService.start()
+
+            if (newService.needWIFIState()) {
+                val wifiPermission = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    android.Manifest.permission.ACCESS_FINE_LOCATION
+                } else {
+                    android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
+                }
+//                if (!service.hasPermission(wifiPermission)) {
+//                    newService.close()
+//                    stopAndAlert(Alert.RequestLocationPermission)
+//                    return
+//                }
+            }
+
             boxService = newService
             commandServer?.setService(boxService)
             status.postValue(Status.Started)
@@ -168,7 +184,6 @@ class BoxService(
         status.postValue(Status.Starting)
         fileDescriptor?.close()
         fileDescriptor = null
-        commandServer?.setService(null)
         boxService?.apply {
             runCatching {
                 close()
@@ -177,6 +192,8 @@ class BoxService(
             }
             Seq.destroyRef(refnum)
         }
+        commandServer?.setService(null)
+        commandServer?.resetLog()
         boxService = null
         runBlocking {
             startService(true)
@@ -216,7 +233,6 @@ class BoxService(
         GlobalScope.launch(Dispatchers.IO) {
             fileDescriptor?.close()
             fileDescriptor = null
-            commandServer?.setService(null)
             boxService?.apply {
                 runCatching {
                     close()
@@ -225,8 +241,8 @@ class BoxService(
                 }
                 Seq.destroyRef(refnum)
             }
+            commandServer?.setService(null)
             boxService = null
-            Libbox.registerLocalDNSTransport(null)
             DefaultNetworkMonitor.stop()
 
             commandServer?.apply {
@@ -254,6 +270,9 @@ class BoxService(
                 receiverRegistered = false
             }
             notification.close()
+            fileDescriptor?.close()
+            fileDescriptor = null
+            commandServer?.setService(null)
             binder.broadcast { callback ->
                 callback.onServiceAlert(type.ordinal, message)
             }
@@ -262,14 +281,13 @@ class BoxService(
     }
 
     @OptIn(DelicateCoroutinesApi::class)
-    fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    fun onStartCommand(): Int {
         if (status.value != Status.Stopped) return Service.START_NOT_STICKY
         status.value = Status.Starting
 
         if (!receiverRegistered) {
             ContextCompat.registerReceiver(service, receiver, IntentFilter().apply {
                 addAction(Action.SERVICE_CLOSE)
-                addAction(Action.SERVICE_RELOAD)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
                 }
@@ -291,7 +309,7 @@ class BoxService(
         return Service.START_NOT_STICKY
     }
 
-    fun onBind(intent: Intent): IBinder {
+    fun onBind(): IBinder {
         return binder
     }
 

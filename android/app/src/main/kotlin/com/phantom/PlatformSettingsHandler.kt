@@ -169,8 +169,8 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
     private fun createAppItem(packageInfo: PackageInfo): AppItem {
         return AppItem(
             packageInfo.packageName,
-            packageInfo.applicationInfo.loadLabel(packageManager).toString(),
-            packageInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 1
+            packageInfo.applicationInfo?.loadLabel(packageManager)?.toString() ?: packageInfo.packageName,
+            packageInfo.applicationInfo?.flags?.and(ApplicationInfo.FLAG_SYSTEM) == 1
         )
     }
 

@@ -87,6 +87,7 @@ open class CommandClient(
         commandClient = null
     }
 
+    // 在 CommandClient.kt 中修复 ClientHandler
     private inner class ClientHandler : CommandClientHandler {
 
         override fun connected() {
@@ -108,15 +109,19 @@ open class CommandClient(
             handler.updateGroups(groups)
         }
 
-        override fun clearLog() {
+        // 修复：使用正确的方法名 clearLogs
+        override fun clearLogs() {
             handler.clearLog()
         }
 
-        override fun writeLog(message: String?) {
-            if (message == null) {
+        // 修复：使用正确的方法名 writeLogs，处理 StringIterator
+        override fun writeLogs(messageList: StringIterator?) {
+            if (messageList == null) {
                 return
             }
-            handler.appendLog(message)
+            while (messageList.hasNext()) {
+                handler.appendLog(messageList.next())
+            }
         }
 
         override fun writeStatus(message: StatusMessage?) {
@@ -134,6 +139,9 @@ open class CommandClient(
             handler.updateClashMode(newMode)
         }
 
+        override fun writeConnections(message: io.nekohasekai.libbox.Connections?) {
+            // 如果需要处理连接信息，在这里实现
+        }
     }
 
 }

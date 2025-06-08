@@ -1,11 +1,15 @@
 package com.phantom.bg
 
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
+import android.system.OsConstants
+import android.net.NetworkCapabilities
 import androidx.annotation.RequiresApi
 import com.phantom.Application
 import io.nekohasekai.libbox.InterfaceUpdateListener
+import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.NetworkInterfaceIterator
 import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.StringIterator
@@ -16,6 +20,10 @@ import java.net.Inet6Address
 import java.net.InetSocketAddress
 import java.net.InterfaceAddress
 import java.net.NetworkInterface
+import io.nekohasekai.libbox.LocalDNSTransport
+import java.security.KeyStore
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 interface PlatformInterfaceWrapper : PlatformInterface {
 
@@ -35,32 +43,42 @@ interface PlatformInterfaceWrapper : PlatformInterface {
         destinationAddress: String,
         destinationPort: Int
     ): Int {
-        val uid = Application.connectivity.getConnectionOwnerUid(
-            ipProtocol,
-            InetSocketAddress(sourceAddress, sourcePort),
-            InetSocketAddress(destinationAddress, destinationPort)
-        )
-        return uid.takeIf { it != Process.INVALID_UID } ?: error("android: connection owner not found")
+        try {
+            val uid = Application.connectivity.getConnectionOwnerUid(
+                ipProtocol,
+                InetSocketAddress(sourceAddress, sourcePort),
+                InetSocketAddress(destinationAddress, destinationPort)
+            )
+            if (uid == Process.INVALID_UID) error("android: connection owner not found")
+            return uid
+        } catch (e: Exception) {
+            e.printStackTrace(System.err)
+            throw e
+        }
     }
 
-    override fun packageNameByUid(uid: Int): String =
-        Application.packageManager.getPackagesForUid(uid)?.firstOrNull() ?: error("android: package not found")
+    override fun packageNameByUid(uid: Int): String {
+        val packages = Application.packageManager.getPackagesForUid(uid)
+        if (packages.isNullOrEmpty()) error("android: package not found")
+        return packages[0]
+    }
 
     @Suppress("DEPRECATION")
-    override fun uidByPackageName(packageName: String): Int = try {
-        when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                Application.packageManager.getPackageUid(packageName, PackageManager.PackageInfoFlags.of(0))
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ->
+    override fun uidByPackageName(packageName: String): Int {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Application.packageManager.getPackageUid(
+                    packageName, PackageManager.PackageInfoFlags.of(0)
+                )
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 Application.packageManager.getPackageUid(packageName, 0)
-            else ->
+            } else {
                 Application.packageManager.getApplicationInfo(packageName, 0).uid
+            }
+        } catch (e: PackageManager.NameNotFoundException) {
+            error("android: package not found")
         }
-    } catch (e: PackageManager.NameNotFoundException) {
-        error("android: package not found")
     }
-
-    override fun usePlatformDefaultInterfaceMonitor() = true
 
     override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
         DefaultNetworkMonitor.setListener(listener)
@@ -70,37 +88,127 @@ interface PlatformInterfaceWrapper : PlatformInterface {
         DefaultNetworkMonitor.setListener(null)
     }
 
-    override fun usePlatformInterfaceGetter() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-
-    override fun getInterfaces(): NetworkInterfaceIterator = InterfaceArray(NetworkInterface.getNetworkInterfaces())
+    override fun getInterfaces(): NetworkInterfaceIterator {
+        val networks = Application.connectivity.allNetworks
+        val networkInterfaces = NetworkInterface.getNetworkInterfaces().toList()
+        val interfaces = mutableListOf<LibboxNetworkInterface>()
+        for (network in networks) {
+            val boxInterface = LibboxNetworkInterface()
+            val linkProperties = Application.connectivity.getLinkProperties(network) ?: continue
+            val networkCapabilities =
+                Application.connectivity.getNetworkCapabilities(network) ?: continue
+            boxInterface.name = linkProperties.interfaceName
+            val networkInterface =
+                networkInterfaces.find { it.name == boxInterface.name } ?: continue
+            boxInterface.dnsServer =
+                StringArray(linkProperties.dnsServers.mapNotNull { it.hostAddress }.iterator())
+            boxInterface.type = when {
+                networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Libbox.InterfaceTypeWIFI
+                networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Libbox.InterfaceTypeCellular
+                networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Libbox.InterfaceTypeEthernet
+                else -> Libbox.InterfaceTypeOther
+            }
+            boxInterface.index = networkInterface.index
+            runCatching {
+                boxInterface.mtu = networkInterface.mtu
+            }.onFailure {
+//                Log.e(
+//                    "PlatformInterface", "failed to get mtu for interface ${boxInterface.name}", it
+//                )
+            }
+            boxInterface.addresses =
+                StringArray(networkInterface.interfaceAddresses.mapTo(mutableListOf()) { it.toPrefix() }
+                    .iterator())
+            var dumpFlags = 0
+            if (networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                dumpFlags = OsConstants.IFF_UP or OsConstants.IFF_RUNNING
+            }
+            if (networkInterface.isLoopback) {
+                dumpFlags = dumpFlags or OsConstants.IFF_LOOPBACK
+            }
+            if (networkInterface.isPointToPoint) {
+                dumpFlags = dumpFlags or OsConstants.IFF_POINTOPOINT
+            }
+            if (networkInterface.supportsMulticast()) {
+                dumpFlags = dumpFlags or OsConstants.IFF_MULTICAST
+            }
+            boxInterface.flags = dumpFlags
+            boxInterface.metered =
+                !networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            interfaces.add(boxInterface)
+        }
+        return InterfaceArray(interfaces.iterator())
+    }
 
     override fun underNetworkExtension() = false
-    
+
     override fun includeAllNetworks() = false
 
     override fun clearDNSCache() {}
 
     override fun readWIFIState(): WIFIState? = null
 
-    private class InterfaceArray(private val iterator: java.util.Enumeration<NetworkInterface>) : NetworkInterfaceIterator {
-        override fun hasNext() = iterator.hasMoreElements()
+    private class InterfaceArray(private val iterator: Iterator<LibboxNetworkInterface>) :
+        NetworkInterfaceIterator {
 
-        override fun next() = iterator.nextElement().let { element ->
-            LibboxNetworkInterface().apply {
-                name = element.name
-                index = element.index
-                runCatching { mtu = element.mtu }
-                addresses = StringArray(element.interfaceAddresses.map { it.toPrefix() }.iterator())
-            }
+        override fun hasNext(): Boolean {
+            return iterator.hasNext()
         }
 
-        private fun InterfaceAddress.toPrefix(): String =
-            if (address is Inet6Address) "${Inet6Address.getByAddress(address.address).hostAddress}/$networkPrefixLength"
-            else "${address.hostAddress}/$networkPrefixLength"
+        override fun next(): LibboxNetworkInterface {
+            return iterator.next()
+        }
+
     }
 
     private class StringArray(private val iterator: Iterator<String>) : StringIterator {
-        override fun hasNext() = iterator.hasNext()
-        override fun next() = iterator.next()
+
+        override fun len(): Int {
+            // not used by core
+            return 0
+        }
+
+        override fun hasNext(): Boolean {
+            return iterator.hasNext()
+        }
+
+        override fun next(): String {
+            return iterator.next()
+        }
+    }
+
+    private fun InterfaceAddress.toPrefix(): String {
+        return if (address is Inet6Address) {
+            "${Inet6Address.getByAddress(address.address).hostAddress}/${networkPrefixLength}"
+        } else {
+            "${address.hostAddress}/${networkPrefixLength}"
+        }
+    }
+
+    private val NetworkInterface.flags: Int
+        @SuppressLint("SoonBlockedPrivateApi") get() {
+            val getFlagsMethod = NetworkInterface::class.java.getDeclaredMethod("getFlags")
+            return getFlagsMethod.invoke(this) as Int
+        }
+
+    override fun localDNSTransport(): LocalDNSTransport? {
+        return LocalResolver
+    }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    override fun systemCertificates(): StringIterator {
+        val certificates = mutableListOf<String>()
+        val keyStore = KeyStore.getInstance("AndroidCAStore")
+        if (keyStore != null) {
+            keyStore.load(null, null);
+            val aliases = keyStore.aliases()
+            while (aliases.hasMoreElements()) {
+                val cert = keyStore.getCertificate(aliases.nextElement())
+                certificates.add(
+                    "-----BEGIN CERTIFICATE-----\n" + Base64.encode(cert.encoded) + "\n-----END CERTIFICATE-----"
+                )
+            }
+        }
+        return StringArray(certificates.iterator())
     }
 }

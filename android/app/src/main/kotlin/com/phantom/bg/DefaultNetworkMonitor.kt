@@ -37,7 +37,7 @@ object DefaultNetworkMonitor {
     private fun checkDefaultInterfaceUpdate(newNetwork: Network?) {
         val currentListener = listener ?: return
         if (newNetwork == null) {
-            currentListener.updateDefaultInterface("", -1)
+            currentListener.updateDefaultInterface("", -1, false, false)
             return
         }
 
@@ -45,7 +45,7 @@ object DefaultNetworkMonitor {
         repeat(10) {
             try {
                 val interfaceIndex = NetworkInterface.getByName(interfaceName).index
-                currentListener.updateDefaultInterface(interfaceName, interfaceIndex)
+                currentListener.updateDefaultInterface(interfaceName, interfaceIndex, false, false)
                 return
             } catch (e: Exception) {
                 Thread.sleep(100)

@@ -1,31 +1,36 @@
 package com.phantom.bg
-import android.util.Log
 
+import android.util.Log
 import com.phantom.Settings
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
 import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.IBinder
+import android.os.Process
+import com.phantom.Application
 import com.phantom.ktx.toIpPrefix
+import io.nekohasekai.libbox.Notification
 import io.nekohasekai.libbox.TunOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import java.net.InetSocketAddress
 
 class VPNService : VpnService(), PlatformInterfaceWrapper {
     private val service = BoxService(this, this)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) =
-        service.onStartCommand(intent, flags, startId)
+        service.onStartCommand()
 
     override fun onBind(intent: Intent): IBinder {
         val binder = super.onBind(intent)
         if (binder != null) {
             return binder
         }
-        return service.onBind(intent)
+        return service.onBind()
     }
 
     override fun onDestroy() {
@@ -46,12 +51,61 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
 
     var systemProxyAvailable = false
     var systemProxyEnabled = false
+
+    // findConnectionOwner 实现
+    override fun findConnectionOwner(
+        ipProtocol: Int,
+        sourceAddress: String,
+        sourcePort: Int,
+        destinationAddress: String,
+        destinationPort: Int
+    ): Int {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val uid = Application.connectivity.getConnectionOwnerUid(
+                    ipProtocol,
+                    InetSocketAddress(sourceAddress, sourcePort),
+                    InetSocketAddress(destinationAddress, destinationPort)
+                )
+                if (uid != Process.INVALID_UID) uid else error("android: connection owner not found")
+            } catch (e: Exception) {
+                error("android: connection owner not found")
+            }
+        } else {
+            error("android: findConnectionOwner requires API 29+")
+        }
+    }
+
+    // packageNameByUid 实现
+    override fun packageNameByUid(uid: Int): String =
+        Application.packageManager.getPackagesForUid(uid)?.firstOrNull()
+            ?: error("android: package not found")
+
+    // uidByPackageName 实现
+    @Suppress("DEPRECATION")
+    override fun uidByPackageName(packageName: String): Int = try {
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                Application.packageManager.getPackageUid(packageName, PackageManager.PackageInfoFlags.of(0))
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ->
+                Application.packageManager.getPackageUid(packageName, 0)
+            else ->
+                Application.packageManager.getApplicationInfo(packageName, 0).uid
+        }
+    } catch (e: PackageManager.NameNotFoundException) {
+        error("android: package not found")
+    }
+
+    override fun sendNotification(notification: Notification?) {
+        
+    }
+
     private fun addIncludePackage(builder: Builder, packageName: String) {
-        if (packageName == this.packageName) { 
+        if (packageName == this.packageName) {
             Log.d("VpnService","Cannot include myself: $packageName")
             return
         }
-        try {     
+        try {
             Log.d("VpnService","Including $packageName")
             builder.addAllowedApplication(packageName)
         } catch (_: NameNotFoundException) {
@@ -59,7 +113,7 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
     }
 
     private fun addExcludePackage(builder: Builder, packageName: String) {
-        try {     
+        try {
             Log.d("VpnService","Excluding $packageName")
             builder.addDisallowedApplication(packageName)
         } catch (_: NameNotFoundException) {
@@ -90,7 +144,14 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         }
 
         if (options.autoRoute) {
-            builder.addDnsServer(options.dnsServerAddress)
+            // 修复：获取 DNS 服务器地址
+            try {
+                val dnsAddress = options.dnsServerAddress
+                builder.addDnsServer(dnsAddress.value)
+            } catch (e: Exception) {
+                // 如果无法获取 DNS 地址，使用默认值
+                builder.addDnsServer("8.8.8.8")
+            }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val inet4RouteAddress = options.inet4RouteAddress
@@ -141,13 +202,13 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
             val includePackage = options.includePackage
             if (includePackage.hasNext()) {
                 while (includePackage.hasNext()) {
-                    addIncludePackage(builder,includePackage.next())
+                    addIncludePackage(builder, includePackage.next())
                 }
             }
             val excludePackage = options.excludePackage
             if (excludePackage.hasNext()) {
                 while (excludePackage.hasNext()) {
-                    addExcludePackage(builder,excludePackage.next())
+                    addExcludePackage(builder, excludePackage.next())
                 }
             }
         }
@@ -172,5 +233,4 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
     }
 
     override fun writeLog(message: String) = service.writeLog(message)
-
 }

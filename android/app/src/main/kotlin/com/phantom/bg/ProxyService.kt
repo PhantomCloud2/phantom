@@ -3,25 +3,27 @@ package com.phantom.bg
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import io.nekohasekai.libbox.Notification
 
 class ProxyService : Service(), PlatformInterfaceWrapper {
 
     private val service = BoxService(this, this)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        return service.onStartCommand(intent, flags, startId)
+        return service.onStartCommand()
     }
 
     override fun onBind(intent: Intent): IBinder {
-        return service.onBind(intent)
+        return service.onBind()
     }
 
     override fun onDestroy() {
         service.onDestroy()
-        super.onDestroy()
     }
 
     override fun writeLog(message: String) {
         service.writeLog(message)
     }
+
+    override fun sendNotification(notification: Notification) {}
 }

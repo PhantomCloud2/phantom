@@ -112,7 +112,7 @@ class MainActivity : FlutterFragmentActivity(), ServiceConnection.Callback {
         if (logList.size > MAX_LOG_SIZE) {
             logList.removeFirst()
         }
-        logList.addLast(message)
+        logList.addLast(message ?: "")
         logCallback?.invoke(false)
     }
 
