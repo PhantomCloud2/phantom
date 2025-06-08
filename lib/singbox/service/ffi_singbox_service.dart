@@ -247,7 +247,7 @@ class FFISingboxService implements SingboxService {
     final outboundsStream = receiver.asBroadcastStream(
       onCancel: (_) {
         receiver.close();
-        final err = _box.stopCommandClient(13).cast<Utf8>().toDartString();
+        final err = _box.stopCommandClient(16).cast<Utf8>().toDartString();
         if (err.isNotEmpty) {}
       },
     ).map(
@@ -267,7 +267,7 @@ class FFISingboxService implements SingboxService {
 
     try {
       final err = _box
-          .startCommandClient(13, receiver.sendPort.nativePort)
+          .startCommandClient(16, receiver.sendPort.nativePort)
           .cast<Utf8>()
           .toDartString();
       if (err.isNotEmpty) {
