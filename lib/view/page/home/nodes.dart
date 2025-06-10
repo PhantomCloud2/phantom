@@ -42,10 +42,12 @@ class _NodesPageState extends State<NodesPage> {
             value: e.tag,
             title: Row(
               children: [
-                CountryFlag.fromCountryCode(
-                    countryCodes[e.tag.split('-').first] ?? '',
-                    height: 14,
-                    width: 16),
+                e.tag == "♻️ 自动选择"
+                    ? const SizedBox()
+                    : CountryFlag.fromCountryCode(
+                        countryCodes[e.tag.split('-').first] ?? '',
+                        height: 14,
+                        width: 16),
                 const SizedBox(
                   width: 4.0,
                 ),
