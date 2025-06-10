@@ -3,6 +3,7 @@ package com.phantom
 import com.google.gson.Gson
 import com.phantom.utils.CommandClient
 import com.phantom.utils.ParsedOutboundGroup
+import io.flutter.Log
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
 import io.nekohasekai.libbox.OutboundGroup
@@ -20,9 +21,9 @@ class ActiveGroupsChannel(private val scope: CoroutineScope) : FlutterPlugin, Co
     private var channel: EventChannel? = null
     private var event: EventChannel.EventSink? = null
 
-    override fun updateGroups(groups: List<OutboundGroup>) {
+    override fun updateGroups(newGroups: MutableList<OutboundGroup>) {
         scope.launch(Dispatchers.Main) {
-            val parsedGroups = groups.map { ParsedOutboundGroup.fromOutbound(it) }
+            val parsedGroups = newGroups.map { ParsedOutboundGroup.fromOutbound(it) }
             event?.success(gson.toJson(parsedGroups))
         }
     }

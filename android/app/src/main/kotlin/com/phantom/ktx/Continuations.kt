@@ -4,7 +4,8 @@ import kotlin.coroutines.Continuation
 import kotlin.coroutines.resumeWithException
 
 fun <T> Continuation<T>.tryResumeWithException(exception: Throwable) {
-    runCatching {
-        resumeWithException(exception)
+    try {
+        resumeWith(Result.failure(exception))
+    } catch (ignored: IllegalStateException) {
     }
 }

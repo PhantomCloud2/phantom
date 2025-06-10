@@ -10,7 +10,13 @@ import android.os.PowerManager
 import androidx.core.content.getSystemService
 import com.phantom.bg.AppChangeReceiver
 import go.Seq
+import io.nekohasekai.libbox.Libbox
+import kotlinx.coroutines.GlobalScope
+import java.util.Locale
 import com.phantom.Application as BoxApplication
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import android.net.wifi.WifiManager
 
 class Application : Application() {
 
@@ -22,16 +28,12 @@ class Application : Application() {
     override fun onCreate() {
         super.onCreate()
         Seq.setContext(this)
-        registerPackageChangeReceiver()
-    }
+        Libbox.setLocale(Locale.getDefault().toLanguageTag().replace("-", "_"))
 
-    private fun registerPackageChangeReceiver() {
-        registerReceiver(
-            AppChangeReceiver(),
-            IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
-                addDataScheme("package")
-            }
-        )
+        registerReceiver(AppChangeReceiver(), IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addDataScheme("package")
+        })
     }
 
     companion object {
@@ -41,5 +43,6 @@ class Application : Application() {
         val packageManager: android.content.pm.PackageManager by lazy { application.packageManager }
         val powerManager: PowerManager by lazy { application.getSystemService<PowerManager>()!! }
         val notificationManager: NotificationManager by lazy { application.getSystemService<NotificationManager>()!! }
+        val wifiManager by lazy { application.getSystemService<WifiManager>()!! }
     }
 }

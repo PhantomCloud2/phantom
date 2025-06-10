@@ -146,7 +146,18 @@ interface PlatformInterfaceWrapper : PlatformInterface {
 
     override fun clearDNSCache() {}
 
-    override fun readWIFIState(): WIFIState? = null
+    override fun readWIFIState(): WIFIState? {
+        @Suppress("DEPRECATION") val wifiInfo =
+            Application.wifiManager.connectionInfo ?: return null
+        var ssid = wifiInfo.ssid
+        if (ssid == "<unknown ssid>") {
+            return WIFIState("", "")
+        }
+        if (ssid.startsWith("\"") && ssid.endsWith("\"")) {
+            ssid = ssid.substring(1, ssid.length - 1)
+        }
+        return WIFIState(ssid, wifiInfo.bssid)
+    }
 
     private class InterfaceArray(private val iterator: Iterator<LibboxNetworkInterface>) :
         NetworkInterfaceIterator {

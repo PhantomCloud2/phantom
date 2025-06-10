@@ -1,6 +1,5 @@
 package com.phantom
 
-import android.util.Log
 import com.google.gson.Gson
 import com.phantom.utils.CommandClient
 import com.phantom.utils.ParsedOutboundGroup
@@ -21,9 +20,9 @@ class GroupsChannel(private val scope: CoroutineScope) : FlutterPlugin, CommandC
     private var channel: EventChannel? = null
     private var event: EventChannel.EventSink? = null
 
-    override fun updateGroups(groups: List<OutboundGroup>) {
+    override fun updateGroups(newGroups: MutableList<OutboundGroup>) {
         scope.launch(Dispatchers.Main) {
-            val parsedGroups = groups.map { ParsedOutboundGroup.fromOutbound(it) }
+            val parsedGroups = newGroups.map { ParsedOutboundGroup.fromOutbound(it) }
             event?.success(gson.toJson(parsedGroups))
         }
     }

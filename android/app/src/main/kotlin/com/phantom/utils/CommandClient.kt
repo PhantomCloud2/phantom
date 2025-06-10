@@ -10,6 +10,7 @@ import io.nekohasekai.libbox.OutboundGroupIterator
 import io.nekohasekai.libbox.StatusMessage
 import io.nekohasekai.libbox.StringIterator
 import com.phantom.ktx.toList
+import io.nekohasekai.libbox.Connections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -30,10 +31,14 @@ open class CommandClient(
 
         fun onConnected() {}
         fun onDisconnected() {}
+
         fun updateStatus(status: StatusMessage) {}
-        fun updateGroups(groups: List<OutboundGroup>) {}
-        fun clearLog() {}
-        fun appendLog(message: String) {}
+
+        fun clearLogs() {}
+        fun appendLogs(message: List<String>) {}
+
+        fun updateGroups(newGroups: MutableList<OutboundGroup>) {}
+
         fun initializeClashMode(modeList: List<String>, currentMode: String) {}
         fun updateClashMode(newMode: String) {}
 
@@ -52,7 +57,7 @@ open class CommandClient(
             ConnectionType.ClashMode -> Libbox.CommandClashMode
             ConnectionType.GroupOnly -> Libbox.CommandGroupInfoOnly
         }
-        options.statusInterval = 2 * 1000 * 1000 * 1000
+        options.statusInterval = 1 * 1000 * 1000 * 1000
         val commandClient = CommandClient(clientHandler, options)
         scope.launch(Dispatchers.IO) {
             for (i in 1..10) {
@@ -87,7 +92,6 @@ open class CommandClient(
         commandClient = null
     }
 
-    // 在 CommandClient.kt 中修复 ClientHandler
     private inner class ClientHandler : CommandClientHandler {
 
         override fun connected() {
@@ -109,25 +113,18 @@ open class CommandClient(
             handler.updateGroups(groups)
         }
 
-        // 修复：使用正确的方法名 clearLogs
         override fun clearLogs() {
-            handler.clearLog()
+            handler.clearLogs()
         }
 
-        // 修复：使用正确的方法名 writeLogs，处理 StringIterator
         override fun writeLogs(messageList: StringIterator?) {
             if (messageList == null) {
                 return
             }
-            while (messageList.hasNext()) {
-                handler.appendLog(messageList.next())
-            }
+            handler.appendLogs(messageList.toList())
         }
 
-        override fun writeStatus(message: StatusMessage?) {
-            if (message == null) {
-                return
-            }
+        override fun writeStatus(message: StatusMessage) {
             handler.updateStatus(message)
         }
 
@@ -139,8 +136,7 @@ open class CommandClient(
             handler.updateClashMode(newMode)
         }
 
-        override fun writeConnections(message: io.nekohasekai.libbox.Connections?) {
-            // 如果需要处理连接信息，在这里实现
+        override fun writeConnections(message: Connections?) {
         }
     }
 

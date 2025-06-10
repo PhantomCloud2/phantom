@@ -28,7 +28,6 @@ import io.nekohasekai.libbox.SystemProxyStatus
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -119,7 +118,7 @@ class BoxService(
         this.commandServer = commandServer
     }
 
-    private suspend fun startService(delayStart: Boolean = false) {
+    private suspend fun startService() {
         try {
             withContext(Dispatchers.Main) {
                 notification.show(activeProfileName, R.string.status_starting)
@@ -145,10 +144,6 @@ class BoxService(
             } catch (e: Exception) {
                 stopAndAlert(Alert.CreateService, e.message)
                 return
-            }
-
-            if (delayStart) {
-                delay(1000L)
             }
 
             newService.start()
@@ -196,7 +191,7 @@ class BoxService(
         commandServer?.resetLog()
         boxService = null
         runBlocking {
-            startService(true)
+            startService()
         }
     }
 

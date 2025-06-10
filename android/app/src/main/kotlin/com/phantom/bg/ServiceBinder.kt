@@ -10,6 +10,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.DelicateCoroutinesApi
 
 class ServiceBinder(private val status: MutableLiveData<Status>) : IService.Stub() {
     private val callbacks = RemoteCallbackList<IServiceCallback>()
@@ -32,6 +33,7 @@ class ServiceBinder(private val status: MutableLiveData<Status>) : IService.Stub
         }
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     fun broadcast(work: (IServiceCallback) -> Unit) {
         coroutineScope.launch(Dispatchers.Main) {
             executeBroadcast(work)
@@ -42,19 +44,15 @@ class ServiceBinder(private val status: MutableLiveData<Status>) : IService.Stub
         broadcastLock.withLock {
             val count = callbacks.beginBroadcast()
             try {
-                for (i in 0 until count) {
-                    executeSingleCallback(i, work)
+                repeat(count) {
+                    try {
+                        work(callbacks.getBroadcastItem(it))
+                    } catch (_: Exception) {
+                    }
                 }
             } finally {
                 callbacks.finishBroadcast()
             }
-        }
-    }
-
-    private fun executeSingleCallback(index: Int, work: (IServiceCallback) -> Unit) {
-        try {
-            work(callbacks.getBroadcastItem(index))
-        } catch (_: Exception) {
         }
     }
 
