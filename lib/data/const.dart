@@ -182,7 +182,7 @@ const Map<String, String> countryCodes = {
   '突尼斯': 'TN',
   '土耳其': 'TR',
   '土库曼斯坦': 'TM',
-  '台湾': 'TW',
+  '台湾': 'CN',
   '乌干达': 'UG',
   '乌克兰': 'UA',
   '阿联酋': 'AE',
