@@ -10,6 +10,7 @@ import 'package:phantom/singbox/service/singbox_service.dart';
 // import 'package:phantom/singbox/service/singbox_service_provider.dart';
 import 'package:phantom/store/index.dart';
 import 'package:http/http.dart' as http;
+import 'package:phantom/view/page/home/nodes.dart';
 import 'package:phantom/view/page/home/widget/sb_stat.dart';
 import 'package:country_flags/country_flags.dart';
 import 'package:phantom/app.dart' show appShellNavigatorKey;
@@ -350,20 +351,30 @@ class SingboxState extends ChangeNotifier {
           elevation: 0.0,
           child: InkWell(
             onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isDismissible: true,
-                showDragHandle: true,
-                builder: (context) {
-                  return _NodeSelectionDialog(
-                    groups: groups ?? [],
-                    initialSelected: _selected ?? '', // 使用 _selected
-                    onSelect: (groupTag, nodeTag) {
-                      _selectOutbound(groupTag, nodeTag);
-                    },
-                  );
-                },
-              );
+              _store.toggleBottomNav();
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => NodesPage(
+                          groups: groups ?? [],
+                          initialSelected: _selected ?? '',
+                          onSelect: (groupTag, nodeTag) {
+                            _selectOutbound(groupTag, nodeTag);
+                          }))).then((_) => _store.toggleBottomNav());
+              // showModalBottomSheet(
+              //   context: context,
+              //   isDismissible: true,
+              //   showDragHandle: true,
+              //   builder: (context) {
+              //     return _NodeSelectionDialog(
+              //       groups: groups ?? [],
+              //       initialSelected: _selected ?? '', // 使用 _selected
+              //       onSelect: (groupTag, nodeTag) {
+              //         _selectOutbound(groupTag, nodeTag);
+              //       },
+              //     );
+              //   },
+              // );
             },
             borderRadius: BorderRadius.circular(8),
             child: Padding(
