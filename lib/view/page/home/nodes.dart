@@ -2,6 +2,8 @@ import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
+// import 'package:phantom/singbox/service/singbox_service.dart';
+// import 'package:provider/provider.dart';
 
 class NodesPage extends StatefulWidget {
   final List<SingboxOutboundGroup> groups;
@@ -29,14 +31,16 @@ class _NodesPageState extends State<NodesPage> {
 
   @override
   Widget build(BuildContext context) {
+    // final SingboxService sb = Provider.of<SingboxService>(context);
+    final groups = widget.groups;
     return Scaffold(
       appBar: AppBar(
         title: const Text('节点选择'),
       ),
       body: ListView.builder(
-        itemCount: widget.groups.expand((group) => group.items).length,
+        itemCount: groups.expand((group) => group.items).length,
         itemBuilder: (context, index) {
-          final items = widget.groups.expand((group) => group.items).toList();
+          final items = groups.expand((group) => group.items).toList();
           final e = items[index];
           return RadioListTile(
             value: e.tag,
@@ -81,5 +85,11 @@ class _NodesPageState extends State<NodesPage> {
         },
       ),
     );
+    // return StreamBuilder(
+    //     stream: sb.watchGroups(),
+    //     builder: (context, snapshot) {
+    //       List<SingboxOutboundGroup> groups = snapshot.data ?? widget.groups;
+
+    //     });
   }
 }
