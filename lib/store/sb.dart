@@ -68,6 +68,9 @@ class SingboxState extends ChangeNotifier {
   Future<void> initService() async {
     await _singboxService.init();
     _singboxService.watchStatus().listen(_updateStatus);
+    _singboxService.watchLogs('').listen((msg) {
+      print('[core] $msg');
+    });
     print('sb init!');
   }
 
