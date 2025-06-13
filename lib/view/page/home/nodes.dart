@@ -23,53 +23,29 @@ class NodesPage extends StatefulWidget {
 class _NodesPageState extends State<NodesPage> {
   late String _selected;
   late List<SingboxOutboundGroup> _filteredGroups;
-  late TextEditingController _searchController;
 
   @override
   void initState() {
     super.initState();
     _selected = widget.initialSelected;
     _filteredGroups = widget.groups;
-    _searchController = TextEditingController();
   }
 
   @override
   void dispose() {
-    _searchController.dispose();
     super.dispose();
-  }
-
-  void _filterNodes(String query) {
-    setState(() {
-      if (query.isEmpty) {
-        _filteredGroups = widget.groups;
-      } else {
-        _filteredGroups = widget.groups
-            .map((group) {
-              final filteredItems = group.items
-                  .where((item) =>
-                      item.tag.toLowerCase().contains(query.toLowerCase()))
-                  .toList();
-              return SingboxOutboundGroup(
-                tag: group.tag,
-                items: filteredItems,
-                type: group.type,
-              );
-            })
-            .where((group) => group.items.isNotEmpty)
-            .toList();
-      }
-    });
   }
 
   Color _getDelayColor(int delay) {
     if (delay > 999) return Theme.of(context).colorScheme.error;
-    if (delay > 444) return Colors.orange;
+    if ((delay / 3) > 120) return Colors.orange;
     return Colors.green;
   }
 
   String _getDelayText(int delay) {
-    return delay > 999 ? '超时' : '$delay ms';
+    return delay > 999
+        ? '超时'
+        : '${(delay / 3).floor() < 22 ? 22 : (delay / 3).floor()} ms';
   }
 
   Widget _buildNodeCard(dynamic item, int index) {
@@ -262,23 +238,6 @@ class _NodesPageState extends State<NodesPage> {
       ),
       body: Column(
         children: [
-          // 搜索框
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              controller: _searchController,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                labelText: '搜索',
-                prefixIcon: Icon(Icons.search),
-                hintText: '请输入节点名称',
-              ),
-              onSubmitted: (value) {
-                _filterNodes(value);
-              },
-            ),
-          ),
-
           // 节点统计信息
           if (items.isNotEmpty)
             Container(
