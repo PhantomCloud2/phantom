@@ -117,16 +117,13 @@ class _NodesPageState extends State<NodesPage> {
                     shape: const Circle(),
                   )
                 else
-                  Container(
-                    width: 28,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
+                  CircleAvatar(
+                    key: ValueKey(item.tag),
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    radius: 14, // 设置半径为14(直径28)
                     child: Icon(
-                      Icons.refresh,
-                      size: 14,
+                      Icons.webhook,
+                      size: 16,
                       color: theme.colorScheme.onPrimaryContainer,
                     ),
                   ),
@@ -149,14 +146,7 @@ class _NodesPageState extends State<NodesPage> {
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                      if (isSelected)
-                        Text(
-                          '已选中',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
+                      )
                     ],
                   ),
                 ),
@@ -178,7 +168,9 @@ class _NodesPageState extends State<NodesPage> {
                       Icon(
                         item.urlTestDelay > 999
                             ? Icons.signal_wifi_off
-                            : Icons.signal_wifi_4_bar,
+                            : (item.urlTestDelay / 3) > 120
+                                ? Icons.network_wifi_3_bar
+                                : Icons.signal_wifi_4_bar,
                         size: 14,
                         color: _getDelayColor(item.urlTestDelay),
                       ),
