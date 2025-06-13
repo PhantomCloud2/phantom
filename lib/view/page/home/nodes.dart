@@ -37,13 +37,13 @@ class _NodesPageState extends State<NodesPage> {
   }
 
   Color _getDelayColor(int delay) {
-    if (delay > 999) return Theme.of(context).colorScheme.error;
+    if (delay > 999 || delay == 0) return Theme.of(context).colorScheme.error;
     if ((delay / 3) > 120) return Colors.orange;
     return Colors.green;
   }
 
   String _getDelayText(int delay) {
-    return delay > 999
+    return (delay > 999 || delay == 0)
         ? '超时'
         : '${(delay / 3).floor() < 22 ? 22 : (delay / 3).floor()} ms';
   }
@@ -166,7 +166,7 @@ class _NodesPageState extends State<NodesPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        item.urlTestDelay > 999
+                        (item.urlTestDelay > 999 || item.urlTestDelay == 0)
                             ? Icons.signal_wifi_off
                             : (item.urlTestDelay / 3) > 120
                                 ? Icons.network_wifi_3_bar
@@ -196,7 +196,15 @@ class _NodesPageState extends State<NodesPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final items = _filteredGroups.expand((group) => group.items).toList();
+    final items = _filteredGroups.expand((group) => group.items).toList()
+      ..sort((a, b) {
+        // 将超时和无连接的节点排在最后
+        final aTimeout = a.urlTestDelay > 999 || a.urlTestDelay == 0;
+        final bTimeout = b.urlTestDelay > 999 || b.urlTestDelay == 0;
+        if (aTimeout && !bTimeout) return 1;
+        if (!aTimeout && bTimeout) return -1;
+        return a.urlTestDelay.compareTo(b.urlTestDelay);
+      });
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
