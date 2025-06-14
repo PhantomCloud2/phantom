@@ -1,2 +1,2 @@
-BASE_BUNDLE_IDENTIFIER=com.phantom
+BASE_BUNDLE_IDENTIFIER=app.phantom.com
 SERVICE_IDENTIFIER=com.phantom.app

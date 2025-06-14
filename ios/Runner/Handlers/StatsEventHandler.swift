@@ -4,8 +4,7 @@ import Combine
 import Libcore
 
 public class StatsEventHandler: NSObject, FlutterPlugin, FlutterStreamHandler {
-    
-    static let name = "\(Bundle.main.serviceIdentifier)/stats"
+    static let name = "com.phantom.app/stats"
     
     private var commandClient: CommandClient?
     private var channel: FlutterEventChannel?

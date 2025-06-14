@@ -3,7 +3,7 @@ import Combine
 import Flutter
 
 public class AlertsEventHandler: NSObject, FlutterPlugin, FlutterStreamHandler {
-    static let name = "\(Bundle.main.serviceIdentifier)/service.alerts"
+    static let name = "com.phantom.app/service.alerts"
     
     private var channel: FlutterEventChannel?
     private var cancellable: AnyCancellable?

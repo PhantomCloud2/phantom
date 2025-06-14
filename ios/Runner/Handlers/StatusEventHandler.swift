@@ -3,7 +3,7 @@ import Flutter
 import Combine
 
 public class StatusEventHandler: NSObject, FlutterPlugin, FlutterStreamHandler {
-    static let name = "\(Bundle.main.serviceIdentifier)/service.status"
+    static let name = "com.phantom.app/service.status"
     
     private var channel: FlutterEventChannel?
     private var cancellable: AnyCancellable?

@@ -2,7 +2,7 @@ import Foundation
 import Combine
 
 class LogsEventHandler: NSObject, FlutterPlugin, FlutterStreamHandler {
-    static let name = "\(Bundle.main.serviceIdentifier)/service.logs"
+    static let name = "com.phantom.app/service.logs"
     
     private var commandClient: CommandClient?
     private var events: FlutterEventSink?

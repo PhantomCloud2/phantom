@@ -3,10 +3,9 @@ import Combine
 import Libcore
 
 public class MethodHandler: NSObject, FlutterPlugin {
-    
     private var cancelBag: Set<AnyCancellable> = []
     
-    public static let name = "\(Bundle.main.serviceIdentifier)/method"
+    public static let name = "com.phantom.app/method"
     
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: Self.name, binaryMessenger: registrar.messenger())

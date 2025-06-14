@@ -3,8 +3,8 @@ import Combine
 import Libcore
 
 public class ActiveGroupsEventHandler: NSObject, FlutterPlugin, FlutterStreamHandler {
-    
-    static let name = "\(Bundle.main.serviceIdentifier)/active-groups"
+    static let name = "com.phantom.app/active-groups"
+
     private var commandClient: CommandClient?
     private var channel: FlutterEventChannel?
     private var events: FlutterEventSink?
