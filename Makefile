@@ -1,5 +1,5 @@
 # .ONESHELL:
-core.version=0.1.5
+core.version=phantom
 MKDIR := mkdir -p
 RM  := rm -rf
 SEP :=/
@@ -26,7 +26,7 @@ LIB_NAME=libcore
 ifeq ($(CHANNEL),prod)
 	CORE_URL=https://github.com/zijiren233/hiddify-core/releases/download/v$(core.version)
 else
-	CORE_URL=https://github.com/zijiren233/hiddify-core/releases/download/draft
+	CORE_URL=https://github.com/zijiren233/hiddify-core/releases/download/v-phantom
 endif
 
 ifeq ($(CHANNEL),prod)
@@ -42,10 +42,10 @@ get:
 	flutter pub get
 
 gen:
-	dart run build_runner build --delete-conflicting-outputs
+	flutter pub run build_runner build --delete-conflicting-outputs
 
 translate:
-	dart run slang
+	flutter pub run slang
 
 prepare:
 	@echo use the following commands to prepare the library for each platform:
@@ -78,7 +78,7 @@ protos:
 macos-install-dependencies:
 	brew install create-dmg tree 
 	npm install -g appdmg
-	dart pub global activate flutter_distributor
+	flutter pub global activate flutter_distributor
 
 ios-install-dependencies: 
 	if [ "$(flutter)" = "true" ]; then \
@@ -100,7 +100,7 @@ ios-install-dependencies:
 	brew install create-dmg tree 
 	npm install -g appdmg
 	
-	dart pub global activate flutter_distributor
+	flutter pub global activate flutter_distributor
 
 android-install-dependencies:
 	echo "nothing yet"
@@ -127,10 +127,10 @@ linux-install-dependencies:
 	chmod +x appimagetool
 	sudo mv appimagetool /usr/local/bin/
 
-	dart pub global activate --source git  https://github.com/hiddify/flutter_distributor --git-path packages/flutter_distributor
+	flutter pub global activate --source git  https://github.com/hiddify/flutter_distributor --git-path packages/flutter_distributor
 
 windows-install-dependencies:
-	dart pub global activate flutter_distributor
+	flutter pub global activate flutter_distributor
 
 gen_translations: #generating missing translations using google translate
 	cd .github && bash sync_translate.sh

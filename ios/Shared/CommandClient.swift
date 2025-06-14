@@ -15,10 +15,10 @@ public class CommandClient: ObservableObject {
     private var commandClient: LibboxCommandClient?
     private var connectTask: Task<Void, Error>?
     
-    @Published private(set) var isConnected: Bool
-    @Published private(set) var status: LibboxStatusMessage?
-    @Published private(set) var groups: [SBGroup]?
-    @Published private(set) var logList: [String]
+    @Published public var isConnected: Bool
+    @Published public var status: LibboxStatusMessage?
+    @Published public var groups: [SBGroup]?
+    @Published public var logList: [String]
     
     // MARK: - Initialization
     public init(_ connectionType: ConnectionType, logMaxLines: Int = 300) {
@@ -113,20 +113,26 @@ extension CommandClient {
             }
         }
         
-        func clearLog() {
+        func clearLogs() {
             DispatchQueue.main.async { [weak self] in
                 self?.commandClient?.logList.removeAll()
             }
         }
         
-        func writeLog(_ message: String?) {
-            guard let message = message else { return }
+        func writeLogs(_ messageList: (any LibboxStringIteratorProtocol)?) {
+            guard let messageList else {
+                return
+            }
             DispatchQueue.main.async { [weak self] in
                 guard let client = self?.commandClient else { return }
-                if client.logList.count > client.logMaxLines {
-                    client.logList.removeFirst()
+                var newLogList = client.logList
+                while messageList.hasNext() {
+                    newLogList.append(messageList.next())
                 }
-                client.logList.append(message)
+                if newLogList.count >= client.logMaxLines {
+                    newLogList.removeSubrange(0 ... newLogList.count - client.logMaxLines)
+                }
+                client.logList = newLogList
             }
         }
         
@@ -170,5 +176,7 @@ extension CommandClient {
         func initializeClashMode(_ modeList: LibboxStringIteratorProtocol?, currentMode: String?) {}
         
         func updateClashMode(_ newMode: String?) {}
+        
+        func write(_ message: LibboxConnections?) {}
     }
 }

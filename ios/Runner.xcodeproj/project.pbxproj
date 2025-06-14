@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -19,7 +19,6 @@
 		622681182CA57E38009CA2F3 /* StatsEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622681172CA57E37009CA2F3 /* StatsEventHandler.swift */; };
 		6226811A2CA57E42009CA2F3 /* StatusEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622681192CA57E42009CA2F3 /* StatusEventHandler.swift */; };
 		629D19112CAAFED9006EC774 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 62C9DD902CA46DDF00C911CE /* NetworkExtension.framework */; };
-		629D19132CAAFEE2006EC774 /* Libcore in Frameworks */ = {isa = PBXBuildFile; productRef = 629D19122CAAFEE2006EC774 /* Libcore */; };
 		62C9DD992CA46DDF00C911CE /* PacketTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 62C9DD8E2CA46DDF00C911CE /* PacketTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		62E260772CA5540800B13C3E /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E260742CA5540800B13C3E /* PacketTunnelProvider.swift */; };
 		62E2607A2CA5541C00B13C3E /* ExtensionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E260792CA5541B00B13C3E /* ExtensionProvider.swift */; };
@@ -40,10 +39,9 @@
 		62E260982CA556C800B13C3E /* VPNManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E260972CA556C800B13C3E /* VPNManager.swift */; };
 		62E2609B2CA556DD00B13C3E /* Stored.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E2609A2CA556DD00B13C3E /* Stored.swift */; };
 		62E2609E2CA5572000B13C3E /* Bundle+Properties.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E2609D2CA5571F00B13C3E /* Bundle+Properties.swift */; };
-		62E260A62CA55C6C00B13C3E /* Base.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 62E260A52CA55C6C00B13C3E /* Base.xcconfig */; };
-		62E260A72CA55C6C00B13C3E /* Base.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 62E260A52CA55C6C00B13C3E /* Base.xcconfig */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7C29505A55F5FB048B199B4E /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B2C675EA00F5E1FBCC181C22 /* Pods_Runner.framework */; };
+		7CEC66932DFDD68700B8F856 /* Libcore in Frameworks */ = {isa = PBXBuildFile; productRef = 7CEC66922DFDD68700B8F856 /* Libcore */; };
 		7D15E9B83A468599D1820FF7 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A64D4E823DFB6130B26B29A /* Pods_RunnerTests.framework */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
@@ -160,7 +158,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				629D19132CAAFEE2006EC774 /* Libcore in Frameworks */,
+				7CEC66932DFDD68700B8F856 /* Libcore in Frameworks */,
 				62E260932CA5556300B13C3E /* libresolv.tbd in Frameworks */,
 				629D19112CAAFED9006EC774 /* NetworkExtension.framework in Frameworks */,
 			);
@@ -377,7 +375,7 @@
 			);
 			name = PacketTunnel;
 			packageProductDependencies = (
-				629D19122CAAFEE2006EC774 /* Libcore */,
+				7CEC66922DFDD68700B8F856 /* Libcore */,
 			);
 			productName = PacketTunnel;
 			productReference = 62C9DD8E2CA46DDF00C911CE /* PacketTunnel.appex */;
@@ -415,7 +413,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 1600;
-				LastUpgradeCheck = 1510;
+				LastUpgradeCheck = 1620;
 				ORGANIZATIONNAME = "";
 				TargetAttributes = {
 					331C8080294A63A400263BE5 = {
@@ -441,7 +439,7 @@
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
-				623510352CA59BD400D6556E /* XCLocalSwiftPackageReference "Local Package" */,
+				7CEC66912DFDD68300B8F856 /* XCLocalSwiftPackageReference "Local Package" */,
 			);
 			productRefGroup = 97C146EF1CF9000F007C117D /* Products */;
 			projectDirPath = "";
@@ -466,7 +464,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				62E260A72CA55C6C00B13C3E /* Base.xcconfig in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -478,7 +475,6 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
-				62E260A62CA55C6C00B13C3E /* Base.xcconfig in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1128,14 +1124,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		623510352CA59BD400D6556E /* XCLocalSwiftPackageReference "Local Package" */ = {
+		7CEC66912DFDD68300B8F856 /* XCLocalSwiftPackageReference "Local Package" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = "Local Package";
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		629D19122CAAFEE2006EC774 /* Libcore */ = {
+		7CEC66922DFDD68700B8F856 /* Libcore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Libcore;
 		};

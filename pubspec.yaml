@@ -66,7 +66,7 @@ dependencies:
   package_info_plus: ^8.3.0
   country_flags: ^3.2.0
   flutter_launcher_icons: ^0.14.3
-  crisp_chat: ^2.2.5
+  crisp_chat: ^2.3.0
 
 dev_dependencies:
   flutter_test:
