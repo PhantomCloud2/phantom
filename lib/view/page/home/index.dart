@@ -707,28 +707,6 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                                                 ],
                                               ),
                                             ),
-                                          // 连接状态指示器
-                                          if (isStared && !isLoading)
-                                            Positioned(
-                                              bottom: 5,
-                                              right: 5,
-                                              child: Container(
-                                                width: 12,
-                                                height: 12,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: Colors.green,
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color: Colors.green
-                                                          .withOpacity(0.6),
-                                                      spreadRadius: 2,
-                                                      blurRadius: 6,
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
                                         ]))))))
               ]));
         });
