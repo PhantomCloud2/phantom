@@ -3,8 +3,12 @@ import Libcore
 import NetworkExtension
 
 public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtocol, LibboxCommandServerHandlerProtocol {
-    public func readWIFIState() -> LibboxWIFIState? {
-        return nil;
+    public func localDNSTransport() -> (any LibboxLocalDNSTransportProtocol)? {
+        nil
+    }
+    
+    public func systemCertificates() -> (any LibboxStringIteratorProtocol)? {
+        nil
     }
     
     private let tunnel: ExtensionProvider
@@ -27,17 +31,16 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         guard let ret0_ else {
             throw NSError(domain: "nil return pointer", code: 0)
         }
-
+        
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
         if options.getAutoRoute() {
             settings.mtu = NSNumber(value: options.getMTU())
 
-            var error: NSError?
-            let dnsServer = options.getDNSServerAddress(&error)
-            if let error {
-                throw error
-            }
-            settings.dnsSettings = NEDNSSettings(servers: [dnsServer])
+            let dnsServer = try options.getDNSServerAddress()
+            let dnsSettings = NEDNSSettings(servers: [dnsServer.value])
+            dnsSettings.matchDomains = [""]
+            dnsSettings.matchDomainsNoSearch = true
+            settings.dnsSettings = dnsSettings
 
             var ipv4Address: [String] = []
             var ipv4Mask: [String] = []
@@ -47,8 +50,11 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
                 ipv4Address.append(ipv4Prefix.address())
                 ipv4Mask.append(ipv4Prefix.mask())
             }
+            
             let ipv4Settings = NEIPv4Settings(addresses: ipv4Address, subnetMasks: ipv4Mask)
             var ipv4Routes: [NEIPv4Route] = []
+            var ipv4ExcludeRoutes: [NEIPv4Route] = []
+            
             let inet4RouteAddressIterator = options.getInet4RouteAddress()!
             if inet4RouteAddressIterator.hasNext() {
                 while inet4RouteAddressIterator.hasNext() {
@@ -61,7 +67,13 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             for (index, address) in ipv4Address.enumerated() {
                 ipv4Routes.append(NEIPv4Route(destinationAddress: address, subnetMask: ipv4Mask[index]))
             }
+            let inet4RouteExcludeAddressIterator = options.getInet4RouteExcludeAddress()!
+            while inet4RouteExcludeAddressIterator.hasNext() {
+                let ipv4RoutePrefix = inet4RouteExcludeAddressIterator.next()!
+                ipv4ExcludeRoutes.append(NEIPv4Route(destinationAddress: ipv4RoutePrefix.address(), subnetMask: ipv4RoutePrefix.mask()))
+            }
             ipv4Settings.includedRoutes = ipv4Routes
+            ipv4Settings.excludedRoutes = ipv4ExcludeRoutes
             settings.ipv4Settings = ipv4Settings
 
             var ipv6Address: [String] = []
@@ -72,8 +84,11 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
                 ipv6Address.append(ipv6Prefix.address())
                 ipv6Prefixes.append(NSNumber(value: ipv6Prefix.prefix()))
             }
+            
             let ipv6Settings = NEIPv6Settings(addresses: ipv6Address, networkPrefixLengths: ipv6Prefixes)
             var ipv6Routes: [NEIPv6Route] = []
+            var ipv6ExcludeRoutes: [NEIPv6Route] = []
+            
             let inet6RouteAddressIterator = options.getInet6RouteAddress()!
             if inet6RouteAddressIterator.hasNext() {
                 while inet6RouteAddressIterator.hasNext() {
@@ -83,7 +98,13 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             } else {
                 ipv6Routes.append(NEIPv6Route.default())
             }
+            let inet6RouteExcludeAddressIterator = options.getInet6RouteExcludeAddress()!
+            while inet6RouteExcludeAddressIterator.hasNext() {
+                let ipv6RoutePrefix = inet6RouteExcludeAddressIterator.next()!
+                ipv6ExcludeRoutes.append(NEIPv6Route(destinationAddress: ipv6RoutePrefix.address(), networkPrefixLength: NSNumber(value: ipv6RoutePrefix.prefix())))
+            }
             ipv6Settings.includedRoutes = ipv6Routes
+            ipv6Settings.excludedRoutes = ipv6ExcludeRoutes
             settings.ipv6Settings = ipv6Settings
         }
 
@@ -160,12 +181,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         true
     }
     public func includeAllNetworks() -> Bool {
-        #if !os(tvOS)
-            // return SharedPreferences.includeAllNetworks.getBlocking()
-            return false
-        #else
-            return false
-        #endif
+        return false
     }
     public func clearDNSCache() {
         guard let networkSettings else {
@@ -178,11 +194,26 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         }
         tunnel.reasserting = false
     }
+    
+    public func readWIFIState() -> LibboxWIFIState? {
+        let network = runBlocking {
+            await NEHotspotNetwork.fetchCurrent()
+        }
+        guard let network else {
+            return nil
+        }
+        return LibboxWIFIState(network.ssid, wifiBSSID: network.bssid)!
+    }
 
     public func serviceReload() throws {
         runBlocking { [self] in
             await tunnel.reloadService()
         }
+    }
+    
+    public func postServiceClose() {
+        reset()
+        tunnel.postServiceClose()
     }
 
     public func getSystemProxyStatus() -> LibboxSystemProxyStatus? {
@@ -222,12 +253,11 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         }
     }
 
-    public func postServiceClose() {
-        // TODO
-    }
-
     func reset() {
         networkSettings = nil
+    }
+    
+    public func send(_ notification: LibboxNotification?) throws {
     }
 
 }

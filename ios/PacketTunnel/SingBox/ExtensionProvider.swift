@@ -3,8 +3,6 @@ import Libcore
 import NetworkExtension
 
 open class ExtensionProvider: NEPacketTunnelProvider {
-    public static let errorFile = FilePath.workingDirectory.appendingPathComponent("network_extension_error")
-
     private var commandServer: LibboxCommandServer!
     private var boxService: LibboxBoxService!
     private var systemProxyAvailable = false
@@ -13,17 +11,12 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     private var config: String!
     
     override open func startTunnel(options: [String: NSObject]?) async throws {
-        try? FileManager.default.removeItem(at: ExtensionProvider.errorFile)
-        try? FileManager.default.removeItem(at: FilePath.workingDirectory.appendingPathComponent("TestLog"))
+        LibboxClearServiceError()
         
         let disableMemoryLimit = (options?["DisableMemoryLimit"] as? NSString as? String ?? "NO") == "YES"
         
         guard let config = options?["Config"] as? NSString as? String else {
             writeFatalError("(packet-tunnel) error: config not provided")
-            return
-        }
-        guard let config = SingBox.setupConfig(config: config) else {
-            writeFatalError("(packet-tunnel) error: config is invalid")
             return
         }
         self.config = config
@@ -34,18 +27,23 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             writeFatalError("(packet-tunnel) error: create working directory: \(error.localizedDescription)")
             return
         }
-
-        LibboxSetup(
-            FilePath.sharedDirectory.relativePath,
-            FilePath.workingDirectory.relativePath,
-            FilePath.cacheDirectory.relativePath,
-            false
-        )
-
+        
+        
+        let options = LibboxSetupOptions()
+        options.basePath = FilePath.sharedDirectory.relativePath
+        options.workingPath = FilePath.workingDirectory.relativePath
+        options.tempPath = FilePath.cacheDirectory.relativePath
         var error: NSError?
+
+        LibboxSetup(options, &error)
+        if let error {
+            writeFatalError("(packet-tunnel) error: setup service: \(error.localizedDescription)")
+            return
+        }
+
         LibboxRedirectStderr(FilePath.cacheDirectory.appendingPathComponent("stderr.log").relativePath, &error)
         if let error {
-            writeError("(packet-tunnel) redirect stderr error: \(error.localizedDescription)")
+            writeFatalError("(packet-tunnel) redirect stderr error: \(error.localizedDescription)")
         }
 
         LibboxSetMemoryLimit(!disableMemoryLimit)
@@ -72,17 +70,14 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
     }
 
-    func writeError(_ message: String) {
-        writeMessage(message)
-        try? message.write(to: ExtensionProvider.errorFile, atomically: true, encoding: .utf8)
-    }
-
     public func writeFatalError(_ message: String) {
         #if DEBUG
             NSLog(message)
         #endif
-        writeError(message)
-        cancelTunnelWithError(NSError(domain: message, code: 0))
+        writeMessage(message)
+        var error: NSError?
+        LibboxWriteServiceError(message, &error)
+        cancelTunnelWithError(nil)
     }
 
     private func startService() async {
@@ -90,7 +85,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         var error: NSError?
         let service = LibboxNewService(configContent, platformInterface, &error)
         if let error {
-            writeError("(packet-tunnel) error: create service: \(error.localizedDescription)")
+            writeFatalError("(packet-tunnel) error: create service: \(error.localizedDescription)")
             return
         }
         guard let service else {
@@ -99,11 +94,11 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         do {
             try service.start()
         } catch {
-            writeError("(packet-tunnel) error: start service: \(error.localizedDescription)")
+            writeFatalError("(packet-tunnel) error: start service: \(error.localizedDescription)")
             return
         }
-        boxService = service
         commandServer.setService(service)
+        boxService = service
     }
 
     private func stopService() {
@@ -111,7 +106,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             do {
                 try service.close()
             } catch {
-                writeError("(packet-tunnel) error: stop service: \(error.localizedDescription)")
+                writeMessage("(packet-tunnel) error: stop service: \(error.localizedDescription)")
             }
             boxService = nil
             commandServer.setService(nil)
@@ -128,9 +123,13 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             reasserting = false
         }
         stopService()
+        commandServer.resetLog()
         await startService()
     }
     
+    func postServiceClose() {
+        boxService = nil
+    }
 
     override open func stopTunnel(with reason: NEProviderStopReason) async {
         writeMessage("(packet-tunnel) stopping, reason: \(reason)")
