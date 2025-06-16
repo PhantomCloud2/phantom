@@ -109,7 +109,7 @@ class _NodesPageState extends State<NodesPage> {
                 const SizedBox(width: 16),
 
                 // 国旗图标
-                if (item.tag != "♻️ 自动选择")
+                if (item.tag != "智能首选")
                   CountryFlag.fromCountryCode(
                     countryCodes[item.tag.split('-').first] ?? '',
                     height: 20,
