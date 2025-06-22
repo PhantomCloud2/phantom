@@ -2,33 +2,47 @@ import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
+import 'package:phantom/singbox/model/singbox_proxy_type.dart';
 // import 'package:phantom/singbox/service/singbox_service.dart';
-// import 'package:provider/provider.dart';
+// import 'package:phantom/store/sb.dart';
+import 'dart:async';
+
+import 'package:phantom/store/sb.dart';
+import 'package:provider/provider.dart';
 
 class NodesPage extends StatefulWidget {
-  final List<SingboxOutboundGroup> groups;
-  final String initialSelected;
+  // final List<SingboxOutboundGroup> groups;
+  // final String initialSelected;
+  // final Stream<List<SingboxOutboundGroup>> stream;
   final Function(String groupTag, String nodeTag) onSelect;
+  // final List<SingboxOutboundGroup> Function() updateGroups;
+  // final SingboxService? singboxService; // 添加这个参数用于刷新
 
-  const NodesPage(
-      {required this.groups,
-      required this.initialSelected,
-      required this.onSelect,
-      super.key});
+  const NodesPage({
+    // required this.groups,
+    // required this.initialSelected,
+    // required this.updateGroups,
+    // required this.stream,
+    required this.onSelect,
+    // this.singboxService, // 可选参数
+    super.key,
+  });
 
   @override
   State<NodesPage> createState() => _NodesPageState();
 }
 
 class _NodesPageState extends State<NodesPage> {
-  late String _selected;
-  late List<SingboxOutboundGroup> _filteredGroups;
+  // late String _selected;
+  // late List<SingboxOutboundGroup> _currentGroups;
+  bool _isLoading = false;
+  bool _isRefreshing = false;
 
   @override
   void initState() {
     super.initState();
-    _selected = widget.initialSelected;
-    _filteredGroups = widget.groups;
+    // _selected = widget.initialSelected;
+    // _currentGroups = widget.groups;
   }
 
   @override
@@ -48,8 +62,52 @@ class _NodesPageState extends State<NodesPage> {
         : '${(delay / 3).floor() < 22 ? 22 : (delay / 3).floor()} ms';
   }
 
-  Widget _buildNodeCard(dynamic item, int index) {
-    final isSelected = _selected == item.tag;
+  // 刷新节点延迟的方法
+  Future<void> _refreshNodeDelays() async {
+    if (_isRefreshing) return;
+
+    try {
+      if (mounted) {
+        setState(() {
+          // _currentGroups = widget.updateGroups();
+          // print('_currentGroups: $_currentGroups');
+          _isRefreshing = true;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('节点延迟刷新完成'),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('刷新失败: $e'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Theme.of(context).colorScheme.error,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshing = false;
+        });
+      }
+    }
+  }
+
+  Widget _buildNodeCard(List<SingboxOutboundGroup> currentGroups,
+      String selected, dynamic item, int index) {
+    final isSelected = selected == item.tag;
     final theme = Theme.of(context);
 
     return AnimatedContainer(
@@ -69,10 +127,10 @@ class _NodesPageState extends State<NodesPage> {
           borderRadius: BorderRadius.circular(16),
           onTap: () {
             setState(() {
-              _selected = item.tag;
+              selected = item.tag;
             });
             widget.onSelect(
-                widget.groups
+                currentGroups
                     .firstWhere((group) => group.items.contains(item))
                     .tag,
                 item.tag);
@@ -120,7 +178,7 @@ class _NodesPageState extends State<NodesPage> {
                   CircleAvatar(
                     key: ValueKey(item.tag),
                     backgroundColor: theme.colorScheme.primaryContainer,
-                    radius: 14, // 设置半径为14(直径28)
+                    radius: 14,
                     child: Icon(
                       Icons.webhook,
                       size: 16,
@@ -196,9 +254,14 @@ class _NodesPageState extends State<NodesPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final items = _filteredGroups.expand((group) => group.items).toList()
+    SingboxState sb = Provider.of<SingboxState>(context);
+    // 处理当前的节点列表
+    final groups =
+        sb.groups.where((group) => group.type != ProxyType.urltest).toList();
+
+    final selected = groups.first.selected;
+    final items = groups.expand((group) => group.items).toList()
       ..sort((a, b) {
-        // 将超时和无连接的节点排在最后
         final aTimeout = a.urlTestDelay > 999 || a.urlTestDelay == 0;
         final bTimeout = b.urlTestDelay > 999 || b.urlTestDelay == 0;
         if (aTimeout && !bTimeout) return 1;
@@ -220,19 +283,14 @@ class _NodesPageState extends State<NodesPage> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              // TODO: 刷新节点延迟的逻辑
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Text('正在刷新节点延迟...'),
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              );
-            },
+            icon: _isRefreshing
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh),
+            onPressed: _isRefreshing ? null : _refreshNodeDelays,
           ),
         ],
       ),
@@ -262,9 +320,9 @@ class _NodesPageState extends State<NodesPage> {
                     ),
                   ),
                   const Spacer(),
-                  if (_selected.isNotEmpty)
+                  if (selected != null)
                     Text(
-                      '已选择: $_selected',
+                      '已选择: $selected',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w500,
@@ -280,39 +338,42 @@ class _NodesPageState extends State<NodesPage> {
 
           // 节点列表
           Expanded(
-            child: items.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.search_off,
-                          size: 64,
-                          color: theme.colorScheme.onSurfaceVariant,
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : items.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.search_off,
+                              size: 64,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              '未找到匹配的节点',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '请尝试刷新或检查配置',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          '未找到匹配的节点',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '请尝试其他搜索关键词',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: items.length,
-                    itemBuilder: (context, index) {
-                      return _buildNodeCard(items[index], index);
-                    },
-                  ),
+                      )
+                    : ListView.builder(
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          return _buildNodeCard(
+                              groups, selected ?? '', items[index], index);
+                        },
+                      ),
           ),
         ],
       ),

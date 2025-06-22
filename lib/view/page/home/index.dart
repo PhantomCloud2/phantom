@@ -270,52 +270,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       // 节点选择
-                      Expanded(
-                        child: sb.status == const SingboxStatus.started()
-                            ? sb.buildGroupsList(theme)
-                            : Card(
-                                elevation: 0.0,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '节点选择',
-                                        style: TextStyle(
-                                          fontSize: theme
-                                              .textTheme.titleMedium?.fontSize,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10.0),
-                                      const Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            '未启动',
-                                            style: TextStyle(
-                                              fontSize: 26.0,
-                                              // color: colorScheme.primary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8.0),
-                                      Text(
-                                        '请先启动后再选择',
-                                        style: TextStyle(
-                                            fontSize: theme
-                                                .textTheme.bodySmall?.fontSize,
-                                            color: theme.colorScheme.secondary),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                      ),
+                      Expanded(child: sb.buildGroupsList(context)),
                       const SizedBox(width: 6.0),
                       // 订阅信息
                       Expanded(
