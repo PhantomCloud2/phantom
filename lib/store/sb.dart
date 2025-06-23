@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -28,6 +29,8 @@ class SingboxState extends ChangeNotifier {
   bool _operationCancelled = false;
 
   String? _selected;
+
+  StreamSubscription<List<SingboxOutboundGroup>>? _groupsSubscription;
 
   SingboxState(this._singboxService, this._store) {
     _host = _store.backendUrl;
@@ -78,7 +81,7 @@ class SingboxState extends ChangeNotifier {
     _singboxService.watchLogs('').listen((msg) {
       // print('[core]: $msg');
     });
-    _singboxService.watchGroups().listen(_updateGroups);
+    _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
     print('sb init!');
   }
 
@@ -102,9 +105,11 @@ class SingboxState extends ChangeNotifier {
   Future<void> _start() async {
     _operationCancelled = false;
     _updateStatus(const SingboxStatus.starting());
-    await logToFile('Starting');
-    final setupResult = await _singboxService.setup(true).run();
 
+    await logToFile('Starting');
+
+    final setupResult = await _singboxService.setup(true).run();
+    // _groupsSubscription?.resume();
     setupResult.fold(
       (error) {
         _handleError('Error starting', error);
@@ -194,6 +199,7 @@ class SingboxState extends ChangeNotifier {
   Future<void> _stop() async {
     _operationCancelled = true;
     await logToFile('Stopping service');
+    _groupsSubscription?.cancel();
     final stopResult = await _singboxService.stop().run();
     stopResult.fold(
       (error) => _handleError('Error stopping', error),
