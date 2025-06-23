@@ -81,7 +81,7 @@ class SingboxState extends ChangeNotifier {
     _singboxService.watchLogs('').listen((msg) {
       // print('[core]: $msg');
     });
-    _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
+
     print('sb init!');
   }
 
@@ -105,7 +105,7 @@ class SingboxState extends ChangeNotifier {
   Future<void> _start() async {
     _operationCancelled = false;
     _updateStatus(const SingboxStatus.starting());
-
+    _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
     await logToFile('Starting');
 
     final setupResult = await _singboxService.setup(true).run();
