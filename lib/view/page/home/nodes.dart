@@ -259,7 +259,7 @@ class _NodesPageState extends State<NodesPage> {
     final groups =
         sb.groups.where((group) => group.type != ProxyType.urltest).toList();
 
-    final selected = groups.first.selected;
+    final selected = groups?.first?.selected;
     final items = groups.expand((group) => group.items).toList()
       ..sort((a, b) {
         final aTimeout = a.urlTestDelay > 999 || a.urlTestDelay == 0;
