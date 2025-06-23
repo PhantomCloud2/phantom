@@ -1,9 +1,9 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
-import 'package:phantom/singbox/model/singbox_proxy_type.dart';
 import 'package:phantom/singbox/model/singbox_stats.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/singbox/service/singbox_service.dart';
@@ -160,8 +160,12 @@ class SingboxState extends ChangeNotifier {
     }
 
     await logToFile('Starting service');
+
+    // 修改配置文件以适配不同平台
+    String modifiedConfig = _patchConfigForPlatform(config);
+
     final startResult =
-        await _singboxService.start(config, 'Phantom', false).run();
+        await _singboxService.start(modifiedConfig, 'Phantom', false).run();
     cd = false;
     notifyListeners();
 
@@ -188,6 +192,57 @@ class SingboxState extends ChangeNotifier {
         'Started successfully: $s',
       ),
     );
+  }
+
+  /// 根据平台修改配置文件
+  String _patchConfigForPlatform(String originalConfig) {
+    try {
+      // 解析 JSON 配置
+      Map<String, dynamic> config = jsonDecode(originalConfig);
+
+      config['experimental'].remove('clash_api');
+
+      // 根据平台设置不同的 inbounds
+      if (Platform.isAndroid || Platform.isIOS) {
+        // 移动平台使用 TUN 模式
+        config['inbounds'] = [
+          {
+            "type": "tun",
+            "tag": "tun-in",
+            "stack": "gvisor",
+            "mtu": 9000,
+            "address": ["172.19.0.1/30", "2001:0470:f9da:fdfa::1/64"],
+            "auto_route": true,
+            "strict_route": true,
+            "sniff": true,
+            "sniff_override_destination": true
+          }
+        ];
+      } else {
+        // 桌面平台使用 mixed 模式
+        config['inbounds'] = [
+          {
+            "type": "mixed",
+            "tag": "mixed-in",
+            "listen": "127.0.0.1",
+            "listen_port": 9876,
+            "sniff": true,
+            "sniff_override_destination": true,
+            "set_system_proxy": true
+          }
+        ];
+      }
+
+      // 将修改后的配置转换回 JSON 字符串
+      String modifiedConfig = jsonEncode(config);
+
+      return modifiedConfig;
+    } catch (e) {
+      // 如果解析或修改失败，记录错误并返回原始配置
+      logToFile('Failed to patch configuration: $e');
+      logToFile('Using original configuration');
+      return originalConfig;
+    }
   }
 
 // 停止
