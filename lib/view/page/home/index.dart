@@ -409,8 +409,8 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                   Transform.scale(
                     scale: _pulseAnimation.value,
                     child: Container(
-                      width: connectIconSize + 40,
-                      height: connectIconSize + 40,
+                      width: connectIconSize + 50,
+                      height: connectIconSize + 50,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
@@ -421,7 +421,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                     ),
                   ),
 
-                // 连接成功时的扩散圆环
+                // 点击连接时的扩散圆环
                 if (_rippleAnimation.value > 0)
                   Transform.scale(
                     scale: _rippleAnimation.value * 2,
@@ -564,7 +564,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                                           sb.toggleService();
                                         }
                                       },
-                                child: Container(
+                                child: SizedBox(
                                     width: connectIconSize + 40,
                                     height: connectIconSize + 40,
                                     child: Stack(
@@ -593,7 +593,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                                                 Transform.rotate(
                                                   angle:
                                                       _rotationAnimation.value *
-                                                          2 *
+                                                          8 *
                                                           3.14159,
                                                   child: SizedBox(
                                                     width: connectIconSize + 10,
