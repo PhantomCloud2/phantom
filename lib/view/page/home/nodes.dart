@@ -197,7 +197,17 @@ class _NodesPageState extends State<NodesPage> {
         sb.groups.where((group) => group.type != ProxyType.urltest).toList();
 
     final selected = groups?.first?.selected;
-    final items = groups.expand((group) => group.items).toList()
+    final auto = groups
+        .expand((group) => group.items)
+        .toList()
+        .where((item) => item.tag == "智能首选")
+        .toList()
+        .first;
+    final aItems = groups
+        .expand((group) => group.items)
+        .toList()
+        .where((item) => item.tag != "智能首选");
+    final items = aItems.toList()
       ..sort((a, b) {
         final aTimeout = a.urlTestDelay > 999 || a.urlTestDelay == 0;
         final bTimeout = b.urlTestDelay > 999 || b.urlTestDelay == 0;
@@ -205,6 +215,8 @@ class _NodesPageState extends State<NodesPage> {
         if (!aTimeout && bTimeout) return -1;
         return a.urlTestDelay.compareTo(b.urlTestDelay);
       });
+
+    items.insert(0, auto);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
