@@ -3,28 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_proxy_type.dart';
-// import 'package:phantom/singbox/service/singbox_service.dart';
-// import 'package:phantom/store/sb.dart';
-import 'dart:async';
 
 import 'package:phantom/store/sb.dart';
 import 'package:provider/provider.dart';
 
 class NodesPage extends StatefulWidget {
-  // final List<SingboxOutboundGroup> groups;
-  // final String initialSelected;
-  // final Stream<List<SingboxOutboundGroup>> stream;
   final Function(String groupTag, String nodeTag) onSelect;
-  // final List<SingboxOutboundGroup> Function() updateGroups;
-  // final SingboxService? singboxService; // 添加这个参数用于刷新
 
   const NodesPage({
-    // required this.groups,
-    // required this.initialSelected,
-    // required this.updateGroups,
-    // required this.stream,
     required this.onSelect,
-    // this.singboxService, // 可选参数
     super.key,
   });
 
@@ -33,16 +20,9 @@ class NodesPage extends StatefulWidget {
 }
 
 class _NodesPageState extends State<NodesPage> {
-  // late String _selected;
-  // late List<SingboxOutboundGroup> _currentGroups;
-  bool _isLoading = false;
-  bool _isRefreshing = false;
-
   @override
   void initState() {
     super.initState();
-    // _selected = widget.initialSelected;
-    // _currentGroups = widget.groups;
   }
 
   @override
@@ -60,49 +40,6 @@ class _NodesPageState extends State<NodesPage> {
     return (delay > 999 || delay == 0)
         ? '超时'
         : '${(delay / 3).floor() < 22 ? 22 : (delay / 3).floor()} ms';
-  }
-
-  // 刷新节点延迟的方法
-  Future<void> _refreshNodeDelays() async {
-    if (_isRefreshing) return;
-
-    try {
-      if (mounted) {
-        setState(() {
-          // _currentGroups = widget.updateGroups();
-          // print('_currentGroups: $_currentGroups');
-          _isRefreshing = true;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('节点延迟刷新完成'),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('刷新失败: $e'),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Theme.of(context).colorScheme.error,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isRefreshing = false;
-        });
-      }
-    }
   }
 
   Widget _buildNodeCard(List<SingboxOutboundGroup> currentGroups,
@@ -281,18 +218,6 @@ class _NodesPageState extends State<NodesPage> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        actions: [
-          IconButton(
-            icon: _isRefreshing
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh),
-            onPressed: _isRefreshing ? null : _refreshNodeDelays,
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -338,42 +263,40 @@ class _NodesPageState extends State<NodesPage> {
 
           // 节点列表
           Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : items.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.search_off,
-                              size: 64,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              '未找到匹配的节点',
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '请尝试刷新或检查配置',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+            child: items.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.search_off,
+                          size: 64,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                      )
-                    : ListView.builder(
-                        itemCount: items.length,
-                        itemBuilder: (context, index) {
-                          return _buildNodeCard(
-                              groups, selected ?? '', items[index], index);
-                        },
-                      ),
+                        const SizedBox(height: 16),
+                        Text(
+                          '未找到匹配的节点',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '请尝试刷新或检查配置',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      return _buildNodeCard(
+                          groups, selected ?? '', items[index], index);
+                    },
+                  ),
           ),
         ],
       ),

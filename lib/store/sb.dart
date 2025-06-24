@@ -21,6 +21,7 @@ class SingboxState extends ChangeNotifier {
   late final GlobalStore _store;
   SingboxStatus status = const SingboxStatus.stopped();
   List<SingboxOutboundGroup> groups = [];
+  List<SingboxOutboundGroup> activeGroups = [];
   bool cd = false;
   final _isPhantomFlag = true;
   String _host = '';
@@ -28,7 +29,8 @@ class SingboxState extends ChangeNotifier {
   // 是否取消启动
   bool _operationCancelled = false;
 
-  String? _selected;
+  String _selected = '未选择';
+  String _tag = '未知';
 
   StreamSubscription<List<SingboxOutboundGroup>>? _groupsSubscription;
 
@@ -72,6 +74,10 @@ class SingboxState extends ChangeNotifier {
   void _updateGroups(List<SingboxOutboundGroup> g) {
     print('_updateGroups() r groups: $g');
     groups = g;
+    if (g.isNotEmpty) {
+      _selected = g.first.selected ?? '未选择';
+      _tag = g.first.tag;
+    }
     notifyListeners();
   }
 
@@ -106,6 +112,7 @@ class SingboxState extends ChangeNotifier {
     _operationCancelled = false;
     _updateStatus(const SingboxStatus.starting());
     _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
+
     await logToFile('Starting');
 
     final setupResult = await _singboxService.setup(true).run();
@@ -334,45 +341,23 @@ class SingboxState extends ChangeNotifier {
     );
   }
 
-  // 当前使用的节点（暂时无用）
-  Widget buildActiveGroupsInfo() {
-    return StreamBuilder<List<SingboxOutboundGroup>>(
-      stream: _singboxService.watchActiveGroups(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          final activeGroups = snapshot.data!;
-          return Column(
-            children: [
-              Text(
-                  '当前配置: ${activeGroups.isNotEmpty ? activeGroups.first.tag : "None"}'),
-              Text(
-                  '节点: ${activeGroups.isNotEmpty ? activeGroups.first.selected : "None"}'),
-            ],
-          );
-        }
-        return const Text('Loading active groups...');
-      },
-    );
-  }
-
   // 节点选择卡片
   Widget buildGroupsList(BuildContext context) {
     final theme = Theme.of(context);
     final TextTheme textTheme = theme.textTheme;
     final ColorScheme colorScheme = theme.colorScheme;
+    var isStarted = status == const SingboxStatus.started();
 
     return Card(
       elevation: 0.0,
       child: InkWell(
         onTap: () {
+          if (!isStarted) return;
           _store.toggleBottomNav();
           Navigator.push(
               context,
               MaterialPageRoute(
-                  builder: (_) => NodesPage(
-                          // initialSelected: groups.first.selected ?? '',
-                          // groups: groups,
-                          onSelect: (groupTag, nodeTag) {
+                  builder: (_) => NodesPage(onSelect: (groupTag, nodeTag) {
                         _selectOutbound(groupTag, nodeTag);
                       }))).then((_) => _store.toggleBottomNav());
         },
@@ -390,11 +375,10 @@ class SingboxState extends ChangeNotifier {
                 ),
               ),
               const SizedBox(height: 10.0),
-              // TODO: 可能会显示原始数据
               Expanded(
                 child: FittedBox(
                   child: Text(
-                    _selected ?? '未选择',
+                    isStarted ? _selected : '未启动',
                     style: const TextStyle(
                       fontSize: 26.0,
                       // color: colorScheme.primary,
@@ -405,7 +389,7 @@ class SingboxState extends ChangeNotifier {
               ),
               const SizedBox(height: 4.0),
               Text(
-                '当前配置: ${'未知'}', // 提供默认值
+                isStarted ? '当前配置: $_tag' : '请先启动',
                 style: TextStyle(
                     fontSize: textTheme.bodySmall?.fontSize,
                     color: colorScheme.secondary),
@@ -415,90 +399,6 @@ class SingboxState extends ChangeNotifier {
         ),
       ),
     );
-
-    // return StreamBuilder<List<SingboxOutboundGroup>>(
-    //   stream: _singboxService.watchGroups(),
-    //   builder: (context, snapshot) {
-    //     var activeGroups = snapshot.data?.first;
-    //     final groups = snapshot.data
-    //         ?.where((group) => group.type != ProxyType.urltest)
-    //         .toList();
-    //     _selected = activeGroups?.selected ?? '未选择'; // 提供默认值
-    //     // _selected = groups.first.selected; // 提供默认值
-
-    //     return Card(
-    //       elevation: 0.0,
-    //       child: InkWell(
-    //         onTap: () {
-    //           _store.toggleBottomNav();
-    //           Navigator.push(
-    //               context,
-    //               MaterialPageRoute(
-    //                   builder: (_) => NodesPage(
-    //                       groups: groups ?? [],
-    //                       initialSelected: _selected ?? '',
-    //                       // stream: _singboxService.watchGroups(),
-    //                       // singboxService: _singboxService, // 传入 service 实例
-    //                       updateGroups: () => _groups,
-    //                       onSelect: (groupTag, nodeTag) {
-    //                         _selectOutbound(groupTag, nodeTag);
-    //                       }))).then((_) => _store.toggleBottomNav());
-    //           // showModalBottomSheet(
-    //           //   context: context,
-    //           //   isDismissible: true,
-    //           //   showDragHandle: true,
-    //           //   builder: (context) {
-    //           //     return _NodeSelectionDialog(
-    //           //       groups: groups ?? [],
-    //           //       initialSelected: _selected ?? '', // 使用 _selected
-    //           //       onSelect: (groupTag, nodeTag) {
-    //           //         _selectOutbound(groupTag, nodeTag);
-    //           //       },
-    //           //     );
-    //           //   },
-    //           // );
-    //         },
-    //         borderRadius: BorderRadius.circular(8),
-    //         child: Padding(
-    //           padding: const EdgeInsets.all(14),
-    //           child: Column(
-    //             crossAxisAlignment: CrossAxisAlignment.start,
-    //             children: [
-    //               Text(
-    //                 '节点选择',
-    //                 style: TextStyle(
-    //                   fontSize: theme.textTheme.titleMedium?.fontSize,
-    //                   fontWeight: FontWeight.w500,
-    //                 ),
-    //               ),
-    //               const SizedBox(height: 10.0),
-    //               // TODO: 可能会显示原始数据
-    //               Expanded(
-    //                 child: FittedBox(
-    //                   child: Text(
-    //                     _selected ?? '',
-    //                     style: const TextStyle(
-    //                       fontSize: 26.0,
-    //                       // color: colorScheme.primary,
-    //                     ),
-    //                     maxLines: 1, // 限制最大行数为 1
-    //                   ),
-    //                 ),
-    //               ),
-    //               const SizedBox(height: 4.0),
-    //               Text(
-    //                 '当前配置: ${activeGroups?.tag ?? '未知'}', // 提供默认值
-    //                 style: TextStyle(
-    //                     fontSize: textTheme.bodySmall?.fontSize,
-    //                     color: colorScheme.secondary),
-    //               ),
-    //             ],
-    //           ),
-    //         ),
-    //       ),
-    //     );
-    //   },
-    // );
   }
 }
 
