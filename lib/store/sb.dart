@@ -152,16 +152,20 @@ class SingboxState extends ChangeNotifier {
         await logToFile('Fetched, prepare to start');
         await _startService(response.body);
       } else {
-        _handleError(
-            'Failed to fetch configuration', response.statusCode.toString());
+        _handleError('已连接到服务器，但状态码不是 200 而是', response.statusCode.toString());
+        // TODO: 移除 _1 2
+        _showErrorDialog('启动失败_1', '无法从服务器获取配置！', () {
+          _updateStatus(const SingboxStatus.stopped());
+        });
       }
       // final data = await cs.getSingboxConfig(_store.sub?.token ?? '');
       // await logToFile('Get configuration：$data');
       // await logToFile(' configuration to String：${data.toString()}');
     } catch (err) {
-      if (!_operationCancelled) {
-        _handleError('Failed to fetch configuration', err.toString());
-      }
+      _handleError('获取配置文件失败', err.toString());
+      _showErrorDialog('启动失败_2', '无法从服务器获取配置！', () {
+        _updateStatus(const SingboxStatus.stopped());
+      });
     }
   }
 
@@ -265,7 +269,10 @@ class SingboxState extends ChangeNotifier {
     final stopResult = await _singboxService.stop().run();
     stopResult.fold(
       (error) => _handleError('Error stopping', error),
-      (_) => _handleSuccess('Stopped successfully'),
+      (_) {
+        _handleSuccess('Stopped successfully');
+        _updateStatus(const SingboxStatus.stopped());
+      },
     );
   }
 
@@ -277,7 +284,7 @@ class SingboxState extends ChangeNotifier {
     logToFile(message);
   }
 
-  void _showErrorDialog(String title, String message) {
+  void _showErrorDialog(String title, String message, [Function? callback]) {
     // 使用全局key来显示对话框，避免context问题
     Future.delayed(Duration.zero, () {
       if (appShellNavigatorKey.currentContext != null) {
@@ -288,7 +295,12 @@ class SingboxState extends ChangeNotifier {
             content: Text(message),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  if (callback != null) {
+                    callback();
+                  }
+                },
                 child: const Text('确定'),
               ),
             ],
