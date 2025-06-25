@@ -73,12 +73,12 @@ class SingboxState extends ChangeNotifier {
 
   void _updateGroups(List<SingboxOutboundGroup> g) {
     print('_updateGroups() r groups: $g');
-    groups = g;
     if (g.isNotEmpty) {
+      groups = g;
       _selected = g.first.selected ?? '未选择';
       _tag = g.first.tag;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> initService() async {
