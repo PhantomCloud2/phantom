@@ -1,27 +1,33 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/services/interceptors/auth.dart';
 
 class HttpClient {
   static final HttpClient _instance = HttpClient._internal();
   late Dio dio;
-  Map<String, String> headers = {
-    'Content-Type': 'application/x-www-form-urlencoded',
-    'Content-Language': 'zh-CN'
-  };
-
-  String? token;
-
+  PackageInfo? _packageInfo;
   factory HttpClient() {
     return _instance;
   }
 
-  HttpClient._internal() {
-    dio = Dio(BaseOptions(
-      // baseUrl: 'http://demo.aitbook.me:7001/api/v1',
-      headers: headers,
-    ));
+  Map<String, String> get headers => {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Language': 'zh-CN',
+        'User-Agent': 'Phantom/${_packageInfo?.version ?? '1.0.0'} '
+            '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})',
+      };
 
-    dio.interceptors.add(AuthInterceptor());
-    dio.options.headers = headers;
+  Future<void> initPackageInfo(PackageInfo p) async {
+    _packageInfo = p;
+  }
+
+  HttpClient._internal() {
+    dio = Dio(
+      BaseOptions(
+        headers: headers,
+      ),
+    );
+    dio.interceptors.add(AuthInterceptor(headers: headers));
   }
 }

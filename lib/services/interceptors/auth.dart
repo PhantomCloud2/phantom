@@ -1,21 +1,15 @@
 import 'package:dio/dio.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthInterceptor extends Interceptor {
+  final Map<String, String> headers;
+  const AuthInterceptor({required this.headers});
+
   @override
   void onRequest(
       RequestOptions options, RequestInterceptorHandler handler) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
-
-    if (token != null) {
-      options.headers['Authorization'] = token;
-    }
-
     options.queryParameters['t_'] =
         DateTime.now().millisecondsSinceEpoch.toString();
 
-    // print('请求头： ${options.headers.toString()}');
     print('发起请求： ${options.uri}');
     options.data != null ? print('请求参数： ${options.data.toString()}') : null;
     handler.next(options);

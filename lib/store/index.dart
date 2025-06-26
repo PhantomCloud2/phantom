@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/services/apis/index.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/types/index.dart';
@@ -9,9 +10,13 @@ class GlobalStore extends ChangeNotifier {
   bool isLogin = false;
   String backendUrl = '';
   String chatUrl = '';
+  PackageInfo? curPackage;
 
-  initBackendUrl(Map<String, dynamic> u) async {
+  initBackendUrl(Map<String, dynamic> u, String token) async {
+    curPackage = await PackageInfo.fromPlatform();
     backendUrl = HttpClient().dio.options.baseUrl = u['url'];
+    HttpClient().dio.options.headers['Authorization'] = token;
+    HttpClient().initPackageInfo(curPackage!);
     chatUrl = u['chatUrl'];
     print('初始化后端地址: $backendUrl');
   }
