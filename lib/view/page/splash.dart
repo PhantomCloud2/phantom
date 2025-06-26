@@ -26,7 +26,6 @@ class _SplashPageState extends State<SplashPage> {
     final prefs = await SharedPreferences.getInstance();
     final isFirstLaunch = prefs.getBool('is_first_launch') ?? true;
     final token = prefs.getString('token');
-    print('splash token: $token');
 
     // 获取全局状态
     final store = Provider.of<GlobalStore>(context, listen: false);
