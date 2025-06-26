@@ -47,12 +47,26 @@ class UserService {
   // 订阅信息
   Future<NyaResponse<Subscribe>> getSubscribe() async {
     try {
-      print('开始获取订阅信息：${_http.options.baseUrl}');
       final response = await _http.get('/user/getSubscribe');
       final data = NyaResponse<Subscribe>.fromJson(
         response.data,
         (data) => Subscribe.fromJson(data),
       );
+      return data;
+    } on DioException catch (e) {
+      final errMsg = e.response?.data['message'] ?? e.message;
+      throw errMsg;
+    }
+  }
+
+  // 订阅配置文件
+  Future<dynamic> getSubConfig(String token) async {
+    print('开始获取配置请求');
+    try {
+      final response = await _http.get('/client/subscribe', queryParameters: {
+        'token': token,
+      });
+      final data = response.data;
       return data;
     } on DioException catch (e) {
       final errMsg = e.response?.data['message'] ?? e.message;

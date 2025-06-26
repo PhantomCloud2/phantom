@@ -4,13 +4,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:phantom/data/const.dart';
+import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_stats.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/singbox/service/singbox_service.dart';
 // import 'package:phantom/singbox/service/singbox_service_provider.dart';
 import 'package:phantom/store/index.dart';
-import 'package:http/http.dart' as http;
 import 'package:phantom/view/page/home/nodes.dart';
 import 'package:phantom/view/page/home/widget/sb_stat.dart';
 import 'package:country_flags/country_flags.dart';
@@ -23,8 +23,6 @@ class SingboxState extends ChangeNotifier {
   List<SingboxOutboundGroup> groups = [];
   List<SingboxOutboundGroup> activeGroups = [];
   bool cd = false;
-  final _isPhantomFlag = true;
-  String _host = '';
 
   // 是否取消启动
   bool _operationCancelled = false;
@@ -34,9 +32,7 @@ class SingboxState extends ChangeNotifier {
 
   StreamSubscription<List<SingboxOutboundGroup>>? _groupsSubscription;
 
-  SingboxState(this._singboxService, this._store) {
-    _host = _store.backendUrl;
-  }
+  SingboxState(this._singboxService);
 
   Future<void> logToFile(dynamic message) async {
     Directory? directory;
@@ -72,7 +68,7 @@ class SingboxState extends ChangeNotifier {
   }
 
   void _updateGroups(List<SingboxOutboundGroup> g) {
-    print('_updateGroups() r groups: $g');
+    // print('_updateGroups() r groups: $g');
     if (g.isNotEmpty) {
       groups = g;
       _selected = g.first.selected ?? '未选择';
@@ -141,35 +137,25 @@ class SingboxState extends ChangeNotifier {
 
     await logToFile('Fetching configuration');
     try {
-      final response = await _fetchConfiguration();
+      final data = await UserService().getSubConfig(_store.sub?.token ?? '');
+      ;
 
       if (_operationCancelled) {
         _updateStatus(const SingboxStatus.stopped());
         return;
       }
 
-      if (response.statusCode == 200) {
-        await logToFile('Fetched, prepare to start');
-        await _startService(response.body);
-      } else {
-        _handleError('已连接到服务器，但状态码不是 200 而是', response.statusCode.toString());
-        // TODO: 移除 _1 2
-        _showErrorDialog('启动失败_1', '无法从服务器获取配置！', () {
-          _updateStatus(const SingboxStatus.stopped());
-        });
-      }
-      // final data = await cs.getSingboxConfig(_store.sub?.token ?? '');
-      // await logToFile('Get configuration：$data');
-      // await logToFile(' configuration to String：${data.toString()}');
+      await logToFile('Fetched, prepare to start');
+      await _startService(data);
     } catch (err) {
       _handleError('获取配置文件失败', err.toString());
-      _showErrorDialog('启动失败_2', '无法从服务器获取配置！', () {
+      _showErrorDialog('启动失败', '请检查你的网络连接！', () {
         _updateStatus(const SingboxStatus.stopped());
       });
     }
   }
 
-  Future<void> _startService(String config) async {
+  Future<void> _startService(Map<String, dynamic> config) async {
     if (_operationCancelled) {
       _updateStatus(const SingboxStatus.stopped());
       return;
@@ -211,10 +197,10 @@ class SingboxState extends ChangeNotifier {
   }
 
   /// 根据平台修改配置文件
-  String _patchConfigForPlatform(String originalConfig) {
+  String _patchConfigForPlatform(Map<String, dynamic> originalConfig) {
     try {
       // 解析 JSON 配置
-      Map<String, dynamic> config = jsonDecode(originalConfig);
+      Map<String, dynamic> config = originalConfig;
 
       config['experimental'].remove('clash_api');
 
@@ -257,7 +243,7 @@ class SingboxState extends ChangeNotifier {
       // 如果解析或修改失败，记录错误并返回原始配置
       logToFile('Failed to patch configuration: $e');
       logToFile('Using original configuration');
-      return originalConfig;
+      return originalConfig.toString();
     }
   }
 
@@ -311,14 +297,6 @@ class SingboxState extends ChangeNotifier {
         logToFile('无法显示错误对话框: $title - $message');
       }
     });
-  }
-
-  Future<http.Response> _fetchConfiguration() {
-    var u = Uri.parse(
-      '$_host/client/subscribe?token=${_store.sub?.token}&flag=${_isPhantomFlag ? 'phantom' : 'sing-box'}',
-    );
-    print('获取配置请求：${u.toString()}');
-    return http.get(u);
   }
 
   Future<void> _selectOutbound(String groupTag, String outboundTag) async {
