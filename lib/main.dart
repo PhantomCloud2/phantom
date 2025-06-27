@@ -17,7 +17,8 @@ Future<void> main() async {
         create: (context) {
           final singboxService =
               Provider.of<SingboxService>(context, listen: false);
-          final singboxState = SingboxState(singboxService);
+          final store = Provider.of<GlobalStore>(context, listen: false);
+          final singboxState = SingboxState(singboxService, store);
           singboxState.initService();
 
           return singboxState;

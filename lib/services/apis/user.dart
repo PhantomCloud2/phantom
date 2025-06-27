@@ -60,7 +60,7 @@ class UserService {
   }
 
   // 订阅配置文件
-  Future<dynamic> getSubConfig(String token) async {
+  Future<Map<String, dynamic>> getSubConfig(String token) async {
     print('开始获取配置请求');
     try {
       final response = await _http.get('/client/subscribe', queryParameters: {

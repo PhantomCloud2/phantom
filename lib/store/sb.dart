@@ -15,6 +15,7 @@ import 'package:phantom/view/page/home/nodes.dart';
 import 'package:phantom/view/page/home/widget/sb_stat.dart';
 import 'package:country_flags/country_flags.dart';
 import 'package:phantom/app.dart' show appShellNavigatorKey;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SingboxState extends ChangeNotifier {
   late final SingboxService _singboxService;
@@ -31,8 +32,10 @@ class SingboxState extends ChangeNotifier {
   String _tag = '未知';
 
   StreamSubscription<List<SingboxOutboundGroup>>? _groupsSubscription;
-
-  SingboxState(this._singboxService);
+  Map<String, dynamic>? _config;
+  SingboxState(this._singboxService, s) {
+    _store = s;
+  }
 
   Future<void> logToFile(dynamic message) async {
     Directory? directory;
@@ -77,8 +80,53 @@ class SingboxState extends ChangeNotifier {
     }
   }
 
+  // TODO: 初始化配置文件
+  Future<void> initConfig([bool? force]) async {
+    getConfig() async =>
+        await UserService().getSubConfig(_store.sub?.token ?? '');
+
+    if (force != null) {
+      _config = await getConfig();
+      return;
+    }
+    try {
+      // 获取本地存储的时间
+      final prefs = await SharedPreferences.getInstance();
+      final savedTime = prefs.getString('config_expiry_time');
+
+      // 如果存在保存的时间,检查是否过期
+      if (savedTime != null) {
+        final expiryTime = DateTime.parse(savedTime);
+        if (DateTime.now().isAfter(expiryTime)) {
+          print('配置文件已过期,需要重新获取');
+          _config = await getConfig();
+
+          // 保存新的过期时间(当前时间+24小时)
+          final newExpiryTime = DateTime.now().add(const Duration(hours: 24));
+          await prefs.setString(
+              'config_expiry_time', newExpiryTime.toIso8601String());
+        } else {
+          // 未过期,使用缓存的配置
+          _config = jsonDecode(prefs.getString('cached_config') ?? '{}');
+        }
+      } else {
+        // 首次运行,获取配置并保存
+        _config = await getConfig();
+
+        // 保存配置和过期时间
+        final expiryTime = DateTime.now().add(const Duration(hours: 24));
+        await prefs.setString(
+            'config_expiry_time', expiryTime.toIso8601String());
+        await prefs.setString('cached_config', jsonEncode(_config));
+      }
+    } catch (e) {
+      print('Error fetching configuration: $e');
+    }
+  }
+
   Future<void> initService() async {
     await _singboxService.init();
+    // await initConfig();
     _singboxService.watchStatus().listen(_updateStatus);
     _singboxService.watchLogs('').listen((msg) {
       // print('[core]: $msg');
@@ -134,22 +182,14 @@ class SingboxState extends ChangeNotifier {
       _updateStatus(const SingboxStatus.stopped());
       return;
     }
-
-    await logToFile('Fetching configuration');
     try {
+      await logToFile('Fetching configuration');
       final data = await UserService().getSubConfig(_store.sub?.token ?? '');
-      ;
-
-      if (_operationCancelled) {
-        _updateStatus(const SingboxStatus.stopped());
-        return;
-      }
-
       await logToFile('Fetched, prepare to start');
       await _startService(data);
     } catch (err) {
       _handleError('获取配置文件失败', err.toString());
-      _showErrorDialog('启动失败', '请检查你的网络连接！', () {
+      _showErrorDialog('启动失败', '获取配置文件失败，请检查你的网络连接！', () {
         _updateStatus(const SingboxStatus.stopped());
       });
     }
