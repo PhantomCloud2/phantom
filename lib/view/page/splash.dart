@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:phantom/services/http_client.dart';
-import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:provider/provider.dart';
 import 'package:phantom/store/index.dart';
@@ -31,11 +29,9 @@ class _SplashPageState extends State<SplashPage> {
     // 获取全局状态
     if (!mounted) return;
     final store = Provider.of<GlobalStore>(context, listen: false);
-    final localStorage = Provider.of<LocalStorage>(context, listen: false);
 
     // 确保基本配置已加载
     try {
-      await localStorage.init();
       final u = (await getBaseConfig());
       await store.initBackendUrl(u, token ?? '');
       await store.fetchCommonConfig();

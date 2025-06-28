@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:phantom/data/const.dart';
+import 'package:phantom/data/settings.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_stats.dart';
@@ -11,7 +12,6 @@ import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/singbox/service/singbox_service.dart';
 // import 'package:phantom/singbox/service/singbox_service_provider.dart';
 import 'package:phantom/store/index.dart';
-import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/view/page/home/nodes.dart';
 import 'package:phantom/view/page/home/widget/sb_stat.dart';
 import 'package:country_flags/country_flags.dart';
@@ -21,7 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class SingboxState extends ChangeNotifier {
   late final SingboxService _singboxService;
   late final GlobalStore _store;
-  late final LocalStorage localStorage;
+  // late final LocalStorage localStorage;
   SingboxStatus status = const SingboxStatus.stopped();
   List<SingboxOutboundGroup> groups = [];
   List<SingboxOutboundGroup> activeGroups = [];
@@ -37,9 +37,8 @@ class SingboxState extends ChangeNotifier {
 
   StreamSubscription<List<SingboxOutboundGroup>>? _groupsSubscription;
   Map<String, dynamic>? _config;
-  SingboxState(this._singboxService, s, l) {
+  SingboxState(this._singboxService, s) {
     _store = s;
-    localStorage = l;
   }
 
   Future<void> logToFile(dynamic message) async {
@@ -300,7 +299,7 @@ class SingboxState extends ChangeNotifier {
           }
         ];
 
-        if (localStorage.get<bool>('isGlobalMode')) {
+        if (AppSettings.isGlobalMode.value) {
           config['route'].remove('rule_set');
           config['route']['rules'] = (config['route']['rules'] as List)
               .where((rule) =>

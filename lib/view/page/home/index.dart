@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/data/settings.dart';
 import 'package:phantom/store/index.dart';
-import 'package:phantom/store/localStorage.dart';
+// import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/view/page/home/widget/stat.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
@@ -201,7 +202,6 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
     SingboxState sb = Provider.of<SingboxState>(context);
     final goRouter = GoRouter.of(context);
     final store = Provider.of<GlobalStore>(context);
-    final localStorage = Provider.of<LocalStorage>(context);
     final sub = store.sub;
     final flowData = store.flowData;
 
@@ -258,20 +258,22 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                         ? theme.colorScheme.primary
                         : theme.colorScheme.secondary),
               ),
-              Text('isGlobalMode：${localStorage.get<bool>('isGlobalMode')}'),
+              Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   TextButton(
                       onPressed: () {
-                        // sb.updateMode('rule');
-                        localStorage.set<bool>('isGlobalMode', false);
+                        setState(() {
+                          AppSettings.isGlobalMode.value = false;
+                        });
                       },
                       child: const Text('规则')),
                   TextButton(
                       onPressed: () {
-                        // sb.updateMode('global');
-                        localStorage.set<bool>('isGlobalMode', true);
+                        setState(() {
+                          AppSettings.isGlobalMode.value = true;
+                        });
                       },
                       child: const Text('全局')),
                 ],
