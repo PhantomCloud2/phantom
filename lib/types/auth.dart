@@ -4,18 +4,14 @@ part 'auth.g.dart';
 @JsonSerializable()
 class LoginAndRegSuccess {
   @JsonKey(name: 'auth_data')
-  final String authData;
+  late String authData;
 
   @JsonKey(name: 'is_admin')
-  final int? isAdmin;
+  late int? isAdmin;
 
-  final String token;
+  late String token;
 
-  LoginAndRegSuccess({
-    required this.authData,
-    required this.isAdmin,
-    required this.token,
-  });
+  LoginAndRegSuccess();
 
   factory LoginAndRegSuccess.fromJson(dynamic json) =>
       _$LoginAndRegSuccessFromJson(json);

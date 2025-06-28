@@ -4,52 +4,35 @@ part 'user.g.dart';
 
 @JsonSerializable(genericArgumentFactories: true)
 class UserInfo {
-  final String email;
+  late String email;
   @JsonKey(name: 'transfer_enable')
-  final int transferEnable; // 总流量
+  late int transferEnable; // 总流量
   @JsonKey(name: 'last_login_at')
-  final int? lastLoginAt;
+  late int? lastLoginAt;
   @JsonKey(name: 'created_at')
-  final int createdAt;
-  final int banned; // 封禁
+  late int createdAt;
+  late int banned; // 封禁
   @JsonKey(name: 'remind_expire')
-  final int remindExpire; // 流量到期提醒
+  late int remindExpire; // 流量到期提醒
   @JsonKey(name: 'remind_traffic')
-  final int remindTraffic; // 流量告急提醒
+  late int remindTraffic; // 流量告急提醒
   @JsonKey(name: 'expired_at')
-  final int? expiredAt;
-  final int balance;
+  late int? expiredAt;
+  late int balance;
   @JsonKey(name: 'commission_balance')
-  final int commissionBalance; // 剩余佣金
+  late int commissionBalance; // 剩余佣金
   @JsonKey(name: 'plan_id')
-  final int? planId;
-  final int? discount;
+  late int? planId;
+  late int? discount;
   @JsonKey(name: 'commission_rate')
-  final int? commissionRate;
+  late int? commissionRate;
   @JsonKey(name: 'telegram_id')
-  final String? telegramId;
-  final String uuid;
+  late String? telegramId;
+  late String uuid;
   @JsonKey(name: 'avatar_url')
-  final String avatarUrl;
+  late String avatarUrl;
 
-  UserInfo({
-    required this.email,
-    required this.transferEnable,
-    required this.lastLoginAt,
-    required this.createdAt,
-    required this.banned,
-    required this.remindExpire,
-    required this.remindTraffic,
-    required this.expiredAt,
-    required this.balance,
-    required this.commissionBalance,
-    required this.planId,
-    required this.discount,
-    required this.commissionRate,
-    required this.telegramId,
-    required this.uuid,
-    required this.avatarUrl,
-  });
+  UserInfo();
 
   factory UserInfo.fromJson(dynamic json) => _$UserInfoFromJson(json);
   Map<String, dynamic> toJson() => _$UserInfoToJson(this);
