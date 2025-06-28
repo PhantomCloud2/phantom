@@ -11,6 +11,7 @@ import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/singbox/service/singbox_service.dart';
 // import 'package:phantom/singbox/service/singbox_service_provider.dart';
 import 'package:phantom/store/index.dart';
+import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/view/page/home/nodes.dart';
 import 'package:phantom/view/page/home/widget/sb_stat.dart';
 import 'package:country_flags/country_flags.dart';
@@ -20,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class SingboxState extends ChangeNotifier {
   late final SingboxService _singboxService;
   late final GlobalStore _store;
+  late final LocalStorage localStorage;
   SingboxStatus status = const SingboxStatus.stopped();
   List<SingboxOutboundGroup> groups = [];
   List<SingboxOutboundGroup> activeGroups = [];
@@ -31,10 +33,13 @@ class SingboxState extends ChangeNotifier {
   String _selected = '未选择';
   String _tag = '未知';
 
+  bool isGlobalMode = false;
+
   StreamSubscription<List<SingboxOutboundGroup>>? _groupsSubscription;
   Map<String, dynamic>? _config;
-  SingboxState(this._singboxService, s) {
+  SingboxState(this._singboxService, s, l) {
     _store = s;
+    localStorage = l;
   }
 
   Future<void> logToFile(dynamic message) async {
@@ -68,6 +73,11 @@ class SingboxState extends ChangeNotifier {
 
     // 更新后要通知
     notifyListeners();
+  }
+
+  _updateSet() async {
+    // isGlobalMode =
+    // notifyListeners();
   }
 
   void _updateGroups(List<SingboxOutboundGroup> g) {
@@ -131,7 +141,7 @@ class SingboxState extends ChangeNotifier {
     _singboxService.watchLogs('').listen((msg) {
       // print('[core]: $msg');
     });
-
+    await _updateSet();
     print('sb init!');
   }
 
@@ -174,6 +184,35 @@ class SingboxState extends ChangeNotifier {
         }
         _fetchConfigAndStart();
       },
+    );
+  }
+
+  // 重启
+  Future<void> restart() async {
+    _operationCancelled = false;
+    _updateStatus(const SingboxStatus.starting());
+
+    await logToFile('Restarting');
+    await logToFile('Fetching configuration');
+    _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
+    final config = await UserService().getSubConfig(_store.sub?.token ?? '');
+    String modifiedConfig = _patchConfigForPlatform(config);
+
+    final restartResult =
+        await _singboxService.restart(modifiedConfig, 'Phantom', false).run();
+
+    cd = false;
+    notifyListeners();
+
+    restartResult.fold(
+      (error) {
+        _handleError('Error restarting', error);
+        // 重置状态为停止
+        _updateStatus(const SingboxStatus.stopped());
+      },
+      (s) => _handleSuccess(
+        'Restarted successfully: $s',
+      ),
     );
   }
 
@@ -260,6 +299,15 @@ class SingboxState extends ChangeNotifier {
             "sniff_override_destination": true
           }
         ];
+
+        if (localStorage.get<bool>('isGlobalMode')) {
+          config['route'].remove('rule_set');
+          config['route']['rules'] = (config['route']['rules'] as List)
+              .where((rule) =>
+                  rule['rule_set'] != 'geoip-cn' &&
+                  rule['rule_set'] != 'geosite-cn')
+              .toList();
+        }
       } else {
         // 桌面平台使用 mixed 模式
         config['inbounds'] = [
