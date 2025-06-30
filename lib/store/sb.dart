@@ -209,9 +209,12 @@ class SingboxState extends ChangeNotifier {
         // 重置状态为停止
         _updateStatus(const SingboxStatus.stopped());
       },
-      (s) => _handleSuccess(
-        'Restarted successfully: $s',
-      ),
+      (s) {
+        _handleSuccess(
+          'Restarted successfully: $s',
+        );
+        _updateStatus(const SingboxStatus.started());
+      },
     );
   }
 
