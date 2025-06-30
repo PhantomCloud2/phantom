@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/singbox/model/singbox_stats.dart';
+import 'package:phantom/data/settings.dart';
+import 'package:slide_switcher/slide_switcher.dart';
 
 Widget buildStatsFrame(SingboxStats stats, BuildContext context) {
   return Column(
@@ -60,4 +62,66 @@ Widget buildStatCard(BuildContext context, IconData icon, Color color,
               )
             ],
           )));
+}
+
+Widget buildToggleModeTabs(
+  BuildContext context,
+  Function setState,
+) {
+  final ThemeData theme = Theme.of(context);
+  int selectedIndex = AppSettings.isGlobalMode.value ? 1 : 0;
+  return SlideSwitcher(
+    onSelect: (i) {
+      setState(() {
+        selectedIndex = i;
+        AppSettings.isGlobalMode.value = (i == 1);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(i == 1 ? '已切换至全局模式' : '已切换至智能模式'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    },
+    initialIndex: selectedIndex,
+    containerHeight: 50,
+    containerWight: 200,
+    slidersColors: [
+      theme.colorScheme.primary,
+    ],
+    containerColor: theme.colorScheme.surfaceContainer,
+    indents: 6.0,
+    children: [
+      TextButton.icon(
+        onPressed: null,
+        icon: Icon(Icons.webhook,
+            color: AppSettings.isGlobalMode.value
+                ? Colors.black
+                : theme.colorScheme.onPrimary),
+        label: Text(
+          '智能',
+          style: TextStyle(
+            color: AppSettings.isGlobalMode.value
+                ? Colors.black
+                : theme.colorScheme.onPrimary,
+          ),
+        ),
+      ),
+      TextButton.icon(
+        onPressed: null,
+        icon: Icon(Icons.public,
+            color: AppSettings.isGlobalMode.value
+                ? theme.colorScheme.onPrimary
+                : Colors.black),
+        label: Text(
+          '全局',
+          style: TextStyle(
+            color: AppSettings.isGlobalMode.value
+                ? theme.colorScheme.onPrimary
+                : Colors.black,
+          ),
+        ),
+      )
+    ],
+  );
 }

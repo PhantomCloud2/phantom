@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:phantom/data/settings.dart';
 import 'package:phantom/store/index.dart';
 // import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/view/page/home/widget/sb_stat.dart';
 import 'package:phantom/view/page/home/widget/stat.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
 // import 'package:phantom/view/auth/login.dart';
@@ -254,33 +254,23 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                         ? '连接中'
                         : '未连接',
                 style: TextStyle(
+                    fontSize: 16,
                     color: sb.status == const SingboxStatus.started()
                         ? theme.colorScheme.primary
                         : theme.colorScheme.secondary),
               ),
-              Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  TextButton(
-                      onPressed: () {
-                        setState(() {
-                          AppSettings.isGlobalMode.value = false;
-                        });
-                      },
-                      child: const Text('规则')),
-                  TextButton(
-                      onPressed: () {
-                        setState(() {
-                          AppSettings.isGlobalMode.value = true;
-                        });
-                      },
-                      child: const Text('全局')),
-                ],
-              ),
-
               const Spacer(),
 
+              // Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
+              Opacity(
+                opacity: isStared ? 0.5 : 1.0,
+                child: IgnorePointer(
+                  ignoring: isStared,
+                  child: buildToggleModeTabs(context, setState),
+                ),
+              ),
+
+              const SizedBox(height: 12),
               // 流量统计信息
               // sb.status == const SingboxStatus.started()
               //     ? sb.buildStatsInfo(context)
