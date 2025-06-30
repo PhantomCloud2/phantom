@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:phantom/utils/local_storage.dart';
 
-class AppSettings extends ChangeNotifier {
+class AppSettings {
   // static const String _namespace = 'AppSettings';
   static AppSettings? _instance;
 
