@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/services/apis/auth.dart';
+import 'package:phantom/services/http_client.dart';
 import 'package:phantom/store/index.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -136,6 +137,7 @@ class _LoginPageState extends State<LoginPage> {
         await prefs.setString('email', _emailController.text);
         await prefs.setString('token', res.data.authData);
         await prefs.setBool('isLogin', true);
+        HttpClient().dio.options.headers['Authorization'] = res.data.authData;
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -146,7 +148,6 @@ class _LoginPageState extends State<LoginPage> {
           await store.fetchUserCommonConfig();
           await store.fetchSubscription();
           // 登录成功后跳转到主页
-          // TODO: 连接后没有流量使用就不显示节点选择
           if (!store.isLogin) store.toggleLogin();
           context.go('/home');
           // Navigator.of(context).pushReplacementNamed('/');
