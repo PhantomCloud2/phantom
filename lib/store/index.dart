@@ -33,6 +33,7 @@ class GlobalStore extends ChangeNotifier {
       print('站点配置信息获取成功: ${config.toString()}');
     } catch (e) {
       print('初始化站点配置信息时发生错误: $e');
+      rethrow;
     }
   }
 
@@ -60,6 +61,7 @@ class GlobalStore extends ChangeNotifier {
       print('用户信息获取成功: ${userInfo.toString()}');
     } catch (e) {
       print('初始化用户信息时发生错误: $e');
+      rethrow;
     }
   }
 
@@ -73,6 +75,7 @@ class GlobalStore extends ChangeNotifier {
       print('用户配置获取成功: ${res.data.toString()}');
     } catch (e) {
       print('初始化用户配置时发生错误: $e');
+      rethrow;
     }
   }
 
@@ -104,6 +107,7 @@ class GlobalStore extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       print('获取订阅信息时发生错误: $e');
+      rethrow;
     }
   }
 
@@ -117,6 +121,7 @@ class GlobalStore extends ChangeNotifier {
       print('获取统计信息成功: ${stat.toString()}');
     } catch (e) {
       print('获取统计信息时发生错误: $e');
+      rethrow;
     }
   }
 
@@ -130,6 +135,7 @@ class GlobalStore extends ChangeNotifier {
       print('获取版本信息成功: ${v.toString()}');
     } catch (e) {
       print('获取版本信息时发生错误: $e');
+      rethrow;
     }
   }
 
