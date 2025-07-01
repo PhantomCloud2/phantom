@@ -22,16 +22,16 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _navigateToNextScreen() async {
-    final prefs = await SharedPreferences.getInstance();
-    final isFirstLaunch = prefs.getBool('is_first_launch') ?? true;
-    final token = prefs.getString('token');
-
-    // 获取全局状态
-    if (!mounted) return;
-    final store = Provider.of<GlobalStore>(context, listen: false);
-
-    // 确保基本配置已加载
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final isFirstLaunch = prefs.getBool('is_first_launch') ?? true;
+      final token = prefs.getString('token');
+
+      // 获取全局状态
+      if (!mounted) return;
+      final store = Provider.of<GlobalStore>(context, listen: false);
+
+      // 确保基本配置已加载
       final u = (await getBaseConfig());
       await store.initBackendUrl(u, token ?? '');
       await store.fetchCommonConfig();
@@ -43,32 +43,36 @@ class _SplashPageState extends State<SplashPage> {
         await store.fetchSubscription();
         await store.fetchVersion();
         await store.fetchStat();
+
+        // 所有用户相关数据加载成功后才设置登录状态
         if (!store.isLogin) store.toggleLogin();
       }
+
+      // 延迟一点时间以显示启动页面（可选）
+      // await Future.delayed(const Duration(seconds: 1));
+
+      if (!mounted) return;
+
+      if (isFirstLaunch) {
+        // 首次启动，导航到引导页
+        context.go('/onboarding');
+        // 更新首次启动状态
+        await prefs.setBool('is_first_launch', false);
+      } else if (token != null && store.isLogin) {
+        // 已登录且数据加载成功，导航到主页
+        context.go('/home');
+      } else {
+        // 未登录或登录失败，导航到登录页
+        context.go('/auth/login');
+      }
     } catch (e) {
-      // 处理错误
-      setState(() {
-        _errorMessage = '初始化错误: $e'; // 更新错误信息
-      });
-      return; // 退出函数
-    }
-
-    // 延迟2秒以显示启动页面
-    // await Future.delayed(const Duration(seconds: 2));
-
-    if (!mounted) return;
-
-    if (isFirstLaunch) {
-      // 首次启动，导航到引导页
-      context.go('/onboarding');
-      // 更新首次启动状态
-      await prefs.setBool('is_first_launch', false);
-    } else if (token != null) {
-      // 已登录，导航到主页
-      context.go('/home');
-    } else {
-      // 未登录，导航到登录页
-      context.go('/auth/login');
+      // 处理初始化错误
+      print('初始化错误: $e');
+      if (mounted) {
+        setState(() {
+          _errorMessage = '初始化失败: ${e.toString()}';
+        });
+      }
     }
   }
 
@@ -95,13 +99,6 @@ class _SplashPageState extends State<SplashPage> {
                 ),
               ],
             ),
-            // Image.asset(
-            //   'assets/images/logo-t.png',
-            //   width: 120,
-            //   height: 120,
-            //   // 如果没有logo资源，可以使用以下替代方案
-            //   errorBuilder: (context, error, stackTrace) =>
-            // ),
             const SizedBox(height: 24),
             Text(
               'Phantom',
@@ -112,7 +109,6 @@ class _SplashPageState extends State<SplashPage> {
                 shadows: [
                   Shadow(
                     color: color.primary.withOpacity(0.2),
-                    // offset: const Offset(2.0, 2.0),
                     blurRadius: 5.0,
                   ),
                 ],
@@ -120,11 +116,18 @@ class _SplashPageState extends State<SplashPage> {
             ),
             const SizedBox(height: 16),
             if (_errorMessage != null) ...[
-              Text(
-                _errorMessage!,
-                style: const TextStyle(color: Colors.red),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  _errorMessage!,
+                  style: TextStyle(
+                    color: color.error,
+                    fontSize: 14,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () {
                   setState(() {
@@ -137,7 +140,7 @@ class _SplashPageState extends State<SplashPage> {
               )
             ] else
               CircularProgressIndicator(
-                color: color.onSurface,
+                color: color.primary,
               ),
           ],
         ),
