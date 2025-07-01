@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:phantom/core/model/optional_range.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/services/apis/user.dart';
@@ -31,7 +32,7 @@ class SingboxState extends ChangeNotifier {
   bool _operationCancelled = false;
 
   String _selected = '未选择';
-  String _tag = '未知';
+  double _nodeDelay = 0.0;
 
   bool isGlobalMode = false;
 
@@ -84,7 +85,9 @@ class SingboxState extends ChangeNotifier {
     if (g.isNotEmpty) {
       groups = g;
       _selected = g.first.selected ?? '未选择';
-      _tag = g.first.tag;
+      _nodeDelay =
+          (g.first.items.where((e) => e.tag == _selected).first.urlTestDelay) /
+              4;
       notifyListeners();
     }
   }
@@ -470,7 +473,7 @@ class SingboxState extends ChangeNotifier {
               ),
               const SizedBox(height: 4.0),
               Text(
-                isStarted ? '当前配置: $_tag' : '请先启动',
+                isStarted ? '当前延迟：${_nodeDelay.floor()} ms' : '请先启动',
                 style: TextStyle(
                     fontSize: textTheme.bodySmall?.fontSize,
                     color: colorScheme.secondary),
