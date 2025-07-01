@@ -21,16 +21,32 @@ List<Map<String, dynamic>> getFirstPrice(Plan item) {
 }
 
 Future<Map<String, dynamic>> getBaseConfig() async {
-  try {
-    final res = await http.get(Uri.parse(serviceUrl));
-    return jsonDecode(res.body);
-  } on SocketException catch (e) {
-    throw '网络连接失败: $e';
-  } on TimeoutException {
-    throw '请求超时';
-  } on FormatException {
-    throw '响应数据格式错误';
-  } catch (e) {
-    throw '获取服务器地址失败: $e';
+  List<String> errors = [];
+
+  for (int i = 0; i < serviceUrls.length; i++) {
+    try {
+      final res = await http.get(Uri.parse(serviceUrls[i]));
+      if (res.statusCode == 200) {
+        return jsonDecode(res.body);
+      } else {
+        errors.add('URL ${i + 1}: HTTP ${res.statusCode}');
+        continue;
+      }
+    } on SocketException catch (e) {
+      print('URL ${i + 1}: 网络连接失败 - $e');
+      errors.add('URL ${i + 1}: 网络连接失败 - $e');
+    } on TimeoutException {
+      print('URL ${i + 1}: 请求超时');
+      errors.add('URL ${i + 1}: 请求超时');
+    } on FormatException {
+      print('URL ${i + 1}: 响应数据格式错误');
+      errors.add('URL ${i + 1}: 响应数据格式错误');
+    } catch (e) {
+      print('URL ${i + 1}: 请求失败 - $e');
+      errors.add('URL ${i + 1}: 请求失败 - $e');
+    }
   }
+
+  // 所有URL都失败了
+  throw '无法连接至服务器\n${errors.join('\n')}';
 }
