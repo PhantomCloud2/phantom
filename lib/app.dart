@@ -33,6 +33,7 @@ class PhantomApp extends ConsumerStatefulWidget {
   ConsumerState<PhantomApp> createState() => _PhantomAppState();
 }
 
+final navigatorKey = GlobalKey<NavigatorState>();
 final appShellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'app shell');
 
 class _PhantomAppState extends ConsumerState<PhantomApp> {
@@ -65,6 +66,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
   GoRouter _createRouter() {
     return GoRouter(
       debugLogDiagnostics: true,
+      navigatorKey: navigatorKey,
       // 将初始路由设置为启动页面
       initialLocation: '/',
       routes: [
