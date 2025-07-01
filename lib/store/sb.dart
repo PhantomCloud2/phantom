@@ -433,6 +433,7 @@ class SingboxState extends ChangeNotifier {
       child: InkWell(
         onTap: () {
           if (!isStarted) return;
+          if (groups.isEmpty) return;
           _store.toggleBottomNav();
           Navigator.push(
               context,
