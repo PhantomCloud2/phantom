@@ -32,14 +32,26 @@ class _NodesPageState extends State<NodesPage> {
 
   Color _getDelayColor(int delay) {
     if (delay > 999 || delay == 0) return Theme.of(context).colorScheme.error;
-    if ((delay / 3) > 120) return Colors.orange;
+    if ((delay / 4) > 120) return Colors.orange;
     return Colors.green;
   }
 
   String _getDelayText(int delay) {
     return (delay > 999 || delay == 0)
         ? '超时'
-        : '${(delay / 3).floor() < 22 ? 22 : (delay / 3).floor()} ms';
+        : '${(delay / 4).floor() < 22 ? 22 : (delay / 4).floor()} ms';
+  }
+
+// 移除国旗emoji
+  String _removeFlagEmojis(String input) {
+    // 匹配国旗、旗帜类emoji的正则表达式
+    // 包括：🏳️, 🏴, 🏴‍☠️, 🏁, 🚩, 🏳️‍🌈 等
+    final flagEmojiRegex = RegExp(
+      r'[\u{1F1E6}-\u{1F1FF}]{2}|[\u{1F3F3}\u{1F3F4}](?:\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0077}\u{E006C}\u{E0073}|\u{E0073}\u{E0063}\u{E0074})\u{E007F}|\u200D\u{1F308})',
+      unicode: true,
+    );
+
+    return input.replaceAll(flagEmojiRegex, '');
   }
 
   Widget _buildNodeCard(List<SingboxOutboundGroup> currentGroups,
@@ -106,7 +118,9 @@ class _NodesPageState extends State<NodesPage> {
                 // 国旗图标
                 if (item.tag != "智能首选")
                   CountryFlag.fromCountryCode(
-                    countryCodes[item.tag.split('-').first] ?? '',
+                    countryCodes[
+                            _removeFlagEmojis(item.tag).split('-').first] ??
+                        '',
                     height: 20,
                     width: 28,
                     shape: const Circle(),
@@ -131,7 +145,8 @@ class _NodesPageState extends State<NodesPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.tag,
+                        _removeFlagEmojis(item.tag),
+                        // item.tag,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontWeight:
                               isSelected ? FontWeight.w600 : FontWeight.w500,
@@ -200,7 +215,7 @@ class _NodesPageState extends State<NodesPage> {
     final auto = groups
         .expand((group) => group.items)
         .toList()
-        .where((item) => item.tag == "智能首选")
+        .where((item) => (item.tag) == "智能首选")
         .toList()
         .first;
     final aItems = groups
