@@ -91,12 +91,9 @@ flutter:
     - assets/images/logo-n.png
 
   fonts:
-    - family: MiSans
-      fonts:
-        - asset: assets/fonts/MiSans-Regular.ttf
-    # - family: Shabnam
+    # - family: MiSans
     #   fonts:
-    #     - asset: assets/fonts/Shabnam.ttf
+    #     - asset: assets/fonts/MiSans-Regular.ttf
     # - family: Roboto
     #   fonts:
     #     - asset: assets/fonts/Roboto.ttf

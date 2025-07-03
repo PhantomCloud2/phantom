@@ -5,7 +5,7 @@ import 'package:phantom/gen/translations.g.dart';
 
 extension AppLocaleX on AppLocale {
   String get preferredFontFamily => this == AppLocale.zhCn
-      ? FontFamily.miSans
+      ? ''
       : (!Platform.isWindows ? "" : FontFamily.emoji);
 
   String get localeName => switch (flutterLocale.toString()) {
