@@ -42,7 +42,9 @@ class SingboxState extends ChangeNotifier {
     _store = s;
   }
 
-  Future<void> logToFile(dynamic message) async {
+  Future<void> logToFile(dynamic message, [bool? dd]) async {
+    print(message);
+    if (dd == null) return;
     Directory? directory;
     if (Platform.isAndroid) {
       directory = await getExternalStorageDirectory();
@@ -63,7 +65,6 @@ class SingboxState extends ChangeNotifier {
       await directory.create(recursive: true);
     }
     final file = File('${directory.path}/log.txt');
-    print(message);
     await file.writeAsString('${message}\n', mode: FileMode.append);
   }
 
