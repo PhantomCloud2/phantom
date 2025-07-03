@@ -11,80 +11,131 @@ class ItemCard extends StatelessWidget {
   const ItemCard({
     super.key,
     required this.plan,
-    // required this.uC,
   });
   final Plan plan;
-  // final ThemeData theme;
-  // final UserCommonConfig? uC;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final store = Provider.of<GlobalStore>(context);
     final uC = store.uC;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      elevation: 0.0,
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.surface,
+        border: Border.all(
+          color: theme.colorScheme.outline.withOpacity(0.2),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.shadow.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(8)), // 设置圆角半径
-            child: Container(
-              color: theme.colorScheme.surfaceContainer,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    plan.name,
-                    style: TextStyle(
-                      fontSize: theme.textTheme.titleMedium?.fontSize,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  AbsorbPointer(
-                    child: FilledButton.tonal(
-                      onPressed: () {},
-                      child: Text(
-                        '${uC?.currencySymbol} ${(getFirstPrice(plan)[0]['price'] / 100).toStringAsFixed(2)}  / ${periodText[getFirstPrice(plan)[0]['period']]}',
-                        style: TextStyle(
-                          fontSize: theme.textTheme.titleSmall?.fontSize,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .primary, // 设置字体颜色为主色
-                        ),
-                      ),
-                    ),
-                  )
-                ],
-              ),
-            ),
-          ),
+          // 头部区域
+          _buildHeader(context, theme, uC),
+
+          // 内容区域
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: _ItemContent(plan: plan, theme: theme),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-            child: FilledButton.icon(
-              onPressed: () {
-                store.toggleBottomNav();
-                Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => CreateOrder(plan: plan)))
-                    .then((_) => store.toggleBottomNav());
-              },
-              icon: const Icon(Icons.shopping_bag_outlined),
-              label: const Text('购买'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 40), // 设置按钮宽度为最大
-              ),
-            ),
-          )
+
+          // 底部按钮
+          _buildFooter(context, theme, store),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, ThemeData theme, uC) {
+    final firstPrice = getFirstPrice(plan);
+    final priceText =
+        '${uC?.currencySymbol} ${(firstPrice[0]['price'] / 100).toStringAsFixed(2)}';
+    final period = periodText[firstPrice[0]['period']];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer.withOpacity(0.3),
+          // borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          borderRadius: const BorderRadius.all(Radius.circular(16))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  plan.name,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '$priceText / $period',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFooter(
+      BuildContext context, ThemeData theme, GlobalStore store) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: SizedBox(
+        width: double.infinity,
+        height: 40,
+        child: FilledButton.icon(
+          onPressed: () {
+            store.toggleBottomNav();
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => CreateOrder(plan: plan)),
+            ).then((_) => store.toggleBottomNav());
+          },
+          icon: const Icon(Icons.shopping_cart_outlined, size: 20),
+          label: const Text(
+            '立即购买',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.primary,
+            foregroundColor: theme.colorScheme.onPrimary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            elevation: 0,
+          ),
+        ),
       ),
     );
   }
@@ -106,129 +157,149 @@ class _ItemContent extends StatelessWidget {
     final lines = cleanContent
         .split('\n')
         .where((line) => line.trim().isNotEmpty)
-        .toList(); // 在 build 方法中初始化
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 流量和速率信息
+        _buildStatsRow(context),
+
+        // 功能特性列表
+        if (lines.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _buildFeaturesList(lines),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildStatsRow(BuildContext context) {
+    return Row(
+      children: [
         Expanded(
-          child: buildFlowCard(context),
+          child: _buildStatCard(
+            context,
+            icon: Icons.cloud_download_outlined,
+            title: '套餐流量',
+            value: '${plan.transferEnable} GB',
+            color: Colors.blue,
+          ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 12),
         Expanded(
-          child: buildSpeedCard(context),
+          child: _buildStatCard(
+            context,
+            icon: Icons.speed_outlined,
+            title: '连接速率',
+            value:
+                (plan.speedLimit ?? 0) > 0 ? '${plan.speedLimit} Mbps' : '无限制',
+            color: Colors.green,
+          ),
         ),
-      ]),
-      if (lines.isNotEmpty) const SizedBox(height: 8),
-      if (lines.isNotEmpty)
+      ],
+    );
+  }
+
+  Widget _buildStatCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String value,
+    required Color color,
+  }) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: color.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: color,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeaturesList(List<String> lines) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '套餐特性',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 8),
         ...lines.map((line) => Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 6),
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       line.trim(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        // color: Colors.black87,
-                        height: 1,
+                        fontWeight: FontWeight.w400,
+                        color: theme.colorScheme.onSurface.withOpacity(0.8),
+                        height: 1.4,
                       ),
                     ),
                   ),
                 ],
               ),
-            ))
-    ]);
-    // return Text(
-    //   plan.content,
-    //   style: TextStyle(
-    //     fontSize: theme.textTheme.bodySmall?.fontSize,
-    //     color: theme.colorScheme.secondary,
-    //   ),
-    // );
-  }
-
-  Widget buildFlowCard(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final TextTheme textTheme = theme.textTheme;
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: Colors.amber[600]!, width: 2.0),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '套餐流量',
-              style: TextStyle(
-                fontSize: textTheme.titleSmall?.fontSize,
-                fontWeight: FontWeight.w500,
-                color: Colors.amber[700],
-              ),
-            ),
-            const SizedBox(height: 4.0),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                Text(
-                  '${plan.transferEnable} GB',
-                  style: TextStyle(
-                    fontSize: 24.0,
-                    fontWeight: FontWeight.normal,
-                    color: Colors.amber[600],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget buildSpeedCard(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final TextTheme textTheme = theme.textTheme;
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: theme.colorScheme.secondary, width: 2.0),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '连接速率',
-              style: TextStyle(
-                fontSize: textTheme.titleSmall?.fontSize,
-                fontWeight: FontWeight.w500,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-            const SizedBox(height: 4.0),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                Text(
-                  (plan.speedLimit ?? 0) > 0
-                      ? '${plan.speedLimit} Mbps'
-                      : '无限制',
-                  style: TextStyle(
-                    fontSize: 24.0,
-                    fontWeight: FontWeight.normal,
-                    color: theme.colorScheme.secondary,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+            )),
+      ],
     );
   }
 }
