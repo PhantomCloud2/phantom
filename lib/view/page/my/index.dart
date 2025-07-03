@@ -88,7 +88,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
             image: NetworkImage(imgSrc),
             fit: BoxFit.cover,
           ),
-          color: colorScheme.primary,
+          color: colorScheme.primary.withOpacity(0.1),
           borderRadius:
               const BorderRadius.vertical(bottom: Radius.circular(32))),
       child: Stack(
