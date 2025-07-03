@@ -51,8 +51,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
     final sub = store.sub;
     final expAt =
         DateTime.fromMillisecondsSinceEpoch((sub?.expiredAt ?? 0) * 1000);
-    final flowData = store.flowData;
-    final rF = flowData['remainFlow']!;
+    final avatar = u?.email.split('@')[1] == 'qq.com'
+        ? 'https://q1.qlogo.cn/g?b=qq&s=640&nk=${u?.email.split('@').first}'
+        : 'https://www.loliapi.com/acg/pp/';
 
     return Scaffold(
       body: Column(
@@ -97,8 +98,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                     children: [
                       CircleAvatar(
                         radius: 30,
-                        backgroundImage: NetworkImage(
-                            'https://q1.qlogo.cn/g?b=qq&s=640&nk=${u?.email.split('@').first}'),
+                        backgroundImage: NetworkImage(avatar),
                       ),
                       const SizedBox(width: 16),
                       Column(
