@@ -9,7 +9,7 @@ import 'package:phantom/view/auth/register.dart';
 import 'package:phantom/view/page/home/index.dart';
 import 'package:phantom/view/page/store/index.dart';
 import 'package:phantom/view/page/my/index.dart';
-import 'package:phantom/view/widget/bottom_nav.dart';
+import 'package:phantom/view/widget/new_bottom_nav.dart';
 import 'package:phantom/data/route.dart';
 import 'package:phantom/view/widget/fade_transition_page.dart';
 import 'package:phantom/view/page/splash.dart';

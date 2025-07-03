@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:phantom/data/route.dart';
+import 'package:circle_nav_bar/circle_nav_bar.dart';
+
+class BottomNav extends StatefulWidget {
+  const BottomNav({
+    super.key,
+    this.onSelectItem,
+    required this.selectedIndex,
+  });
+
+  final void Function(int)? onSelectItem;
+  final int selectedIndex;
+
+  @override
+  State<BottomNav> createState() => _BottomNav();
+}
+
+class _BottomNav extends State<BottomNav> {
+  late int selectedIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedIndex = widget.selectedIndex;
+  }
+
+  @override
+  void didUpdateWidget(covariant BottomNav oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedIndex != oldWidget.selectedIndex) {
+      selectedIndex = widget.selectedIndex;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final goRouter = GoRouter.of(context);
+    final theme = Theme.of(context);
+    final color = theme.colorScheme;
+
+    return CircleNavBar(
+      activeIcons: const [
+        Icon(Icons.shopping_basket, color: Colors.white),
+        Icon(Icons.hub, color: Colors.white),
+        Icon(Icons.person, color: Colors.white),
+      ],
+      inactiveIcons: const [
+        Icon(Icons.shopping_basket_outlined),
+        Icon(Icons.hub_outlined),
+        Icon(Icons.person_outlined),
+      ],
+      levels: const [
+        ("商城"),
+        ("连接"),
+        ("我的"),
+      ],
+      activeLevelsStyle: TextStyle(
+        fontSize: 8,
+        fontWeight: FontWeight.bold,
+        color: color.primary,
+      ),
+      inactiveLevelsStyle: const TextStyle(
+        fontSize: 13,
+      ),
+      color: color.surface,
+      height: 65,
+      circleWidth: 60,
+      // padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
+      // cornerRadius: const BorderRadius.only(
+      //   topLeft: Radius.circular(8),
+      //   topRight: Radius.circular(8),
+      //   bottomRight: Radius.circular(24),
+      //   bottomLeft: Radius.circular(24),
+      // ),
+      shadowColor: color.shadow.withOpacity(0.2),
+      circleShadowColor: color.primary.withOpacity(0.3),
+      elevation: 5,
+      // gradient: const LinearGradient(
+      //   begin: Alignment.topRight,
+      //   end: Alignment.bottomLeft,
+      //   colors: [Colors.blue, Colors.red],
+      // ),
+      circleGradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [color.primary, color.primary.withOpacity(0.5)],
+      ),
+      activeIndex: selectedIndex,
+      onTap: (index) {
+        setState(() {
+          selectedIndex = index;
+        });
+        goRouter.go(paths[index] ?? '/');
+      },
+      // items: getAppBarDestinations(globalStore),
+    );
+  }
+}
