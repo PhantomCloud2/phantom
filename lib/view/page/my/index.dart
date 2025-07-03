@@ -1,9 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/store/index.dart';
+import 'package:phantom/types/user.dart';
 import 'package:phantom/view/page/my/change_pwd.dart';
-// import 'package:phantom/view/page/my/crisp.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
@@ -21,34 +23,30 @@ class MyInfoPage extends StatefulWidget {
 }
 
 class _MyInfoPageState extends State<MyInfoPage> {
-  // Subscribe subscribe = Subscribe(
-  //     planId: null,
-  //     token: '',
-  //     u: 0,
-  //     d: 0,
-  //     expiredAt: 0,
-  //     transferEnable: 0,
-  //     email: '',
-  //     uuid: '',
-  //     plan: null,
-  //     subscribeUrl: '',
-  //     resetDay: null);
+  List<String> imgList = [
+    "https://g.gtimg.cn/music/photo_new/T053XD01000fDYSK0ZvIKf.jpg",
+    "https://g.gtimg.cn/music/photo_new/T053XD01004ETFl73qzuGt.jpg",
+    "https://g.gtimg.cn/music/photo_new/T053XD01000eumPW2VzfBk.jpg",
+    "https://g.gtimg.cn/music/photo_new/T053XD01000nyb7u3ZwPA8.png",
+    "https://g.gtimg.cn/music/photo_new/T053XD01001uXcoJ0NzyaL.jpg",
+    "https://g.gtimg.cn/music/photo_new/T053XD010029Kc8r2weatK.png",
+    "https://g.gtimg.cn/music/photo_new/T053XD01002FfLkw4NmPhM.png",
+    "https://g.gtimg.cn/music/photo_new/T053XD01004b3l4N1Zj4Vg.jpg",
+    "https://g.gtimg.cn/music/photo_new/T053XD01004deuaG4N49wb.png",
+    'https://s1.locimg.com/2024/12/21/2dc6850c9dba9.jpg'
+  ];
+  final random = Random();
 
   @override
   void initState() {
     super.initState();
-    // WidgetsBinding.instance.addPostFrameCallback((_) {
-    //   final store = Provider.of<GlobalStore>(context, listen: false);
-    //   if (store.isLogin) getSb(store);
-    // });
   }
 
   @override
   Widget build(BuildContext context) {
     final store = Provider.of<GlobalStore>(context);
-    var u = store.userInfo;
-
-    final sub = store.sub;
+    UserInfo? u = store.userInfo;
+    Subscribe? sub = store.sub;
     final expAt =
         DateTime.fromMillisecondsSinceEpoch((sub?.expiredAt ?? 0) * 1000);
     final avatar = u?.email.split('@')[1] == 'qq.com'
@@ -56,268 +54,437 @@ class _MyInfoPageState extends State<MyInfoPage> {
         : 'https://www.loliapi.com/acg/pp/';
 
     return Scaffold(
-      body: Column(
-        children: [
-          Container(
-            height: 220,
-            decoration: BoxDecoration(
-              image: const DecorationImage(
-                image: NetworkImage(
-                    'https://s1.locimg.com/2024/12/21/2dc6850c9dba9.jpg'),
-                fit: BoxFit.cover,
-              ),
-              gradient: LinearGradient(
-                colors: [Theme.of(context).primaryColor, Colors.transparent],
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // 头部区域 - 包含背景图片
+            _buildHeader(context, store, u, sub, expAt, avatar),
+
+            Transform.translate(
+              offset: const Offset(0, -35), // 向上偏移，与头部融合
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildDataCard(context, store, u, sub),
+                  _buildGridMenu(context, store),
+                ],
               ),
             ),
-            child: Stack(
-              children: [
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: Container(
-                    height: 100,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.white.withOpacity(0),
-                          Theme.of(context).cardColor,
-                        ],
-                      ),
-                    ),
-                  ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, GlobalStore store, u, sub,
+      DateTime expAt, String avatar) {
+    final theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+    final imgSrc = imgList[random.nextInt(imgList.length)];
+    return Container(
+      height: 220,
+      decoration: BoxDecoration(
+          image: DecorationImage(
+            image: NetworkImage(imgSrc),
+            fit: BoxFit.cover,
+          ),
+          color: colorScheme.primary,
+          borderRadius:
+              const BorderRadius.vertical(bottom: Radius.circular(32))),
+      child: Stack(
+        children: [
+          // 底部渐变遮罩，与下方背景融合
+
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              height: 80,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Theme.of(context).colorScheme.surface,
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 120, 16, 0),
-                  child: Row(
+              ),
+            ),
+          ),
+          // 整体暗色遮罩
+
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.black.withOpacity(0.4),
+                  Colors.black.withOpacity(0.2),
+                  Colors.transparent,
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+          ),
+          // 用户信息
+          // SafeArea 组件用于确保内容不会被系统UI(如状态栏、底部导航栏等)遮挡
+          // 它会自动添加内边距来避开这些系统UI区域
+          // 在本例中用于确保用户信息显示在安全区域内
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 40, 20, 20),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
                     children: [
-                      CircleAvatar(
-                        radius: 30,
-                        backgroundImage: NetworkImage(avatar),
+                      Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: CircleAvatar(
+                          radius: 35,
+                          backgroundImage: NetworkImage(avatar),
+                        ),
                       ),
                       const SizedBox(width: 16),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (store.isLogin) ...[
-                            Text(
-                              'Hi，${u?.email}',
-                              style: TextStyle(
-                                color: const Color.fromARGB(255, 255, 255, 255),
-                                fontWeight: FontWeight.bold,
-                                shadows: [
-                                  Shadow(
-                                    offset: const Offset(1, 1),
-                                    blurRadius: 3.0,
-                                    color: Colors.black.withOpacity(0.5),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (store.isLogin) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                      color: Colors.white.withOpacity(0.3)),
+                                ),
+                                child: Text(
+                                  'Hi，${u?.email}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16,
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              (sub?.planId != null || sub?.planId != 0)
-                                  ? '到期时间：${expAt.toString().split(' ')[0]}'
-                                  : '未购买任何套餐',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.9),
-                                shadows: [
-                                  Shadow(
-                                    offset: const Offset(1, 1),
-                                    blurRadius: 2.0,
-                                    color: Colors.black.withOpacity(0.3),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
+                              const SizedBox(height: 8),
+                              Text(
                                 (sub?.planId != null || sub?.planId != 0)
-                                    ? '钱包余额：${((u?.balance ?? 0) / 100).toStringAsFixed(2)} ${store.uC?.currencySymbol}'
-                                    : '',
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.9),
-                                  shadows: [
-                                    Shadow(
-                                      offset: const Offset(1, 1),
-                                      blurRadius: 2.0,
-                                      color: Colors.black.withOpacity(0.3),
-                                    ),
-                                  ],
-                                )),
-                          ] else ...[
-                            Text(
-                              'Oi，请先登录 ~',
-                              style: TextStyle(
-                                color: const Color.fromARGB(255, 255, 255, 255),
-                                fontWeight: FontWeight.bold,
-                                shadows: [
-                                  Shadow(
-                                    offset: const Offset(1, 1),
-                                    blurRadius: 3.0,
-                                    color: Colors.black.withOpacity(0.5),
-                                  ),
-                                ],
+                                    ? '到期时间：${expAt.toString().split(' ')[0]}'
+                                    : '未购买任何套餐',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
-                            ),
-                          ]
-                        ],
+                            ] else ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                      color: Colors.white.withOpacity(0.3)),
+                                ),
+                                child: const Text(
+                                  'Oi，请先登录 ~',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                            ]
+                          ],
+                        ),
                       ),
                     ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDataCard(
+      BuildContext context, GlobalStore store, UserInfo? u, Subscribe? sub) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final expAt =
+        DateTime.fromMillisecondsSinceEpoch((sub?.expiredAt ?? 0) * 1000);
+    final exp =
+        ((expAt.millisecondsSinceEpoch - now) / (1000 * 60 * 60 * 24)).floor();
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
+            blurRadius: 5,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            // 流量和使用统计
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatItem(
+                    context,
+                    '套餐等级',
+                    '${sub?.plan?.name}',
+                    Icons.cloud_outlined,
+                    Colors.blue,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildStatItem(
+                    context,
+                    '距离到期',
+                    exp > 0 ? '$exp 天' : '已过期',
+                    Icons.today_outlined,
+                    Colors.green,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildStatItem(
+                    context,
+                    '剩余流量',
+                    '${store.flowData['remainFlow']} GB',
+                    Icons.trending_up_outlined,
+                    Colors.orange,
                   ),
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatItem(BuildContext context, String title, String value,
+      IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(0),
+      // decoration: BoxDecoration(
+      //   color: color.withOpacity(0.1),
+      //   borderRadius: BorderRadius.circular(10),
+      //   border: Border.all(color: color.withOpacity(0.2)),
+      // ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 30),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
           ),
-          ColMenus(store: store),
+          const SizedBox(height: 2),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
   }
-}
 
-class ColMenus extends StatefulWidget {
-  const ColMenus({
-    super.key,
-    required this.store,
-  });
-
-  final GlobalStore store;
-
-  @override
-  State<ColMenus> createState() => _ColMenusState();
-}
-
-class _ColMenusState extends State<ColMenus> {
-  String? currentVersion = '';
-  String? newVersion = '';
-  String? downloadUrl = '';
-
-  bool checkLoading = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildGridMenu(BuildContext context, GlobalStore store) {
     final goRouter = GoRouter.of(context);
-    return Expanded(
-      child: ListView(
-        children: [
-          if (widget.store.isLogin) ...[
-            ListTile(
-              title: const Text('我的订单'),
-              leading: const Icon(Icons.assignment_outlined),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                widget.store.toggleBottomNav();
-                Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => const MyOrder()))
-                    .then((_) => widget.store.toggleBottomNav());
-              },
+
+    final loginMenuItems = [
+      _MenuItem('我的订单', Icons.assignment, Colors.blue, () {
+        store.toggleBottomNav();
+        Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const MyOrder()))
+            .then((_) => store.toggleBottomNav());
+      }),
+      _MenuItem('修改密码', Icons.lock, Colors.orange, () {
+        store.toggleBottomNav();
+        Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const ChangePwd()))
+            .then((_) => store.toggleBottomNav());
+      }),
+      _MenuItem('邀请赚钱', Icons.monetization_on, Colors.green, () {
+        store.toggleBottomNav();
+        Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const InvitePage()))
+            .then((_) => store.toggleBottomNav());
+      }),
+      _MenuItem('每日签到', Icons.emoji_symbols, Colors.purple, () async {
+        //   final u =
+        //       Uri.parse(store.chatUrl);
+        //  await launchUrl(u, mode: LaunchMode.inAppWebView);
+        store.showAlert(context, '即将开放，敬请期待！');
+      }),
+      _MenuItem('网址导航', Icons.alternate_email, Colors.red, () async {
+        // final queryParameters = {
+        //   'email': store.userInfo?.email ?? '',
+        //   'Plan': store.sub?.plan?.name ?? '',
+        //   'Balance': store.userInfo?.balance.toString() ?? '',
+        //   'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
+        //           (store.sub?.expiredAt ?? 0) * 1000)
+        //       .toString()
+        //       .split('.')[0],
+        //   'UsedTraffic': store.flowData['usedFlow'].toString(),
+        //   'AllTraffic': store.flowData['totalFlow'].toString(),
+        // };
+        // final u =
+        //     Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
+        // await launchUrl(u, mode: LaunchMode.inAppWebView);
+      }),
+      _MenuItem('申请代理', Icons.handshake, Colors.purple, () {
+        // store.toggleBottomNav();
+        // Navigator.push(context,
+        //         MaterialPageRoute(builder: (_) => const TicketListPage()))
+        //     .then((_) => store.toggleBottomNav());
+        store.showAlert(context, '即将开放，敬请期待！');
+      }),
+      _MenuItem('联系客服', Icons.contact_phone, Colors.red, () async {
+        final queryParameters = {
+          'email': store.userInfo?.email ?? '',
+          'Plan': store.sub?.plan?.name ?? '',
+          'Balance': store.userInfo?.balance.toString() ?? '',
+          'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
+                  (store.sub?.expiredAt ?? 0) * 1000)
+              .toString()
+              .split('.')[0],
+          'UsedTraffic': store.flowData['usedFlow'].toString(),
+          'AllTraffic': store.flowData['totalFlow'].toString(),
+        };
+        final u =
+            Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
+        await launchUrl(u, mode: LaunchMode.inAppWebView);
+      }),
+      _MenuItem('我的工单', Icons.comment_bank, Colors.purple, () {
+        store.toggleBottomNav();
+        Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const TicketListPage()))
+            .then((_) => store.toggleBottomNav());
+      }),
+      _MenuItem('应用设置', Icons.settings, Colors.grey, () {
+        store.toggleBottomNav();
+        Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SettingsPage()))
+            .then((_) => store.toggleBottomNav());
+      }),
+    ];
+
+    final guestMenuItems = [
+      _MenuItem('登录', Icons.login_outlined, Colors.blue, () {
+        goRouter.push('/auth/login');
+      }),
+      _MenuItem('注册', Icons.sports_martial_arts, Colors.green, () {
+        goRouter.push('/auth/register');
+      }),
+      _MenuItem('联系客服', Icons.contact_phone_outlined, Colors.red, () async {
+        final u = Uri.parse(store.chatUrl);
+        await launchUrl(u, mode: LaunchMode.inAppWebView);
+      }),
+      _MenuItem('应用设置', Icons.settings_outlined, Colors.grey, () {
+        store.toggleBottomNav();
+        Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SettingsPage()))
+            .then((_) => store.toggleBottomNav());
+      }),
+    ];
+
+    final menuItems = store.isLogin ? loginMenuItems : guestMenuItems;
+
+    return Container(
+      // margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: 1.2,
+        ),
+        itemCount: menuItems.length,
+        itemBuilder: (context, index) {
+          final item = menuItems[index];
+          return _buildGridItem(context, item);
+        },
+      ),
+    );
+  }
+
+  Widget _buildGridItem(BuildContext context, _MenuItem item) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: item.onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              item.icon,
+              size: 34,
+              // color: item.color,
             ),
-            ListTile(
-              title: const Text('修改密码'),
-              leading: const Icon(Icons.lock_outline),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                widget.store.toggleBottomNav();
-                Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => const ChangePwd()))
-                    .then((_) => widget.store.toggleBottomNav());
-              },
-            ),
-            ListTile(
-              title: const Text('邀请赚钱'),
-              leading: const Icon(Icons.monetization_on_outlined),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                widget.store.toggleBottomNav();
-                Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => const InvitePage()))
-                    .then((_) => widget.store.toggleBottomNav());
-              },
-            ),
-            // ListTile(
-            //   title: const Text('使用帮助'),
-            //   leading: const Icon(Icons.help_outline),
-            //   trailing: const Icon(Icons.chevron_right),
-            //   onTap: () {},
-            // ),
-            ListTile(
-              title: const Text('我的工单'),
-              leading: const Icon(Icons.comment_bank_outlined),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                widget.store.toggleBottomNav();
-                Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const TicketListPage()))
-                    .then((_) => widget.store.toggleBottomNav());
-              },
-            ),
-          ] else ...[
-            ListTile(
-              title: const Text('登录'),
-              leading: const Icon(Icons.login_outlined),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => goRouter.push(
-                '/auth/login',
+            const SizedBox(height: 12),
+            Text(
+              item.title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
-            ),
-            ListTile(
-              title: const Text('注册'),
-              leading: const Icon(Icons.sports_martial_arts),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => goRouter.push('/auth/register'),
+              textAlign: TextAlign.center,
             ),
           ],
-          ListTile(
-            title: const Text('联系客服'),
-            leading: const Icon(Icons.contact_phone_outlined),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              final queryParameters = {
-                'email': widget.store.userInfo?.email ?? '',
-                'Plan': widget.store.sub?.plan?.name ?? '',
-                'Balance': widget.store.userInfo?.balance.toString() ?? '',
-                'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
-                        (widget.store.sub?.expiredAt ?? 0) * 1000)
-                    .toString()
-                    .split('.')[0],
-                'UsedTraffic': widget.store.flowData['usedFlow'].toString(),
-                'AllTraffic': widget.store.flowData['totalFlow'].toString(),
-              };
-
-              final u = Uri.parse(widget.store.chatUrl)
-                  .replace(queryParameters: queryParameters);
-              await launchUrl(u, mode: LaunchMode.inAppWebView);
-
-              // 弃案
-              // widget.store.toggleBottomNav();
-              // Navigator.push(
-              //   context,
-              //   MaterialPageRoute(builder: (_) => const CrispPage()),
-              // ).then((_) => widget.store.toggleBottomNav());
-            },
-          ),
-          ListTile(
-            title: const Text('应用设置'),
-            leading: const Icon(Icons.settings_outlined),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              widget.store.toggleBottomNav();
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SettingsPage()),
-              ).then((_) => widget.store.toggleBottomNav());
-            },
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _MenuItem {
+  final String title;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  _MenuItem(this.title, this.icon, this.color, this.onTap);
 }
