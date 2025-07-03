@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:phantom/core/model/optional_range.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/services/apis/user.dart';
