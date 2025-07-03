@@ -45,7 +45,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       );
     } else {
       // 完成引导，进入登录页面
-      context.go('/auth/login');
+      context.go('/home');
     }
   }
 
