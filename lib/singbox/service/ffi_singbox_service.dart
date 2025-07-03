@@ -325,15 +325,15 @@ class FFISingboxService implements SingboxService {
 
   @override
   Stream<List<String>> watchLogs(String path) async* {
-    yield await _readLogFile(File(path));
-    yield* Watcher(path, pollingDelay: const Duration(seconds: 1))
-        .events
-        .asyncMap((event) async {
-      if (event.type == ChangeType.MODIFY) {
-        await _readLogFile(File(path));
-      }
-      return _logBuffer;
-    });
+    // yield await _readLogFile(File(path));
+    // yield* Watcher(path, pollingDelay: const Duration(seconds: 1))
+    //     .events
+    //     .asyncMap((event) async {
+    //   if (event.type == ChangeType.MODIFY) {
+    //     await _readLogFile(File(path));
+    //   }
+    //   return _logBuffer;
+    // });
   }
 
   @override
@@ -349,20 +349,21 @@ class FFISingboxService implements SingboxService {
   }
 
   Future<List<String>> _readLogFile(File file) async {
-    if (_logFilePosition == 0 && file.lengthSync() == 0) return [];
-    final content =
-        await file.openRead(_logFilePosition).transform(utf8.decoder).join();
-    _logFilePosition = file.lengthSync();
-    final lines = const LineSplitter().convert(content);
-    if (lines.length > 300) {
-      lines.removeRange(0, lines.length - 300);
-    }
-    for (final line in lines) {
-      _logBuffer.add(line);
-      if (_logBuffer.length > 300) {
-        _logBuffer.removeAt(0);
-      }
-    }
-    return _logBuffer;
+    return [];
+    // if (_logFilePosition == 0 && file.lengthSync() == 0) return [];
+    // final content =
+    //     await file.openRead(_logFilePosition).transform(utf8.decoder).join();
+    // _logFilePosition = file.lengthSync();
+    // final lines = const LineSplitter().convert(content);
+    // if (lines.length > 300) {
+    //   lines.removeRange(0, lines.length - 300);
+    // }
+    // for (final line in lines) {
+    //   _logBuffer.add(line);
+    //   if (_logBuffer.length > 300) {
+    //     _logBuffer.removeAt(0);
+    //   }
+    // }
+    // return _logBuffer;
   }
 }
