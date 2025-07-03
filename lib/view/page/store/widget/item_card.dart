@@ -77,7 +77,7 @@ class ItemCard extends StatelessWidget {
                             builder: (_) => CreateOrder(plan: plan)))
                     .then((_) => store.toggleBottomNav());
               },
-              icon: const Icon(Icons.shop_outlined),
+              icon: const Icon(Icons.shopping_bag_outlined),
               label: const Text('购买'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(double.infinity, 40), // 设置按钮宽度为最大
