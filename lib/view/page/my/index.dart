@@ -94,7 +94,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
       child: Stack(
         children: [
           // 底部渐变遮罩，与下方背景融合
-
           Positioned(
             bottom: 0,
             left: 0,

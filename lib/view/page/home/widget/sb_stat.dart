@@ -89,7 +89,7 @@ Widget buildToggleModeTabs(
     slidersColors: [
       theme.colorScheme.primary,
     ],
-    containerColor: theme.colorScheme.surfaceContainer,
+    containerColor: theme.colorScheme.onPrimary,
     indents: 6.0,
     children: [
       TextButton.icon(

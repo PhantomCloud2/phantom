@@ -433,6 +433,7 @@ class SingboxState extends ChangeNotifier {
 
     return Card(
       elevation: 0.0,
+      color: theme.colorScheme.onPrimary,
       child: InkWell(
         onTap: () {
           if (!isStarted) return;

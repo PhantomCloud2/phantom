@@ -64,7 +64,7 @@ class _BottomNav extends State<BottomNav> {
       inactiveLevelsStyle: const TextStyle(
         fontSize: 13,
       ),
-      color: color.surface,
+      color: color.onPrimary,
       height: 65,
       circleWidth: 60,
       // padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),

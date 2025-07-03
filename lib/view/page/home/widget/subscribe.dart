@@ -16,6 +16,7 @@ Widget buildSubscribeCard(
   bool hasPlan = sub.plan?.name.isNotEmpty == true;
   return Card(
     elevation: 0.0,
+    color: theme.colorScheme.onPrimary,
     child: Padding(
       padding: const EdgeInsets.all(14.0),
       // padding: const EdgeInsets.fromLTRB(14.0, 0, 14.0, 14.0),
@@ -111,6 +112,7 @@ Widget buildSubFlowCard(
   final uP = flowData['usedPercent'];
   return Card(
     elevation: 0.0,
+    color: theme.colorScheme.onPrimary,
     child: Padding(
       padding: const EdgeInsets.all(14.0),
       child: Column(

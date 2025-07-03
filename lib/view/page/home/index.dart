@@ -215,9 +215,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
     // final isLoading = sb.status == const SingboxStatus.starting() ||
     //     sb.status == const SingboxStatus.stopping();
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 0.0,
-      ),
+      backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
       body: Padding(
         padding: const EdgeInsets.all(8.0),
         child: Column(
@@ -306,6 +304,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                                 width: double.infinity,
                                 child: Card(
                                     elevation: 0.0,
+                                    color: theme.colorScheme.onPrimary,
                                     child: InkWell(
                                       onTap: () {
                                         goRouter.replace('/store');
@@ -327,6 +326,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                                 width: double.infinity,
                                 child: Card(
                                   elevation: 0.0,
+                                  color: theme.colorScheme.onPrimary,
                                   child: InkWell(
                                     onTap: () {
                                       store.toggleBottomNav();
