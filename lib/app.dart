@@ -49,8 +49,8 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
           'PingFangSC-Regular',
           'Robot',
           'Noto Sans SC',
-          'Microsoft YaHei',
-          'monospace'
+          'Droid Sans Fallback',
+          'Microsoft YaHei'
         ],
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
