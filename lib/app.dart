@@ -44,6 +44,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
       title: 'Phantom',
       themeMode: ThemeMode.system,
       theme: ThemeData(
+        fontFamily: 'MiSans',
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
