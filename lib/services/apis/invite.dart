@@ -20,7 +20,7 @@ class InviteService {
 
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? e.message;
+      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
       throw errMsg;
     }
   }
@@ -38,7 +38,7 @@ class InviteService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? e.message;
+      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
       throw errMsg;
     }
   }
@@ -55,7 +55,7 @@ class InviteService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? e.message;
+      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
       throw errMsg;
     }
   }
@@ -75,7 +75,7 @@ class InviteService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? e.message;
+      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
       throw errMsg;
     }
   }

@@ -18,7 +18,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? e.message;
+      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
       throw errMsg;
     }
     // } on DioException catch (e) {
@@ -41,7 +41,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? e.message;
+      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
       throw errMsg;
     }
   }
@@ -56,7 +56,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? e.message;
+      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
       throw errMsg;
     }
   }
@@ -75,7 +75,7 @@ class UserService {
       final data = response.data;
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? e.message;
+      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
       throw errMsg;
     }
   }
@@ -95,7 +95,7 @@ class UserService {
       return data;
       // return NyaResponse<void>.fromJson(response.data, (data) => null);
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? e.message;
+      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
       throw errMsg;
     }
   }
