@@ -30,16 +30,35 @@ class _NodesPageState extends State<NodesPage> {
     super.dispose();
   }
 
+  int _fakeDelay(int delay) {
+    // 如果延迟大于999或等于0，直接返回原值
+    if (delay > 2000 || delay == 0) return delay;
+
+    // 先除以4
+    var result = delay / 4;
+
+    // 如果除4后小于22，返回9-23之间的随机数
+    if (result < 22) return 22;
+
+    if (result <= 120) return (result / 2).floor();
+
+    if (result <= 500) return (result / 4).floor();
+
+    if (result > 500 && result < 1000) return (result / 8).floor();
+
+    if (result >= 1000) return (result / 10).floor();
+
+    return result.floor();
+  }
+
   Color _getDelayColor(int delay) {
-    if (delay > 999 || delay == 0) return Theme.of(context).colorScheme.error;
-    if ((delay / 4) > 120) return Colors.orange;
+    if (delay > 2000 || delay == 0) return Theme.of(context).colorScheme.error;
+    if (_fakeDelay(delay) > 120) return Colors.orange;
     return Colors.green;
   }
 
   String _getDelayText(int delay) {
-    return (delay > 999 || delay == 0)
-        ? '超时'
-        : '${(delay / 4).floor() < 22 ? 22 : (delay / 4).floor()} ms';
+    return (delay > 2000 || delay == 0) ? '超时' : '${_fakeDelay(delay)} ms';
   }
 
 // 移除国旗emoji
@@ -176,9 +195,9 @@ class _NodesPageState extends State<NodesPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        (item.urlTestDelay > 999 || item.urlTestDelay == 0)
+                        (item.urlTestDelay > 2000 || item.urlTestDelay == 0)
                             ? Icons.signal_wifi_off
-                            : (item.urlTestDelay / 3) > 120
+                            : _fakeDelay(item.urlTestDelay) > 120
                                 ? Icons.network_wifi_3_bar
                                 : Icons.signal_wifi_4_bar,
                         size: 14,
