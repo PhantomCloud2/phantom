@@ -63,7 +63,7 @@ class _SplashPageState extends State<SplashPage> {
         context.go('/home');
       } else {
         // 未登录或登录失败，导航到登录页
-        context.go('/auth/login');
+        context.go('/home');
       }
     } catch (e) {
       // 处理初始化错误

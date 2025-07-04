@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/data/route.dart';
 import 'package:circle_nav_bar/circle_nav_bar.dart';
+import 'package:phantom/store/index.dart';
+import 'package:provider/provider.dart';
 
 class BottomNav extends StatefulWidget {
   const BottomNav({
@@ -39,6 +41,7 @@ class _BottomNav extends State<BottomNav> {
     final goRouter = GoRouter.of(context);
     final theme = Theme.of(context);
     final color = theme.colorScheme;
+    final store = Provider.of<GlobalStore>(context);
 
     return CircleNavBar(
       activeIcons: const [
@@ -52,9 +55,9 @@ class _BottomNav extends State<BottomNav> {
         Icon(Icons.person_outlined),
       ],
       levels: const [
-        ("商城"),
-        ("连接"),
-        ("我的"),
+        "商城",
+        "连接",
+        "我的",
       ],
       activeLevelsStyle: TextStyle(
         fontSize: 8,
@@ -89,6 +92,10 @@ class _BottomNav extends State<BottomNav> {
       ),
       activeIndex: selectedIndex,
       onTap: (index) {
+        if (!store.isLogin && index == 0) {
+          store.showAlert(context, '请先登录~');
+          return;
+        }
         setState(() {
           selectedIndex = index;
         });
