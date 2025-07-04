@@ -212,6 +212,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
       sb.cd = false;
       isStared = sb.status == const SingboxStatus.started();
     });
+
     // final isLoading = sb.status == const SingboxStatus.starting() ||
     //     sb.status == const SingboxStatus.stopping();
     return Scaffold(
@@ -527,7 +528,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
 
                                         if (store.sub?.plan?.name.isEmpty ==
                                                 true ||
-                                            exp <= 0) {
+                                            exp < 0) {
                                           // 错误状态的动画
                                           _scaleController.forward().then((_) {
                                             _scaleController.reverse();

@@ -257,20 +257,40 @@ class _MyInfoPageState extends State<MyInfoPage> {
                   child: _buildStatItem(
                     context,
                     '套餐等级',
-                    store.isLogin ? '${sub?.plan?.name}' : '未购买',
+                    store.isLogin
+                        ? sub?.plan?.name != null
+                            ? '${sub?.plan?.name}'
+                            : '未购买'
+                        : '未购买',
                     Icons.cloud_outlined,
                     Colors.blue,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _buildStatItem(
-                    context,
-                    '距离到期',
-                    exp > 0 ? '$exp 天' : '已过期',
-                    Icons.today_outlined,
-                    Colors.green,
-                  ),
+                  child: sub?.expiredAt == null
+                      ? _buildStatItem(
+                          context,
+                          '距离到期',
+                          '永久有效',
+                          Icons.diamond_outlined,
+                          const Color.fromARGB(255, 143, 24, 255),
+                        )
+                      : (sub?.plan != null && exp >= 0)
+                          ? _buildStatItem(
+                              context,
+                              '距离到期',
+                              '$exp 天',
+                              Icons.today_outlined,
+                              Colors.green,
+                            )
+                          : _buildStatItem(
+                              context,
+                              '已过期',
+                              sub?.expiredAt == 0 ? '0 天' : '${exp.abs()} 天',
+                              Icons.today_outlined,
+                              Colors.grey,
+                            ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

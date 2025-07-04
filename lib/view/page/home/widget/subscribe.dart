@@ -70,7 +70,7 @@ Widget buildSubscribeCard(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
               Text(
-                (hasPlan) ? (exp <= 0 ? '0' : '$exp') : '请先购买套餐',
+                (hasPlan) ? (exp <= 0 ? '0' : '$exp') : '未购买',
                 style: TextStyle(
                     fontSize: (hasPlan) ? 36.0 : 26.0,
                     fontWeight: FontWeight.normal,
@@ -91,7 +91,7 @@ Widget buildSubscribeCard(
           ),
           Text(
             hasPlan
-                ? '${exp <= 0 ? '已' : '将'}在 ${expAt.toString().split(' ')[0]} 到期'
+                ? '${exp < 0 ? '已' : '将'}在 ${expAt.toString().split(' ')[0]} 到期'
                 : '',
             style: TextStyle(
                 fontSize: textTheme.bodySmall?.fontSize,
