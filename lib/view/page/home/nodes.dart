@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_proxy_type.dart';
-
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/utils/index.dart';
 import 'package:provider/provider.dart';
 
 class NodesPage extends StatefulWidget {
@@ -30,35 +30,14 @@ class _NodesPageState extends State<NodesPage> {
     super.dispose();
   }
 
-  int _fakeDelay(int delay) {
-    // 如果延迟大于999或等于0，直接返回原值
-    if (delay > 2000 || delay == 0) return delay;
-
-    if (delay < 22) return delay;
-
-    var result = delay / 4;
-
-    if (result < 22) return 22;
-
-    if (result <= 120) return (result / 2).floor();
-
-    if (result <= 500) return (result / 4).floor();
-
-    if (result > 500 && result < 1000) return (result / 8).floor();
-
-    if (result >= 1000) return (result / 10).floor();
-
-    return result.floor();
-  }
-
   Color _getDelayColor(int delay) {
     if (delay > 2000 || delay == 0) return Theme.of(context).colorScheme.error;
-    if (_fakeDelay(delay) > 120) return Colors.orange;
+    if (fakeDelay(delay) > 120) return Colors.orange;
     return Colors.green;
   }
 
   String _getDelayText(int delay) {
-    return (delay > 2000 || delay == 0) ? '超时' : '${_fakeDelay(delay)} ms';
+    return (delay > 2000 || delay == 0) ? '超时' : '${fakeDelay(delay)} ms';
   }
 
 // 移除国旗emoji
@@ -197,7 +176,7 @@ class _NodesPageState extends State<NodesPage> {
                       Icon(
                         (item.urlTestDelay > 2000 || item.urlTestDelay == 0)
                             ? Icons.signal_wifi_off
-                            : _fakeDelay(item.urlTestDelay) > 120
+                            : fakeDelay(item.urlTestDelay) > 120
                                 ? Icons.network_wifi_3_bar
                                 : Icons.signal_wifi_4_bar,
                         size: 14,
@@ -205,6 +184,7 @@ class _NodesPageState extends State<NodesPage> {
                       ),
                       const SizedBox(width: 4),
                       Text(
+                        // '${item.urlTestDelay} | ${_getDelayText(item.urlTestDelay)}',
                         _getDelayText(item.urlTestDelay),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: _getDelayColor(item.urlTestDelay),
@@ -247,7 +227,7 @@ class _NodesPageState extends State<NodesPage> {
         final bTimeout = b.urlTestDelay > 2000 || b.urlTestDelay == 0;
         if (aTimeout && !bTimeout) return 1;
         if (!aTimeout && bTimeout) return -1;
-        return _fakeDelay(a.urlTestDelay).compareTo(_fakeDelay(b.urlTestDelay));
+        return fakeDelay(a.urlTestDelay).compareTo(fakeDelay(b.urlTestDelay));
       });
 
     items.insert(0, auto);

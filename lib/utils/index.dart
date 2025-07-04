@@ -51,3 +51,20 @@ Future<Map<String, dynamic>> getBaseConfig() async {
   // 所有URL都失败了
   throw '无法连接至服务器\n${errors.join('\n')}';
 }
+
+int fakeDelay(int delay) {
+  // 如果延迟大于999或等于0，直接返回原值
+  if (delay > 2000 || delay == 0) return delay;
+
+  if (delay < 22) return delay;
+
+  var result = delay / 4;
+
+  if (result >= 100) return (result / 2).floor();
+
+  if (result >= 200) return (result / 3).floor();
+
+  if (result >= 300) return (result / 4).floor();
+
+  return result.floor();
+}

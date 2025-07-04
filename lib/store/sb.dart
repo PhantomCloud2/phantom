@@ -12,6 +12,7 @@ import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/singbox/service/singbox_service.dart';
 // import 'package:phantom/singbox/service/singbox_service_provider.dart';
 import 'package:phantom/store/index.dart';
+import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/page/home/nodes.dart';
 import 'package:phantom/view/page/home/widget/sb_stat.dart';
 import 'package:country_flags/country_flags.dart';
@@ -31,7 +32,7 @@ class SingboxState extends ChangeNotifier {
   bool _operationCancelled = false;
 
   String _selected = '未选择';
-  double _nodeDelay = 0.0;
+  int _nodeDelay = 0;
 
   bool isGlobalMode = false;
 
@@ -85,9 +86,8 @@ class SingboxState extends ChangeNotifier {
     if (g.isNotEmpty) {
       groups = g;
       _selected = g.first.selected ?? '未选择';
-      _nodeDelay =
-          (g.first.items.where((e) => e.tag == _selected).first.urlTestDelay) /
-              4;
+      _nodeDelay = fakeDelay(
+          g.first.items.where((e) => e.tag == _selected).first.urlTestDelay);
       notifyListeners();
     }
   }
@@ -474,7 +474,7 @@ class SingboxState extends ChangeNotifier {
               ),
               const SizedBox(height: 4.0),
               Text(
-                isStarted ? '当前延迟：${_nodeDelay.floor()} ms' : '请先启动',
+                isStarted ? '当前延迟：$_nodeDelay ms' : '请先启动',
                 style: TextStyle(
                     fontSize: textTheme.bodySmall?.fontSize,
                     color: colorScheme.secondary),
