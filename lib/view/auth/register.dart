@@ -44,6 +44,7 @@ class _RegisterPageState extends State<RegisterPage> {
       allowedDomains = (store.config?.emailWhitelistSuffix as List<dynamic>?)
               ?.cast<String>() ??
           [];
+      _emailDomainController.text = allowedDomains.first;
     } else {
       allowedDomains = [];
     }
