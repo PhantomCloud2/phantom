@@ -34,10 +34,10 @@ class _NodesPageState extends State<NodesPage> {
     // 如果延迟大于999或等于0，直接返回原值
     if (delay > 2000 || delay == 0) return delay;
 
-    // 先除以4
+    if (delay < 22) return delay;
+
     var result = delay / 4;
 
-    // 如果除4后小于22，返回9-23之间的随机数
     if (result < 22) return 22;
 
     if (result <= 120) return (result / 2).floor();
@@ -243,11 +243,11 @@ class _NodesPageState extends State<NodesPage> {
         .where((item) => item.tag != "智能首选");
     final items = aItems.toList()
       ..sort((a, b) {
-        final aTimeout = a.urlTestDelay > 999 || a.urlTestDelay == 0;
-        final bTimeout = b.urlTestDelay > 999 || b.urlTestDelay == 0;
+        final aTimeout = a.urlTestDelay > 2000 || a.urlTestDelay == 0;
+        final bTimeout = b.urlTestDelay > 2000 || b.urlTestDelay == 0;
         if (aTimeout && !bTimeout) return 1;
         if (!aTimeout && bTimeout) return -1;
-        return a.urlTestDelay.compareTo(b.urlTestDelay);
+        return _fakeDelay(a.urlTestDelay).compareTo(_fakeDelay(b.urlTestDelay));
       });
 
     items.insert(0, auto);
