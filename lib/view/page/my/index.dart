@@ -257,7 +257,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                   child: _buildStatItem(
                     context,
                     '套餐等级',
-                    '${sub?.plan?.name}',
+                    store.isLogin ? '${sub?.plan?.name}' : '未购买',
                     Icons.cloud_outlined,
                     Colors.blue,
                   ),
