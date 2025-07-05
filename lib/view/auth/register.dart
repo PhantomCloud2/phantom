@@ -39,12 +39,12 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     final store = Provider.of<GlobalStore>(context, listen: false);
-    List<String> allowedDomains;
+    List<String> allowedDomains = [];
+
     if (store.config?.emailWhitelistSuffix is List) {
       allowedDomains = (store.config?.emailWhitelistSuffix as List<dynamic>?)
               ?.cast<String>() ??
           [];
-      _emailDomainController.text = allowedDomains.first;
     } else {
       allowedDomains = [];
     }
@@ -105,9 +105,9 @@ class _RegisterPageState extends State<RegisterPage> {
                     const SizedBox(width: 8),
                     DropdownMenu(
                       width: 144.0,
-                      initialSelection: allowedDomains.isNotEmpty
-                          ? allowedDomains.first
-                          : null,
+                      controller: _emailDomainController,
+                      initialSelection:
+                          allowedDomains.isNotEmpty ? allowedDomains.first : '',
                       dropdownMenuEntries: allowedDomains.map((String domain) {
                         return DropdownMenuEntry(
                           value: domain,
@@ -260,6 +260,7 @@ class _RegisterPageState extends State<RegisterPage> {
     String finalEmail = store.config?.emailWhitelistSuffix is int
         ? _emailController.text
         : '${_emailController.text}@${_emailDomainController.text}';
+    // print('send - finalEmail: $finalEmail');
 
     try {
       setState(() {
@@ -315,6 +316,8 @@ class _RegisterPageState extends State<RegisterPage> {
         String finalEmail = store.config?.emailWhitelistSuffix is int
             ? _emailController.text
             : '${_emailController.text}@${_emailDomainController.text}';
+
+        // print('reg - finalEmail: $finalEmail');
         final res = await authService.register(
             finalEmail,
             _passwordController.text,
