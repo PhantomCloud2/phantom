@@ -247,6 +247,7 @@ class _NodesPageState extends State<NodesPage> {
       ),
       body: Column(
         children: [
+          const SizedBox(height: 8),
           // 节点统计信息
           if (items.isNotEmpty)
             Container(
