@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/store/index.dart';
+import 'package:phantom/store/sb.dart';
 import 'package:phantom/view/page/my/settings/privacy.dart';
 import 'package:phantom/view/page/my/settings/terms.dart';
 import 'package:provider/provider.dart';
@@ -319,6 +321,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     final store = Provider.of<GlobalStore>(context, listen: false);
+    final sb = Provider.of<SingboxState>(context, listen: false);
 
     showDialog(
       context: context,
@@ -336,7 +339,10 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             TextButton(
               child: const Text('确定'),
-              onPressed: () {
+              onPressed: () async {
+                if (sb.status == const SingboxStatus.started()) {
+                  await sb.stop();
+                }
                 prefs.remove('email');
                 prefs.remove('token');
                 prefs.remove('isLogin');

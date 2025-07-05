@@ -340,7 +340,7 @@ class SingboxState extends ChangeNotifier {
     }
   }
 
-// 停止
+  // 停止
   Future<void> _stop() async {
     _operationCancelled = true;
     await logToFile('Stopping service');
@@ -354,6 +354,8 @@ class SingboxState extends ChangeNotifier {
       },
     );
   }
+
+  Future<void> stop() async => _stop();
 
   void _handleError(String message, String error) {
     logToFile('$message: $error');
