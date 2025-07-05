@@ -272,7 +272,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                       ? _buildStatItem(
                           context,
                           '距离到期',
-                          '永久有效',
+                          store.isLogin ? '永久有效' : '已过期',
                           Icons.diamond_outlined,
                           const Color.fromARGB(255, 143, 24, 255),
                         )
