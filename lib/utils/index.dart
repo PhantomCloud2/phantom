@@ -60,11 +60,11 @@ int fakeDelay(int delay) {
 
   var result = delay / 4;
 
-  if (result >= 100) return (result / 2).floor();
+  if (result >= 100) return (result / 3).floor();
 
-  if (result >= 200) return (result / 3).floor();
+  if (result >= 200) return (result / 4).floor();
 
-  if (result >= 300) return (result / 4).floor();
+  if (result >= 300) return (result / 5).floor();
 
   return result.floor();
 }
