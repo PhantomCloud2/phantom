@@ -40,18 +40,6 @@ class _NodesPageState extends State<NodesPage> {
     return (delay > 2000 || delay == 0) ? '超时' : '${fakeDelay(delay)} ms';
   }
 
-// 移除国旗emoji
-  String _removeFlagEmojis(String input) {
-    // 匹配国旗、旗帜类emoji的正则表达式
-    // 包括：🏳️, 🏴, 🏴‍☠️, 🏁, 🚩, 🏳️‍🌈 等
-    final flagEmojiRegex = RegExp(
-      r'[\u{1F1E6}-\u{1F1FF}]{2}|[\u{1F3F3}\u{1F3F4}](?:\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0077}\u{E006C}\u{E0073}|\u{E0073}\u{E0063}\u{E0074})\u{E007F}|\u200D\u{1F308})',
-      unicode: true,
-    );
-
-    return input.replaceAll(flagEmojiRegex, '');
-  }
-
   Widget _buildNodeCard(List<SingboxOutboundGroup> currentGroups,
       String selected, dynamic item, int index) {
     final isSelected = selected == item.tag;
@@ -116,8 +104,7 @@ class _NodesPageState extends State<NodesPage> {
                 // 国旗图标
                 if (item.tag != "智能首选")
                   CountryFlag.fromCountryCode(
-                    countryCodes[
-                            _removeFlagEmojis(item.tag).split('-').first] ??
+                    countryCodes[removeFlagEmojis(item.tag).split('-').first] ??
                         '',
                     height: 20,
                     width: 28,
@@ -143,7 +130,7 @@ class _NodesPageState extends State<NodesPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _removeFlagEmojis(item.tag),
+                        removeFlagEmojis(item.tag),
                         // item.tag,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontWeight:
@@ -274,7 +261,7 @@ class _NodesPageState extends State<NodesPage> {
                   const Spacer(),
                   if (selected != null)
                     Text(
-                      '已选择: $selected',
+                      '已选择: ${removeFlagEmojis(selected)}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w500,

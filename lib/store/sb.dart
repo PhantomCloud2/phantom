@@ -465,7 +465,7 @@ class SingboxState extends ChangeNotifier {
               Expanded(
                 child: FittedBox(
                   child: Text(
-                    isStarted ? _selected : '未启动',
+                    isStarted ? removeFlagEmojis(_selected) : '未启动',
                     style: const TextStyle(
                       fontSize: 26.0,
                       // color: colorScheme.primary,

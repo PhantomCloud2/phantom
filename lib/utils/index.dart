@@ -68,3 +68,15 @@ int fakeDelay(int delay) {
 
   return result.floor();
 }
+
+// 移除国旗emoji
+String removeFlagEmojis(String input) {
+  // 匹配国旗、旗帜类emoji的正则表达式
+  // 包括：🏳️, 🏴, 🏴‍☠️, 🏁, 🚩, 🏳️‍🌈 等
+  final flagEmojiRegex = RegExp(
+    r'[\u{1F1E6}-\u{1F1FF}]{2}|[\u{1F3F3}\u{1F3F4}](?:\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0077}\u{E006C}\u{E0073}|\u{E0073}\u{E0063}\u{E0074})\u{E007F}|\u200D\u{1F308})',
+    unicode: true,
+  );
+
+  return input.replaceAll(flagEmojiRegex, '');
+}
