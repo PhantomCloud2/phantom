@@ -252,7 +252,7 @@ class _SettingsPageState extends State<SettingsPage> {
               return AlertDialog(
                 title: const Text('版本更新'),
                 content: Text(
-                    '有新版本可用！当前版本：$currentVersion，最新版本：$newVersion 。点击按钮即可下载'),
+                    '有新版本可用！\n当前版本：$currentVersion，最新版本：$newVersion \n点击按钮即可下载。'),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),

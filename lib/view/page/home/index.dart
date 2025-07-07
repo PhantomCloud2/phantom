@@ -175,7 +175,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
       builder: (context) {
         return AlertDialog(
           title: const Text('版本更新'),
-          content: Text('有新版本可用。当前版本：$curV，最新版本：$newV 。点击按钮即可下载。'),
+          content: Text('有新版本可用！\n当前版本：$curV，最新版本：$newV \n点击按钮即可下载。'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
