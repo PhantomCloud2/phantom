@@ -86,10 +86,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       child: TextFormField(
                         controller: _emailController,
                         decoration: const InputDecoration(
-                          labelText: '邮箱',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.email_outlined),
-                        ),
+                            labelText: '邮箱',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.email_outlined),
+                            suffixText: '@'),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
                             return '请输入邮箱';
@@ -111,7 +111,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       dropdownMenuEntries: allowedDomains.map((String domain) {
                         return DropdownMenuEntry(
                           value: domain,
-                          label: '@$domain',
+                          label: domain,
                         );
                       }).toList(),
                       onSelected: (String? newValue) {
