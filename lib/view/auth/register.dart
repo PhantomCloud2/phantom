@@ -89,7 +89,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             labelText: '邮箱',
                             border: OutlineInputBorder(),
                             prefixIcon: Icon(Icons.email_outlined),
-                            suffixText: '@'),
+                            suffixIcon: Icon(Icons.alternate_email)),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
                             return '请输入邮箱';
