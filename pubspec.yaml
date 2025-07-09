@@ -66,8 +66,8 @@ dependencies:
   package_info_plus: ^8.3.0
   country_flags: ^3.2.0
   flutter_launcher_icons: ^0.14.3
-  slide_switcher: ^1.1.2
   circle_nav_bar: ^2.2.0
+  custom_sliding_segmented_control: ^1.8.5
 
 dev_dependencies:
   flutter_test:

@@ -270,6 +270,14 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.0.0+6.7.0"
+  custom_sliding_segmented_control:
+    dependency: "direct main"
+    description:
+      name: custom_sliding_segmented_control
+      sha256: bc747b1500284bff36fc8c61774c9a3ca35c1dca4d570141c8a2569b4f984bf3
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "1.8.5"
   dart_mappable:
     dependency: "direct main"
     description:
@@ -1050,14 +1058,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "3.32.0"
-  slide_switcher:
-    dependency: "direct main"
-    description:
-      name: slide_switcher
-      sha256: "5fda4741919814b33971d12392f24edc92c5b39b8656367b38a19d4c578be4f4"
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "1.1.2"
   source_gen:
     dependency: transitive
     description:

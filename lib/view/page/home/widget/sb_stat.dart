@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/singbox/model/singbox_stats.dart';
 import 'package:phantom/data/settings.dart';
-import 'package:slide_switcher/slide_switcher.dart';
+import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
 
 Widget buildStatsFrame(SingboxStats stats, BuildContext context) {
   return Column(
@@ -69,11 +69,9 @@ Widget buildToggleModeTabs(
   Function setState,
 ) {
   final ThemeData theme = Theme.of(context);
-  int selectedIndex = AppSettings.isGlobalMode.value ? 1 : 0;
-  return SlideSwitcher(
-    onSelect: (i) {
+  return CustomSlidingSegmentedControl(
+    onValueChanged: (i) {
       setState(() {
-        selectedIndex = i;
         AppSettings.isGlobalMode.value = (i == 1);
       });
       ScaffoldMessenger.of(context).showSnackBar(
@@ -83,16 +81,21 @@ Widget buildToggleModeTabs(
         ),
       );
     },
-    initialIndex: selectedIndex,
-    containerHeight: 50,
-    containerWight: 200,
-    slidersColors: [
-      theme.colorScheme.primary,
-    ],
-    containerColor: theme.colorScheme.onPrimary,
-    indents: 6.0,
-    children: [
-      TextButton.icon(
+    decoration: BoxDecoration(
+      color: theme.colorScheme.onPrimary,
+      borderRadius: BorderRadius.circular(28),
+    ),
+    thumbDecoration: BoxDecoration(
+      color: theme.colorScheme.primary,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    padding: 4.0,
+    innerPadding: const EdgeInsets.all(6),
+    duration: const Duration(milliseconds: 300),
+    curve: Curves.easeInToLinear,
+    initialValue: AppSettings.isGlobalMode.value ? 1 : 0,
+    children: {
+      0: TextButton.icon(
         onPressed: null,
         icon: Icon(Icons.webhook,
             color: AppSettings.isGlobalMode.value
@@ -107,7 +110,7 @@ Widget buildToggleModeTabs(
           ),
         ),
       ),
-      TextButton.icon(
+      1: TextButton.icon(
         onPressed: null,
         icon: Icon(Icons.public,
             color: AppSettings.isGlobalMode.value
@@ -122,6 +125,6 @@ Widget buildToggleModeTabs(
           ),
         ),
       )
-    ],
+    },
   );
 }
