@@ -217,7 +217,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
     //     sb.status == const SingboxStatus.stopping();
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
+        backgroundColor: Colors.transparent,
         toolbarHeight: 0.0,
       ),
       backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
