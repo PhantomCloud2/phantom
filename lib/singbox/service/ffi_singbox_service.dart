@@ -29,7 +29,6 @@ class FFISingboxService implements SingboxService {
   static SingboxNativeLibrary _gen() {
     final String libraryName = _getLibraryName();
     final String fullPath = _getFullPath(libraryName);
-    print('[libcore full path]: $fullPath');
     final DynamicLibrary lib = DynamicLibrary.open(fullPath);
     return SingboxNativeLibrary(lib);
   }
@@ -58,6 +57,7 @@ class FFISingboxService implements SingboxService {
       source,
       const SingboxStopped(),
     ).autoConnect();
+    print('ffi init!');
   }
 
   @override
@@ -247,7 +247,7 @@ class FFISingboxService implements SingboxService {
     final outboundsStream = receiver.asBroadcastStream(
       onCancel: (_) {
         receiver.close();
-        final err = _box.stopCommandClient(16).cast<Utf8>().toDartString();
+        final err = _box.stopCommandClient(13).cast<Utf8>().toDartString();
         if (err.isNotEmpty) {}
       },
     ).map(
@@ -267,7 +267,7 @@ class FFISingboxService implements SingboxService {
 
     try {
       final err = _box
-          .startCommandClient(16, receiver.sendPort.nativePort)
+          .startCommandClient(13, receiver.sendPort.nativePort)
           .cast<Utf8>()
           .toDartString();
       if (err.isNotEmpty) {
@@ -325,15 +325,15 @@ class FFISingboxService implements SingboxService {
 
   @override
   Stream<List<String>> watchLogs(String path) async* {
-    // yield await _readLogFile(File(path));
-    // yield* Watcher(path, pollingDelay: const Duration(seconds: 1))
-    //     .events
-    //     .asyncMap((event) async {
-    //   if (event.type == ChangeType.MODIFY) {
-    //     await _readLogFile(File(path));
-    //   }
-    //   return _logBuffer;
-    // });
+    yield await _readLogFile(File(path));
+    yield* Watcher(path, pollingDelay: const Duration(seconds: 1))
+        .events
+        .asyncMap((event) async {
+      if (event.type == ChangeType.MODIFY) {
+        await _readLogFile(File(path));
+      }
+      return _logBuffer;
+    });
   }
 
   @override
@@ -349,21 +349,20 @@ class FFISingboxService implements SingboxService {
   }
 
   Future<List<String>> _readLogFile(File file) async {
-    return [];
-    // if (_logFilePosition == 0 && file.lengthSync() == 0) return [];
-    // final content =
-    //     await file.openRead(_logFilePosition).transform(utf8.decoder).join();
-    // _logFilePosition = file.lengthSync();
-    // final lines = const LineSplitter().convert(content);
-    // if (lines.length > 300) {
-    //   lines.removeRange(0, lines.length - 300);
-    // }
-    // for (final line in lines) {
-    //   _logBuffer.add(line);
-    //   if (_logBuffer.length > 300) {
-    //     _logBuffer.removeAt(0);
-    //   }
-    // }
-    // return _logBuffer;
+    if (_logFilePosition == 0 && file.lengthSync() == 0) return [];
+    final content =
+        await file.openRead(_logFilePosition).transform(utf8.decoder).join();
+    _logFilePosition = file.lengthSync();
+    final lines = const LineSplitter().convert(content);
+    if (lines.length > 300) {
+      lines.removeRange(0, lines.length - 300);
+    }
+    for (final line in lines) {
+      _logBuffer.add(line);
+      if (_logBuffer.length > 300) {
+        _logBuffer.removeAt(0);
+      }
+    }
+    return _logBuffer;
   }
 }
