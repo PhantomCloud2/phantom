@@ -15,14 +15,12 @@ Future<void> main() async {
   runApp(MultiProvider(
     providers: [
       Provider(create: (_) => SingboxService()),
-      // ChangeNotifierProvider(create: (_) => LocalStorage()),
       ChangeNotifierProvider(create: (_) => GlobalStore()),
       ChangeNotifierProvider(
         create: (context) {
           final singboxService =
               Provider.of<SingboxService>(context, listen: false);
           final store = Provider.of<GlobalStore>(context, listen: false);
-          // final ls = Provider.of<LocalStorage>(context, listen: false);
           final singboxState = SingboxState(singboxService, store);
           singboxState.initService();
 
