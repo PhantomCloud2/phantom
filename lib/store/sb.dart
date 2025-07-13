@@ -140,9 +140,11 @@ class SingboxState extends ChangeNotifier {
     await _singboxService.init();
     // await initConfig();
     _singboxService.watchStatus().listen(_updateStatus);
-    _singboxService.watchLogs('').listen((msg) {
-      // print('[core]: $msg');
-    });
+    if (Platform.isAndroid) {
+      _singboxService.watchLogs('').listen((msg) {
+        // print('[core]: $msg');
+      });
+    }
     await _updateSet();
     print('sb init!');
   }
@@ -167,8 +169,6 @@ class SingboxState extends ChangeNotifier {
   Future<void> _start() async {
     _operationCancelled = false;
     _updateStatus(const SingboxStatus.starting());
-    _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
-
     await logToFile('Starting');
 
     final setupResult = await _singboxService.setup(true).run();
@@ -189,14 +189,14 @@ class SingboxState extends ChangeNotifier {
     );
   }
 
-  // 重启
+  // 重启（有BUG，暂时无用）
   Future<void> restart() async {
     _operationCancelled = false;
     _updateStatus(const SingboxStatus.starting());
 
     await logToFile('Restarting');
     await logToFile('Fetching configuration');
-    _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
+    // _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
     final config = await UserService().getSubConfig(_store.sub?.token ?? '');
     String modifiedConfig = _patchConfigForPlatform(config);
 
@@ -274,9 +274,13 @@ class SingboxState extends ChangeNotifier {
         // 重置状态为停止
         _updateStatus(const SingboxStatus.stopped());
       },
-      (s) => _handleSuccess(
-        'Started successfully: $s',
-      ),
+      (s) {
+        _handleSuccess(
+          'Started successfully: $s',
+        );
+        _groupsSubscription =
+            _singboxService.watchGroups().listen(_updateGroups);
+      },
     );
   }
 
@@ -286,10 +290,19 @@ class SingboxState extends ChangeNotifier {
       // 解析 JSON 配置
       Map<String, dynamic> config = originalConfig;
 
-      config['experimental'].remove('clash_api');
+      if (AppSettings.isGlobalMode.value) {
+        config['route'].remove('rule_set');
+        config['route']['rules'] = (config['route']['rules'] as List)
+            .where((rule) =>
+                rule['rule_set'] != 'geoip-cn' &&
+                rule['rule_set'] != 'geosite-cn')
+            .toList();
+      }
 
       // 根据平台设置不同的 inbounds
       if (Platform.isAndroid || Platform.isIOS) {
+        config['experimental'].remove('clash_api');
+
         // 移动平台使用 TUN 模式
         config['inbounds'] = [
           {
@@ -303,15 +316,6 @@ class SingboxState extends ChangeNotifier {
             "sniff_override_destination": true
           }
         ];
-
-        if (AppSettings.isGlobalMode.value) {
-          config['route'].remove('rule_set');
-          config['route']['rules'] = (config['route']['rules'] as List)
-              .where((rule) =>
-                  rule['rule_set'] != 'geoip-cn' &&
-                  rule['rule_set'] != 'geosite-cn')
-              .toList();
-        }
       } else {
         // 桌面平台使用 mixed 模式
         config['inbounds'] = [
@@ -319,7 +323,7 @@ class SingboxState extends ChangeNotifier {
             "type": "mixed",
             "tag": "mixed-in",
             "listen": "127.0.0.1",
-            "listen_port": 9876,
+            "listen_port": 65533,
             "sniff": true,
             "sniff_override_destination": true,
             "set_system_proxy": true
