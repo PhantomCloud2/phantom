@@ -10,6 +10,15 @@ class MainFlutterWindow: NSWindow {
     
     // Set minimum window size
     self.minSize = NSSize(width: 780, height: 560)
+    
+    // 配置窗口样式为无标题栏，但保留窗口控制按钮
+    self.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+    self.titlebarAppearsTransparent = true
+    self.titleVisibility = .hidden
+    
+    // 设置窗口背景色
+    self.backgroundColor = NSColor.windowBackgroundColor
+    self.isOpaque = false
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 

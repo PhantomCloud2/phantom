@@ -3,6 +3,9 @@ import "package:phantom/singbox/service/singbox_service.dart";
 import "package:phantom/utils/local_storage.dart";
 // import 'package:flutter_riverpod/flutter_riverpod.dart';
 import "package:provider/provider.dart";
+import 'package:window_manager/window_manager.dart';
+import 'package:bitsdojo_window/bitsdojo_window.dart';
+import 'dart:io';
 
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/store/index.dart';
@@ -11,6 +14,25 @@ import "app.dart";
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStorage.initSharedPreferences();
+
+  // 初始化窗口管理器（仅在桌面平台）
+  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    await windowManager.ensureInitialized();
+
+    WindowOptions windowOptions = const WindowOptions(
+      size: Size(1200, 800),
+      minimumSize: Size(780, 560),
+      center: true,
+      backgroundColor: Colors.transparent,
+      skipTaskbar: false,
+      titleBarStyle: TitleBarStyle.hidden, // 隐藏系统标题栏
+    );
+
+    windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
+  }
 
   runApp(MultiProvider(
     providers: [
@@ -30,4 +52,17 @@ Future<void> main() async {
     ],
     child: const UwU(),
   ));
+
+  // 配置bitsdojo_window（仅在桌面平台）
+  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    doWhenWindowReady(() {
+      final win = appWindow;
+      const initialSize = Size(1200, 800);
+      win.minSize = const Size(780, 560);
+      win.size = initialSize;
+      win.alignment = Alignment.center;
+      win.title = "Phantom";
+      win.show();
+    });
+  }
 }

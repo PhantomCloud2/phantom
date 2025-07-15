@@ -137,26 +137,26 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
       child: Column(
         children: [
           // 应用标题区域
-          Container(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // IconTheme(
-                //     data: theme.iconTheme,
-                //     child: Image.asset('assets/images/logo-t.png',
-                //         width: 36, height: 36)),
-                // const SizedBox(width: 12),
-                Text(
-                  'Phantom',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: color.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          // Container(
+          //   padding: const EdgeInsets.all(16),
+          //   child: Row(
+          //     mainAxisAlignment: MainAxisAlignment.center,
+          //     children: [
+          //       // IconTheme(
+          //       //     data: theme.iconTheme,
+          //       //     child: Image.asset('assets/images/logo-t.png',
+          //       //         width: 36, height: 36)),
+          //       // const SizedBox(width: 12),
+          //       Text(
+          //         'Phantom',
+          //         style: theme.textTheme.headlineSmall?.copyWith(
+          //           fontWeight: FontWeight.w500,
+          //           color: color.primary,
+          //         ),
+          //       ),
+          //     ],
+          //   ),
+          // ),
 
           Divider(
             height: 0.8,

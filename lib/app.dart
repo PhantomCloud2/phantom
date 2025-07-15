@@ -13,10 +13,12 @@ import 'package:phantom/view/page/home/index.dart';
 import 'package:phantom/view/page/store/index.dart';
 import 'package:phantom/view/page/my/index.dart';
 import 'package:phantom/view/widget/responsive_layout.dart';
+import 'package:phantom/view/widget/custom_title_bar.dart';
 import 'package:phantom/data/route.dart';
 import 'package:phantom/view/widget/fade_transition_page.dart';
 import 'package:phantom/view/page/splash.dart';
 import 'package:phantom/view/page/onboarding.dart';
+import 'dart:io';
 
 class UwU extends ConsumerWidget {
   const UwU({super.key});
@@ -62,6 +64,20 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
         if (child == null) {
           throw ('No child in .router constructor builder');
         }
+
+        // 在桌面平台上添加自定义标题栏
+        if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+          return Column(
+            children: [
+              const CustomTitleBar(
+                title: 'Phantom',
+                centerTitle: false,
+              ),
+              Expanded(child: child),
+            ],
+          );
+        }
+
         return child;
       },
       routerConfig: _createRouter(),
