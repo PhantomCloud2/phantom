@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/data/route.dart';
 import 'package:phantom/store/index.dart';
+import 'package:phantom/types/user.dart';
 import 'package:provider/provider.dart';
 
 class ResponsiveSidebar extends StatefulWidget {
@@ -18,6 +19,70 @@ class ResponsiveSidebar extends StatefulWidget {
 
 class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
   late int selectedIndex;
+  List<Map<String, dynamic>> get navigationItems {
+    final store = Provider.of<GlobalStore>(context);
+
+    final List<Map<String, dynamic>> auth = [
+      {
+        'icon': Icons.login,
+        'activeIcon': Icons.login,
+        'label': '登录',
+        'index': 3,
+      },
+      {
+        'icon': Icons.person_add_alt,
+        'activeIcon': Icons.person_add_alt,
+        'label': '注册',
+        'index': 4,
+      },
+      {
+        'icon': Icons.lock_outline,
+        'activeIcon': Icons.lock,
+        'label': '重置密码',
+        'index': 5,
+      },
+    ];
+
+    List<Map<String, dynamic>> loginOk = [
+      {
+        'icon': Icons.shopping_basket_outlined,
+        'activeIcon': Icons.shopping_basket,
+        'label': '商城',
+        'index': 0,
+        'needLogin': true,
+      },
+      {
+        'icon': Icons.content_paste,
+        'activeIcon': Icons.assignment,
+        'label': '订单列表',
+        'index': 6,
+        'needLogin': true,
+      },
+      {
+        'icon': Icons.chat_outlined,
+        'activeIcon': Icons.chat,
+        'label': '工单列表',
+        'index': 7,
+        'needLogin': true,
+      },
+    ];
+
+    return [
+      {
+        'icon': Icons.home_outlined,
+        'activeIcon': Icons.home,
+        'label': '首页',
+        'index': 1,
+      },
+      if (store.isLogin) ...loginOk else ...auth,
+      {
+        'icon': Icons.settings_outlined,
+        'activeIcon': Icons.settings,
+        'label': '设置',
+        'index': 8,
+      },
+    ];
+  }
 
   @override
   void initState() {
@@ -39,42 +104,16 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
     final theme = Theme.of(context);
     final color = theme.colorScheme;
     final store = Provider.of<GlobalStore>(context);
-
-    final navigationItems = [
-      {
-        'icon': Icons.home_outlined,
-        'activeIcon': Icons.home,
-        'label': '首页',
-        'index': 1,
-      },
-      {
-        'icon': Icons.shopping_basket_outlined,
-        'activeIcon': Icons.shopping_basket,
-        'label': '商城',
-        'index': 0,
-      },
-      {
-        'icon': Icons.content_paste,
-        'activeIcon': Icons.assignment,
-        'label': '订单列表',
-        'index': 6,
-      },
-      {
-        'icon': Icons.chat_outlined,
-        'activeIcon': Icons.chat,
-        'label': '工单列表',
-        'index': 7,
-      },
-      {
-        'icon': Icons.settings_outlined,
-        'activeIcon': Icons.settings,
-        'label': '设置',
-        'index': 8,
-      },
-    ];
+    UserInfo? u = store.userInfo;
+    Subscribe? sub = store.sub;
+    // final expAt =
+    //     DateTime.fromMillisecondsSinceEpoch((sub?.expiredAt ?? 0) * 1000);
+    final avatar = u?.email.split('@')[1] == 'qq.com'
+        ? 'https://q1.qlogo.cn/g?b=qq&s=640&nk=${u?.email.split('@').first}'
+        : 'https://www.loliapi.com/acg/pp/';
 
     return Container(
-      width: 220,
+      width: 240,
       decoration: BoxDecoration(
         color: color.surface,
         border: Border(
@@ -88,14 +127,15 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
         children: [
           // 应用标题区域
           Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(16),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                IconTheme(
-                    data: theme.iconTheme,
-                    child: Image.asset('assets/images/logo-t.png',
-                        width: 36, height: 36)),
-                const SizedBox(width: 12),
+                // IconTheme(
+                //     data: theme.iconTheme,
+                //     child: Image.asset('assets/images/logo-t.png',
+                //         width: 36, height: 36)),
+                // const SizedBox(width: 12),
                 Text(
                   'Phantom',
                   style: theme.textTheme.headlineSmall?.copyWith(
@@ -111,6 +151,48 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
             height: 0.8,
             color: color.outline.withOpacity(0.2),
           ),
+          const SizedBox(height: 4),
+          // 用户信息
+          ListTile(
+            leading: CircleAvatar(
+              backgroundImage: NetworkImage(avatar),
+            ),
+            title: Text(
+              u?.email ?? '未登录',
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Align(
+              alignment: Alignment.centerLeft,
+              child: IntrinsicWidth(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: Colors.orange.withOpacity(0.2),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    store.isLogin
+                        ? sub?.plan?.name != null
+                            ? '${sub?.plan?.name}'
+                            : '未购买任何套餐'
+                        : '未购买任何套餐',
+                    style: const TextStyle(
+                      color: Colors.orange,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 4),
 
           // 导航项
           Expanded(
@@ -120,53 +202,44 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
               itemBuilder: (context, index) {
                 final item = navigationItems[index];
                 final isSelected = selectedIndex == item['index'];
-                final isEnabled = item['index'] != 0 || store.isLogin;
-
+                // final isEnabled =
+                //     !needLoginIndex.contains(item['index']) || store.isLogin;
                 return Container(
                   margin: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 2,
                   ),
+                  decoration: isSelected
+                      ? BoxDecoration(
+                          color: color.primaryContainer.withOpacity(0.6),
+                          borderRadius: BorderRadius.circular(12),
+                        )
+                      : null,
                   child: ListTile(
                     leading: Icon(
                       isSelected
                           ? item['activeIcon'] as IconData
                           : item['icon'] as IconData,
-                      color: isEnabled
-                          ? (isSelected ? color.primary : color.onSurface)
-                          : color.onSurface.withOpacity(0.38),
+                      color: isSelected ? color.primary : color.onSurface,
                     ),
                     title: Text(
                       item['label'] as String,
                       style: theme.textTheme.bodyLarge?.copyWith(
-                        color: isEnabled
-                            ? (isSelected ? color.primary : color.onSurface)
-                            : color.onSurface.withOpacity(0.38),
+                        color: isSelected ? color.primary : color.onSurface,
                         fontWeight:
                             isSelected ? FontWeight.w600 : FontWeight.normal,
                       ),
                     ),
                     selected: isSelected,
-                    selectedTileColor: color.primaryContainer.withOpacity(0.3),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    onTap: isEnabled
-                        ? () {
-                            if (!store.isLogin && item['index'] == 0) {
-                              store.showAlert(context, '请先登录~');
-                              return;
-                            }
-                            setState(() {
-                              selectedIndex = item['index'] as int;
-                            });
-                            goRouter.go(paths[item['index']] ?? '/');
-                          }
-                        : () {
-                            if (item['index'] == 0) {
-                              store.showAlert(context, '请先登录~');
-                            }
-                          },
+                    onTap: () {
+                      setState(() {
+                        selectedIndex = item['index'] as int;
+                      });
+                      goRouter.go(paths[item['index']] ?? '/');
+                    },
                   ),
                 );
               },
