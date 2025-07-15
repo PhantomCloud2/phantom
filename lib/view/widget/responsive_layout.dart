@@ -22,16 +22,15 @@ class ResponsiveLayout extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWideScreen = constraints.maxWidth >= breakpoint;
-        
+
         if (isWideScreen) {
           // 宽屏模式：使用侧边栏布局
           return Scaffold(
             body: Row(
               children: [
-                if (showBottomNav)
-                  ResponsiveSidebar(
-                    selectedIndex: selectedIndex,
-                  ),
+                ResponsiveSidebar(
+                  selectedIndex: selectedIndex,
+                ),
                 Expanded(
                   child: child,
                 ),
