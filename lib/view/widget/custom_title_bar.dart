@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'dart:io';
 
-class CustomTitleBar extends StatelessWidget {
+class CustomTitleBar extends StatefulWidget {
   final String title;
   final Color? backgroundColor;
   final Color? foregroundColor;
@@ -19,8 +19,29 @@ class CustomTitleBar extends StatelessWidget {
     this.actions,
     this.leading,
     this.centerTitle = false,
-    this.height = 56.0,
+    this.height = 50.0,
   });
+
+  @override
+  State<CustomTitleBar> createState() => _CustomTitleBarState();
+}
+
+class _CustomTitleBarState extends State<CustomTitleBar> {
+  bool _isMaximized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateMaximizedState();
+  }
+
+  void _updateMaximizedState() {
+    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+      setState(() {
+        _isMaximized = appWindow.isMaximized;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,20 +51,20 @@ class CustomTitleBar extends StatelessWidget {
     // 如果不是桌面平台，返回普通的AppBar
     if (!Platform.isWindows && !Platform.isMacOS && !Platform.isLinux) {
       return AppBar(
-        title: Text(title),
-        backgroundColor: backgroundColor ?? colorScheme.surface,
-        foregroundColor: foregroundColor ?? colorScheme.onSurface,
-        actions: actions,
-        leading: leading,
-        centerTitle: centerTitle,
+        title: Text(widget.title),
+        backgroundColor: widget.backgroundColor ?? colorScheme.surface,
+        foregroundColor: widget.foregroundColor ?? colorScheme.onSurface,
+        actions: widget.actions,
+        leading: widget.leading,
+        centerTitle: widget.centerTitle,
         elevation: 0,
       );
     }
 
     return Container(
-      height: height,
+      height: widget.height,
       decoration: BoxDecoration(
-        color: backgroundColor ?? colorScheme.surface,
+        color: widget.backgroundColor ?? colorScheme.surface,
         boxShadow: [
           BoxShadow(
             color: colorScheme.shadow.withOpacity(0.1),
@@ -57,24 +78,27 @@ class CustomTitleBar extends StatelessWidget {
           child: Row(
             children: [
               // Leading widget
-              if (leading != null)
+              if (widget.leading != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 16.0),
-                  child: leading!,
+                  child: widget.leading!,
                 ),
 
               // 可拖拽区域
               Expanded(
                 child: Container(
-                  alignment:
-                      centerTitle ? Alignment.center : Alignment.centerLeft,
+                  alignment: widget.centerTitle
+                      ? Alignment.center
+                      : Alignment.centerLeft,
                   padding: EdgeInsets.only(
-                    left: centerTitle ? 0 : (leading == null ? 16.0 : 8.0),
+                    left: widget.centerTitle
+                        ? 0
+                        : (widget.leading == null ? 16.0 : 8.0),
                   ),
                   child: Text(
-                    title,
+                    widget.title,
                     style: theme.textTheme.titleLarge?.copyWith(
-                      color: foregroundColor ?? colorScheme.onSurface,
+                      color: widget.foregroundColor ?? colorScheme.onSurface,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -82,7 +106,7 @@ class CustomTitleBar extends StatelessWidget {
               ),
 
               // Actions
-              if (actions != null) ...actions!,
+              if (widget.actions != null) ...widget.actions!,
 
               // 窗口控制按钮
               _buildWindowControls(context),
@@ -113,17 +137,7 @@ class CustomTitleBar extends StatelessWidget {
         ),
 
         // 最大化/还原按钮
-        WindowTitleBarBox(
-          child: MaximizeWindowButton(
-            colors: WindowButtonColors(
-              iconNormal: colorScheme.onSurface.withOpacity(0.7),
-              iconMouseOver: colorScheme.onSurface,
-              iconMouseDown: colorScheme.onSurface,
-              mouseOver: colorScheme.onSurface.withOpacity(0.1),
-              mouseDown: colorScheme.onSurface.withOpacity(0.2),
-            ),
-          ),
-        ),
+        _buildMaximizeButton(context),
 
         // 关闭按钮
         WindowTitleBarBox(
@@ -138,6 +152,41 @@ class CustomTitleBar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildMaximizeButton(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return WindowTitleBarBox(
+      child: _isMaximized
+          ? MaximizeWindowButton(
+              onPressed: () {
+                appWindow.maximize();
+                _updateMaximizedState();
+              },
+              colors: WindowButtonColors(
+                iconNormal: colorScheme.onSurface.withOpacity(0.7),
+                iconMouseOver: colorScheme.onSurface,
+                iconMouseDown: colorScheme.onSurface,
+                mouseOver: colorScheme.onSurface.withOpacity(0.1),
+                mouseDown: colorScheme.onSurface.withOpacity(0.2),
+              ),
+            )
+          : RestoreWindowButton(
+              onPressed: () {
+                appWindow.restore();
+                _updateMaximizedState();
+              },
+              colors: WindowButtonColors(
+                iconNormal: colorScheme.onSurface.withOpacity(0.7),
+                iconMouseOver: colorScheme.onSurface,
+                iconMouseDown: colorScheme.onSurface,
+                mouseOver: colorScheme.onSurface.withOpacity(0.1),
+                mouseDown: colorScheme.onSurface.withOpacity(0.2),
+              ),
+            ),
     );
   }
 }
