@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/route.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/user.dart';
@@ -19,6 +20,7 @@ class ResponsiveSidebar extends StatefulWidget {
 
 class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
   late int selectedIndex;
+  PackageInfo? p;
   List<Map<String, dynamic>> get navigationItems {
     final store = Provider.of<GlobalStore>(context);
 
@@ -84,9 +86,17 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
     ];
   }
 
+  Future<void> getCurV() async {
+    final cur = await PackageInfo.fromPlatform();
+    setState(() {
+      p = cur;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    getCurV();
     selectedIndex = widget.selectedIndex;
   }
 
@@ -104,6 +114,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
     final theme = Theme.of(context);
     final color = theme.colorScheme;
     final store = Provider.of<GlobalStore>(context);
+
     UserInfo? u = store.userInfo;
     Subscribe? sub = store.sub;
     // final expAt =
@@ -245,6 +256,17 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
               },
             ),
           ),
+
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              '版本号: v${p?.version}',
+              style: TextStyle(
+                fontSize: 12,
+                color: color.onSurface.withOpacity(0.6),
+              ),
+            ),
+          )
         ],
       ),
     );
