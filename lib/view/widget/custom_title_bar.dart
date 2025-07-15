@@ -37,8 +37,13 @@ class _CustomTitleBarState extends State<CustomTitleBar> {
 
   void _updateMaximizedState() {
     if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
-      setState(() {
-        _isMaximized = appWindow.isMaximized;
+      // 使用异步更新来确保窗口状态已经改变
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _isMaximized = appWindow.isMaximized;
+          });
+        }
       });
     }
   }
@@ -161,9 +166,9 @@ class _CustomTitleBarState extends State<CustomTitleBar> {
 
     return WindowTitleBarBox(
       child: _isMaximized
-          ? MaximizeWindowButton(
+          ? RestoreWindowButton(
               onPressed: () {
-                appWindow.maximize();
+                appWindow.restore();
                 _updateMaximizedState();
               },
               colors: WindowButtonColors(
@@ -174,9 +179,9 @@ class _CustomTitleBarState extends State<CustomTitleBar> {
                 mouseDown: colorScheme.onSurface.withOpacity(0.2),
               ),
             )
-          : RestoreWindowButton(
+          : MaximizeWindowButton(
               onPressed: () {
-                appWindow.restore();
+                appWindow.maximize();
                 _updateMaximizedState();
               },
               colors: WindowButtonColors(
