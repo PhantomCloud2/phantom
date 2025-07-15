@@ -9,7 +9,7 @@ import 'package:phantom/view/auth/register.dart';
 import 'package:phantom/view/page/home/index.dart';
 import 'package:phantom/view/page/store/index.dart';
 import 'package:phantom/view/page/my/index.dart';
-import 'package:phantom/view/widget/new_bottom_nav.dart';
+import 'package:phantom/view/widget/responsive_layout.dart';
 import 'package:phantom/data/route.dart';
 import 'package:phantom/view/widget/fade_transition_page.dart';
 import 'package:phantom/view/page/splash.dart';
@@ -134,14 +134,11 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
           navigatorKey: appShellNavigatorKey,
           builder: (context, state, child) {
             final store = provider.Provider.of<GlobalStore>(context);
-            return Scaffold(
-              body: child,
-              bottomNavigationBar: store.showBottomNav
-                  ? BottomNav(
-                      selectedIndex: paths.keys
-                          .firstWhere((k) => paths[k] == state.uri.path),
-                    )
-                  : null,
+            return ResponsiveLayout(
+              selectedIndex:
+                  paths.keys.firstWhere((k) => paths[k] == state.uri.path),
+              showBottomNav: store.showBottomNav,
+              child: child,
             );
           },
           routes: [
