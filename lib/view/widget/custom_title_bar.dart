@@ -52,19 +52,19 @@ class CustomTitleBar extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        children: [
-          // Leading widget
-          if (leading != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 16.0),
-              child: leading!,
-            ),
+      child: WindowTitleBarBox(
+        child: MoveWindow(
+          child: Row(
+            children: [
+              // Leading widget
+              if (leading != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 16.0),
+                  child: leading!,
+                ),
 
-          // 可拖拽区域
-          Expanded(
-            child: WindowTitleBarBox(
-              child: MoveWindow(
+              // 可拖拽区域
+              Expanded(
                 child: Container(
                   alignment:
                       centerTitle ? Alignment.center : Alignment.centerLeft,
@@ -80,15 +80,15 @@ class CustomTitleBar extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
+
+              // Actions
+              if (actions != null) ...actions!,
+
+              // 窗口控制按钮
+              _buildWindowControls(context),
+            ],
           ),
-
-          // Actions
-          if (actions != null) ...actions!,
-
-          // 窗口控制按钮
-          _buildWindowControls(context),
-        ],
+        ),
       ),
     );
   }

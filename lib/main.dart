@@ -57,7 +57,7 @@ Future<void> main() async {
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     doWhenWindowReady(() {
       final win = appWindow;
-      const initialSize = Size(1200, 800);
+      const initialSize = Size(780, 560);
       win.minSize = const Size(780, 560);
       win.size = initialSize;
       win.alignment = Alignment.center;
