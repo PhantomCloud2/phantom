@@ -167,6 +167,27 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
               ),
             ),
             GoRoute(
+              path: paths[3]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const LoginPage(),
+              ),
+            ),
+            GoRoute(
+              path: paths[4]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const RegisterPage(),
+              ),
+            ),
+            GoRoute(
+              path: paths[5]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const ResetPage(),
+              ),
+            ),
+            GoRoute(
               path: paths[6]!,
               pageBuilder: (context, state) => FadeTransitionPage(
                 key: state.pageKey,

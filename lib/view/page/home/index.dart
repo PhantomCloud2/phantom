@@ -196,8 +196,15 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
     );
   }
 
+  void toLogin() {
+    final w = MediaQuery.of(context).size.width;
+    context.go(w > 768 ? '/login' : '/auth/login');
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
     final ThemeData theme = Theme.of(context);
     SingboxState sb = Provider.of<SingboxState>(context);
     final goRouter = GoRouter.of(context);
@@ -370,7 +377,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
               const Spacer(),
               IconButton.filled(
                 icon: const Icon(Icons.connect_without_contact),
-                onPressed: () => goRouter.push('/auth/login'),
+                onPressed: toLogin,
                 iconSize: connectIconSize,
                 padding: const EdgeInsets.all(20.0),
                 style: FilledButton.styleFrom(
@@ -378,7 +385,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                 ),
               ),
               TextButton(
-                onPressed: () => goRouter.push('/auth/login'),
+                onPressed: toLogin,
                 child: Text(
                   '请先登录 ~，戳我！',
                   style: TextStyle(color: theme.colorScheme.secondary),
