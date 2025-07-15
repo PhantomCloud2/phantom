@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/store/index.dart';
@@ -322,6 +323,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     final store = Provider.of<GlobalStore>(context, listen: false);
     final sb = Provider.of<SingboxState>(context, listen: false);
+    final goRouter = GoRouter.of(context);
 
     showDialog(
       context: context,
@@ -352,7 +354,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 store.uC = null;
                 store.stat = [];
                 Navigator.of(context).pop(); // 关闭弹窗
-                Navigator.of(context).pop(); // 返回上一页
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  goRouter.go('/home');
+                });
               },
             ),
           ],
