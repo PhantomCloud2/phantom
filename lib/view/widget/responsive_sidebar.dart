@@ -80,7 +80,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
         border: Border(
           right: BorderSide(
             color: color.outline.withOpacity(0.2),
-            width: 1,
+            width: 0.8,
           ),
         ),
       ),
@@ -91,16 +91,15 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
             padding: const EdgeInsets.all(24),
             child: Row(
               children: [
-                Icon(
-                  Icons.rocket_launch,
-                  size: 32,
-                  color: color.primary,
-                ),
+                IconTheme(
+                    data: theme.iconTheme,
+                    child: Image.asset('assets/images/logo-t.png',
+                        width: 36, height: 36)),
                 const SizedBox(width: 12),
                 Text(
                   'Phantom',
                   style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w500,
                     color: color.primary,
                   ),
                 ),
@@ -108,7 +107,10 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
             ),
           ),
 
-          const Divider(),
+          Divider(
+            height: 0.8,
+            color: color.outline.withOpacity(0.2),
+          ),
 
           // 导航项
           Expanded(
