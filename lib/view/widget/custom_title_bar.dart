@@ -27,25 +27,15 @@ class CustomTitleBar extends StatefulWidget {
 }
 
 class _CustomTitleBarState extends State<CustomTitleBar> {
-  bool _isMaximized = false;
-
   @override
   void initState() {
     super.initState();
-    _updateMaximizedState();
   }
 
-  void _updateMaximizedState() {
-    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
-      // 使用异步更新来确保窗口状态已经改变
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            _isMaximized = appWindow.isMaximized;
-          });
-        }
-      });
-    }
+  void maximizeOrRestore() {
+    setState(() {
+      appWindow.maximizeOrRestore();
+    });
   }
 
   @override
@@ -125,24 +115,33 @@ class _CustomTitleBarState extends State<CustomTitleBar> {
   Widget _buildWindowControls(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final buttonColors = WindowButtonColors(
+      iconNormal: colorScheme.onSurface.withOpacity(0.7),
+      iconMouseOver: colorScheme.onSurface,
+      iconMouseDown: colorScheme.onSurface,
+      mouseOver: colorScheme.onSurface.withOpacity(0.1),
+      mouseDown: colorScheme.onSurface.withOpacity(0.2),
+    );
 
     return Row(
       children: [
         // 最小化按钮
         WindowTitleBarBox(
           child: MinimizeWindowButton(
-            colors: WindowButtonColors(
-              iconNormal: colorScheme.onSurface.withOpacity(0.7),
-              iconMouseOver: colorScheme.onSurface,
-              iconMouseDown: colorScheme.onSurface,
-              mouseOver: colorScheme.onSurface.withOpacity(0.1),
-              mouseDown: colorScheme.onSurface.withOpacity(0.2),
-            ),
+            colors: buttonColors,
           ),
         ),
 
         // 最大化/还原按钮
-        _buildMaximizeButton(context),
+        appWindow.isMaximized
+            ? RestoreWindowButton(
+                colors: buttonColors,
+                onPressed: maximizeOrRestore,
+              )
+            : MaximizeWindowButton(
+                colors: buttonColors,
+                onPressed: maximizeOrRestore,
+              ),
 
         // 关闭按钮
         WindowTitleBarBox(
@@ -157,41 +156,6 @@ class _CustomTitleBarState extends State<CustomTitleBar> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildMaximizeButton(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return WindowTitleBarBox(
-      child: _isMaximized
-          ? RestoreWindowButton(
-              onPressed: () {
-                appWindow.restore();
-                _updateMaximizedState();
-              },
-              colors: WindowButtonColors(
-                iconNormal: colorScheme.onSurface.withOpacity(0.7),
-                iconMouseOver: colorScheme.onSurface,
-                iconMouseDown: colorScheme.onSurface,
-                mouseOver: colorScheme.onSurface.withOpacity(0.1),
-                mouseDown: colorScheme.onSurface.withOpacity(0.2),
-              ),
-            )
-          : MaximizeWindowButton(
-              onPressed: () {
-                appWindow.maximize();
-                _updateMaximizedState();
-              },
-              colors: WindowButtonColors(
-                iconNormal: colorScheme.onSurface.withOpacity(0.7),
-                iconMouseOver: colorScheme.onSurface,
-                iconMouseDown: colorScheme.onSurface,
-                mouseOver: colorScheme.onSurface.withOpacity(0.1),
-                mouseDown: colorScheme.onSurface.withOpacity(0.2),
-              ),
-            ),
     );
   }
 }

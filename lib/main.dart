@@ -57,8 +57,8 @@ Future<void> main() async {
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     doWhenWindowReady(() {
       final win = appWindow;
-      const initialSize = Size(800, 570);
-      win.minSize = const Size(790, 560);
+      const initialSize = Size(930, 660);
+      win.minSize = const Size(800, 600);
       win.size = initialSize;
       win.alignment = Alignment.center;
       win.title = "Phantom";
