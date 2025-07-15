@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/view/auth/reset.dart';
+import 'package:phantom/view/page/my/order.dart';
+import 'package:phantom/view/page/my/settings/index.dart';
+import 'package:phantom/view/page/my/ticket/index.dart';
 import 'package:provider/provider.dart' as provider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -161,6 +164,27 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
               pageBuilder: (context, state) => FadeTransitionPage(
                 key: state.pageKey,
                 child: const MyInfoPage(),
+              ),
+            ),
+            GoRoute(
+              path: paths[6]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const MyOrder(),
+              ),
+            ),
+            GoRoute(
+              path: paths[7]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const TicketListPage(),
+              ),
+            ),
+            GoRoute(
+              path: paths[8]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const SettingsPage(),
               ),
             ),
           ],

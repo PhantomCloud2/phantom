@@ -25,7 +25,15 @@ class _BottomNav extends State<BottomNav> {
   @override
   void initState() {
     super.initState();
-    selectedIndex = widget.selectedIndex;
+    if (widget.selectedIndex > 2) {
+      selectedIndex = 0;
+      // 延迟执行导航，避免在构建过程中调用
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context.go(paths[1]!);
+      });
+    } else {
+      selectedIndex = widget.selectedIndex;
+    }
   }
 
   @override

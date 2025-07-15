@@ -42,27 +42,39 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
 
     final navigationItems = [
       {
+        'icon': Icons.home_outlined,
+        'activeIcon': Icons.home,
+        'label': '首页',
+        'index': 1,
+      },
+      {
         'icon': Icons.shopping_basket_outlined,
         'activeIcon': Icons.shopping_basket,
         'label': '商城',
         'index': 0,
       },
       {
-        'icon': Icons.hub_outlined,
-        'activeIcon': Icons.hub,
-        'label': '连接',
-        'index': 1,
+        'icon': Icons.content_paste,
+        'activeIcon': Icons.assignment,
+        'label': '订单列表',
+        'index': 6,
       },
       {
-        'icon': Icons.person_outlined,
-        'activeIcon': Icons.person,
-        'label': '我的',
-        'index': 2,
+        'icon': Icons.chat_outlined,
+        'activeIcon': Icons.chat,
+        'label': '工单列表',
+        'index': 7,
+      },
+      {
+        'icon': Icons.settings_outlined,
+        'activeIcon': Icons.settings,
+        'label': '设置',
+        'index': 8,
       },
     ];
 
     return Container(
-      width: 280,
+      width: 220,
       decoration: BoxDecoration(
         color: color.surface,
         border: Border(
@@ -95,9 +107,9 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
               ],
             ),
           ),
-          
+
           const Divider(),
-          
+
           // 导航项
           Expanded(
             child: ListView.builder(
@@ -107,7 +119,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
                 final item = navigationItems[index];
                 final isSelected = selectedIndex == item['index'];
                 final isEnabled = item['index'] != 0 || store.isLogin;
-                
+
                 return Container(
                   margin: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -115,7 +127,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
                   ),
                   child: ListTile(
                     leading: Icon(
-                      isSelected 
+                      isSelected
                           ? item['activeIcon'] as IconData
                           : item['icon'] as IconData,
                       color: isEnabled
@@ -128,7 +140,8 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
                         color: isEnabled
                             ? (isSelected ? color.primary : color.onSurface)
                             : color.onSurface.withOpacity(0.38),
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.normal,
                       ),
                     ),
                     selected: isSelected,
