@@ -30,6 +30,7 @@ class _CustomTitleBarState extends State<CustomTitleBar> {
   @override
   void initState() {
     super.initState();
+    // TODO: 监听窗口状态变化
   }
 
   void maximizeOrRestore() {
