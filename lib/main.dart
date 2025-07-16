@@ -14,14 +14,16 @@ import "app.dart";
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStorage.initSharedPreferences();
+  const launchSize = Size(1000, 766);
+  const minSize = Size(800, 755);
 
   // 初始化窗口管理器（仅在桌面平台）
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     await windowManager.ensureInitialized();
 
     WindowOptions windowOptions = const WindowOptions(
-      size: Size(1200, 800),
-      minimumSize: Size(780, 560),
+      size: launchSize,
+      minimumSize: minSize,
       center: true,
       backgroundColor: Colors.transparent,
       skipTaskbar: false,
@@ -57,8 +59,8 @@ Future<void> main() async {
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     doWhenWindowReady(() {
       final win = appWindow;
-      const initialSize = Size(930, 660);
-      win.minSize = const Size(800, 600);
+      const initialSize = launchSize;
+      win.minSize = minSize;
       win.size = initialSize;
       win.alignment = Alignment.center;
       win.title = "Phantom";

@@ -19,7 +19,7 @@ class CustomTitleBar extends StatefulWidget {
     this.actions,
     this.leading,
     this.centerTitle = false,
-    this.height = 50.0,
+    this.height = 40.0,
   });
 
   @override
@@ -80,7 +80,6 @@ class _CustomTitleBarState extends State<CustomTitleBar> {
                   child: widget.leading!,
                 ),
 
-              // 可拖拽区域
               Expanded(
                 child: Container(
                   alignment: widget.centerTitle
@@ -93,7 +92,7 @@ class _CustomTitleBarState extends State<CustomTitleBar> {
                   ),
                   child: Text(
                     widget.title,
-                    style: theme.textTheme.titleLarge?.copyWith(
+                    style: theme.textTheme.titleMedium?.copyWith(
                       color: widget.foregroundColor ?? colorScheme.onSurface,
                       fontWeight: FontWeight.w500,
                     ),
