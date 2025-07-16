@@ -5,6 +5,7 @@ import 'package:phantom/data/route.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/user.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ResponsiveSidebar extends StatefulWidget {
   const ResponsiveSidebar({
@@ -77,6 +78,27 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
         'index': 1,
       },
       if (store.isLogin) ...loginOk else ...auth,
+      {
+        'icon': Icons.contact_phone_outlined,
+        'activeIcon': Icons.contact_phone,
+        'label': '联系客服',
+        'onClick': () async {
+          final queryParameters = {
+            'email': store.userInfo?.email ?? '',
+            'Plan': store.sub?.plan?.name ?? '',
+            'Balance': store.userInfo?.balance.toString() ?? '',
+            'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
+                    (store.sub?.expiredAt ?? 0) * 1000)
+                .toString()
+                .split('.')[0],
+            'UsedTraffic': store.flowData['usedFlow'].toString(),
+            'AllTraffic': store.flowData['totalFlow'].toString(),
+          };
+          final u = Uri.parse(store.chatUrl)
+              .replace(queryParameters: queryParameters);
+          await launchUrl(u, mode: LaunchMode.inAppWebView);
+        }
+      },
       {
         'icon': Icons.settings_outlined,
         'activeIcon': Icons.settings,
@@ -158,11 +180,6 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
           //   ),
           // ),
 
-          Divider(
-            height: 0.8,
-            color: color.outline.withOpacity(0.2),
-          ),
-          const SizedBox(height: 4),
           // 用户信息
           ListTile(
             leading: CircleAvatar(
@@ -246,10 +263,15 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     onTap: () {
-                      setState(() {
-                        selectedIndex = item['index'] as int;
-                      });
-                      goRouter.go(paths[item['index']] ?? '/');
+                      if (item['index'] != null) {
+                        setState(() {
+                          selectedIndex = item['index'] as int;
+                        });
+                        goRouter.go(paths[item['index']] ?? '/');
+                      }
+                      if (item['onClick'] != null) {
+                        item['onClick']();
+                      }
                     },
                   ),
                 );
