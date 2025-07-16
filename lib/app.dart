@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/view/auth/reset.dart';
+import 'package:phantom/view/page/my/invite/index.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/settings/index.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
@@ -222,6 +223,13 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
               pageBuilder: (context, state) => FadeTransitionPage(
                 key: state.pageKey,
                 child: const SettingsPage(),
+              ),
+            ),
+            GoRoute(
+              path: paths[9]!,
+              pageBuilder: (context, state) => FadeTransitionPage(
+                key: state.pageKey,
+                child: const InvitePage(),
               ),
             ),
           ],

@@ -196,8 +196,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
     );
   }
 
-  void toLogin() {
-    final w = MediaQuery.of(context).size.width;
+  void toLogin(double w) {
     context.go(w > 768 ? '/login' : '/auth/login');
   }
 
@@ -211,6 +210,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
     final store = Provider.of<GlobalStore>(context);
     final sub = store.sub;
     final flowData = store.flowData;
+    final w = MediaQuery.of(context).size.width;
 
     setState(() {
       isLoading = (sb.status == const SingboxStatus.starting() ||
@@ -341,20 +341,24 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                                   color: theme.colorScheme.onPrimary,
                                   child: InkWell(
                                     onTap: () {
-                                      store.toggleBottomNav();
-                                      Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const InvitePage()))
-                                          .then((_) => store.toggleBottomNav());
+                                      if (w > 768) {
+                                        goRouter.replace('/invite');
+                                      } else {
+                                        store.toggleBottomNav();
+                                        Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                                builder: (_) =>
+                                                    const InvitePage())).then(
+                                            (_) => store.toggleBottomNav());
+                                      }
                                     },
                                     borderRadius: BorderRadius.circular(8),
                                     child: const ListTile(
                                       contentPadding: EdgeInsets.symmetric(
                                           horizontal: 14.0),
                                       title: Text('邀请返利'),
-                                      trailing: Icon(Icons.people_outline),
+                                      trailing: Icon(Icons.card_giftcard),
                                     ),
                                   ),
                                 ),
@@ -377,7 +381,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
               const Spacer(),
               IconButton.filled(
                 icon: const Icon(Icons.connect_without_contact),
-                onPressed: toLogin,
+                onPressed: () => toLogin(w),
                 iconSize: connectIconSize,
                 padding: const EdgeInsets.all(20.0),
                 style: FilledButton.styleFrom(
@@ -385,7 +389,7 @@ class _HomeViewState extends State<HomeView> with TickerProviderStateMixin {
                 ),
               ),
               TextButton(
-                onPressed: toLogin,
+                onPressed: () => toLogin(w),
                 child: Text(
                   '请先登录 ~，戳我！',
                   style: TextStyle(color: theme.colorScheme.secondary),

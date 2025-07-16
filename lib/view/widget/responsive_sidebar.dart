@@ -52,21 +52,24 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
         'activeIcon': Icons.shopping_basket,
         'label': '商城',
         'index': 0,
-        'needLogin': true,
       },
       {
         'icon': Icons.content_paste,
         'activeIcon': Icons.assignment,
         'label': '订单列表',
         'index': 6,
-        'needLogin': true,
+      },
+      {
+        'icon': Icons.card_giftcard_outlined,
+        'activeIcon': Icons.card_giftcard,
+        'label': '邀请返利',
+        'index': 9,
       },
       {
         'icon': Icons.chat_outlined,
         'activeIcon': Icons.chat,
         'label': '工单列表',
         'index': 7,
-        'needLogin': true,
       },
     ];
 
@@ -230,8 +233,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
               itemBuilder: (context, index) {
                 final item = navigationItems[index];
                 final isSelected = selectedIndex == item['index'];
-                // final isEnabled =
-                //     !needLoginIndex.contains(item['index']) || store.isLogin;
+
                 return Container(
                   margin: const EdgeInsets.symmetric(
                     horizontal: 12,
