@@ -8,6 +8,7 @@ import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/view/page/my/settings/privacy.dart';
 import 'package:phantom/view/page/my/settings/terms.dart';
+import 'package:phantom/view/page/my/settings/connect/route_mode.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -24,7 +25,6 @@ class _SettingsPageState extends State<SettingsPage> {
   String? newVersion = '';
   String? downloadUrl = '';
   bool checkLoading = false;
-  String routeMode = 'auto'; // 默认路由模式
   PackageInfo? p;
 
   @override
@@ -34,21 +34,11 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
     final cur = await PackageInfo.fromPlatform();
 
     setState(() {
       p = cur;
       currentVersion = cur.version;
-      routeMode = prefs.getString('routeMode') ?? 'auto';
-    });
-  }
-
-  Future<void> _saveRouteMode(String mode) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('routeMode', mode);
-    setState(() {
-      routeMode = mode;
     });
   }
 
@@ -172,108 +162,11 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  String _getRouteModeText(String mode) {
-    switch (mode) {
-      case 'auto':
-        return '自动选择';
-      case 'global':
-        return '全局代理';
-      case 'rule':
-        return '规则代理';
-      case 'direct':
-        return '直连模式';
-      default:
-        return '自动选择';
-    }
-  }
-
-  void _showRouteModeDialog() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          title: Text(
-            '选择路由模式',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildRouteModeOption('auto', '自动选择', '智能选择最佳路由'),
-              _buildRouteModeOption('global', '全局代理', '所有流量通过代理'),
-              _buildRouteModeOption('rule', '规则代理', '根据规则选择路由'),
-              _buildRouteModeOption('direct', '直连模式', '所有流量直连'),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              style: TextButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text('取消'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildRouteModeOption(String value, String title, String subtitle) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: routeMode == value
-              ? Theme.of(context).colorScheme.primary
-              : Theme.of(context).colorScheme.outlineVariant,
-          width: routeMode == value ? 2 : 1,
-        ),
-        color: routeMode == value
-            ? Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3)
-            : Colors.transparent,
-      ),
-      child: RadioListTile<String>(
-        title: Text(
-          title,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
-        value: value,
-        groupValue: routeMode,
-        activeColor: Theme.of(context).colorScheme.primary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        onChanged: (String? newValue) {
-          if (newValue != null) {
-            _saveRouteMode(newValue);
-            Navigator.of(context).pop();
-          }
-        },
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final store = Provider.of<GlobalStore>(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final showAppSet = false;
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -291,23 +184,32 @@ class _SettingsPageState extends State<SettingsPage> {
           _buildSettingsCard(
             children: [
               _buildSettingsTile(
-                title: '路由模式',
-                subtitle: _getRouteModeText(routeMode),
-                icon: Icons.route_outlined,
+                title: '连接模式',
+                subtitle: RouteModeDialog.currentRouteMode.displayName,
+                icon: Icons.account_tree_outlined,
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showRouteModeDialog(),
+                onTap: () => {},
               ),
               _buildSettingsTile(
-                title: '自动连接',
-                subtitle: '启动时自动连接',
-                icon: Icons.power_settings_new_outlined,
-                trailing: Switch(
-                  value: false, // 这里可以绑定实际的设置值
-                  onChanged: (value) {
-                    // 处理自动连接开关
-                  },
-                ),
+                title: '路由模式',
+                subtitle: RouteModeDialog.currentRouteMode.displayName,
+                icon: Icons.location_pin,
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => RouteModeDialog.show(context, () {
+                  setState(() {});
+                }),
               ),
+              // _buildSettingsTile(
+              //   title: '自动连接',
+              //   subtitle: '启动时自动连接',
+              //   icon: Icons.power_settings_new_outlined,
+              //   trailing: Switch(
+              //     value: false, // 这里可以绑定实际的设置值
+              //     onChanged: (value) {
+              //       // 处理自动连接开关
+              //     },
+              //   ),
+              // ),
               _buildSettingsTile(
                 title: 'DNS设置',
                 subtitle: '配置DNS服务器',
@@ -322,41 +224,44 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
 
           // 应用设置分组
-          _buildSectionHeader('应用设置'),
-          _buildSettingsCard(
-            children: [
-              _buildSettingsTile(
-                title: '主题模式',
-                subtitle: '跟随系统',
-                icon: Icons.palette_outlined,
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // 显示主题选择对话框
-                },
-              ),
-              _buildSettingsTile(
-                title: '语言',
-                subtitle: '简体中文',
-                icon: Icons.language_outlined,
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // 显示语言选择对话框
-                },
-              ),
-              _buildSettingsTile(
-                title: '通知',
-                subtitle: '连接状态通知',
-                icon: Icons.notifications_outlined,
-                trailing: Switch(
-                  value: true, // 这里可以绑定实际的设置值
-                  onChanged: (value) {
-                    // 处理通知开关
+          // ignore: dead_code
+          if (showAppSet) ...[
+            _buildSectionHeader('应用设置'),
+            _buildSettingsCard(
+              children: [
+                _buildSettingsTile(
+                  title: '主题模式',
+                  subtitle: '跟随系统',
+                  icon: Icons.palette_outlined,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    // 显示主题选择对话框
                   },
                 ),
-                isLast: true,
-              ),
-            ],
-          ),
+                _buildSettingsTile(
+                  title: '语言',
+                  subtitle: '简体中文',
+                  icon: Icons.language_outlined,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    // 显示语言选择对话框
+                  },
+                ),
+                _buildSettingsTile(
+                  title: '通知',
+                  subtitle: '连接状态通知',
+                  icon: Icons.notifications_outlined,
+                  trailing: Switch(
+                    value: true, // 这里可以绑定实际的设置值
+                    onChanged: (value) {
+                      // 处理通知开关
+                    },
+                  ),
+                  isLast: true,
+                ),
+              ],
+            ),
+          ],
 
           // 更新与支持分组
           _buildSectionHeader('更新与支持'),
