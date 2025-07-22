@@ -6,8 +6,8 @@ class AppSettings {
 
   static final isGlobalMode = create<bool>('isGlobalMode', false);
   static final proxyMode = create<String>('proxyMode', 'mixed');
+  static final listenPort = create<int>('listenPort', 65533);
   // static final userName = create<String>('userName', '');
-  // static final maxRetries = create<int>('maxRetries', 3);
   // static final fontSize = create<double>('fontSize', 14.0);
 
   AppSettings._();

@@ -328,7 +328,7 @@ class SingboxState extends ChangeNotifier {
                   "type": "mixed",
                   "tag": "mixed-in",
                   "listen": "127.0.0.1",
-                  "listen_port": 65533,
+                  "listen_port": AppSettings.listenPort.value,
                   "sniff": true,
                   "sniff_override_destination": true,
                   "set_system_proxy": true

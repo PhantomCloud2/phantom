@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:phantom/data/settings.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
@@ -10,6 +11,7 @@ import 'package:phantom/view/page/my/settings/connect/proxy_mode.dart';
 import 'package:phantom/view/page/my/settings/privacy.dart';
 import 'package:phantom/view/page/my/settings/terms.dart';
 import 'package:phantom/view/page/my/settings/connect/route_mode.dart';
+import 'package:phantom/view/widget/input_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -26,6 +28,7 @@ class _SettingsPageState extends State<SettingsPage> {
   String? newVersion = '';
   String? downloadUrl = '';
   bool checkLoading = false;
+  bool isStared = false;
   PackageInfo? p;
 
   @override
@@ -166,8 +169,13 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final store = Provider.of<GlobalStore>(context);
+    final sb = Provider.of<SingboxState>(context);
     final colorScheme = Theme.of(context).colorScheme;
     final showAppSet = false;
+
+    setState(() {
+      isStared = sb.status == const SingboxStatus.started();
+    });
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -193,6 +201,40 @@ class _SettingsPageState extends State<SettingsPage> {
                   setState(() {});
                 }),
               ),
+              // TODO: 遮罩层ctx有问题
+              if (ProxyModeDialog.currentProxyMode.value == 'mixed')
+                _buildSettingsTile(
+                  title: '本地端口',
+                  subtitle: AppSettings.listenPort.value.toString(),
+                  icon: Icons.nat,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    InputDialog.show(
+                      context: context,
+                      title: '本地端口',
+                      hintText: '请输入端口号',
+                      descText: '本地 HTTP/SOCKS5 代理端口，非必要请勿修改',
+                      initialValue: AppSettings.listenPort.value.toString(),
+                      keyboardType: TextInputType.number,
+                      useRootNavigator: false,
+                      onReset: () {
+                        const port = 65533;
+                        AppSettings.listenPort.value = port;
+                        setState(() {});
+                        return port.toString();
+                      },
+                      onConfirm: (value) {
+                        final port = int.tryParse(value);
+                        if (port != null && port > 0 && port <= 65535) {
+                          AppSettings.listenPort.value = port;
+                          setState(() {});
+                        } else {
+                          store.showAlert(context, '端口号无效');
+                        }
+                      },
+                    );
+                  },
+                ),
               _buildSettingsTile(
                 title: '路由模式',
                 subtitle: RouteModeDialog.currentRouteMode.displayName,
@@ -202,6 +244,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   setState(() {});
                 }),
               ),
+
               // _buildSettingsTile(
               //   title: '自动连接',
               //   subtitle: '启动时自动连接',
