@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/view/page/my/settings/connect/proxy_mode.dart';
 import 'package:phantom/view/page/my/settings/privacy.dart';
 import 'package:phantom/view/page/my/settings/terms.dart';
 import 'package:phantom/view/page/my/settings/connect/route_mode.dart';
@@ -185,10 +186,12 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               _buildSettingsTile(
                 title: '连接模式',
-                subtitle: RouteModeDialog.currentRouteMode.displayName,
+                subtitle: ProxyModeDialog.currentProxyMode.displayName,
                 icon: Icons.account_tree_outlined,
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => {},
+                onTap: () => ProxyModeDialog.show(context, () {
+                  setState(() {});
+                }),
               ),
               _buildSettingsTile(
                 title: '路由模式',
@@ -210,16 +213,16 @@ class _SettingsPageState extends State<SettingsPage> {
               //     },
               //   ),
               // ),
-              _buildSettingsTile(
-                title: 'DNS设置',
-                subtitle: '配置DNS服务器',
-                icon: Icons.dns_outlined,
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // 跳转到DNS设置页面
-                },
-                isLast: true,
-              ),
+              // _buildSettingsTile(
+              //   title: 'DNS设置',
+              //   subtitle: '配置DNS服务器',
+              //   icon: Icons.dns_outlined,
+              //   trailing: const Icon(Icons.chevron_right),
+              //   onTap: () {
+              //     // 跳转到DNS设置页面
+              //   },
+              //   isLast: true,
+              // ),
             ],
           ),
 

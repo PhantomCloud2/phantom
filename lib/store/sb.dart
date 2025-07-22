@@ -76,11 +76,6 @@ class SingboxState extends ChangeNotifier {
     notifyListeners();
   }
 
-  _updateSet() async {
-    // isGlobalMode =
-    // notifyListeners();
-  }
-
   void _updateGroups(List<SingboxOutboundGroup> g) {
     // print('_updateGroups() r groups: $g');
     if (g.isNotEmpty) {
@@ -141,11 +136,10 @@ class SingboxState extends ChangeNotifier {
     // await initConfig();
     _singboxService.watchStatus().listen(_updateStatus);
     if (Platform.isAndroid) {
-      _singboxService.watchLogs('').listen((msg) {
-        // print('[core]: $msg');
-      });
+      // _singboxService.watchLogs('').listen((msg) {
+      // print('[core]: $msg');
+      // });
     }
-    await _updateSet();
     print('sb init!');
   }
 
@@ -318,17 +312,28 @@ class SingboxState extends ChangeNotifier {
         ];
       } else {
         // 桌面平台使用 mixed 模式
-        config['inbounds'] = [
-          {
-            "type": "mixed",
-            "tag": "mixed-in",
-            "listen": "127.0.0.1",
-            "listen_port": 65533,
-            "sniff": true,
-            "sniff_override_destination": true,
-            "set_system_proxy": true
-          }
-        ];
+        config['inbounds'] = AppSettings.proxyMode.value == "tun"
+            ? [
+                {
+                  "type": "tun",
+                  "tag": "tun-in",
+                  "mtu": 9000,
+                  "interface_name": "PhantomTUN",
+                  "address": ["172.19.0.1/30", "2001:0470:f9da:fdfa::1/64"],
+                  "auto_route": true,
+                }
+              ]
+            : [
+                {
+                  "type": "mixed",
+                  "tag": "mixed-in",
+                  "listen": "127.0.0.1",
+                  "listen_port": 65533,
+                  "sniff": true,
+                  "sniff_override_destination": true,
+                  "set_system_proxy": true
+                }
+              ];
       }
 
       // 将修改后的配置转换回 JSON 字符串
