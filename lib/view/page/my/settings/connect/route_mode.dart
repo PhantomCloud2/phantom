@@ -40,10 +40,19 @@ class RouteModeDialog {
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            children: RouteMode.values
-                .map((mode) =>
-                    _buildRouteModeOptionForDialog(mode, dialogContext, context, onChanged))
-                .toList(),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ...RouteMode.values
+                  .map((mode) => _buildRouteModeOptionForDialog(
+                      mode, dialogContext, context, onChanged))
+                  .toList(),
+              const SizedBox(height: 8),
+              const Text(
+                '修改后需要重新连接才可生效！',
+                textAlign: TextAlign.left,
+                textWidthBasis: TextWidthBasis.longestLine,
+              )
+            ],
           ),
           actions: [
             TextButton(
@@ -63,7 +72,10 @@ class RouteModeDialog {
 
   /// 构建对话框中的路由模式选项
   static Widget _buildRouteModeOptionForDialog(
-      RouteMode mode, BuildContext dialogContext, BuildContext context, VoidCallback onChanged) {
+      RouteMode mode,
+      BuildContext dialogContext,
+      BuildContext context,
+      VoidCallback onChanged) {
     final isSelected = currentRouteMode == mode;
 
     return Container(

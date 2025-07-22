@@ -42,10 +42,19 @@ class ProxyModeDialog {
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            children: ProxyMode.values
-                .map((mode) => _buildProxyModeOptionForDialog(
-                    mode, dialogContext, context, onChanged))
-                .toList(),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ...ProxyMode.values
+                  .map((mode) => _buildProxyModeOptionForDialog(
+                      mode, dialogContext, context, onChanged))
+                  .toList(),
+              const SizedBox(height: 8),
+              const Text(
+                '修改后需要重新连接才可生效！',
+                textAlign: TextAlign.left,
+                textWidthBasis: TextWidthBasis.longestLine,
+              )
+            ],
           ),
           actions: [
             TextButton(
