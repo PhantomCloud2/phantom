@@ -18,8 +18,8 @@ const Map<String, String> orderStatusText = {
 
 // 'https://amaoe.wihebook.me/u.json'
 const serviceUrls = [
-  'https://8.217.204.148/api/u.json',
   // 'http://192.168.1.230/u.json',
+  'https://8.217.204.148/api/u.json',
   'https://phantomapi.oss-ap-northeast-1.aliyuncs.com/u.json',
 ];
 
