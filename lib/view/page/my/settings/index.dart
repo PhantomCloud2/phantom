@@ -171,6 +171,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final store = Provider.of<GlobalStore>(context);
     final sb = Provider.of<SingboxState>(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final isDesktop =
+        Platform.isWindows || Platform.isMacOS || Platform.isLinux;
     final showAppSet = false;
 
     setState(() {
@@ -192,15 +194,16 @@ class _SettingsPageState extends State<SettingsPage> {
           _buildSectionHeader('连接设置'),
           _buildSettingsCard(
             children: [
-              _buildSettingsTile(
-                title: '连接模式',
-                subtitle: ProxyModeDialog.currentProxyMode.displayName,
-                icon: Icons.account_tree_outlined,
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => ProxyModeDialog.show(context, () {
-                  setState(() {});
-                }),
-              ),
+              if (isDesktop)
+                _buildSettingsTile(
+                  title: '连接模式',
+                  subtitle: ProxyModeDialog.currentProxyMode.displayName,
+                  icon: Icons.account_tree_outlined,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => ProxyModeDialog.show(context, () {
+                    setState(() {});
+                  }),
+                ),
               // TODO: 遮罩层ctx有问题
               if (ProxyModeDialog.currentProxyMode.value == 'mixed')
                 _buildSettingsTile(
