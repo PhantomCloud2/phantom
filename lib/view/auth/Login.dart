@@ -35,6 +35,7 @@ class _LoginPageState extends State<LoginPage> {
 
     return Scaffold(
       body: Container(
+        height: MediaQuery.of(context).size.height,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -53,12 +54,12 @@ class _LoginPageState extends State<LoginPage> {
                   ? constraints.maxWidth * 0.5
                   : constraints.maxWidth * 0.9;
 
-              return SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isWideScreen ? 32 : 16,
-                  vertical: 24,
-                ),
-                child: Center(
+              return Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isWideScreen ? 32 : 16,
+                    vertical: 24,
+                  ),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: cardWidth.clamp(300.0, 500.0),

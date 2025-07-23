@@ -73,12 +73,12 @@ class _RegisterPageState extends State<RegisterPage> {
                   ? constraints.maxWidth * 0.6
                   : constraints.maxWidth * 0.9;
 
-              return SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isWideScreen ? 32 : 16,
-                  vertical: 24,
-                ),
-                child: Center(
+              return Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isWideScreen ? 32 : 16,
+                    vertical: 24,
+                  ),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: cardWidth.clamp(300.0, 500.0),
