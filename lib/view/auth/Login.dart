@@ -53,12 +53,12 @@ class _LoginPageState extends State<LoginPage> {
                   ? constraints.maxWidth * 0.5
                   : constraints.maxWidth * 0.9;
 
-              return Center(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isWideScreen ? 32 : 16,
-                    vertical: 24,
-                  ),
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isWideScreen ? 32 : 16,
+                  vertical: 24,
+                ),
+                child: Center(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: cardWidth.clamp(300.0, 500.0),
@@ -329,7 +329,9 @@ class _LoginPageState extends State<LoginPage> {
                                       width: double.infinity,
                                       child: TextButton(
                                         onPressed: () {
-                                          context.replace('/auth/register');
+                                          w > 768
+                                              ? context.replace('/register')
+                                              : context.push('/auth/register');
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
@@ -353,7 +355,9 @@ class _LoginPageState extends State<LoginPage> {
                                       width: double.infinity,
                                       child: TextButton(
                                         onPressed: () {
-                                          context.push('/auth/reset');
+                                          w > 768
+                                              ? context.replace('/reset')
+                                              : context.push('/auth/reset');
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
