@@ -1,4 +1,6 @@
 import "package:flutter/material.dart";
+import 'package:flutter/services.dart';
+import 'dart:math';
 import 'package:phantom/services/tray.dart';
 import "package:phantom/singbox/service/singbox_service.dart";
 import "package:phantom/utils/local_storage.dart";
@@ -16,6 +18,7 @@ import "app.dart";
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStorage.initSharedPreferences();
+
   const launchSize = Size(1000, 766);
   const minSize = Size(800, 755);
 
