@@ -148,150 +148,152 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
         ? 'https://q1.qlogo.cn/g?b=qq&s=640&nk=${u?.email.split('@').first}'
         : 'https://www.loliapi.com/acg/pp/';
 
-    return Container(
-      width: 240,
-      decoration: BoxDecoration(
-        color: color.surface,
-        border: Border(
-          right: BorderSide(
-            color: color.outline.withOpacity(0.2),
-            width: 0.8,
+    return SafeArea(
+      child: Container(
+        width: 240,
+        decoration: BoxDecoration(
+          color: color.surface,
+          border: Border(
+            right: BorderSide(
+              color: color.outline.withOpacity(0.2),
+              width: 0.8,
+            ),
           ),
         ),
-      ),
-      child: Column(
-        children: [
-          // 应用标题区域
-          // Container(
-          //   padding: const EdgeInsets.all(16),
-          //   child: Row(
-          //     mainAxisAlignment: MainAxisAlignment.center,
-          //     children: [
-          //       // IconTheme(
-          //       //     data: theme.iconTheme,
-          //       //     child: Image.asset('assets/images/logo-t.png',
-          //       //         width: 36, height: 36)),
-          //       // const SizedBox(width: 12),
-          //       Text(
-          //         'Phantom',
-          //         style: theme.textTheme.headlineSmall?.copyWith(
-          //           fontWeight: FontWeight.w500,
-          //           color: color.primary,
-          //         ),
-          //       ),
-          //     ],
-          //   ),
-          // ),
+        child: Column(
+          children: [
+            // 应用标题区域
+            // Container(
+            //   padding: const EdgeInsets.all(16),
+            //   child: Row(
+            //     mainAxisAlignment: MainAxisAlignment.center,
+            //     children: [
+            //       // IconTheme(
+            //       //     data: theme.iconTheme,
+            //       //     child: Image.asset('assets/images/logo-t.png',
+            //       //         width: 36, height: 36)),
+            //       // const SizedBox(width: 12),
+            //       Text(
+            //         'Phantom',
+            //         style: theme.textTheme.headlineSmall?.copyWith(
+            //           fontWeight: FontWeight.w500,
+            //           color: color.primary,
+            //         ),
+            //       ),
+            //     ],
+            //   ),
+            // ),
 
-          // 用户信息
-          ListTile(
-            leading: CircleAvatar(
-              backgroundImage: NetworkImage(avatar),
-            ),
-            title: Text(
-              u?.email ?? '未登录',
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Align(
-              alignment: Alignment.centerLeft,
-              child: IntrinsicWidth(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 4),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Colors.orange.withOpacity(0.2),
-                      width: 1,
+            // 用户信息
+            ListTile(
+              leading: CircleAvatar(
+                backgroundImage: NetworkImage(avatar),
+              ),
+              title: Text(
+                u?.email ?? '未登录',
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Align(
+                alignment: Alignment.centerLeft,
+                child: IntrinsicWidth(
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Colors.orange.withOpacity(0.2),
+                        width: 1,
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    store.isLogin
-                        ? sub?.plan?.name != null
-                            ? '${sub?.plan?.name}'
-                            : '未购买任何套餐'
-                        : '未购买任何套餐',
-                    style: const TextStyle(
-                      color: Colors.orange,
-                      height: 1.2,
+                    child: Text(
+                      store.isLogin
+                          ? sub?.plan?.name != null
+                              ? '${sub?.plan?.name}'
+                              : '未购买任何套餐'
+                          : '未购买任何套餐',
+                      style: const TextStyle(
+                        color: Colors.orange,
+                        height: 1.2,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 4),
+            const SizedBox(height: 4),
 
-          // 导航项
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: navigationItems.length,
-              itemBuilder: (context, index) {
-                final item = navigationItems[index];
-                final isSelected = selectedIndex == item['index'];
+            // 导航项
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: navigationItems.length,
+                itemBuilder: (context, index) {
+                  final item = navigationItems[index];
+                  final isSelected = selectedIndex == item['index'];
 
-                return Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 2,
-                  ),
-                  decoration: isSelected
-                      ? BoxDecoration(
-                          color: color.primaryContainer.withOpacity(0.6),
-                          borderRadius: BorderRadius.circular(12),
-                        )
-                      : null,
-                  child: ListTile(
-                    leading: Icon(
-                      isSelected
-                          ? item['activeIcon'] as IconData
-                          : item['icon'] as IconData,
-                      color: isSelected ? color.primary : color.onSurface,
+                  return Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 2,
                     ),
-                    title: Text(
-                      item['label'] as String,
-                      style: theme.textTheme.bodyLarge?.copyWith(
+                    decoration: isSelected
+                        ? BoxDecoration(
+                            color: color.primaryContainer.withOpacity(0.6),
+                            borderRadius: BorderRadius.circular(12),
+                          )
+                        : null,
+                    child: ListTile(
+                      leading: Icon(
+                        isSelected
+                            ? item['activeIcon'] as IconData
+                            : item['icon'] as IconData,
                         color: isSelected ? color.primary : color.onSurface,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.normal,
                       ),
+                      title: Text(
+                        item['label'] as String,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: isSelected ? color.primary : color.onSurface,
+                          fontWeight:
+                              isSelected ? FontWeight.w600 : FontWeight.normal,
+                        ),
+                      ),
+                      selected: isSelected,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      onTap: () {
+                        if (item['index'] != null) {
+                          setState(() {
+                            selectedIndex = item['index'] as int;
+                          });
+                          goRouter.go(paths[item['index']] ?? '/');
+                        }
+                        if (item['onClick'] != null) {
+                          item['onClick']();
+                        }
+                      },
                     ),
-                    selected: isSelected,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    onTap: () {
-                      if (item['index'] != null) {
-                        setState(() {
-                          selectedIndex = item['index'] as int;
-                        });
-                        goRouter.go(paths[item['index']] ?? '/');
-                      }
-                      if (item['onClick'] != null) {
-                        item['onClick']();
-                      }
-                    },
-                  ),
-                );
-              },
-            ),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text(
-              '版本号: v${p?.version}',
-              style: TextStyle(
-                fontSize: 12,
-                color: color.onSurface.withOpacity(0.6),
+                  );
+                },
               ),
             ),
-          )
-        ],
+
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(
+                '版本号: v${p?.version}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: color.onSurface.withOpacity(0.6),
+                ),
+              ),
+            )
+          ],
+        ),
       ),
     );
   }
