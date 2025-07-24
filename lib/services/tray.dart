@@ -1,0 +1,91 @@
+import 'dart:io';
+
+import 'package:tray_manager/tray_manager.dart';
+import 'package:window_manager/window_manager.dart';
+
+class TrayService with TrayListener, WindowListener {
+  static final TrayService _instance = TrayService._internal();
+  factory TrayService() => _instance;
+  TrayService._internal();
+
+  Future<void> initSystemTray() async {
+    // 初始化系统托盘
+    await trayManager.setIcon(
+      Platform.isWindows
+          ? 'assets/images/app-logo.ico'
+          : 'assets/images/app-logo.png',
+    );
+
+    // 设置托盘提示文本
+    await trayManager.setToolTip('Phantom');
+
+    // 设置托盘菜单
+    Menu menu = Menu(
+      items: [
+        MenuItem(
+          key: 'show_window',
+          label: '显示窗口',
+        ),
+        MenuItem.separator(),
+        MenuItem(
+          key: 'exit_app',
+          label: '退出',
+        ),
+      ],
+    );
+    await trayManager.setContextMenu(menu);
+
+    // 添加监听器
+    trayManager.addListener(this);
+    windowManager.addListener(this);
+  }
+
+  @override
+  void onTrayIconMouseDown() {
+    // 左键点击托盘图标显示窗口
+    _showWindow();
+  }
+
+  @override
+  void onTrayIconRightMouseDown() {
+    // 右键点击显示菜单（自动处理）
+    trayManager.popUpContextMenu();
+  }
+
+  @override
+  void onTrayMenuItemClick(MenuItem menuItem) {
+    switch (menuItem.key) {
+      case 'show_window':
+        _showWindow();
+        break;
+      case 'exit_app':
+        _exitApp();
+        break;
+    }
+  }
+
+  @override
+  void onWindowClose() {
+    // 拦截窗口关闭事件，最小化到托盘
+    _hideWindow();
+  }
+
+  void _showWindow() async {
+    await windowManager.show();
+    await windowManager.focus();
+  }
+
+  void _hideWindow() async {
+    await windowManager.hide();
+  }
+
+  void _exitApp() async {
+    await trayManager.destroy();
+    exit(0);
+  }
+
+  void dispose() {
+    trayManager.removeListener(this);
+    windowManager.removeListener(this);
+  }
+}
