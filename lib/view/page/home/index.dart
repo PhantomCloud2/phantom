@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/store/index.dart';
 // import 'package:phantom/store/localStorage.dart';
@@ -135,6 +134,7 @@ class _HomeViewState extends State<HomeView> {
     final sub = store.sub;
     final flowData = store.flowData;
     final w = MediaQuery.of(context).size.width;
+    // final h = MediaQuery.of(context).size.height;
 
     setState(() {
       isLoading = (sb.status == const SingboxStatus.starting() ||
@@ -152,181 +152,200 @@ class _HomeViewState extends State<HomeView> {
         toolbarHeight: 0.0,
       ),
       backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
-      body: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center, // 垂直居中
-          crossAxisAlignment: CrossAxisAlignment.center, // 水平居中
-          children: [
-            // Text('${sb.status}'),
-            if (hasUpdate)
-              FilledButton.icon(
-                onPressed: () => _showUpdateDialog(
-                    currentVersion ?? '', newVersion ?? '', downloadUrl ?? ''),
-                icon: const Icon(Icons.auto_awesome),
-                label: const Text('发现新版本！'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                ),
-              ),
-            if (store.isLogin) ...[
-              if (store.stat.isNotEmpty) ...[
-                const Stat(),
-              ],
-              const Spacer(),
-              ConnectButton(
-                iconSize: connectIconSize,
-                onStateChanged: () {
-                  // 可以在这里添加状态变化的回调逻辑
-                },
-              ),
-              const SizedBox(height: 15),
-              Text(
-                sb.status == const SingboxStatus.started()
-                    ? '已连接'
-                    : isLoading
-                        ? '连接中'
-                        : '未连接',
-                style: TextStyle(
-                    fontSize: 16,
-                    color: sb.status == const SingboxStatus.started()
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.secondary),
-              ),
-              const Spacer(),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // 当屏幕高度小于600时启用滚动
+          final needsScroll = constraints.maxHeight < 600;
 
-              // Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
-              Opacity(
-                opacity: isStared ? 0.5 : 1.0,
-                child: IgnorePointer(
-                  ignoring: isStared,
-                  child: buildToggleModeTabs(context, setState),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-              // 流量统计信息
-              // sb.status == const SingboxStatus.started()
-              //     ? sb.buildStatsInfo(context)
-              //     : const SizedBox(),
-
-              if (sub != null) ...[
-                IntrinsicHeight(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // 节点选择
-                      Expanded(child: sb.buildGroupsList(context)),
-                      const SizedBox(width: 6.0),
-                      // 订阅信息
-                      Expanded(
-                        child: buildSubscribeCard(context, sub, flowData),
-                      ),
-                    ],
+          Widget content = Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Column(
+              mainAxisAlignment: needsScroll
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Text('${sb.status}'),
+                if (hasUpdate) ...[
+                  FilledButton.icon(
+                    onPressed: () => _showUpdateDialog(currentVersion ?? '',
+                        newVersion ?? '', downloadUrl ?? ''),
+                    icon: const Icon(Icons.auto_awesome),
+                    label: const Text('发现新版本！'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.orange,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6.0),
-                IntrinsicHeight(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          // mainAxisSize: MainAxisSize.max,
-                          children: [
-                            Expanded(
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: Card(
+                  const SizedBox(height: 16),
+                ],
+                if (store.isLogin) ...[
+                  if (store.stat.isNotEmpty) ...[
+                    const Stat(),
+                    const SizedBox(height: 20),
+                  ],
+                  if (!needsScroll) const Spacer(),
+                  if (needsScroll) const SizedBox(height: 20),
+                  ConnectButton(
+                    iconSize: connectIconSize,
+                    onStateChanged: () {
+                      // 可以在这里添加状态变化的回调逻辑
+                    },
+                  ),
+                  const SizedBox(height: 15),
+                  Text(
+                    sb.status == const SingboxStatus.started()
+                        ? '已连接'
+                        : isLoading
+                            ? '连接中'
+                            : '未连接',
+                    style: TextStyle(
+                        fontSize: 16,
+                        color: sb.status == const SingboxStatus.started()
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.secondary),
+                  ),
+                  if (!needsScroll) const Spacer(),
+                  if (needsScroll) const SizedBox(height: 20),
+
+                  // Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
+                  Opacity(
+                    opacity: isStared ? 0.5 : 1.0,
+                    child: IgnorePointer(
+                      ignoring: isStared,
+                      child: buildToggleModeTabs(context, setState),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+                  // 流量统计信息
+                  // sb.status == const SingboxStatus.started()
+                  //     ? sb.buildStatsInfo(context)
+                  //     : const SizedBox(),
+
+                  if (sub != null) ...[
+                    IntrinsicHeight(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          // 节点选择
+                          Expanded(child: sb.buildGroupsList(context)),
+                          const SizedBox(width: 6.0),
+                          // 订阅信息
+                          Expanded(
+                            child: buildSubscribeCard(context, sub, flowData),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6.0),
+                    IntrinsicHeight(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              // mainAxisSize: MainAxisSize.max,
+                              children: [
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: needsScroll ? 60 : null,
+                                  child: Card(
+                                      elevation: 0.0,
+                                      color: theme.colorScheme.onPrimary,
+                                      child: InkWell(
+                                        onTap: () {
+                                          goRouter.replace('/store');
+                                        },
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: const ListTile(
+                                          contentPadding: EdgeInsets.symmetric(
+                                              horizontal: 14.0),
+                                          title: Text('升级套餐'),
+                                          trailing: Icon(
+                                              Icons.rocket_launch_outlined),
+                                        ),
+                                      )),
+                                ),
+                                const SizedBox(height: 6.0),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: needsScroll ? 60 : null,
+                                  child: Card(
                                     elevation: 0.0,
                                     color: theme.colorScheme.onPrimary,
                                     child: InkWell(
                                       onTap: () {
-                                        goRouter.replace('/store');
+                                        if (w > 768) {
+                                          goRouter.replace('/invite');
+                                        } else {
+                                          store.toggleBottomNav();
+                                          Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const InvitePage())).then(
+                                              (_) => store.toggleBottomNav());
+                                        }
                                       },
                                       borderRadius: BorderRadius.circular(8),
                                       child: const ListTile(
                                         contentPadding: EdgeInsets.symmetric(
                                             horizontal: 14.0),
-                                        title: Text('升级套餐'),
-                                        trailing:
-                                            Icon(Icons.rocket_launch_outlined),
+                                        title: Text('邀请返利'),
+                                        trailing: Icon(Icons.card_giftcard),
                                       ),
-                                    )),
-                              ),
-                            ),
-                            const SizedBox(height: 6.0),
-                            Expanded(
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: Card(
-                                  elevation: 0.0,
-                                  color: theme.colorScheme.onPrimary,
-                                  child: InkWell(
-                                    onTap: () {
-                                      if (w > 768) {
-                                        goRouter.replace('/invite');
-                                      } else {
-                                        store.toggleBottomNav();
-                                        Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                                builder: (_) =>
-                                                    const InvitePage())).then(
-                                            (_) => store.toggleBottomNav());
-                                      }
-                                    },
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: const ListTile(
-                                      contentPadding: EdgeInsets.symmetric(
-                                          horizontal: 14.0),
-                                      title: Text('邀请返利'),
-                                      trailing: Icon(Icons.card_giftcard),
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 6.0),
+                          // TODO: 剩余流量不会自动更新
+                          Expanded(
+                            child: buildSubFlowCard(context, sub, flowData),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6.0),
-                      // TODO: 剩余流量不会自动更新
-                      Expanded(
-                        child: buildSubFlowCard(context, sub, flowData),
-                      ),
-                    ],
+                    ),
+                  ]
+                ] else ...[
+                  if (!needsScroll) const Spacer(),
+                  if (needsScroll) const SizedBox(height: 40),
+                  IconButton.filled(
+                    icon: const Icon(Icons.connect_without_contact),
+                    onPressed: () => toLogin(w),
+                    iconSize: connectIconSize,
+                    padding: const EdgeInsets.all(20.0),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: theme.colorScheme.secondary,
+                    ),
                   ),
-                ),
-              ] else
-                ...[]
-            ] else ...[
-              const Spacer(),
-              IconButton.filled(
-                icon: const Icon(Icons.connect_without_contact),
-                onPressed: () => toLogin(w),
-                iconSize: connectIconSize,
-                padding: const EdgeInsets.all(20.0),
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.colorScheme.secondary,
-                ),
-              ),
-              TextButton(
-                onPressed: () => toLogin(w),
-                child: Text(
-                  '请先登录 ~，戳我！',
-                  style: TextStyle(color: theme.colorScheme.secondary),
-                ),
-              ),
-              const SizedBox(
-                width: double.infinity,
-              ),
-              const Spacer(),
-            ],
-            const SizedBox(height: 15),
-          ],
-        ),
+                  TextButton(
+                    onPressed: () => toLogin(w),
+                    child: Text(
+                      '请先登录 ~，戳我！',
+                      style: TextStyle(color: theme.colorScheme.secondary),
+                    ),
+                  ),
+                  const SizedBox(
+                    width: double.infinity,
+                  ),
+                  if (!needsScroll) const Spacer(),
+                  if (needsScroll) const SizedBox(height: 40),
+                ],
+                const SizedBox(height: 15),
+              ],
+            ),
+          );
+
+          return needsScroll
+              ? SingleChildScrollView(
+                  child: content,
+                )
+              : content;
+        },
       ),
     );
   }
