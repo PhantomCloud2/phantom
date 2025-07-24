@@ -70,9 +70,9 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
         if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
           return Column(
             children: [
-              const CustomTitleBar(
+              CustomTitleBar(
                 title: 'Phantom',
-                centerTitle: false,
+                centerTitle: Platform.isMacOS, // macOS下居中，其他左对齐
               ),
               Expanded(child: child),
             ],
