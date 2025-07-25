@@ -205,7 +205,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   }),
                 ),
               // TODO: 遮罩层ctx有问题
-              if (ProxyModeDialog.currentProxyMode.value == 'mixed')
+              if (isDesktop &&
+                  ProxyModeDialog.currentProxyMode.value == 'mixed')
                 _buildSettingsTile(
                   title: '本地端口',
                   subtitle: AppSettings.listenPort.value.toString(),
