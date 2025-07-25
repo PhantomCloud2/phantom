@@ -120,7 +120,7 @@ class _HomeViewState extends State<HomeView> {
   }
 
   void toLogin(double w) {
-    context.go(w > 768 ? '/login' : '/auth/login');
+    w > 768 ? context.go('/login') : context.push('/auth/login');
   }
 
   @override
