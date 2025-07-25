@@ -224,7 +224,6 @@ class _RegisterPageState extends State<RegisterPage> {
                                     ),
                                     const SizedBox(width: 8),
                                     Container(
-                                      height: 48,
                                       decoration: BoxDecoration(
                                         border: Border.all(
                                           color: colorScheme.outline
@@ -234,7 +233,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                         color: colorScheme.surface,
                                       ),
                                       child: DropdownMenu(
-                                        width: 144.0,
+                                        width: 100.0,
                                         controller: _emailDomainController,
                                         enableFilter: false,
                                         enableSearch: false,
@@ -258,8 +257,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                             const InputDecorationTheme(
                                           border: InputBorder.none,
                                           contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 16,
+                                            horizontal: 10,
+                                            vertical: 14,
                                           ),
                                         ),
                                       ),
