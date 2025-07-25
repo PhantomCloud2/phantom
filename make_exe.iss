@@ -31,14 +31,13 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-; Source: "assets\images\app-logo.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "libcore.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist 
 ; 注意: 不要在任何共享系统文件上使用"Flags: ignoreversion"
 
 [Icons]
-Name: "{autoprograms}\Phantom"; Filename: "{app}\phantom.exe"
-Name: "{autodesktop}\Phantom"; Filename: "{app}\phantom.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Phantom"; Filename: "{app}\phantom.exe"; IconFilename: "{app}\data\flutter_assets\assets\images\app-logo.ico"
+Name: "{autodesktop}\Phantom"; Filename: "{app}\phantom.exe"; IconFilename: "{app}\data\flutter_assets\assets\images\app-logo.ico"; Tasks: desktopicon
 
 ; [Run]
 ; Filename: "{app}\phantom.exe"; Description: "{cm:LaunchProgram,Phantom}"; Flags: nowait postinstall skipifsilent
