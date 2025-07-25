@@ -68,6 +68,7 @@ class MethodHandler(private val scope: CoroutineScope) :
                 if (mainActivity.serviceStatus.value != Status.Started) {
                     mainActivity.startService()
                 }
+                result.success(true)
             } catch (e: Exception) {
                 result.error("START_ERROR", e.message, null)
             }
