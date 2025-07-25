@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:phantom/singbox/model/singbox_directories.dart';
 import 'package:path_provider/path_provider.dart';
@@ -9,8 +10,7 @@ class AppDirectories {
 
   AppDirectories._internal();
 
-  final _methodChannel =
-      const MethodChannel("com.phantom.app/platform");
+  final _methodChannel = const MethodChannel("com.phantom.app/platform");
   Directories? _directories;
 
   Future<Directories> getDirectories() async {
@@ -63,9 +63,9 @@ class AppDirectories {
   }
 
   void _logDirectories(Directories dirs) {
-    print('Directories:');
-    print('  Base: ${dirs.baseDir.path}');
-    print('  Working: ${dirs.workingDir.path}');
-    print('  Temp: ${dirs.tempDir.path}');
+    debugPrintThrottled('Directories:');
+    debugPrint('  Base: ${dirs.baseDir.path}');
+    debugPrint('  Working: ${dirs.workingDir.path}');
+    debugPrint('  Temp: ${dirs.tempDir.path}');
   }
 }

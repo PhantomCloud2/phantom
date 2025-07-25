@@ -30,7 +30,7 @@ class LocalStorage<T> {
   // }
 
   T get value {
-    // print(
+    // debugPrint(
     //     'LOCALSTORAGE 获取Key：${key.toString()}  类型：${T.toString()}');
     if (_prefs == null) {
       throw StateError(
@@ -97,26 +97,26 @@ LocalStorage<T> create<T>(
 
 //   // 监听 AppSettings 的变化
 //   appSettings.addListener(() {
-//     print('AppSettings changed!');
+//     debugPrint('AppSettings changed!');
 //   });
 
 //   // 监听 PanelSetting 的变化
 //   panelSetting.addListener(() {
-//     print('PanelSetting changed!');
+//     debugPrint('PanelSetting changed!');
 //   });
 
 //   // 使用 AppSettings
-//   print('Global mode: ${AppSettings.isGlobalMode.value}');
+//   debugPrint('Global mode: ${AppSettings.isGlobalMode.value}');
 //   AppSettings.isGlobalMode.value = true; // 只会触发 AppSettings 的监听器
 
-//   print('User name: ${AppSettings.userName.value}');
+//   debugPrint('User name: ${AppSettings.userName.value}');
 //   AppSettings.userName.value = 'John Doe'; // 只会触发 AppSettings 的监听器
 
 //   // 使用 PanelSetting
-//   print('Panel width: ${PanelSetting.panelWidth.value}');
+//   debugPrint('Panel width: ${PanelSetting.panelWidth.value}');
 //   PanelSetting.panelWidth.value = 400.0; // 只会触发 PanelSetting 的监听器
 
-//   print('Panel visible: ${PanelSetting.panelVisible.value}');
+//   debugPrint('Panel visible: ${PanelSetting.panelVisible.value}');
 //   PanelSetting.panelVisible.value = false; // 只会触发 PanelSetting 的监听器
 
 //   // 类型安全检查

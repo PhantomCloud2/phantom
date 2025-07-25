@@ -88,7 +88,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
   Future<void> _initApp(BuildContext ctx) async {
     // 基本初始化已经在 SplashPage 中完成
     // 这里可以保留一些全局性的初始化逻辑
-    print('应用程序初始化');
+    debugPrint('应用程序初始化');
   }
 
   GoRouter _createRouter() {
@@ -97,6 +97,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
       navigatorKey: navigatorKey,
       // 将初始路由设置为启动页面
       initialLocation: '/',
+
       routes: [
         // 启动页面路由
         GoRoute(

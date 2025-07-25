@@ -297,7 +297,7 @@ class _ConnectButtonState extends State<ConnectButton>
                                             setState(() {
                                               sb.cd = true;
                                             });
-                                            print('isLoading: $isLoading');
+                                            debugPrint('isLoading: $isLoading');
                                             await Future.delayed(
                                                 const Duration(seconds: 1));
                                           }

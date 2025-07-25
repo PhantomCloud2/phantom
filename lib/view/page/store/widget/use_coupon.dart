@@ -122,7 +122,7 @@ class _UseCouponState extends State<UseCoupon> {
       });
       final res =
           await planService.getDiscount(_couponController.text, widget.planId);
-      // print(res.data.toJson());
+      // debugPrint(res.data.toJson());
       widget.onUpdateTotalPrice(res.data);
       _couponController.clear();
     } catch (e) {

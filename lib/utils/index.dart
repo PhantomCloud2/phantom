@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/types/plan.dart';
 import 'package:http/http.dart' as http;
@@ -30,20 +31,20 @@ Future<Map<String, dynamic>> getBaseConfig() async {
         return jsonDecode(res.body);
       } else {
         // errors.add('URL ${i + 1}: HTTP ${res.statusCode}');
-        print('服务地址 ${i + 1}: HTTP ${res.statusCode}');
+        debugPrint('服务地址 ${i + 1}: HTTP ${res.statusCode}');
         continue;
       }
     } on SocketException catch (e) {
-      print('服务地址 ${i + 1}: 网络连接失败 - $e');
+      debugPrint('服务地址 ${i + 1}: 网络连接失败 - $e');
       // errors.add('服务地址 ${i + 1} 网络连接失败');
     } on TimeoutException {
-      print('服务地址 ${i + 1} 请求超时');
+      debugPrint('服务地址 ${i + 1} 请求超时');
       // errors.add('服务地址 ${i + 1} 请求超时');
     } on FormatException {
-      print('服务地址 ${i + 1} 响应数据格式错误');
+      debugPrint('服务地址 ${i + 1} 响应数据格式错误');
       // errors.add('服务地址 ${i + 1} 响应数据格式错误');
     } catch (e) {
-      print('服务地址 ${i + 1} 请求失败 - $e');
+      debugPrint('服务地址 ${i + 1} 请求失败 - $e');
       // errors.add('服务地址 ${i + 1} 请求失败');
     }
   }

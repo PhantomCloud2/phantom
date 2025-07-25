@@ -45,7 +45,7 @@ class _CreateOrderState extends State<CreateOrder> {
 
   @override
   Widget build(BuildContext context) {
-    // print(widget.period);
+    // debugPrint(widget.period);
     final p = widget.plan;
     return Scaffold(
         appBar: AppBar(
@@ -118,7 +118,7 @@ class _CreateOrderState extends State<CreateOrder> {
                           periodPrice =
                               (widget.plan.toJson()[item['value']] / 100);
                           updateTotalPrice();
-                          // print(
+                          // debugPrint(
                           //     "已选择： ${widget.plan.toJson()[item['value']] / 100}   item value: ${item['value']}");
                         });
                       },
@@ -282,7 +282,7 @@ class _CreateOrderState extends State<CreateOrder> {
   }
 
   void updateTotalPrice() {
-    // print('periodPrice: $periodPrice, discount: ${discount['value']}');
+    // debugPrint('periodPrice: $periodPrice, discount: ${discount['value']}');
 
     setState(() {
       discount['value'] = discount['type'] == 2

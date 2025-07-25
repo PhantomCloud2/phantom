@@ -373,7 +373,7 @@ class _PaymentState extends State<Payment> {
       // await Future.delayed(const Duration(seconds: 3));
       final res =
           await orderService.checkOrder(widget.tradeNo, _selectedPayment.id);
-      // print(res.data);
+      // debugPrint(res.data);
       if (res.data is String) {
         await launchUrl(Uri.parse(res.data),
             mode: LaunchMode.externalApplication);

@@ -16,7 +16,6 @@ class AuthService {
           'password': password,
         },
       );
-      print(response);
       final r = NyaResponse<LoginAndRegSuccess>.fromJson(
         response.data,
         (data) => LoginAndRegSuccess.fromJson(data),

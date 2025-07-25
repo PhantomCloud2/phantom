@@ -705,7 +705,7 @@ class _RegisterPageState extends State<RegisterPage> {
     String finalEmail = store.config?.emailWhitelistSuffix is int
         ? _emailController.text
         : '${_emailController.text}@${_emailDomainController.text}';
-    // print('send - finalEmail: $finalEmail');
+    // debugPrint('send - finalEmail: $finalEmail');
 
     try {
       setState(() {
@@ -762,7 +762,7 @@ class _RegisterPageState extends State<RegisterPage> {
             ? _emailController.text
             : '${_emailController.text}@${_emailDomainController.text}';
 
-        // print('reg - finalEmail: $finalEmail');
+        // debugPrint('reg - finalEmail: $finalEmail');
         final res = await authService.register(
             finalEmail,
             _passwordController.text,

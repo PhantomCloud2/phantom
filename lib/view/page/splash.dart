@@ -67,7 +67,7 @@ class _SplashPageState extends State<SplashPage> {
       }
     } catch (e) {
       // 处理初始化错误
-      print('初始化错误: $e');
+      debugPrint('初始化错误: $e');
       if (mounted) {
         setState(() {
           _errorMessage = '初始化失败: ${e.toString()}';

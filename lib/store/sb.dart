@@ -43,7 +43,7 @@ class SingboxState extends ChangeNotifier {
   }
 
   Future<void> logToFile(dynamic message, [bool? dd]) async {
-    print(message);
+    debugPrint(message);
     if (dd == null) return;
     Directory? directory;
     if (Platform.isAndroid) {
@@ -56,7 +56,7 @@ class SingboxState extends ChangeNotifier {
     }
 
     if (directory == null) {
-      print('Unable to get directory for logging.');
+      debugPrint('Unable to get directory for logging.');
       return;
     }
 
@@ -69,7 +69,7 @@ class SingboxState extends ChangeNotifier {
   }
 
   void _updateStatus(SingboxStatus s) {
-    print(s);
+    debugPrint(s.toString());
     status = s;
 
     // 更新后要通知
@@ -77,7 +77,7 @@ class SingboxState extends ChangeNotifier {
   }
 
   void _updateGroups(List<SingboxOutboundGroup> g) {
-    // print('_updateGroups() r groups: $g');
+    // debugPrint('_updateGroups() r groups: $g');
     if (g.isNotEmpty) {
       groups = g;
       _selected = g.first.selected ?? '未选择';
@@ -105,7 +105,7 @@ class SingboxState extends ChangeNotifier {
       if (savedTime != null) {
         final expiryTime = DateTime.parse(savedTime);
         if (DateTime.now().isAfter(expiryTime)) {
-          print('配置文件已过期,需要重新获取');
+          debugPrint('配置文件已过期,需要重新获取');
           _config = await getConfig();
 
           // 保存新的过期时间(当前时间+24小时)
@@ -127,7 +127,7 @@ class SingboxState extends ChangeNotifier {
         await prefs.setString('cached_config', jsonEncode(_config));
       }
     } catch (e) {
-      print('Error fetching configuration: $e');
+      debugPrint('Error fetching configuration: $e');
     }
   }
 
@@ -137,10 +137,10 @@ class SingboxState extends ChangeNotifier {
     _singboxService.watchStatus().listen(_updateStatus);
     if (Platform.isAndroid) {
       // _singboxService.watchLogs('').listen((msg) {
-      // print('[core]: $msg');
+      // debugPrint('[core]: $msg');
       // });
     }
-    print('sb init!');
+    debugPrint('sb init!');
   }
 
   Future<void> toggleService() async {
@@ -410,9 +410,9 @@ class SingboxState extends ChangeNotifier {
     final result =
         await _singboxService.selectOutbound(groupTag, outboundTag).run();
     result.fold(
-      (error) => print('Error selecting outbound: $error'),
+      (error) => debugPrint('Error selecting outbound: $error'),
       (_) {
-        print('Outbound selected successfully');
+        debugPrint('Outbound selected successfully');
       },
     );
   }

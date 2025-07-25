@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'package:combine/combine.dart';
 import 'package:ffi/ffi.dart';
+import 'package:flutter/material.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:phantom/gen/singbox_generated_bindings.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
@@ -57,7 +58,7 @@ class FFISingboxService implements SingboxService {
       source,
       const SingboxStopped(),
     ).autoConnect();
-    print('ffi init!');
+    debugPrint('ffi init!');
   }
 
   @override

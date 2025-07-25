@@ -73,7 +73,7 @@ class _PhantomProxyState extends ConsumerState<Phantom> {
   }
 
   Future<void> _start() async {
-    print('Starting');
+    debugPrint('Starting');
     final setupResult = await _singboxService.setup(true).run();
 
     setupResult.fold(
@@ -83,7 +83,7 @@ class _PhantomProxyState extends ConsumerState<Phantom> {
   }
 
   Future<void> _fetchConfigAndStart() async {
-    print('Fetching configuration');
+    debugPrint('Fetching configuration');
     final response = await _fetchConfiguration();
 
     if (response.statusCode == 200) {
@@ -95,7 +95,7 @@ class _PhantomProxyState extends ConsumerState<Phantom> {
   }
 
   Future<void> _startService(String config) async {
-    print('Starting service');
+    debugPrint('Starting service');
     final startResult =
         await _singboxService.start(config, 'Phantom', false).run();
     startResult.fold(
@@ -113,18 +113,18 @@ class _PhantomProxyState extends ConsumerState<Phantom> {
   }
 
   void _handleError(String message, String error) {
-    print('$message: $error');
+    debugPrint('$message: $error');
   }
 
   void _handleSuccess(String message) {
-    print(message);
+    debugPrint(message);
   }
 
   Future<http.Response> _fetchConfiguration() {
     var u = Uri.parse(
       '${_apiHostController.text}/api/v1/client/subscribe?token=${_tokenController.text}&flag=${_isPhantomFlag ? 'phantom' : 'sing-box'}',
     );
-    print(u);
+    debugPrint(u.toString());
     return http.get(u);
   }
 
@@ -132,9 +132,9 @@ class _PhantomProxyState extends ConsumerState<Phantom> {
     final result =
         await _singboxService.selectOutbound(groupTag, outboundTag).run();
     result.fold(
-      (error) => print('Error selecting outbound: $error'),
+      (error) => debugPrint('Error selecting outbound: $error'),
       (_) {
-        print('Outbound selected successfully');
+        debugPrint('Outbound selected successfully');
       },
     );
   }

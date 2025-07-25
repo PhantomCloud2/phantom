@@ -1,5 +1,6 @@
 // import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:phantom/types/index.dart';
 import 'package:phantom/types/user.dart';
 import '../http_client.dart';
@@ -63,7 +64,7 @@ class UserService {
 
   // 订阅配置文件
   Future<Map<String, dynamic>> getSubConfig(String token) async {
-    print('开始获取配置请求');
+    debugPrint('开始获取配置请求');
     try {
       // final request =
       //     await http.get(Uri.parse('http://192.168.1.230/sub.json'));

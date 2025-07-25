@@ -14,15 +14,17 @@ class AuthInterceptor extends Interceptor {
     options.queryParameters['t_'] =
         DateTime.now().millisecondsSinceEpoch.toString();
 
-    print('发起请求： ${options.uri}');
-    options.data != null ? print('请求参数： ${options.data.toString()}') : null;
+    debugPrint('发起请求： ${options.uri}');
+    options.data != null
+        ? debugPrint('请求参数： ${options.data.toString()}')
+        : null;
     handler.next(options);
   }
 
   @override
   void onResponse(response, handler) {
     // 在响应返回后做一些处理
-    // print('收到响应: ${response.statusCode}');
+    // debugPrint('收到响应: ${response.statusCode}');
 
     return handler.next(response);
   }
@@ -34,12 +36,12 @@ class AuthInterceptor extends Interceptor {
       errMsg = err.response?.data['message'] ?? err.message ?? '请求失败';
     } else {
       errMsg = err.message ?? '网络错误';
-      print('[HTTP Interceptor] 其他错误: $err');
+      debugPrint('[HTTP Interceptor] 其他错误: $err');
     }
 
     if (err.response?.statusCode == 403) {
       // token过期处理逻辑
-      print('[HTTP Interceptor] 401 错误，准备跳转到登录页面');
+      debugPrint('[HTTP Interceptor] 401 错误，准备跳转到登录页面');
 
       // 清除本地存储的token
       final prefs = await SharedPreferences.getInstance();
@@ -64,7 +66,8 @@ class AuthInterceptor extends Interceptor {
       });
     }
 
-    print('[HTTP Interceptor] 请求错误: $errMsg，代码：${err.response?.statusCode}');
+    debugPrint(
+        '[HTTP Interceptor] 请求错误: $errMsg，代码：${err.response?.statusCode}');
     handler.next(err);
   }
 }

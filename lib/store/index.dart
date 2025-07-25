@@ -18,7 +18,7 @@ class GlobalStore extends ChangeNotifier {
     HttpClient().dio.options.headers['Authorization'] = token;
     HttpClient().initPackageInfo(curPackage!);
     chatUrl = u['chatUrl'];
-    print('初始化后端地址: $backendUrl');
+    debugPrint('初始化后端地址: $backendUrl');
   }
 
   CommonConfig? config;
@@ -30,9 +30,9 @@ class GlobalStore extends ChangeNotifier {
       final res = await c.getCommonConfig();
       config = res.data;
       notifyListeners(); // 通知监听组件更新
-      print('站点配置信息获取成功: ${config.toString()}');
+      debugPrint('站点配置信息获取成功: ${config.toString()}');
     } catch (e) {
-      print('初始化站点配置信息时发生错误: $e');
+      debugPrint('初始化站点配置信息时发生错误: $e');
       rethrow;
     }
   }
@@ -58,9 +58,9 @@ class GlobalStore extends ChangeNotifier {
       final res = await userService.info();
       userInfo = res.data;
       notifyListeners(); // 通知监听组件更新
-      print('用户信息获取成功: ${userInfo.toString()}');
+      debugPrint('用户信息获取成功: ${userInfo.toString()}');
     } catch (e) {
-      print('初始化用户信息时发生错误: $e');
+      debugPrint('初始化用户信息时发生错误: $e');
       rethrow;
     }
   }
@@ -72,9 +72,9 @@ class GlobalStore extends ChangeNotifier {
     try {
       final res = await userService.getUserCommonConfig();
       uC = res.data;
-      print('用户配置获取成功: ${res.data.toString()}');
+      debugPrint('用户配置获取成功: ${res.data.toString()}');
     } catch (e) {
-      print('初始化用户配置时发生错误: $e');
+      debugPrint('初始化用户配置时发生错误: $e');
       rethrow;
     }
   }
@@ -106,7 +106,7 @@ class GlobalStore extends ChangeNotifier {
       sub = res.data;
       notifyListeners();
     } catch (e) {
-      print('获取订阅信息时发生错误: $e');
+      debugPrint('获取订阅信息时发生错误: $e');
       rethrow;
     }
   }
@@ -118,9 +118,9 @@ class GlobalStore extends ChangeNotifier {
       final res = await userService.getStat();
       stat = res.data;
       notifyListeners();
-      print('获取统计信息成功: ${stat.toString()}');
+      debugPrint('获取统计信息成功: ${stat.toString()}');
     } catch (e) {
-      print('获取统计信息时发生错误: $e');
+      debugPrint('获取统计信息时发生错误: $e');
       rethrow;
     }
   }
@@ -132,9 +132,9 @@ class GlobalStore extends ChangeNotifier {
       final res = await userService.getAppVersion(sub?.token ?? '');
       v = res.data;
       notifyListeners();
-      print('获取版本信息成功: ${v.toString()}');
+      debugPrint('获取版本信息成功: ${v.toString()}');
     } catch (e) {
-      print('获取版本信息时发生错误: $e');
+      debugPrint('获取版本信息时发生错误: $e');
       rethrow;
     }
   }
