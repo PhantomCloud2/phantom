@@ -1,6 +1,4 @@
 import "package:flutter/material.dart";
-import 'package:flutter/services.dart';
-import 'dart:math';
 import 'package:phantom/services/tray.dart';
 import "package:phantom/singbox/service/singbox_service.dart";
 import "package:phantom/utils/local_storage.dart";
