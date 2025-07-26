@@ -8,8 +8,10 @@
 AppId={{69C04C06-8471-4A54-AA9E-A270CBF0A6B6}}
 AppName=Phantom
 AppVersion=1.0.1
+VersionInfoVersion=1.0.1
+AppCopyright=Copyright © 2025 Phantom. All rights reserved.
 AppPublisher=Phantom
-DefaultDirName={autopf}\Phantom
+DefaultDirName={code:GetDefaultDirName}
 DefaultGroupName=Phantom
 AllowNoIcons=yes 
 DisableProgramGroupPage=yes
@@ -19,6 +21,7 @@ Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=admin
+SetupIconFile=assets\images\app-logo.ico
 ;要求管理员权限
 PrivilegesRequiredOverridesAllowed=dialog commandline
 ;允许用户通过UAC对话框提升权限
@@ -41,6 +44,15 @@ Name: "{autodesktop}\Phantom"; Filename: "{app}\phantom.exe"; IconFilename: "{ap
 
 ; [Run]
 ; Filename: "{app}\phantom.exe"; Description: "{cm:LaunchProgram,Phantom}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function GetDefaultDirName(Param: String): String;
+begin
+  if DirExists('D:\') then
+    Result := 'D:\Program Files\Phantom'
+  else
+    Result := ExpandConstant('{commonpf64}\Phantom');
+end;
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{userappdata}\test.vpm.pha"
