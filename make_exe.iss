@@ -21,7 +21,7 @@ Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=admin
-SetupIconFile=assets\images\app-logo.ico
+SetupIconFile=assets\images\app-installer.ico
 ;要求管理员权限
 PrivilegesRequiredOverridesAllowed=dialog commandline
 ;允许用户通过UAC对话框提升权限
@@ -45,6 +45,9 @@ Name: "{autodesktop}\Phantom"; Filename: "{app}\phantom.exe"; IconFilename: "{ap
 ; [Run]
 ; Filename: "{app}\phantom.exe"; Description: "{cm:LaunchProgram,Phantom}"; Flags: nowait postinstall skipifsilent
 
+[UninstallDelete]
+Type: filesandordirs; Name: "{userappdata}\test.vpm.pha"
+
 [Code]
 function GetDefaultDirName(Param: String): String;
 begin
@@ -54,5 +57,29 @@ begin
     Result := ExpandConstant('{commonpf64}\Phantom');
 end;
 
-[UninstallDelete]
-Type: filesandordirs; Name: "{userappdata}\test.vpm.pha"
+function IsAppRunning(const FileName: string): Boolean;
+var
+  FWMIService: Variant;
+  FSWbemLocator: Variant;
+  FWbemObjectSet: Variant;
+begin
+  Result := false;
+  try
+    FSWbemLocator := CreateOleObject('WbemScripting.SWbemLocator');
+    FWMIService := FSWbemLocator.ConnectServer('', 'root\CIMV2', '', '');
+    FWbemObjectSet := FWMIService.ExecQuery(Format('SELECT Name FROM Win32_Process WHERE Name="%s"',[FileName]));
+    Result := (FWbemObjectSet.Count > 0);
+  except
+    Result := false;
+  end;
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  if IsAppRunning('phantom.exe') then
+  begin
+      MsgBox('检测到 Phantom 程序正在运行，请手动关闭后重新运行卸载程序。', mbConfirmation, MB_YESNO)
+      Result := False;
+  end;
+end;
