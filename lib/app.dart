@@ -20,6 +20,7 @@ import 'package:phantom/view/widget/fade_transition_page.dart';
 import 'package:phantom/view/page/splash.dart';
 import 'package:phantom/view/page/onboarding.dart';
 import 'dart:io';
+import 'package:flutter/services.dart';
 
 class UwU extends ConsumerWidget {
   const UwU({super.key});
@@ -66,7 +67,26 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
           throw ('No child in .router constructor builder');
         }
 
-        // 在桌面平台上添加自定义标题栏
+        Widget wrappedChild = child;
+        // 仅在 Android 平台用 PopScope 拦截返回键并最小化
+        if (Platform.isAndroid) {
+          wrappedChild = PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (bool didPop, Object? result) async {
+              if (!didPop) {
+                const platform = MethodChannel('app.channel.shared.data');
+                try {
+                  await platform.invokeMethod('moveTaskToBack');
+                } catch (e) {
+                  debugPrint('Failed to move task to back: \\$e');
+                }
+              }
+            },
+            child: child,
+          );
+        }
+
+        // 桌面平台自定义标题栏
         if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
           return Column(
             children: [
@@ -74,12 +94,12 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
                 title: 'Phantom',
                 centerTitle: Platform.isMacOS, // macOS下居中，其他左对齐
               ),
-              Expanded(child: child),
+              Expanded(child: wrappedChild),
             ],
           );
         }
 
-        return child;
+        return wrappedChild;
       },
       routerConfig: _createRouter(),
     );
