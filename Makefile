@@ -1,5 +1,5 @@
 # .ONESHELL:
-core.version=phantom
+core.version=v1.12.0-rc.3
 MKDIR := mkdir -p
 RM  := rm -rf
 SEP :=/
@@ -26,7 +26,7 @@ LIB_NAME=libcore
 ifeq ($(CHANNEL),prod)
 	CORE_URL=https://github.com/zijiren233/hiddify-core/releases/download/v$(core.version)
 else
-	CORE_URL=https://github.com/zijiren233/hiddify-core/releases/download/v-phantom
+	CORE_URL=https://github.com/zijiren233/hiddify-core/releases/download/v1.12.0-rc.3
 endif
 
 ifeq ($(CHANNEL),prod)

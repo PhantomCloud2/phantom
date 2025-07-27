@@ -279,7 +279,8 @@ class SingboxState extends ChangeNotifier {
   }
 
   /// 根据平台修改配置文件
-  String _patchConfigForPlatform(Map<String, dynamic> originalConfig) {
+  String _patchConfigForPlatform(
+      Map<String, dynamic> originalConfig) {
     try {
       // 解析 JSON 配置
       Map<String, dynamic> config = originalConfig;
@@ -311,15 +312,16 @@ class SingboxState extends ChangeNotifier {
           }
         ];
       } else {
+        final isTun = AppSettings.proxyMode.value == "tun";
         // 桌面平台使用 mixed 模式
-        config['inbounds'] = AppSettings.proxyMode.value == "tun"
+        config['inbounds'] = isTun
             ? [
                 {
                   "type": "tun",
                   "tag": "tun-in",
                   "stack": "mixed",
                   "mtu": 9000,
-                  "interface_name": "Phantom",
+                  "interface_name": Platform.isMacOS ? "" : "Phantom",
                   "address": ["172.19.0.1/30", "2001:0470:f9da:fdfa::1/64"],
                   "auto_route": true,
                   "strict_route": true,

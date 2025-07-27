@@ -11,9 +11,26 @@ import 'package:phantom/store/sb.dart';
 import 'package:phantom/store/index.dart';
 import "app.dart";
 
-// 系统托盘管理类
+Future<void> runWithAdminPrivileges() async {
+  if (Platform.isMacOS) {
+    try {
+      final result = await Process.run('id', ['-u']);
+      if (result.stdout.toString().trim() != '0') {
+        final script = '''
+    do shell script "${Platform.resolvedExecutable} > /dev/null 2>&1 &" with administrator privileges
+    ''';
+        await Process.run('osascript', ['-e', script]);
+        exit(0);
+      }
+    } catch (e) {
+      debugPrint('Error checking admin privileges: $e');
+    }
+  }
+}
 
 Future<void> main() async {
+  await runWithAdminPrivileges();
+
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStorage.initSharedPreferences();
 
