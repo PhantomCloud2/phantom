@@ -6,6 +6,7 @@ import "package:phantom/utils/local_storage.dart";
 import "package:provider/provider.dart";
 import 'package:window_manager/window_manager.dart';
 import 'package:bitsdojo_window/bitsdojo_window.dart';
+import 'package:flutter_single_instance/flutter_single_instance.dart';
 import 'dart:io';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/store/index.dart';
@@ -29,6 +30,9 @@ Future<void> runWithAdminPrivileges() async {
 }
 
 Future<void> main() async {
+  if (!await FlutterSingleInstance().isFirstInstance()) {
+    exit(0);
+  }
   await runWithAdminPrivileges();
 
   WidgetsFlutterBinding.ensureInitialized();
