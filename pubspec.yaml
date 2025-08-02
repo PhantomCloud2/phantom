@@ -30,7 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+  flutter_localizations:
+    sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -49,7 +50,7 @@ dependencies:
   dartx: ^1.2.0
   protobuf: ^3.1.0
   dart_mappable: ^4.2.2
-  slang: ^3.31.2
+  slang: ^3.32.0
   slang_flutter: ^3.31.0
   flutter_svg: ^2.0.10+1
   vector_graphics: ^1.1.11+1
@@ -72,6 +73,7 @@ dependencies:
   bitsdojo_window: ^0.1.6
   tray_manager: ^0.5.0
   flutter_single_instance: ^1.1.2
+  intl: any
 
 dev_dependencies:
   flutter_test:
@@ -105,6 +107,7 @@ flutter:
     - family: Emoji
       fonts:
         - asset: assets/fonts/Emoji.ttf
+
 flutter_gen:
   output: lib/gen/
   integrations:
