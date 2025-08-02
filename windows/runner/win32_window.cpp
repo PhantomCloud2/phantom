@@ -220,7 +220,7 @@ Win32Window::MessageHandler(HWND hwnd,
     case WM_GETMINMAXINFO: {
       MINMAXINFO* minMaxInfo = reinterpret_cast<MINMAXINFO*>(lparam);
       minMaxInfo->ptMinTrackSize.x = 800;  // Minimum width
-      minMaxInfo->ptMinTrackSize.y = 755;  // Minimum height
+      minMaxInfo->ptMinTrackSize.y = 500;  // Minimum height
       return 0;
     }
   }

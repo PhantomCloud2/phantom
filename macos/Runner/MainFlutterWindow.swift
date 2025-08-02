@@ -9,7 +9,7 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
     
     // Set minimum window size
-    self.minSize = NSSize(width: 780, height: 560)
+    self.minSize = NSSize(width: 800, height: 500)
     
     // 配置窗口样式为无标题栏，但保留窗口控制按钮
     self.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]

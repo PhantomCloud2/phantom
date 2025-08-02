@@ -34,8 +34,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStorage.initSharedPreferences();
 
-  const launchSize = Size(1000, 766);
-  const minSize = Size(800, 755);
+  const minSize = Size(800, 500);
+  const launchSize = Size(900, 630);
 
   // 初始化窗口管理器（仅在桌面平台）
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
