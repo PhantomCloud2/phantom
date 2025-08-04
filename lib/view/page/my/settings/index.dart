@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
+import 'package:phantom/store/i18n.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/view/page/my/settings/app/selectLang.dart';
 import 'package:phantom/view/page/my/settings/connect/proxy_mode.dart';
 import 'package:phantom/view/page/my/settings/privacy.dart';
 import 'package:phantom/view/page/my/settings/terms.dart';
@@ -15,6 +17,7 @@ import 'package:phantom/view/widget/input_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:phantom/gen/translations.g.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -173,7 +176,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final colorScheme = Theme.of(context).colorScheme;
     final isDesktop =
         Platform.isWindows || Platform.isMacOS || Platform.isLinux;
-    final showAppSet = false;
+    final i18n = Provider.of<I18nManager>(context);
+    final t = context.t;
 
     setState(() {
       isStared = sb.status == const SingboxStatus.started();
@@ -190,6 +194,43 @@ class _SettingsPageState extends State<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
+          // 应用设置分组
+          _buildSectionHeader(t.settings.general.sectionTitle),
+          _buildSettingsCard(
+            children: [
+              // _buildSettingsTile(
+              //   title: '主题模式',
+              //   subtitle: '跟随系统',
+              //   icon: Icons.palette_outlined,
+              //   trailing: const Icon(Icons.chevron_right),
+              //   onTap: () {
+              //     // 显示主题选择对话框
+              //   },
+              // ),
+              _buildSettingsTile(
+                title: t.settings.general.lang.title,
+                subtitle: i18n.currentLanguageName,
+                icon: Icons.language_outlined,
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  SelectLanguageDialog.show(context);
+                },
+              ),
+              // _buildSettingsTile(
+              //   title: '通知',
+              //   subtitle: '连接状态通知',
+              //   icon: Icons.notifications_outlined,
+              //   trailing: Switch(
+              //     value: true, // 这里可以绑定实际的设置值
+              //     onChanged: (value) {
+              //       // 处理通知开关
+              //     },
+              //   ),
+              //   isLast: true,
+              // ),
+            ],
+          ),
+
           // 连接设置分组
           _buildSectionHeader('连接设置'),
           _buildSettingsCard(
@@ -272,46 +313,6 @@ class _SettingsPageState extends State<SettingsPage> {
               // ),
             ],
           ),
-
-          // 应用设置分组
-          // ignore: dead_code
-          if (showAppSet) ...[
-            _buildSectionHeader('应用设置'),
-            _buildSettingsCard(
-              children: [
-                _buildSettingsTile(
-                  title: '主题模式',
-                  subtitle: '跟随系统',
-                  icon: Icons.palette_outlined,
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    // 显示主题选择对话框
-                  },
-                ),
-                _buildSettingsTile(
-                  title: '语言',
-                  subtitle: '简体中文',
-                  icon: Icons.language_outlined,
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    // 显示语言选择对话框
-                  },
-                ),
-                _buildSettingsTile(
-                  title: '通知',
-                  subtitle: '连接状态通知',
-                  icon: Icons.notifications_outlined,
-                  trailing: Switch(
-                    value: true, // 这里可以绑定实际的设置值
-                    onChanged: (value) {
-                      // 处理通知开关
-                    },
-                  ),
-                  isLast: true,
-                ),
-              ],
-            ),
-          ],
 
           // 更新与支持分组
           _buildSectionHeader('更新与支持'),

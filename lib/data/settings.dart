@@ -10,6 +10,8 @@ class AppSettings {
   // static final userName = create<String>('userName', '');
   // static final fontSize = create<double>('fontSize', 14.0);
 
+  static final language = create<String>('locale', 'zhCn');
+
   AppSettings._();
   static AppSettings get instance {
     _instance ??= AppSettings._();

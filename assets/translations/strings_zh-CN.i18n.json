@@ -22,7 +22,9 @@
     "showMore": "显示更多",
     "showLess": "显示更少",
     "openAppSettings": "打开应用设置",
-    "grantPermission": "授予权限"
+    "grantPermission": "授予权限",
+    "cancel": "取消",
+    "close": "关闭"
   },
   "intro": {
     "termsAndPolicyCaution(rich)": "继续即表示您同意 ${tap(@:about.termsAndConditions)}",
@@ -169,18 +171,10 @@
     "importOptions": "从剪贴板导入选项",
     "importOptionsMsg": "这将使用提供的值重写所有配置选项。您确定吗？",
     "general": {
-      "sectionTitle": "一般选项",
-      "locale": "语言",
-      "region": "地区",
-      "regionMsg": "帮助设置默认选项以绕过国内地址",
-      "regions": {
-        "ir": "伊朗 (ir)",
-        "cn": "中国 (cn)",
-        "ru": "俄罗斯 (ru)",
-        "af": "阿富汗 (af)",
-        "id": "印度尼西亚 (id)",
-        "tr": "火鸡（tr）🇹🇷",
-        "other": "其它"
+      "sectionTitle": "通用",
+      "lang":{
+        "title": "语言",
+        "dialogTitle": "选择语言"
       },
       "themeMode": "主题模式",
       "themeModes": {

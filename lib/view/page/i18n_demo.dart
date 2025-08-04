@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/data/settings.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:provider/provider.dart';
@@ -61,6 +62,13 @@ class I18nDemoPage extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+            const SizedBox(
+              height: 10,
+            ),
+            Text(
+              AppSettings.language.value,
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
           ],
         ),

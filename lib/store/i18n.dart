@@ -10,20 +10,24 @@ class I18nManager extends ChangeNotifier {
 
   AppLocale _currentLocale = AppLocale.en;
 
-  /// 获取当前语言
   AppLocale get currentLocale => _currentLocale;
 
-  /// 获取当前语言代码
+  /// 当前语言代码
   String get currentLanguageCode => _currentLocale.languageCode;
 
-  /// 获取当前语言显示名称
-  String get currentLanguageName => _currentLocale.name;
+  /// 当前语言显示名称
+  languageName(String a) => switch (a) {
+        'en' => 'English',
+        'zh' || 'zh_CN' || 'zhCn' => '中文 (中国)',
+        _ => a,
+      };
 
-  /// 获取当前Flutter Locale
   Locale get flutterLocale => _currentLocale.flutterLocale;
 
-  /// 获取当前翻译实例
+  /// 当前翻译实例
   Translations get translations => LocaleSettings.instance.currentTranslations;
+
+  String get currentLanguageName => languageName(currentLanguageCode);
 
   /// 初始化语言设置
   Future<void> initialize() async {
