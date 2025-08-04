@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:phantom/core/localization/translations.dart';
 import 'package:phantom/view/auth/reset.dart';
-import 'package:phantom/view/page/i18n_demo.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/settings/index.dart';
@@ -126,14 +125,6 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
           pageBuilder: (context, state) => FadeTransitionPage(
             key: state.pageKey,
             child: const OnboardingPage(),
-          ),
-        ),
-
-        GoRoute(
-          path: '/test',
-          pageBuilder: (context, state) => FadeTransitionPage(
-            key: state.pageKey,
-            child: const I18nDemoPage(),
           ),
         ),
 
