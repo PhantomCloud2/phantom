@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/app.dart';
 import 'package:phantom/store/index.dart';
 // import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/store/sb.dart';
@@ -14,6 +15,7 @@ import 'package:phantom/view/page/home/widget/connect_button.dart';
 import 'dart:io';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:phantom/store/i18n.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -166,6 +168,11 @@ class _HomeViewState extends State<HomeView> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Text('${sb.status}'),
+                FilledButton(
+                    onPressed: () {
+                      goRouter.push('/test');
+                    },
+                    child: const Text('测试')),
                 if (hasUpdate) ...[
                   FilledButton.icon(
                     onPressed: () => _showUpdateDialog(currentVersion ?? '',
