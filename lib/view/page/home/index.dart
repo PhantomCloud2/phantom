@@ -167,12 +167,6 @@ class _HomeViewState extends State<HomeView> {
                   : MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Text('${sb.status}'),
-                FilledButton(
-                    onPressed: () {
-                      goRouter.push('/test');
-                    },
-                    child: const Text('测试')),
                 if (hasUpdate) ...[
                   FilledButton.icon(
                     onPressed: () => _showUpdateDialog(currentVersion ?? '',
