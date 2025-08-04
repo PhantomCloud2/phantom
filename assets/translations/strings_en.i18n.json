@@ -25,6 +25,8 @@
     "grantPermission": "Grant Permission",
     "cancel": "Cancel",
     "close": "Close",
+    "confirm": "Confirm",
+    "hint": "Hint",
     "reqFail": "Request Failed",
     "netErr": "Network Error",
     "serverErr": "Server Error, Please Try Again Later"

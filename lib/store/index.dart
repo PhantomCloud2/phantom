@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/index.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/types/index.dart';
@@ -147,11 +148,11 @@ class GlobalStore extends ChangeNotifier {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('提示'),
+          title: Text(t.general.hint),
           content: Text(message),
           actions: <Widget>[
             TextButton(
-              child: const Text('确定'),
+              child: Text(t.general.confirm),
               onPressed: () {
                 Navigator.of(context).pop(); // 关闭弹窗
               },

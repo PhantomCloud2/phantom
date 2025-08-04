@@ -25,6 +25,8 @@
     "grantPermission": "授予权限",
     "cancel": "取消",
     "close": "关闭",
+    "confirm": "确认",
+    "hint": "提示",
     "reqFail": "请求失败",
     "netErr": "网络错误",
     "serverErr": "服务器错误，请稍后重试"
