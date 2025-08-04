@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/data/route.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 import 'package:provider/provider.dart';
 
@@ -9,21 +10,21 @@ List<NavigationDestination> getAppBarDestinations(GlobalStore store) {
     NavigationDestination(
       tooltip: '',
       icon: const Icon(Icons.shopping_basket_outlined),
-      label: '商城',
+      label: t.menu.store,
       selectedIcon: const Icon(Icons.shopping_basket),
       enabled: store.isLogin,
     ),
-    const NavigationDestination(
+    NavigationDestination(
       tooltip: '',
-      icon: Icon(Icons.hub_outlined),
-      label: '连接',
-      selectedIcon: Icon(Icons.hub),
+      icon: const Icon(Icons.hub_outlined),
+      label: t.menu.connect,
+      selectedIcon: const Icon(Icons.hub),
     ),
-    const NavigationDestination(
+    NavigationDestination(
       tooltip: '',
-      icon: Icon(Icons.person_outline),
-      label: '我的',
-      selectedIcon: Icon(Icons.person),
+      icon: const Icon(Icons.person_outline),
+      label: t.menu.my,
+      selectedIcon: const Icon(Icons.person),
     )
   ];
 }

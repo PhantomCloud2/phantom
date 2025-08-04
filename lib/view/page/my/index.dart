@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/user.dart';
@@ -184,7 +185,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                               Text(
                                 (sub?.planId != null || sub?.planId != 0)
                                     ? '到期时间：${expAt.toString().split(' ')[0]}'
-                                    : '未购买任何套餐',
+                                    : t.my.noBuy,
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 14,

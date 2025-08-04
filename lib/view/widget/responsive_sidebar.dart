@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/route.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/user.dart';
 import 'package:provider/provider.dart';
@@ -29,19 +30,19 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
       {
         'icon': Icons.login,
         'activeIcon': Icons.login,
-        'label': '登录',
+        'label': t.auth.login,
         'index': 3,
       },
       {
         'icon': Icons.person_add_alt,
         'activeIcon': Icons.person_add_alt,
-        'label': '注册',
+        'label': t.auth.register,
         'index': 4,
       },
       {
         'icon': Icons.lock_outline,
         'activeIcon': Icons.lock,
-        'label': '重置密码',
+        'label': t.auth.reset,
         'index': 5,
       },
     ];
@@ -50,25 +51,25 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
       {
         'icon': Icons.shopping_basket_outlined,
         'activeIcon': Icons.shopping_basket,
-        'label': '商城',
+        'label': t.menu.store,
         'index': 0,
       },
       {
         'icon': Icons.content_paste,
         'activeIcon': Icons.assignment,
-        'label': '订单列表',
+        'label': t.menu.more.order,
         'index': 6,
       },
       {
         'icon': Icons.card_giftcard_outlined,
         'activeIcon': Icons.card_giftcard,
-        'label': '邀请返利',
+        'label': t.menu.more.invite,
         'index': 9,
       },
       {
         'icon': Icons.chat_outlined,
         'activeIcon': Icons.chat,
-        'label': '工单列表',
+        'label': t.menu.more.ticket,
         'index': 7,
       },
     ];
@@ -77,14 +78,14 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
       {
         'icon': Icons.home_outlined,
         'activeIcon': Icons.home,
-        'label': '首页',
+        'label': t.menu.home,
         'index': 1,
       },
       if (store.isLogin) ...loginOk else ...auth,
       {
         'icon': Icons.contact_phone_outlined,
         'activeIcon': Icons.contact_phone,
-        'label': '联系客服',
+        'label': t.menu.more.cs,
         'onClick': () async {
           final queryParameters = {
             'email': store.userInfo?.email ?? '',
@@ -105,7 +106,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
       {
         'icon': Icons.settings_outlined,
         'activeIcon': Icons.settings,
-        'label': '设置',
+        'label': t.menu.settings,
         'index': 8,
       },
     ];
@@ -190,7 +191,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
                 backgroundImage: NetworkImage(avatar),
               ),
               title: Text(
-                u?.email ?? '未登录',
+                u?.email ?? t.auth.notLogin,
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Align(
@@ -212,8 +213,8 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
                       store.isLogin
                           ? sub?.plan?.name != null
                               ? '${sub?.plan?.name}'
-                              : '未购买任何套餐'
-                          : '未购买任何套餐',
+                              : t.my.noBuy
+                          : t.my.noBuy,
                       style: const TextStyle(
                         color: Colors.orange,
                         height: 1.2,
@@ -285,7 +286,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
             Padding(
               padding: const EdgeInsets.all(8),
               child: Text(
-                '版本号: v${p?.version}',
+                '${t.menu.version}: v${p?.version}',
                 style: TextStyle(
                   fontSize: 12,
                   color: color.onSurface.withOpacity(0.6),

@@ -26,14 +26,34 @@
     "cancel": "取消",
     "close": "关闭"
   },
+  "menu": {
+    "store": "商城",
+    "connect": "连接",
+    "my": "我的",
+    "home": "首页",
+    "settings": "设置",
+    "more": {
+      "title": "更多",
+      "order": "订单列表",
+      "ticket": "工单列表",
+      "invite": "邀请返利",
+      "cs": "客服"
+    },
+    "version": "版本号"
+  },
+  "auth": {
+    "notLogin": "未登录",
+    "login": "登录",
+    "register": "注册",
+    "reset": "重置密码"
+  },
   "intro": {
     "termsAndPolicyCaution(rich)": "继续即表示您同意 ${tap(@:about.termsAndConditions)}",
     "start": "开始"
   },
-  "home": {
-    "pageTitle": "主页",
-    "emptyProfilesMsg": "从添加订阅配置文件开始",
-    "noActiveProfileMsg": "选择配置文件"
+  "home": {},
+  "my": {
+    "noBuy": "未购买任何套餐"
   },
   "stats": {
     "traffic": "流量",
@@ -172,7 +192,7 @@
     "importOptionsMsg": "这将使用提供的值重写所有配置选项。您确定吗？",
     "general": {
       "sectionTitle": "通用",
-      "lang":{
+      "lang": {
         "title": "语言",
         "dialogTitle": "选择语言"
       },
