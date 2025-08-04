@@ -9,7 +9,6 @@ class I18nDemoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    // final t = Provider.of<Translations>(context);
     final i18n = Provider.of<I18nManager>(context, listen: false);
 
     return Scaffold(

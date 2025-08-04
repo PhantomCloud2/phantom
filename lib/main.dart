@@ -3,8 +3,8 @@ import 'package:phantom/core/localization/translations.dart';
 import 'package:phantom/services/tray.dart';
 import "package:phantom/singbox/service/singbox_service.dart";
 import "package:phantom/utils/local_storage.dart";
-// import 'package:flutter_riverpod/flutter_riverpod.dart';
-import "package:provider/provider.dart";
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import "package:provider/provider.dart" as provider;
 import 'package:window_manager/window_manager.dart';
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter_single_instance/flutter_single_instance.dart';
@@ -71,25 +71,28 @@ Future<void> main() async {
     });
   }
 
-  runApp(TranslationProvider(
-    child: MultiProvider(
-      providers: [
-        Provider(create: (_) => SingboxService()),
-        ChangeNotifierProvider(create: (_) => GlobalStore()),
-        ChangeNotifierProvider(create: (_) => I18nManager()),
-        ChangeNotifierProvider(
-          create: (context) {
-            final singboxService =
-                Provider.of<SingboxService>(context, listen: false);
-            final store = Provider.of<GlobalStore>(context, listen: false);
-            final singboxState = SingboxState(singboxService, store);
-            singboxState.initService();
+  runApp(ProviderScope(
+    child: TranslationProvider(
+      child: provider.MultiProvider(
+        providers: [
+          provider.Provider(create: (_) => SingboxService()),
+          provider.ChangeNotifierProvider(create: (_) => GlobalStore()),
+          provider.ChangeNotifierProvider(create: (_) => I18nManager()),
+          provider.ChangeNotifierProvider(
+            create: (context) {
+              final singboxService =
+                  provider.Provider.of<SingboxService>(context, listen: false);
+              final store =
+                  provider.Provider.of<GlobalStore>(context, listen: false);
+              final singboxState = SingboxState(singboxService, store);
+              singboxState.initService();
 
-            return singboxState;
-          },
-        ),
-      ],
-      child: const UwU(),
+              return singboxState;
+            },
+          ),
+        ],
+        child: const UwU(),
+      ),
     ),
   ));
 
