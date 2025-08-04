@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/index.dart';
 import 'package:phantom/types/plan.dart';
 import '../http_client.dart';
@@ -18,7 +19,7 @@ class PlanService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
   }
@@ -32,7 +33,7 @@ class PlanService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
   }
@@ -48,7 +49,7 @@ class PlanService {
           response.data, (data) => Coupon.fromJson(data));
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
   }
@@ -68,7 +69,7 @@ class PlanService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
   }

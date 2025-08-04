@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:phantom/app.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
@@ -33,9 +34,10 @@ class AuthInterceptor extends Interceptor {
   void onError(DioException err, ErrorInterceptorHandler handler) async {
     String errMsg = '';
     if (err.response?.data is Map) {
-      errMsg = err.response?.data['message'] ?? err.message ?? '请求失败';
+      errMsg =
+          err.response?.data['message'] ?? err.message ?? t.general.reqFail;
     } else {
-      errMsg = err.message ?? '网络错误';
+      errMsg = err.message ?? t.general.netErr;
       debugPrint('[HTTP Interceptor] 其他错误: $err');
     }
 
@@ -57,7 +59,7 @@ class AuthInterceptor extends Interceptor {
           // 显示错误消息
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(errMsg.isNotEmpty ? errMsg : '登录已过期，请重新登录'),
+              content: Text(errMsg.isNotEmpty ? errMsg : t.auth.loginExpired),
               duration: const Duration(seconds: 3),
               backgroundColor: Theme.of(context).colorScheme.error,
             ),

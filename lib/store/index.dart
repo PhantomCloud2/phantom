@@ -12,10 +12,13 @@ class GlobalStore extends ChangeNotifier {
   String chatUrl = '';
   PackageInfo? curPackage;
 
-  initBackendUrl(Map<String, dynamic> u, String token) async {
+  initBackendUrl(
+      Map<String, dynamic> u, String token, String curLangCode) async {
     curPackage = await PackageInfo.fromPlatform();
     backendUrl = HttpClient().dio.options.baseUrl = u['url'];
     HttpClient().dio.options.headers['Authorization'] = token;
+    HttpClient().dio.options.headers['Content-Language'] =
+        (curLangCode == 'zh' ? 'zh-CN' : curLangCode);
     HttpClient().initPackageInfo(curPackage!);
     chatUrl = u['chatUrl'];
     debugPrint('初始化后端地址: $backendUrl');

@@ -24,7 +24,10 @@
     "openAppSettings": "Open App Settings",
     "grantPermission": "Grant Permission",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "reqFail": "Request Failed",
+    "netErr": "Network Error",
+    "serverErr": "Server Error, Please Try Again Later"
   },
   "menu": {
     "store": "Store",
@@ -45,7 +48,8 @@
     "notLogin": "Not Logged In",
     "login": "Login",
     "register": "Register",
-    "reset": "Reset Password"
+    "reset": "Reset Password",
+    "loginExpired": "Login Expired, Please Login Again"
   },
   "intro": {
     "termsAndPolicyCaution(rich)": "By Continuing You Agree With ${tap(@:about.termsAndConditions)}",

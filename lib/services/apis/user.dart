@@ -1,6 +1,7 @@
 // import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/index.dart';
 import 'package:phantom/types/user.dart';
 import '../http_client.dart';
@@ -19,7 +20,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
     // } on DioException catch (e) {
@@ -42,7 +43,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
   }
@@ -57,7 +58,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
   }
@@ -76,7 +77,7 @@ class UserService {
       final data = response.data;
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
   }
@@ -96,7 +97,7 @@ class UserService {
       return data;
       // return NyaResponse<void>.fromJson(response.data, (data) => null);
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? '服务器错误，请稍后重试';
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
   }

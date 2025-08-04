@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/store/i18n.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:provider/provider.dart';
 import 'package:phantom/store/index.dart';
@@ -30,10 +31,11 @@ class _SplashPageState extends State<SplashPage> {
       // 获取全局状态
       if (!mounted) return;
       final store = Provider.of<GlobalStore>(context, listen: false);
+      final i18n = Provider.of<I18nManager>(context, listen: false);
 
       // 确保基本配置已加载
       final u = (await getBaseConfig());
-      await store.initBackendUrl(u, token ?? '');
+      await store.initBackendUrl(u, token ?? '', i18n.currentLanguageCode);
       await store.fetchCommonConfig();
 
       // 如果用户已登录，加载用户相关配置
