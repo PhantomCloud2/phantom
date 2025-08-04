@@ -8,7 +8,7 @@ import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
-import 'package:phantom/view/page/my/settings/app/selectLang.dart';
+import 'package:phantom/view/page/my/settings/app/select_lang.dart';
 import 'package:phantom/view/page/my/settings/connect/proxy_mode.dart';
 import 'package:phantom/view/page/my/settings/privacy.dart';
 import 'package:phantom/view/page/my/settings/terms.dart';
