@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import 'package:phantom/core/localization/translations.dart';
 import 'package:phantom/services/tray.dart';
 import "package:phantom/singbox/service/singbox_service.dart";
 import "package:phantom/utils/local_storage.dart";
@@ -10,6 +11,7 @@ import 'package:flutter_single_instance/flutter_single_instance.dart';
 import 'dart:io';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/store/index.dart';
+import 'package:phantom/store/i18n.dart';
 import "app.dart";
 
 Future<void> runWithAdminPrivileges() async {
@@ -37,6 +39,9 @@ Future<void> main() async {
 
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStorage.initSharedPreferences();
+
+  // 初始化国际化
+  await I18nManager().initialize();
 
   const minSize = Size(800, 500);
   const launchSize = Size(900, 630);
@@ -66,23 +71,26 @@ Future<void> main() async {
     });
   }
 
-  runApp(MultiProvider(
-    providers: [
-      Provider(create: (_) => SingboxService()),
-      ChangeNotifierProvider(create: (_) => GlobalStore()),
-      ChangeNotifierProvider(
-        create: (context) {
-          final singboxService =
-              Provider.of<SingboxService>(context, listen: false);
-          final store = Provider.of<GlobalStore>(context, listen: false);
-          final singboxState = SingboxState(singboxService, store);
-          singboxState.initService();
+  runApp(TranslationProvider(
+    child: MultiProvider(
+      providers: [
+        Provider(create: (_) => SingboxService()),
+        ChangeNotifierProvider(create: (_) => GlobalStore()),
+        ChangeNotifierProvider(create: (_) => I18nManager()),
+        ChangeNotifierProvider(
+          create: (context) {
+            final singboxService =
+                Provider.of<SingboxService>(context, listen: false);
+            final store = Provider.of<GlobalStore>(context, listen: false);
+            final singboxState = SingboxState(singboxService, store);
+            singboxState.initService();
 
-          return singboxState;
-        },
-      ),
-    ],
-    child: const UwU(),
+            return singboxState;
+          },
+        ),
+      ],
+      child: const UwU(),
+    ),
   ));
 
   // 配置bitsdojo_window（仅在桌面平台）
