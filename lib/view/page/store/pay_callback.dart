@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/order.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/order.dart' as order;
@@ -67,7 +68,7 @@ class _PayCallbackState extends State<PayCallback> {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('获取订单失败'),
+            title: Text(t.order.getOrderFailed),
             content: Text(e.toString()),
           ),
         );
@@ -84,7 +85,10 @@ class _PayCallbackState extends State<PayCallback> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: AppBar(
-          title: Text("订单${_order.status == 2 ? '已取消' : '已完成'}"),
+          title: Text(t.order.callback.status(
+              status: _order.status == 2
+                  ? t.order.callback.cancelled
+                  : t.order.callback.completed)),
         ),
         body: SingleChildScrollView(
           child: Padding(
@@ -108,8 +112,7 @@ class _PayCallbackState extends State<PayCallback> {
       child: Column(
         children: [
           ClipRRect(
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(8)), // 设置圆角半径
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
             child: Container(
               color: theme.colorScheme.surfaceContainer,
               padding: const EdgeInsets.all(18),
@@ -131,33 +134,31 @@ class _PayCallbackState extends State<PayCallback> {
             padding: const EdgeInsets.all(14.0),
             child: Column(
               children: [
-                //
-                _buildOrderItem('订单号', o.tradeNo, null),
+                _buildOrderItem(t.order.info.tradeNo, o.tradeNo, null),
                 _buildOrderItem(
-                    '创建时间',
+                    t.order.info.createTime,
                     DateTime.fromMillisecondsSinceEpoch((o.createdAt) * 1000)
                         .toString()
                         .split('.')[0],
                     null),
-                _buildOrderItem('周期', periodText[o.period] ?? '', null),
                 _buildOrderItem(
-                    '流量', '${o.plan.transferEnable.toString()} G', null),
+                    t.order.info.period, periodText[o.period] ?? '', null),
+                _buildOrderItem(t.order.info.traffic,
+                    '${o.plan.transferEnable.toString()} G', null),
                 _buildOrderItem(
-                    '速率',
+                    t.order.info.speed,
                     (o.plan.speedLimit ?? 0) > 0
                         ? '${o.plan.speedLimit.toString()} Mbps'
-                        : '无限制',
+                        : t.store.unlimited,
                     null),
-
                 _buildOrderItem(
-                    '金额',
+                    t.order.info.amount,
                     '${(o.totalAmount / 100).toStringAsFixed(2)} ${uC?.currencySymbol}',
                     null),
-
                 const Divider(),
                 Row(
                   children: [
-                    Text('总计',
+                    Text(t.order.create.total,
                         style: TextStyle(
                           fontSize: theme.textTheme.bodyMedium?.fontSize,
                           fontWeight: FontWeight.w600,
@@ -213,7 +214,7 @@ class _PayCallbackState extends State<PayCallback> {
         style: FilledButton.styleFrom(
           backgroundColor: theme.colorScheme.primary,
         ),
-        child: const Text('返回'),
+        child: Text(t.general.back),
       ),
     );
   }

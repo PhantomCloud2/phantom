@@ -1,6 +1,7 @@
 {
   "general": {
     "appTitle": "Phantom",
+    "back": "返回",
     "reset": "重置",
     "toggle": {
       "enabled": "启用",
@@ -126,6 +127,15 @@
   "order": {
     "pageTitle": "我的订单",
     "checkout": "查看订单",
+    "getOrderFailed": "获取订单失败",
+    "info": {
+      "tradeNo": "订单号",
+      "createTime": "创建时间",
+      "period": "周期",
+      "traffic": "流量",
+      "speed": "速率",
+      "amount": "金额"
+    },
     "create": {
       "pageTitle": "创建订单",
       "py": "付款周期",
@@ -134,6 +144,11 @@
       "discount": "折扣",
       "total": "总计",
       "orderNow": "立即下单"
+    },
+    "callback": {
+      "status": "订单 ${status}",
+      "cancelled": "已取消",
+      "completed": "已完成"
     },
     "coupon": {
       "title": "使用优惠码",

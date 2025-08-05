@@ -1,6 +1,7 @@
 {
   "general": {
     "appTitle": "Phantom",
+    "back": "Back",
     "reset": "Reset",
     "toggle": {
       "enabled": "Enabled",
@@ -126,6 +127,15 @@
   "order": {
     "pageTitle": "My Orders",
     "checkout": "Checkout",
+    "getOrderFailed": "Failed to get orders",
+    "info": {
+      "tradeNo": "Order Number",
+      "createTime": "Create Time",
+      "period": "Period",
+      "traffic": "Flow",
+      "speed": "Bandwidth",
+      "amount": "Amount"
+    },
     "create": {
       "pageTitle": "Create Order",
       "py": "Payment Cycle",
@@ -134,6 +144,11 @@
       "discount": "Discount",
       "total": "Total",
       "orderNow": "Order Now"
+    },
+    "callback": {
+      "status": "Order ${status}",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
     },
     "coupon": {
       "title": "Use Coupon Code",
