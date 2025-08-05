@@ -183,6 +183,9 @@ class _PaymentState extends State<Payment> {
               children: [
                 _buildOrderInfo(context),
                 _buildPayment(context),
+                const SizedBox(
+                  height: 8,
+                ),
                 _buildBtn(context),
               ],
             ),
