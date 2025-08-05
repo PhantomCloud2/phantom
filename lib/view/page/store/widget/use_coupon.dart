@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/view/page/store/index.dart';
 
 class UseCoupon extends StatefulWidget {
@@ -23,22 +24,8 @@ class _UseCouponState extends State<UseCoupon> {
 
   @override
   Widget build(BuildContext context) {
-    // return Text('使用优惠码。当前总价：${widget.totalPrice}');
-    // return Column(
-    //   children: [
-    // Text('使用优惠码。当前总价：${widget.totalPrice}'),
-    // const SizedBox(height: 16),
-    // ElevatedButton(
-    //   onPressed: () {
-    //     widget.onUpdateTotalPrice(widget.totalPrice + 1); // 直接传递新的总价
-    //   },
-    //   child: const Text('增加总价'),
-    // ),
-    //   ],
-    // );
     final ThemeData theme = Theme.of(context);
-    // final store = Provider.of<GlobalStore>(context);
-    // final uC = store.uC;
+
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       elevation: 0.0,
@@ -53,7 +40,7 @@ class _UseCouponState extends State<UseCoupon> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '使用优惠码',
+                    t.order.coupon.title,
                     style: TextStyle(
                       fontSize: theme.textTheme.titleMedium?.fontSize,
                       fontWeight: FontWeight.bold,
@@ -71,15 +58,15 @@ class _UseCouponState extends State<UseCoupon> {
                 children: [
                   TextFormField(
                     controller: _couponController,
-                    decoration: const InputDecoration(
-                      labelText: '优惠券代码',
-                      hintText: '请输入有效的优惠券代码',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.verified_outlined),
+                    decoration: InputDecoration(
+                      labelText: t.order.coupon.name,
+                      hintText: t.order.coupon.placeholder,
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.verified_outlined),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return '请输入优惠券代码';
+                        return t.order.coupon.placeholder;
                       }
                       return null;
                     },
@@ -103,7 +90,7 @@ class _UseCouponState extends State<UseCoupon> {
                                   strokeWidth: 2,
                                   color: theme.colorScheme.onSecondary),
                             )
-                          : const Text('验证'),
+                          : Text(t.order.coupon.verify),
                     ),
                   ),
                 ],
@@ -131,11 +118,11 @@ class _UseCouponState extends State<UseCoupon> {
           context: context,
           builder: (BuildContext context) {
             return AlertDialog(
-              title: const Text('错误'),
+              title: Text(t.general.error),
               content: Text(e.toString()),
               actions: <Widget>[
                 TextButton(
-                  child: const Text('确定'),
+                  child: Text(t.general.confirm),
                   onPressed: () {
                     Navigator.of(context).pop();
                   },

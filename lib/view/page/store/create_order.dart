@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/plan.dart';
@@ -49,7 +50,7 @@ class _CreateOrderState extends State<CreateOrder> {
     final p = widget.plan;
     return Scaffold(
         appBar: AppBar(
-          title: const Text("创建订单"),
+          title: Text(t.order.create.pageTitle),
         ),
         body: SingleChildScrollView(
           child: Padding(
@@ -85,7 +86,7 @@ class _CreateOrderState extends State<CreateOrder> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '付款周期',
+                    t.order.create.py,
                     style: TextStyle(
                       fontSize: theme.textTheme.titleMedium?.fontSize,
                       fontWeight: FontWeight.bold,
@@ -150,7 +151,7 @@ class _CreateOrderState extends State<CreateOrder> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '订单总额',
+                    t.order.create.oTotal,
                     style: TextStyle(
                       fontSize: theme.textTheme.titleMedium?.fontSize,
                       fontWeight: FontWeight.bold,
@@ -166,7 +167,7 @@ class _CreateOrderState extends State<CreateOrder> {
                 children: [
                   Row(
                     children: [
-                      Text('名称',
+                      Text(t.order.create.name,
                           style: TextStyle(
                             fontSize: theme.textTheme.bodyMedium?.fontSize,
                             fontWeight: FontWeight.w600,
@@ -187,7 +188,7 @@ class _CreateOrderState extends State<CreateOrder> {
                   if (discount['has']) ...[
                     Row(
                       children: [
-                        Text('折扣',
+                        Text(t.order.create.discount,
                             style: TextStyle(
                               fontSize: theme.textTheme.bodyMedium?.fontSize,
                               fontWeight: FontWeight.w600,
@@ -209,7 +210,7 @@ class _CreateOrderState extends State<CreateOrder> {
                   ],
                   Row(
                     children: [
-                      Text('总计',
+                      Text(t.order.create.total,
                           style: TextStyle(
                             fontSize: theme.textTheme.bodyMedium?.fontSize,
                             fontWeight: FontWeight.w600,
@@ -246,7 +247,7 @@ class _CreateOrderState extends State<CreateOrder> {
                                   strokeWidth: 2,
                                   color: theme.colorScheme.onSecondary),
                             )
-                          : const Text('立即下单'),
+                          : Text(t.order.create.orderNow),
                     ),
                   ),
                 ],
@@ -259,7 +260,7 @@ class _CreateOrderState extends State<CreateOrder> {
   void useCoupon(Coupon coupon) {
     // 弹出Snackbar
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('该优惠码有效')),
+      SnackBar(content: Text(t.order.coupon.ok)),
     );
     setState(() {
       discount['has'] = true;
@@ -337,11 +338,11 @@ class _CreateOrderState extends State<CreateOrder> {
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            title: const Text('提示'),
+            title: Text(t.general.tips),
             content: Text(e.toString()),
             actions: <Widget>[
               TextButton(
-                child: const Text('查看订单'),
+                child: Text(t.order.checkout),
                 onPressed: () {
                   Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const MyOrder()))
@@ -349,7 +350,7 @@ class _CreateOrderState extends State<CreateOrder> {
                 },
               ),
               TextButton(
-                child: const Text('确定'),
+                child: Text(t.general.confirm),
                 onPressed: () {
                   Navigator.of(context).pop(); // 关闭弹窗
                 },

@@ -26,7 +26,7 @@
     "cancel": "Cancel",
     "close": "Close",
     "confirm": "Confirm",
-    "hint": "Hint",
+    "tips": "Tips",
     "reqFail": "Request Failed",
     "error": "Error",
     "netErr": "Network Error",
@@ -122,6 +122,43 @@
     "unlimited": "Unlimited",
     "features": "Features",
     "buyNow": "Buy Now"
+  },
+  "order": {
+    "pageTitle": "My Orders",
+    "checkout": "Checkout",
+    "create": {
+      "pageTitle": "Create Order",
+      "py": "Payment Cycle",
+      "oTotal": "Order total",
+      "name": "Name",
+      "discount": "Discount",
+      "total": "Total",
+      "orderNow": "Order Now"
+    },
+    "coupon": {
+      "title": "Use Coupon Code",
+      "name": "Coupon Code",
+      "placeholder": "Enter coupon code",
+      "verify": "Verify",
+      "ok": "Coupon Code is Valid"
+    },
+    "periodText": {
+      "month_price": "Month",
+      "quarter_price": "Quarter",
+      "half_year_price": "Semi-Annually",
+      "year_price": "Annually",
+      "two_year_price": "Biennially",
+      "three_year_price": "Triennially",
+      "onetime_price": "One Time",
+      "reset_price": "Data Reset Package"
+    },
+    "orderStatusText": {
+      "s0": "Pending Payment",
+      "s1": "Opening",
+      "s2": "Cancelled",
+      "s3": "Completed",
+      "s4": "Converted"
+    }
   },
   "settings": {
     "pageTitle": "Settings",
@@ -262,27 +299,6 @@
       "unexpected": "Unexpected Error",
       "notUpdate": "No Update Available",
       "activeNotFound": "Active Geo Asset Not Found"
-    }
-  },
-  
-  "order": {
-    "periodText": {
-      "month_price": "Month",
-      "quarter_price": "Quarter",
-      "half_year_price": "Semi-Annually",
-      "year_price": "Annually",
-      "two_year_price": "Biennially",
-      "three_year_price": "Triennially",
-      "onetime_price": "One Time",
-      "reset_price": "Data Reset Package"
-    },
-
-    "orderStatusText": {
-      "s0": "Pending Payment",
-      "s1": "Opening",
-      "s2": "Cancelled",
-      "s3": "Completed",
-      "s4": "Converted"
     }
   }
 }

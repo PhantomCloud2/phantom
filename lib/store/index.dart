@@ -148,7 +148,7 @@ class GlobalStore extends ChangeNotifier {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(t.general.hint),
+          title: Text(t.general.tips),
           content: Text(message),
           actions: <Widget>[
             TextButton(

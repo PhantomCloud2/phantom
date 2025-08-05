@@ -26,7 +26,7 @@
     "cancel": "取消",
     "close": "关闭",
     "confirm": "确认",
-    "hint": "提示",
+    "tips": "提示",
     "reqFail": "请求失败",
     "error": "错误",
     "netErr": "网络错误",
@@ -92,7 +92,7 @@
     "launchFailed": "启动失败",
     "fetchConfigFailed": "请更换您的网络连接后重试！",
     "noPermit": "权限不足",
-    "noPermitMsg":"应用缺少必要的系统权限，请检查 VPN 权限设置",
+    "noPermitMsg": "应用缺少必要的系统权限，请检查 VPN 权限设置",
     "connectFailed": "连接服务失败",
     "flowStatsLoading": "流量信息加载中"
   },
@@ -122,6 +122,43 @@
     "unlimited": "无限制",
     "features": "套餐特性",
     "buyNow": "立即购买"
+  },
+  "order": {
+    "pageTitle": "我的订单",
+    "checkout": "查看订单",
+    "create": {
+      "pageTitle": "创建订单",
+      "py": "付款周期",
+      "oTotal": "订单总额",
+      "name": "名称",
+      "discount": "折扣",
+      "total": "总计",
+      "orderNow": "立即下单"
+    },
+    "coupon": {
+      "title": "使用优惠码",
+      "name": "优惠券代码",
+      "placeholder": "请输入优惠券代码",
+      "verify": "验证",
+      "ok": "该优惠码有效"
+    },
+    "periodText": {
+      "month_price": "月付",
+      "quarter_price": "季付",
+      "half_year_price": "半年付",
+      "year_price": "年付",
+      "two_year_price": "两年付",
+      "three_year_price": "三年付",
+      "onetime_price": "一次性",
+      "reset_price": "流量重置包"
+    },
+    "orderStatusText": {
+      "s0": "待支付",
+      "s1": "开通中",
+      "s2": "已取消",
+      "s3": "已完成",
+      "s4": "已折抵"
+    }
   },
   "settings": {
     "pageTitle": "设置",
@@ -262,26 +299,6 @@
       "unexpected": "意外错误",
       "notUpdate": "无可用更新",
       "activeNotFound": "未找到激活的 GEO 资源文件"
-    }
-  },
-  "order": {
-    "periodText": {
-      "month_price": "月付",
-      "quarter_price": "季付",
-      "half_year_price": "半年付",
-      "year_price": "年付",
-      "two_year_price": "两年付",
-      "three_year_price": "三年付",
-      "onetime_price": "一次性",
-      "reset_price": "流量重置包"
-    },
-
-    "orderStatusText": {
-      "s0": "待支付",
-      "s1": "开通中",
-      "s2": "已取消",
-      "s3": "已完成",
-      "s4": "已折抵"
     }
   }
 }
