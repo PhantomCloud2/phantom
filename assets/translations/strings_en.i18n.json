@@ -82,14 +82,10 @@
     "msg": "Switched to ${mode} mode"
   },
   "stats": {
-    "traffic": "Traffic",
-    "trafficLive": "Live Traffic",
-    "trafficTotal": "Total Traffic",
-    "uplink": "Uplink",
-    "downlink": "Downlink",
-    "connection": "Connection",
-    "speed": "Speed",
-    "totalTransferred": "Total Transferred"
+    "unpaid": "You still have unpaid orders",
+    "unpaidBtn": "Checkout",
+    "ticket": "${count} tickets are in process",
+    "ticketBtn": "Checkout"
   },
   "proxies": {
     "unSelect": "Unselect",
@@ -99,6 +95,15 @@
     "noPermitMsg": "Application requires system VPN permission, please check VPN settings",
     "connectFailed": "Connection Failed",
     "flowStatsLoading": "Flow Stats Loading"
+  },
+  "connection": {
+    "tapToConnect": "Tap To Connect",
+    "connecting": "Connecting",
+    "disconnecting": "Disconnecting",
+    "connected": "Connected",
+    "reconnect": "Reconnect",
+    "noPlanOrExpired": "No plan purchased or plan has expired!",
+    "buyNewPlan": "Buy New Plan"
   },
   "nodes": {
     "pageTitle": "Nodes",
@@ -251,15 +256,7 @@
       "activeNotFound": "Active Geo Asset Not Found"
     }
   },
-  "connection": {
-    "tapToConnect": "Tap To Connect",
-    "connecting": "Connecting",
-    "disconnecting": "Disconnecting",
-    "connected": "Connected",
-    "reconnect": "Reconnect",
-    "noPlanOrExpired": "No plan purchased or plan has expired!",
-    "buyNewPlan": "Buy New Plan"
-  },
+  
   "order": {
     "periodText": {
       "month_price": "Month",

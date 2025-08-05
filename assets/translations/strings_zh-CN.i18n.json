@@ -82,14 +82,10 @@
     "msg": "已切换至${mode}模式"
   },
   "stats": {
-    "traffic": "流量",
-    "trafficLive": "实时流量",
-    "trafficTotal": "总流量",
-    "uplink": "上行",
-    "downlink": "下行",
-    "connection": "连接",
-    "speed": "速度",
-    "totalTransferred": "总传输量"
+    "unpaid": "你有未支付的订单",
+    "unpaidBtn": "立即支付",
+    "ticket": "有 ${count} 条工单正在处理",
+    "ticketBtn": "立即查看"
   },
   "proxies": {
     "unSelect": "未选择",
@@ -99,6 +95,15 @@
     "noPermitMsg":"应用缺少必要的系统权限，请检查 VPN 权限设置",
     "connectFailed": "连接服务失败",
     "flowStatsLoading": "流量信息加载中"
+  },
+  "connection": {
+    "tapToConnect": "点击连接",
+    "connecting": "正在连接",
+    "disconnecting": "正在断开连接",
+    "connected": "已连接",
+    "reconnect": "重新连接",
+    "noPlanOrExpired": "未购买套餐或套餐已过期！",
+    "buyNewPlan": "购买新套餐"
   },
   "nodes": {
     "pageTitle": "节点选择",
@@ -250,15 +255,6 @@
       "notUpdate": "无可用更新",
       "activeNotFound": "未找到激活的 GEO 资源文件"
     }
-  },
-  "connection": {
-    "tapToConnect": "点击连接",
-    "connecting": "正在连接",
-    "disconnecting": "正在断开连接",
-    "connected": "已连接",
-    "reconnect": "重新连接",
-    "noPlanOrExpired": "未购买套餐或套餐已过期！",
-    "buyNewPlan": "购买新套餐"
   },
   "order": {
     "periodText": {

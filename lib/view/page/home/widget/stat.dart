@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
@@ -39,7 +40,7 @@ class _StatState extends State<Stat> {
             color: theme.colorScheme.errorContainer,
             child: ListTile(
               leading: const Icon(Icons.error_outline),
-              title: const Text('你有未支付的订单'),
+              title: Text(t.stats.unpaid),
               trailing: TextButton(
                 onPressed: () {
                   store.toggleBottomNav();
@@ -50,7 +51,7 @@ class _StatState extends State<Stat> {
                   // Navigator.of(context).pop()
                 },
                 child: Text(
-                  '立即支付',
+                  t.stats.unpaidBtn,
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ),
@@ -70,7 +71,7 @@ class _StatState extends State<Stat> {
             color: theme.colorScheme.secondaryContainer,
             child: ListTile(
               leading: const Icon(Icons.info_outline),
-              title: Text('有 $stat 条工单正在处理'),
+              title: Text(t.stats.ticket(count: stat.toString())),
               trailing: TextButton(
                 onPressed: () {
                   store.toggleBottomNav();
@@ -82,7 +83,7 @@ class _StatState extends State<Stat> {
                       .then((_) => store.fetchStat());
                 },
                 child: Text(
-                  '立即查看',
+                  t.stats.ticketBtn,
                   style: TextStyle(color: theme.colorScheme.secondary),
                 ),
               ),
