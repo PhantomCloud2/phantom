@@ -28,6 +28,7 @@
     "confirm": "Confirm",
     "hint": "Hint",
     "reqFail": "Request Failed",
+    "error": "Error",
     "netErr": "Network Error",
     "serverErr": "Server Error, Please Try Again Later",
     "backendUrlErr": "Cannot connect to the server"
@@ -58,7 +59,20 @@
     "termsAndPolicyCaution(rich)": "By Continuing You Agree With ${tap(@:about.termsAndConditions)}",
     "start": "Start"
   },
-  "home": {},
+  "home": {
+    "upgrade": "Upgrade package",
+    "subCard": {
+      "title": "Subscription Info",
+      "noBuy": "No subscription",
+      "day": "days",
+      "expiredText": "${status} expire on ${date}",
+      "expired": "Already",
+      "willExpire": "Will",
+      "remainingTraffic": "Remaining Traffic",
+      "pleaseRecharge": "Please recharge in time",
+      "trafficResetText": "Used traffic will reset in ${days} days"
+    }
+  },
   "my": {
     "noBuy": "No purchased"
   },

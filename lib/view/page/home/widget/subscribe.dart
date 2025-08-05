@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/user.dart';
 
 Widget buildSubscribeCard(
@@ -59,7 +60,7 @@ Widget buildSubscribeCard(
           //   ],
           // ),
           Text(
-            sub.plan?.name ?? '套餐信息',
+            sub.plan?.name ?? t.home.subCard.title,
             style: TextStyle(
               fontSize: theme.textTheme.titleMedium?.fontSize,
               fontWeight: FontWeight.w500,
@@ -70,7 +71,7 @@ Widget buildSubscribeCard(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
               Text(
-                (hasPlan) ? (exp <= 0 ? '0' : '$exp') : '未购买',
+                (hasPlan) ? (exp <= 0 ? '0' : '$exp') : t.home.subCard.noBuy,
                 style: TextStyle(
                     fontSize: (hasPlan) ? 36.0 : 26.0,
                     fontWeight: FontWeight.normal,
@@ -79,7 +80,7 @@ Widget buildSubscribeCard(
               const SizedBox(width: 4.0),
               (hasPlan)
                   ? Text(
-                      '天',
+                      t.home.subCard.day,
                       style: TextStyle(
                         fontSize: 24.0,
                         color:
@@ -91,7 +92,12 @@ Widget buildSubscribeCard(
           ),
           Text(
             hasPlan
-                ? '${exp < 0 ? '已' : '将'}在 ${expAt.toString().split(' ')[0]} 到期'
+                ? t.home.subCard.expiredText(
+                    status: exp < 0
+                        ? t.home.subCard.expired
+                        : t.home.subCard.willExpire,
+                    date: expAt.toString().split(' ')[0],
+                  )
                 : '',
             style: TextStyle(
                 fontSize: textTheme.bodySmall?.fontSize,
@@ -132,7 +138,7 @@ Widget buildSubFlowCard(
           //   ],
           // ),
           Text(
-            '剩余流量',
+            t.home.subCard.remainingTraffic,
             style: TextStyle(
               fontSize: textTheme.titleMedium?.fontSize,
               fontWeight: FontWeight.w500,
@@ -164,8 +170,8 @@ Widget buildSubFlowCard(
           ),
           Text(
             (sub.resetDay != null && sub.resetDay! > 0)
-                ? '已用流量将在 ${sub.resetDay} 天后重置'
-                : '请及时充值',
+                ? t.home.subCard.trafficResetText(days: sub.resetDay!)
+                : t.home.subCard.pleaseRecharge,
             style: TextStyle(
                 fontSize: textTheme.bodySmall?.fontSize,
                 color: colorScheme.secondary),

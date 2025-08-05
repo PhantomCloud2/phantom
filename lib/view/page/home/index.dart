@@ -194,10 +194,11 @@ class _HomeViewState extends State<HomeView> {
                   ),
                   const SizedBox(height: 15),
                   Text(
+                    // TODO: 断开连接loading
                     sb.status == const SingboxStatus.started()
-                        ? '已连接'
+                        ? t.connection.connected
                         : isLoading
-                            ? '连接中'
+                            ? t.connection.connecting
                             : t.connection.tapToConnect,
                     style: TextStyle(
                         fontSize: 16,
@@ -259,11 +260,12 @@ class _HomeViewState extends State<HomeView> {
                                           goRouter.replace('/store');
                                         },
                                         borderRadius: BorderRadius.circular(8),
-                                        child: const ListTile(
-                                          contentPadding: EdgeInsets.symmetric(
-                                              horizontal: 14.0),
-                                          title: Text('升级套餐'),
-                                          trailing: Icon(
+                                        child: ListTile(
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                  horizontal: 14.0),
+                                          title: Text(t.home.upgrade),
+                                          trailing: const Icon(
                                               Icons.rocket_launch_outlined),
                                         ),
                                       )),
@@ -290,11 +292,13 @@ class _HomeViewState extends State<HomeView> {
                                         }
                                       },
                                       borderRadius: BorderRadius.circular(8),
-                                      child: const ListTile(
-                                        contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 14.0),
-                                        title: Text('邀请返利'),
-                                        trailing: Icon(Icons.card_giftcard),
+                                      child: ListTile(
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                horizontal: 14.0),
+                                        title: Text(t.menu.more.invite),
+                                        trailing:
+                                            const Icon(Icons.card_giftcard),
                                       ),
                                     ),
                                   ),

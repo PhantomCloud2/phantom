@@ -28,6 +28,7 @@
     "confirm": "确认",
     "hint": "提示",
     "reqFail": "请求失败",
+    "error": "错误",
     "netErr": "网络错误",
     "serverErr": "服务器错误，请稍后重试",
     "backendUrlErr": "无法连接至服务器"
@@ -58,7 +59,20 @@
     "termsAndPolicyCaution(rich)": "继续即表示您同意 ${tap(@:about.termsAndConditions)}",
     "start": "开始"
   },
-  "home": {},
+  "home": {
+    "upgrade": "升级套餐",
+    "subCard": {
+      "title": "套餐信息",
+      "noBuy": "未购买",
+      "day": "天",
+      "expiredText": "${status}在 ${date} 到期",
+      "expired": "已",
+      "willExpire": "将",
+      "remainingTraffic": "剩余流量",
+      "pleaseRecharge": "请及时充值",
+      "trafficResetText": "已用流量将在 ${days} 天后重置"
+    }
+  },
   "my": {
     "noBuy": "未购买任何套餐"
   },
