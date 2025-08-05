@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:phantom/app.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 // import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/store/sb.dart';
@@ -15,7 +15,6 @@ import 'package:phantom/view/page/home/widget/connect_button.dart';
 import 'dart:io';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:phantom/store/i18n.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -95,16 +94,17 @@ class _HomeViewState extends State<HomeView> {
   }
 
   void _showUpdateDialog(String curV, String newV, String downloadUrl) {
+    // TODO: 对接新的检查更新API
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('版本更新'),
-          content: Text('有新版本可用！\n当前版本：$curV，最新版本：$newV \n点击按钮即可下载。'),
+          title: Text(t.appUpdate.dialogTitle),
+          content: Text(t.appUpdate.updateMsg(curV: curV, newV: newV)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('取消'),
+              child: Text(t.appUpdate.laterBtnTxt),
             ),
             TextButton(
               onPressed: () {
@@ -113,7 +113,7 @@ class _HomeViewState extends State<HomeView> {
                     mode: LaunchMode.externalApplication);
                 Navigator.of(context).pop();
               },
-              child: const Text('下载'),
+              child: Text(t.appUpdate.updateNowBtnTxt),
             ),
           ],
         );
@@ -172,7 +172,7 @@ class _HomeViewState extends State<HomeView> {
                     onPressed: () => _showUpdateDialog(currentVersion ?? '',
                         newVersion ?? '', downloadUrl ?? ''),
                     icon: const Icon(Icons.auto_awesome),
-                    label: const Text('发现新版本！'),
+                    label: Text(t.appUpdate.newVersionText),
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.orange,
                     ),
@@ -198,7 +198,7 @@ class _HomeViewState extends State<HomeView> {
                         ? '已连接'
                         : isLoading
                             ? '连接中'
-                            : '未连接',
+                            : t.connection.tapToConnect,
                     style: TextStyle(
                         fontSize: 16,
                         color: sb.status == const SingboxStatus.started()

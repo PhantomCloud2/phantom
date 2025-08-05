@@ -167,13 +167,12 @@
   },
   "appUpdate": {
     "notAvailableMsg": "Already Using The Latest Version",
-    "dialogTitle": "Update Available",
-    "updateMsg": "A new version of @:general.appTitle is available. Would you like to update now?",
+    "dialogTitle": "Version Update",
+    "updateMsg": "A new version is available! \nCurrent version: ${curV}\nLatest version: ${newV}\nClick the button to download",
     "currentVersionLbl": "Current Version",
-    "newVersionLbl": "New Version",
-    "updateNowBtnTxt": "Update Now",
-    "laterBtnTxt": "Later",
-    "ignoreBtnTxt": "Ignore"
+    "newVersionText": "New Version",
+    "updateNowBtnTxt": "Download Now",
+    "laterBtnTxt": "Later"
   },
   "tray": {
     "dashboard": "Dashboard",
