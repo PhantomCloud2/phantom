@@ -245,7 +245,7 @@
     "pageTitle": "我的工单",
     "noTickets": "暂无工单记录",
     "level": {
-      "label": "级别：",
+      "label": "级别",
       "low": "低",
       "medium": "中",
       "high": "高",
