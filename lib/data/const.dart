@@ -1,19 +1,22 @@
-const Map<String, String> periodText = {
-  'month_price': '月付',
-  'quarter_price': '季付',
-  'half_year_price': '半年付',
-  'year_price': '年付',
-  'two_year_price': '两年付',
-  'three_year_price': '三年付',
-  'onetime_price': '一次性',
-  'reset_price': '流量重置包',
+import 'package:phantom/gen/translations.g.dart';
+
+Map<String, String> periodText = {
+  'month_price': t.order.periodText.month_price,
+  'quarter_price': t.order.periodText.quarter_price,
+  'half_year_price': t.order.periodText.half_year_price,
+  'year_price': t.order.periodText.year_price,
+  'two_year_price': t.order.periodText.two_year_price,
+  'three_year_price': t.order.periodText.three_year_price,
+  'onetime_price': t.order.periodText.onetime_price,
+  'reset_price': t.order.periodText.reset_price,
 };
 
-const Map<String, String> orderStatusText = {
-  '0': '待支付',
-  '1': '开通中',
-  '2': '已取消',
-  '3': '已完成',
+Map<String, String> orderStatusText = {
+  '0': t.order.orderStatusText.s0,
+  '1': t.order.orderStatusText.s1,
+  '2': t.order.orderStatusText.s2,
+  '3': t.order.orderStatusText.s3,
+  '4': t.order.orderStatusText.s4,
 };
 
 // 'https://amaoe.wihebook.me/u.json'

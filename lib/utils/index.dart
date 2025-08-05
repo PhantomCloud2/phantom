@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/plan.dart';
 import 'package:http/http.dart' as http;
 
@@ -50,7 +51,7 @@ Future<Map<String, dynamic>> getBaseConfig() async {
   }
 
   // 所有URL都失败了
-  throw '无法连接至服务器\n${errors.join('\n')}';
+  throw '${t.general.backendUrlErr}\n${errors.join('\n')}';
 }
 
 int fakeDelay(int delay) {
