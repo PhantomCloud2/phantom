@@ -177,7 +177,7 @@
       "reset_price": "Data Reset Package"
     },
     "orderStatusText": {
-      "s0": "Pending Payment",
+      "s0": "Pending",
       "s1": "Opening",
       "s2": "Cancelled",
       "s3": "Completed",
