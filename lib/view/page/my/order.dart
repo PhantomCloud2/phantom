@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/order.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/order.dart';
@@ -59,7 +60,7 @@ class _MyOrderPageState extends State<MyOrder> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: AppBar(
-          title: const Text("我的订单"),
+          title: Text(t.order.pageTitle),
         ),
         body: SingleChildScrollView(
           child: Padding(
@@ -69,11 +70,11 @@ class _MyOrderPageState extends State<MyOrder> {
               children: [
                 TextField(
                   controller: _searchController,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: '搜索',
-                    prefixIcon: Icon(Icons.search),
-                    hintText: '请输入订单号',
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    labelText: t.general.search,
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: t.order.searchHint,
                   ),
                   onSubmitted: (value) {
                     fetchOrders(query: value);
@@ -90,7 +91,7 @@ class _MyOrderPageState extends State<MyOrder> {
                     ),
                   )
                 else if (orders.isEmpty)
-                  const Center(child: Text('暂无订单'))
+                  Center(child: Text(t.order.noOrders))
                 else
                   ...orders.map((order) => _buildOrderList(order))
               ],
@@ -133,25 +134,26 @@ class _MyOrderPageState extends State<MyOrder> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildOrderItem('订单号', order.tradeNo, null),
+                _buildOrderItem(t.order.info.tradeNo, order.tradeNo, null),
                 _buildOrderItem(
-                    '创建时间',
+                    t.order.info.createTime,
                     DateTime.fromMillisecondsSinceEpoch(
                             (order.createdAt) * 1000)
                         .toString()
                         .split('.')[0],
                     null),
-                _buildOrderItem('周期', periodText[order.period] ?? '', null),
+                _buildOrderItem(
+                    t.order.info.period, periodText[order.period] ?? '', null),
                 // _buildOrderItem(
                 //     '流量', '${order.plan.transferEnable.toString()} G', null),
                 // _buildOrderItem(
                 //     '速率', '${order.plan.speedLimit.toString()} Mbps', null),
                 _buildOrderItem(
-                    '金额',
+                    t.order.info.amount,
                     '${(order.totalAmount / 100).toStringAsFixed(2)} ${uC?.currencySymbol}',
                     null),
                 _buildOrderItem(
-                    '状态',
+                    t.order.status,
                     orderStatusText[order.status.toString()] ?? '',
                     order.status == 0
                         ? Colors.orange
@@ -178,7 +180,7 @@ class _MyOrderPageState extends State<MyOrder> {
                         onPressed: () => cancelOrder(order.tradeNo),
                         icon: const Icon(Icons.money_off),
                         iconAlignment: IconAlignment.start,
-                        label: const Text('取消订单'),
+                        label: Text(t.order.cancelOrder),
                       ),
                       FilledButton.icon(
                         onPressed: () {
@@ -190,7 +192,7 @@ class _MyOrderPageState extends State<MyOrder> {
                                       ))).then((_) => fetchOrders());
                         },
                         icon: const Icon(Icons.attach_money),
-                        label: const Text('支付'),
+                        label: Text(t.order.pay),
                       ),
                     ],
                   )
@@ -224,25 +226,25 @@ class _MyOrderPageState extends State<MyOrder> {
       await showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('警告'),
-          content: const Text('如果您已经付款，取消订单可能会导致支付失败，确定要取消订单吗？'),
+          title: Text(t.general.warn),
+          content: Text(t.order.cancelWarning),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('取消'),
+              child: Text(t.general.cancel),
             ),
             TextButton(
               onPressed: () async {
                 await orderService.cancelOrder(orderId);
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('取消订单成功'),
+                  SnackBar(
+                    content: Text(t.order.cancelSuccess),
                   ),
                 );
                 fetchOrders();
               },
-              child: const Text('确定'),
+              child: Text(t.general.confirm),
             ),
           ],
         ),

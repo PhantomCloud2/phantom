@@ -29,10 +29,12 @@
     "confirm": "Confirm",
     "tips": "Tips",
     "reqFail": "Request Failed",
+    "warn": "Warning",
     "error": "Error",
     "netErr": "Network Error",
     "serverErr": "Server Error, Please Try Again Later",
-    "backendUrlErr": "Cannot connect to the server"
+    "backendUrlErr": "Cannot connect to the server",
+    "search": "Search"
   },
   "menu": {
     "store": "Store",
@@ -128,6 +130,13 @@
     "pageTitle": "My Orders",
     "checkout": "Checkout",
     "getOrderFailed": "Failed to get orders",
+    "searchHint": "Enter order number",
+    "noOrders": "No orders",
+    "cancelOrder": "Cancel Order",
+    "pay": "Pay",
+    "status": "Status",
+    "cancelWarning": "If you have already paid, canceling the order may cause payment failure. Are you sure you want to cancel the order?",
+    "cancelSuccess": "Order cancelled successfully",
     "info": {
       "tradeNo": "Order Number",
       "createTime": "Create Time",
