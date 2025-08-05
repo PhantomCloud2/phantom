@@ -39,7 +39,10 @@
     "copy": {
       "name": "Copy",
       "suc": "Copy successful"
-    }
+    },
+    "loading": "Loading...",
+    "loadFailed": "Load failed: ${error}",
+    "retry": "Retry"
   },
   "menu": {
     "store": "Store",
@@ -236,6 +239,45 @@
       "walletAddressHint": "Please enter wallet address",
       "account": "Withdraw Account",
       "applicationSuc": "Application successful, please wait for customer service confirmation"
+    }
+  },
+  "ticket": {
+    "pageTitle": "My Tickets",
+    "noTickets": "No ticket records",
+    "level": {
+      "label": "Level",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "unknown": "Unknown",
+      "priority": "Priority: ${level}"
+    },
+    "status": {
+      "label": "Status",
+      "replied": "Replied",
+      "notReplied": "Not Replied",
+      "closed": "Closed",
+      "processing": "Processing"
+    },
+    "createdAt": "Created",
+    "updatedAt": "Last Reply",
+    "closeTicket": "Close",
+    "viewDetails": "View Details",
+    "detail": {
+      "pageTitle": "Ticket Details",
+      "notFound": "Ticket not found",
+      "refreshFailed": "Refresh data failed: ${error}",
+      "replyHistory": "Reply History",
+      "closeConfirmContent": "Are you sure you want to close this ticket? You will not be able to reply after closing.",
+      "ticketClosed": "Ticket closed",
+      "closeFailed": "Close failed: ${error}",
+      "replyEmpty": "Reply content cannot be empty",
+      "sendFailed": "Send failed: ${error}",
+      "customerService": "Customer Service",
+      "you": "You",
+      "replyPlaceholder": "Enter reply content...",
+      "send": "Send",
+      "closeTooltip": "Close Ticket"
     }
   },
   "settings": {

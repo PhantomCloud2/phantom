@@ -39,7 +39,10 @@
     "copy": {
       "name": "复制",
       "suc": "复制成功"
-    }
+    },
+    "loading": "加载中...",
+    "loadFailed": "加载失败: ${error}",
+    "retry": "重试"
   },
   "menu": {
     "store": "商城",
@@ -235,8 +238,46 @@
       "walletAddress": "钱包地址 Tron(TRC20)",
       "walletAddressHint": "请输入钱包地址",
       "account": "提现账号",
-      "accountHint": "请输入提现账号",
       "applicationSuc": "申请成功，请等待客服确认"
+    }
+  },
+  "ticket": {
+    "pageTitle": "我的工单",
+    "noTickets": "暂无工单记录",
+    "level": {
+      "label": "级别：",
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "unknown": "未知",
+      "priority": "优先级: ${level}"
+    },
+    "status": {
+      "label": "状态",
+      "replied": "已回复",
+      "notReplied": "未回复",
+      "closed": "已关闭",
+      "processing": "处理中"
+    },
+    "createdAt": "创建时间",
+    "updatedAt": "最后回复",
+    "closeTicket": "关闭工单",
+    "viewDetails": "查看详情",
+    "detail": {
+      "pageTitle": "工单详情",
+      "notFound": "工单不存在",
+      "refreshFailed": "刷新数据失败: ${error}",
+      "replyHistory": "回复记录",
+      "closeConfirmContent": "确定要关闭此工单吗？关闭后将无法继续回复。",
+      "ticketClosed": "工单已关闭",
+      "closeFailed": "关闭失败: ${error}",
+      "replyEmpty": "回复内容不能为空",
+      "sendFailed": "发送失败: ${error}",
+      "customerService": "客服",
+      "you": "您",
+      "replyPlaceholder": "输入回复内容...",
+      "send": "发送",
+      "closeTooltip": "关闭工单"
     }
   },
   "settings": {

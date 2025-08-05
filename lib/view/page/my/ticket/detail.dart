@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/ticket.dart';
 import 'package:phantom/types/ticket.dart';
 import 'dart:async';
@@ -84,7 +85,9 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('刷新数据失败: $e')),
+          SnackBar(
+              content:
+                  Text(t.ticket.detail.refreshFailed(error: e.toString()))),
         );
       }
     }
@@ -107,7 +110,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
     final message = _replyController.text.trim();
     if (message.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('回复内容不能为空')),
+        SnackBar(content: Text(t.ticket.detail.replyEmpty)),
       );
       return;
     }
@@ -120,7 +123,8 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('发送失败: $e')),
+          SnackBar(
+              content: Text(t.ticket.detail.sendFailed(error: e.toString()))),
         );
       }
     } finally {
@@ -132,16 +136,16 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('确认关闭'),
-        content: const Text('确定要关闭此工单吗？关闭后将无法继续回复。'),
+        title: Text(t.general.warn),
+        content: Text(t.ticket.detail.closeConfirmContent),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: Text(t.general.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('确认'),
+            child: Text(t.general.confirm),
           ),
         ],
       ),
@@ -153,7 +157,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
       await _ticketService.closeTicket(widget.ticketId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('工单已关闭')),
+          SnackBar(content: Text(t.ticket.detail.ticketClosed)),
         );
       }
       await _fetchTicketDetailSilently();
@@ -163,7 +167,8 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('关闭失败: $e')),
+          SnackBar(
+              content: Text(t.ticket.detail.closeFailed(error: e.toString()))),
         );
       }
     }
@@ -172,13 +177,13 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
   String _getLevelText(int level) {
     switch (level) {
       case 0:
-        return '低';
+        return t.ticket.level.low;
       case 1:
-        return '中';
+        return t.ticket.level.medium;
       case 2:
-        return '高';
+        return t.ticket.level.high;
       default:
-        return '未知';
+        return t.ticket.level.unknown;
     }
   }
 
@@ -204,7 +209,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('工单详情'),
+        title: Text(t.ticket.detail.pageTitle),
       ),
       body: _buildBody(),
     );
@@ -222,7 +227,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('加载失败: $_errorMessage',
+            Text(t.general.loadFailed(error: _errorMessage!),
                 style: const TextStyle(color: Colors.red)),
             const SizedBox(height: 16),
             FilledButton.icon(
@@ -231,7 +236,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.colorScheme.primary,
               ),
-              label: const Text('重试'),
+              label: Text(t.general.retry),
             ),
           ],
         ),
@@ -239,7 +244,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
     }
 
     if (_ticket == null) {
-      return const Center(child: Text('工单不存在'));
+      return Center(child: Text(t.ticket.detail.notFound));
     }
 
     return Column(
@@ -258,9 +263,9 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                   const Divider(height: 32),
                   if (_ticket?.message != null &&
                       _ticket!.message!.isNotEmpty) ...[
-                    const Text(
-                      '回复记录',
-                      style: TextStyle(
+                    Text(
+                      t.ticket.detail.replyHistory,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -309,7 +314,8 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        '优先级: ${_getLevelText(_ticket!.level)}',
+                        t.ticket.level
+                            .priority(level: _getLevelText(_ticket!.level)),
                         style: TextStyle(
                           color: _getLevelColor(_ticket!.level),
                           fontSize: 12,
@@ -327,7 +333,9 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        _ticket!.status == 0 ? '处理中' : '已关闭',
+                        _ticket!.status == 0
+                            ? t.ticket.status.processing
+                            : t.ticket.status.closed,
                         style: TextStyle(
                           color:
                               _ticket!.status == 0 ? Colors.green : Colors.grey,
@@ -339,11 +347,11 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '创建时间：${_formatDate(_ticket!.createdAt)}',
+                  '${t.ticket.createdAt}: ${_formatDate(_ticket!.createdAt)}',
                   style: TextStyle(color: theme.colorScheme.outline),
                 ),
                 Text(
-                  '最后回复：${_formatDate(_ticket!.updatedAt)}',
+                  '${t.ticket.updatedAt}: ${_formatDate(_ticket!.updatedAt)}',
                   style: TextStyle(color: theme.colorScheme.outline),
                 ),
               ],
@@ -355,7 +363,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
               right: 8,
               child: IconButton(
                 icon: const Icon(Icons.block),
-                tooltip: '关闭工单',
+                tooltip: t.ticket.detail.closeTooltip,
                 onPressed: _closeTicket,
                 style: IconButton.styleFrom(
                   backgroundColor:
@@ -403,7 +411,9 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                isAdmin ? '客服' : '您',
+                                isAdmin
+                                    ? t.ticket.detail.customerService
+                                    : t.ticket.detail.you,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: Colors.blue.shade700,
@@ -453,10 +463,10 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
           Expanded(
             child: TextField(
               controller: _replyController,
-              decoration: const InputDecoration(
-                hintText: '输入回复内容...',
-                border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(
+              decoration: InputDecoration(
+                hintText: t.ticket.detail.replyPlaceholder,
+                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 12,
                 ),
@@ -483,7 +493,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                       strokeWidth: 2,
                     ),
                   )
-                : const Text('发送'),
+                : Text(t.ticket.detail.send),
           ),
         ],
       ),
