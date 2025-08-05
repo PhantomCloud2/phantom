@@ -71,111 +71,20 @@
     "speed": "Speed",
     "totalTransferred": "Total Transferred"
   },
-  "profile": {
-    "overviewPageTitle": "Profiles",
-    "detailsPageTitle": "Profile",
-    "activeProfileNameSemanticLabel": "Active Profile Name: \"${name}\".",
-    "activeProfileBtnSemanticLabel": "View All Profiles",
-    "nonActiveProfileBtnSemanticLabel": "Select \"${name}\" as Active Profile",
-    "subscription": {
-      "traffic": "Traffic",
-      "updatedTimeAgo": "Updated ${timeago}",
-      "remainingDuration": "${duration} Days Remaining",
-      "remainingTrafficSemanticLabel": "${consumed} of ${total} Traffic Consumed",
-      "expired": "Expired",
-      "noTraffic": "Out of Quota",
-      "upload": "Upload",
-      "download": "Download",
-      "total": "Total Traffic",
-      "expireDate": "Expire Date"
-    },
-    "sortBy": {
-      "lastUpdate": "Recently Updated",
-      "name": "Alphabetically"
-    },
-    "add": {
-      "buttonText": "New Profile",
-      "shortBtnTxt": "New Profile",
-      "fromClipboard": "Add From Clipboard",
-      "scanQr": "Scan QR Code",
-      "qrScanner": {
-        "permissionDeniedError": "Permission Denied",
-        "unexpectedError": "Something Went Wrong",
-        "torchSemanticLabel": "Flash Light",
-        "facingSemanticLabel": "Camera Facing",
-        "permissionRequest": "Permission to camera to scan QR Code"
-      },
-      "manually": "Manual Entry",
-      "addWarp": "Add WARP",
-      "addingWarpMsg": "Please wait while we register WARP.",
-      "addingProfileMsg": "Adding Profile",
-      "failureMsg": "Failed to Add Profile"
-    },
-    "update": {
-      "buttonTxt": "Update",
-      "tooltip": "Update Profile",
-      "updateSubscriptions": "Update Subscriptions",
-      "failureMsg": "Failed to Update Profile",
-      "successMsg": "Profile Updated Successfully",
-      "namedFailureMsg": "Failed to Update \"${name}\"",
-      "namedSuccessMsg": "\"${name}\" Updated Successfully"
-    },
-    "share": {
-      "buttonText": "Share",
-      "exportToClipboardSuccess": "Exported to Clipboard",
-      "exportSubLinkToClipboard": "Export Subscription Link to Clipboard",
-      "subLinkQrCode": "Subscription Link QR Code",
-      "exportConfigToClipboard": "Export Configuration to Clipboard",
-      "exportConfigToClipboardSuccess": "Configuration Copied to Clipboard"
-    },
-    "edit": {
-      "buttonTxt": "Edit",
-      "selectActiveTxt": "Select Active Profile"
-    },
-    "delete": {
-      "buttonTxt": "Delete",
-      "confirmationMsg": "Delete Profile Permanently?",
-      "successMsg": "Profile Deleted Successfully"
-    },
-    "save": {
-      "buttonText": "Save",
-      "successMsg": "Profile Saved Successfully",
-      "failureMsg": "Failed to Save Profile"
-    },
-    "detailsForm": {
-      "nameLabel": "Name",
-      "nameHint": "Profile Name",
-      "urlLabel": "URL",
-      "urlHint": "Full Config URL",
-      "emptyNameMsg": "Name Is Required",
-      "invalidUrlMsg": "Invalid URL",
-      "lastUpdate": "Last Update",
-      "updateInterval": "Auto Update",
-      "updateIntervalDialogTitle": "Auto Update Interval (in Hours)"
-    }
-  },
   "proxies": {
-    "pageTitle": "Proxies",
-    "emptyProxiesMsg": "No Proxies Available",
-    "delayTestTooltip": "Test Delay",
-    "sortTooltip": "Sort Proxies",
-    "checkIp": "Check IP",
-    "unknownIp": "Unknown IP",
-    "sortOptions": {
-      "unsorted": "Default",
-      "name": "Alphabetically",
-      "delay": "By Delay"
-    },
-    "activeProxySemanticLabel": "Active Proxy",
-    "delaySemantics": {
-      "result": "Delay: ${delay}ms",
-      "timeout": "Delay Test Timeout",
-      "testing": "Delay: Testing..."
-    },
-    "ipInfoSemantics": {
-      "address": "IP Address",
-      "country": "Country"
-    }
+    "unSelect": "Unselect",
+    "launchFailed": "Launch Failed",
+    "fetchConfigFailed": "Please check your network connection!",
+    "noPermit": "No Permission",
+    "noPermitMsg": "Application requires system VPN permission, please check VPN settings",
+    "connectFailed": "Connection Failed",
+    "flowStatsLoading": "Flow Stats Loading"
+  },
+  "nodes": {
+    "pageTitle": "Nodes",
+    "unLaunch": "UnLaunch",
+    "plsLaunch": "Please launch first",
+    "curDelay": "Current delay"
   },
   "logs": {
     "pageTitle": "Logs",

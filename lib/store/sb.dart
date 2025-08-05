@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/data/settings.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_stats.dart';
@@ -31,7 +32,7 @@ class SingboxState extends ChangeNotifier {
   // 是否取消启动
   bool _operationCancelled = false;
 
-  String _selected = '未选择';
+  String _selected = t.proxies.unSelect;
   int _nodeDelay = 0;
 
   bool isGlobalMode = false;
@@ -80,7 +81,7 @@ class SingboxState extends ChangeNotifier {
     // debugPrint('_updateGroups() r groups: $g');
     if (g.isNotEmpty) {
       groups = g;
-      _selected = g.first.selected ?? '未选择';
+      _selected = g.first.selected ?? t.proxies.unSelect;
       _nodeDelay = fakeDelay(
           g.first.items.where((e) => e.tag == _selected).first.urlTestDelay);
       notifyListeners();
@@ -227,7 +228,7 @@ class SingboxState extends ChangeNotifier {
       await _startService(data);
     } catch (err) {
       _handleError('获取配置文件失败', err.toString());
-      _showErrorDialog('启动失败', '获取配置文件失败，请检查你的网络连接！', () {
+      _showErrorDialog(t.proxies.launchFailed, t.proxies.fetchConfigFailed, () {
         _updateStatus(const SingboxStatus.stopped());
       });
     }
@@ -260,9 +261,11 @@ class SingboxState extends ChangeNotifier {
         if (error.contains('permission') ||
             error.contains('denied') ||
             error.contains('proc')) {
-          _showErrorDialog('权限不足', '应用缺少必要的系统权限，请检查VPN权限设置');
+          _showErrorDialog(
+              t.proxies.noPermit, '${t.proxies.noPermitMsg}: $error');
         } else {
-          _showErrorDialog('启动失败', '连接服务失败: $error');
+          _showErrorDialog(
+              t.proxies.launchFailed, '${t.proxies.connectFailed}: $error');
         }
         _handleError('Error starting', error);
         // 重置状态为停止
@@ -279,8 +282,7 @@ class SingboxState extends ChangeNotifier {
   }
 
   /// 根据平台修改配置文件
-  String _patchConfigForPlatform(
-      Map<String, dynamic> originalConfig) {
+  String _patchConfigForPlatform(Map<String, dynamic> originalConfig) {
     try {
       // 解析 JSON 配置
       Map<String, dynamic> config = originalConfig;
@@ -396,7 +398,7 @@ class SingboxState extends ChangeNotifier {
                     callback();
                   }
                 },
-                child: const Text('确定'),
+                child: Text(t.general.confirm),
               ),
             ],
           ),
@@ -428,12 +430,12 @@ class SingboxState extends ChangeNotifier {
           final stats = snapshot.data!;
           return buildStatsFrame(stats, context);
         }
-        return const Card(
+        return Card(
           elevation: 0,
-          margin: EdgeInsets.all(8),
+          margin: const EdgeInsets.all(8),
           child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('流量信息加载中...'),
+            padding: const EdgeInsets.all(16),
+            child: Text('${t.proxies.flowStatsLoading}...'),
           ),
         );
       },
@@ -469,7 +471,7 @@ class SingboxState extends ChangeNotifier {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '节点选择',
+                t.nodes.pageTitle,
                 style: TextStyle(
                   fontSize: theme.textTheme.titleMedium?.fontSize,
                   fontWeight: FontWeight.w500,
@@ -479,7 +481,7 @@ class SingboxState extends ChangeNotifier {
               Expanded(
                 child: FittedBox(
                   child: Text(
-                    isStarted ? removeFlagEmojis(_selected) : '未启动',
+                    isStarted ? removeFlagEmojis(_selected) : t.nodes.unLaunch,
                     style: const TextStyle(
                       fontSize: 26.0,
                       // color: colorScheme.primary,
@@ -490,7 +492,9 @@ class SingboxState extends ChangeNotifier {
               ),
               const SizedBox(height: 4.0),
               Text(
-                isStarted ? '当前延迟：$_nodeDelay ms' : '请先启动',
+                isStarted
+                    ? '${t.nodes.curDelay}:$_nodeDelay ms'
+                    : t.nodes.plsLaunch,
                 style: TextStyle(
                     fontSize: textTheme.bodySmall?.fontSize,
                     color: colorScheme.secondary),
