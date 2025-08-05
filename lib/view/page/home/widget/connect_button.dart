@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
@@ -263,15 +264,16 @@ class _ConnectButtonState extends State<ConnectButton>
                                             context: context,
                                             builder: (context) {
                                               return AlertDialog(
-                                                title: const Text('错误'),
-                                                content:
-                                                    const Text('未购买套餐或套餐已过期！'),
+                                                title: Text(t.general.error),
+                                                content: Text(t.connection
+                                                    .noPlanOrExpired),
                                                 actions: [
                                                   TextButton(
                                                     onPressed: () =>
                                                         Navigator.of(context)
                                                             .pop(),
-                                                    child: const Text('取消'),
+                                                    child:
+                                                        Text(t.general.cancel),
                                                   ),
                                                   TextButton(
                                                     onPressed: () {
@@ -279,7 +281,8 @@ class _ConnectButtonState extends State<ConnectButton>
                                                           .pop();
                                                       context.go('/store');
                                                     },
-                                                    child: const Text('购买新套餐'),
+                                                    child: Text(t
+                                                        .connection.buyNewPlan),
                                                   ),
                                                 ],
                                               );

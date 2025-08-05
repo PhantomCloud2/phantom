@@ -248,11 +248,8 @@
     "disconnecting": "正在断开连接",
     "connected": "已连接",
     "reconnect": "重新连接",
-    "connectAnyWay": "连接",
-    "experimentalNotice": "使用中的实验功能",
-    "experimentalNoticeMsg": "您启用了一些实验性功能，这些功能可能会影响连接质量并导致意外错误。您可以随时从“配置”页面更改或重置这些选项。",
-    "disableExperimentalNotice": "不再显示",
-    "reconnectMsg": "重新连接以使更改生效"
+    "noPlanOrExpired": "未购买套餐或套餐已过期！",
+    "buyNewPlan": "购买新套餐"
   },
   "order": {
     "periodText": {
