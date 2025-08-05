@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/view/page/my/order.dart';
@@ -20,18 +21,20 @@ class Stat extends StatefulWidget {
 class _StatState extends State<Stat> {
   @override
   Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
     return Column(
       children: [
-        if (widget._o) _buildOrder(context),
-        if (widget._t) _buildTicket(context),
+        if (widget._o) _buildOrder(context, w),
+        if (widget._t) _buildTicket(context, w),
       ],
     );
   }
 
-  Widget _buildOrder(BuildContext context) {
+  Widget _buildOrder(BuildContext context, double w) {
     final ThemeData theme = Theme.of(context);
     final store = Provider.of<GlobalStore>(context);
     final stat = store.stat[0];
+    final goRouter = GoRouter.of(context);
 
     return stat != 0
         ? Card(
@@ -43,12 +46,15 @@ class _StatState extends State<Stat> {
               title: Text(t.stats.unpaid),
               trailing: TextButton(
                 onPressed: () {
-                  store.toggleBottomNav();
-                  Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const MyOrder()))
-                      .then((_) => store.toggleBottomNav())
-                      .then((_) => store.fetchStat());
-                  // Navigator.of(context).pop()
+                  if (w > 768) {
+                    goRouter.replace('/order');
+                  } else {
+                    store.toggleBottomNav();
+                    Navigator.push(context,
+                            MaterialPageRoute(builder: (_) => const MyOrder()))
+                        .then((_) => store.toggleBottomNav())
+                        .then((_) => store.fetchStat());
+                  }
                 },
                 child: Text(
                   t.stats.unpaidBtn,
@@ -60,10 +66,11 @@ class _StatState extends State<Stat> {
         : const SizedBox();
   }
 
-  Widget _buildTicket(BuildContext context) {
+  Widget _buildTicket(BuildContext context, double w) {
     final ThemeData theme = Theme.of(context);
     final store = Provider.of<GlobalStore>(context);
     final stat = store.stat[1];
+    final goRouter = GoRouter.of(context);
     return stat != 0
         ? Card(
             elevation: 0.0,
@@ -74,13 +81,17 @@ class _StatState extends State<Stat> {
               title: Text(t.stats.ticket(count: stat.toString())),
               trailing: TextButton(
                 onPressed: () {
-                  store.toggleBottomNav();
-                  Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const TicketListPage()))
-                      .then((_) => store.toggleBottomNav())
-                      .then((_) => store.fetchStat());
+                  if (w > 768) {
+                    goRouter.replace('/ticket');
+                  } else {
+                    store.toggleBottomNav();
+                    Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const TicketListPage()))
+                        .then((_) => store.toggleBottomNav())
+                        .then((_) => store.fetchStat());
+                  }
                 },
                 child: Text(
                   t.stats.ticketBtn,
