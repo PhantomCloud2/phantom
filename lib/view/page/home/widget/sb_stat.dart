@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/singbox/model/singbox_stats.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
@@ -76,7 +77,8 @@ Widget buildToggleModeTabs(
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(i == 1 ? '已切换至全局模式' : '已切换至智能模式'),
+          content: Text(t.toggleMode
+              .msg(mode: i == 1 ? t.toggleMode.global : t.toggleMode.mixed)),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -102,7 +104,7 @@ Widget buildToggleModeTabs(
                 ? Colors.black
                 : theme.colorScheme.onPrimary),
         label: Text(
-          '智能',
+          t.toggleMode.mixed,
           style: TextStyle(
             color: AppSettings.isGlobalMode.value
                 ? Colors.black
@@ -117,7 +119,7 @@ Widget buildToggleModeTabs(
                 ? theme.colorScheme.onPrimary
                 : Colors.black),
         label: Text(
-          '全局',
+          t.toggleMode.global,
           style: TextStyle(
             color: AppSettings.isGlobalMode.value
                 ? theme.colorScheme.onPrimary

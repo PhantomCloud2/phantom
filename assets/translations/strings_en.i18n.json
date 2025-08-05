@@ -76,6 +76,11 @@
   "my": {
     "noBuy": "No purchased"
   },
+  "toggleMode": {
+    "mixed": "Auto",
+    "global": "Global",
+    "msg": "Switched to ${mode} mode"
+  },
   "stats": {
     "traffic": "Traffic",
     "trafficLive": "Live Traffic",

@@ -76,6 +76,11 @@
   "my": {
     "noBuy": "未购买任何套餐"
   },
+  "toggleMode": {
+    "mixed": "智能",
+    "global": "全局",
+    "msg": "已切换至${mode}模式"
+  },
   "stats": {
     "traffic": "流量",
     "trafficLive": "实时流量",
