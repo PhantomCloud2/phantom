@@ -115,6 +115,14 @@
     "selected": "已选择",
     "empty": "暂无可用节点"
   },
+  "store": {
+    "pageTitle": "商城",
+    "flow": "套餐流量",
+    "speed": "连接速率",
+    "unlimited": "无限制",
+    "features": "套餐特性",
+    "buyNow": "立即购买"
+  },
   "settings": {
     "pageTitle": "设置",
     "requiresRestartMsg": "要使其生效，请重新启动应用程序",

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/plan.dart';
 import 'package:phantom/utils/index.dart';
@@ -123,9 +124,9 @@ class ItemCard extends StatelessWidget {
             ).then((_) => store.toggleBottomNav());
           },
           icon: const Icon(Icons.shopping_cart_outlined, size: 20),
-          label: const Text(
-            '立即购买',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          label: Text(
+            t.store.buyNow,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           ),
           style: FilledButton.styleFrom(
             backgroundColor: theme.colorScheme.primary,
@@ -181,7 +182,7 @@ class _ItemContent extends StatelessWidget {
           child: _buildStatCard(
             context,
             icon: Icons.cloud_download_outlined,
-            title: '套餐流量',
+            title: t.store.flow,
             value: '${plan.transferEnable} GB',
             color: Colors.blue,
           ),
@@ -191,9 +192,10 @@ class _ItemContent extends StatelessWidget {
           child: _buildStatCard(
             context,
             icon: Icons.speed_outlined,
-            title: '连接速率',
-            value:
-                (plan.speedLimit ?? 0) > 0 ? '${plan.speedLimit} Mbps' : '无限制',
+            title: t.store.speed,
+            value: (plan.speedLimit ?? 0) > 0
+                ? '${plan.speedLimit} Mbps'
+                : t.store.unlimited,
             color: Colors.green,
           ),
         ),
@@ -262,7 +264,7 @@ class _ItemContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '套餐特性',
+          t.store.features,
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,

@@ -115,6 +115,14 @@
     "selected": "Selected",
     "empty": "No available nodes"
   },
+  "store": {
+    "pageTitle": "Store",
+    "flow": "Flow",
+    "speed": "Bandwidth",
+    "unlimited": "Unlimited",
+    "features": "Features",
+    "buyNow": "Buy Now"
+  },
   "settings": {
     "pageTitle": "Settings",
     "requiresRestartMsg": "For this to take effect restart the app",

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/plan.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/plan.dart';
@@ -50,7 +51,7 @@ class _StorePageState extends State<StorePage> {
     // final goRouter = GoRouter.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('商城'),
+        title: Text(t.store.pageTitle),
         actions: [
           IconButton(
             onPressed: () {
