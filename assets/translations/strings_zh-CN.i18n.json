@@ -104,7 +104,11 @@
     "pageTitle": "节点选择",
     "unLaunch": "未启动",
     "plsLaunch": "请先启动",
-    "curDelay": "当前延迟"
+    "curDelay": "当前延迟",
+    "timeout": "超时",
+    "count": "共找到 ${count} 个节点",
+    "selected": "已选择",
+    "empty": "暂无可用节点"
   },
   "settings": {
     "pageTitle": "设置",

@@ -1,6 +1,7 @@
 import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_proxy_type.dart';
 import 'package:phantom/store/sb.dart';
@@ -31,13 +32,15 @@ class _NodesPageState extends State<NodesPage> {
   }
 
   Color _getDelayColor(int delay) {
-    if (delay > 2000 || delay == 0) return Theme.of(context).colorScheme.error;
+    if (delay > 5000 || delay == 0) return Theme.of(context).colorScheme.error;
     if (fakeDelay(delay) > 120) return Colors.orange;
     return Colors.green;
   }
 
   String _getDelayText(int delay) {
-    return (delay > 2000 || delay == 0) ? '超时' : '${fakeDelay(delay)} ms';
+    return (delay > 5000 || delay == 0)
+        ? t.nodes.timeout
+        : '${fakeDelay(delay)} ms';
   }
 
   Widget _buildNodeCard(List<SingboxOutboundGroup> currentGroups,
@@ -222,7 +225,7 @@ class _NodesPageState extends State<NodesPage> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: const Text('节点选择'),
+        title: Text(t.nodes.pageTitle),
         backgroundColor: theme.colorScheme.surface,
         surfaceTintColor: theme.colorScheme.surfaceTint,
         elevation: 0,
@@ -253,7 +256,7 @@ class _NodesPageState extends State<NodesPage> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    '共找到 ${items.length} 个节点',
+                    t.nodes.count(count: items.length),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -261,7 +264,7 @@ class _NodesPageState extends State<NodesPage> {
                   const Spacer(),
                   if (selected != null)
                     Text(
-                      '已选择: ${removeFlagEmojis(selected)}',
+                      '${t.nodes.selected}: ${removeFlagEmojis(selected)}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w500,
@@ -289,15 +292,8 @@ class _NodesPageState extends State<NodesPage> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          '未找到匹配的节点',
+                          t.nodes.empty,
                           style: theme.textTheme.headlineSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '请尝试刷新或检查配置',
-                          style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),

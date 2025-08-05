@@ -104,7 +104,11 @@
     "pageTitle": "Nodes",
     "unLaunch": "UnLaunch",
     "plsLaunch": "Please launch first",
-    "curDelay": "Current delay"
+    "curDelay": "Current delay",
+    "timeout": "Timeout",
+    "count": "Found ${count} nodes",
+    "selected": "Selected",
+    "empty": "No available nodes"
   },
   "settings": {
     "pageTitle": "Settings",
