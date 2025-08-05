@@ -55,8 +55,8 @@ Future<Map<String, dynamic>> getBaseConfig() async {
 }
 
 int fakeDelay(int delay) {
-  // 如果延迟大于999或等于0，直接返回原值
-  if (delay > 2000 || delay == 0) return delay;
+  // 如果延迟大于5000或等于0，直接返回原值
+  if (delay > 5000 || delay == 0) return delay;
 
   if (delay < 22) return delay;
 
