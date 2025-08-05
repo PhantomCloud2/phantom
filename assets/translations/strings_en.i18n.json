@@ -134,8 +134,11 @@
       "period": "Period",
       "traffic": "Flow",
       "speed": "Bandwidth",
-      "amount": "Amount"
+      "amount": "Amount",
+      "balancePay": "Balance Pay",
+      "handingFee": "Handing Fee"
     },
+    "detail": "Order Detail",
     "create": {
       "pageTitle": "Create Order",
       "py": "Payment Cycle",
@@ -144,6 +147,12 @@
       "discount": "Discount",
       "total": "Total",
       "orderNow": "Order Now"
+    },
+    "payment": {
+      "pageTitle": "Pay Order",
+      "payment": "Payment Method",
+      "getPaymentFailed": "Failed to get payment methods",
+      "pay": "Pay now"
     },
     "callback": {
       "status": "Order ${status}",

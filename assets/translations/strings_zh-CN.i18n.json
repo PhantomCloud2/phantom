@@ -134,8 +134,11 @@
       "period": "周期",
       "traffic": "流量",
       "speed": "速率",
-      "amount": "金额"
+      "amount": "金额",
+      "balancePay": "余额支付",
+      "handingFee": "手续费"
     },
+    "detail": "订单详情",
     "create": {
       "pageTitle": "创建订单",
       "py": "付款周期",
@@ -144,6 +147,12 @@
       "discount": "折扣",
       "total": "总计",
       "orderNow": "立即下单"
+    },
+    "payment": {
+      "pageTitle": "支付订单",
+      "payment": "支付方式",
+      "getPaymentFailed": "获取支付方式失败",
+      "pay": "支付"
     },
     "callback": {
       "status": "订单 ${status}",

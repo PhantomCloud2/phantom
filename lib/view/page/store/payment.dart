@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/order.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/order.dart' as order;
@@ -96,7 +97,7 @@ class _PaymentState extends State<Payment> {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('获取订单失败'),
+            title: Text(t.order.getOrderFailed),
             content: Text(e.toString()),
           ),
         );
@@ -117,7 +118,7 @@ class _PaymentState extends State<Payment> {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('获取支付方式失败'),
+            title: Text(t.order.payment.getPaymentFailed),
             content: Text(e.toString()),
           ),
         );
@@ -172,7 +173,7 @@ class _PaymentState extends State<Payment> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: AppBar(
-          title: const Text("支付订单"),
+          title: Text(t.order.payment.pageTitle),
         ),
         body: SingleChildScrollView(
           child: Padding(
@@ -206,7 +207,7 @@ class _PaymentState extends State<Payment> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '支付方式',
+                    t.order.payment.payment,
                     style: TextStyle(
                       fontSize: theme.textTheme.titleMedium?.fontSize,
                       fontWeight: FontWeight.bold,
@@ -261,7 +262,7 @@ class _PaymentState extends State<Payment> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '订单详情',
+                    t.order.detail,
                     style: TextStyle(
                       fontSize: theme.textTheme.titleMedium?.fontSize,
                       fontWeight: FontWeight.bold,
@@ -284,18 +285,18 @@ class _PaymentState extends State<Payment> {
                     null),
 
                 _buildOrderItem(
-                    '余额支付',
+                    t.order.info.balancePay,
                     '-${((o.balanceAmount ?? 0) / 100).toStringAsFixed(2)} ${uC?.currencySymbol}',
                     Colors.green),
 
                 _buildOrderItem(
-                    '手续费',
+                    t.order.info.handingFee,
                     '+${handingFee.toStringAsFixed(2)} ${uC?.currencySymbol}',
                     Colors.red),
                 const Divider(),
                 Row(
                   children: [
-                    Text('总计',
+                    Text(t.order.create.total,
                         style: TextStyle(
                           fontSize: theme.textTheme.bodyMedium?.fontSize,
                           fontWeight: FontWeight.w600,
@@ -360,7 +361,7 @@ class _PaymentState extends State<Payment> {
                 child: CircularProgressIndicator(
                     strokeWidth: 2, color: theme.colorScheme.onPrimary),
               )
-            : const Text('支付'),
+            : Text(t.order.payment.pay),
       ),
     );
   }
@@ -384,11 +385,11 @@ class _PaymentState extends State<Payment> {
           context: context,
           builder: (BuildContext context) {
             return AlertDialog(
-              title: const Text('错误'),
+              title: Text(t.general.error),
               content: Text(e.toString()),
               actions: <Widget>[
                 TextButton(
-                  child: const Text('确定'),
+                  child: Text(t.general.confirm),
                   onPressed: () {
                     Navigator.of(context).pop();
                   },
