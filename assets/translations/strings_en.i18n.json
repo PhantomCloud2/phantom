@@ -34,7 +34,12 @@
     "netErr": "Network Error",
     "serverErr": "Server Error, Please Try Again Later",
     "backendUrlErr": "Cannot connect to the server",
-    "search": "Search"
+    "search": "Search",
+    "searchHint": "Please input content",
+    "copy": {
+      "name": "Copy",
+      "suc": "Copy successful"
+    }
   },
   "menu": {
     "store": "Store",
@@ -191,6 +196,46 @@
       "s2": "Cancelled",
       "s3": "Completed",
       "s4": "Converted"
+    }
+  },
+  "invite":{
+    "pageTitle": "Invite Friends",
+    "description": "When your friends install Phantom and fill in your invitation code during registration, the invitation is successful. You will receive",
+    "commissionRate": "commission from your friends' recharge amount. The commission balance will be automatically credited to your commission balance after system confirmation.",
+    "copyInviteCode": "Copy Invite Code",
+    "copyDownloadLink": "Copy Download Link (Current OS)",
+    "myCommission": "My Commission",
+    "successfulRecommendations": "Successful Recommendations",
+    "people": "People",
+    "totalCommission": "Total Commission Earned",
+    "commissionRatio": "Commission Ratio",
+    "downloadLinkFailed": "Failed to get download link, please contact customer service",
+    "transfer": {
+      "title": "Transfer",
+      "balanceLabel": "Your commission balance: ",
+      "notice": "The transferred balance can only be used for consumption on this platform",
+      "amountLabel": "Transfer Amount",
+      "amountHint": "Please enter transfer amount",
+      "invalidAmount": "Please enter a valid number",
+      "amountExceeded": "Amount exceeds available balance",
+      "success": "Transfer successful"
+    },
+    "withdraw": {
+      "title": "Withdraw",
+      "yourBalance": "Your commission balance: ",
+      "selectMethod": "Select Withdraw Method",
+      "amount": "Withdraw Amount",
+      "amountHint": "Please enter withdraw amount",
+      "mustGreaterThan0": "Withdraw amount must be greater than 0",
+      "mustLessThanBalance": "Withdraw amount must be less than your commission balance",
+      "alipayAccount": "Alipay Account",
+      "alipayAccountHint": "Please enter Alipay account",
+      "recipientName": "Recipient Name",
+      "recipientNameHint": "Please enter recipient name",
+      "walletAddress": "Wallet Address Tron(TRC20)",
+      "walletAddressHint": "Please enter wallet address",
+      "account": "Withdraw Account",
+      "applicationSuc": "Application successful, please wait for customer service confirmation"
     }
   },
   "settings": {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
 import 'package:provider/provider.dart';
@@ -43,13 +44,13 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
         TextFormField(
           controller: _accountController,
           keyboardType: TextInputType.text,
-          decoration: const InputDecoration(
-            labelText: '支付宝账号',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: t.invite.withdraw.alipayAccount,
+            border: const OutlineInputBorder(),
           ),
           validator: (value) {
             if (value == null || value.isEmpty) {
-              return '请输入支付宝账号';
+              return t.invite.withdraw.alipayAccountHint;
             }
             return null;
           },
@@ -58,13 +59,13 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
         TextFormField(
           controller: _nameController,
           keyboardType: TextInputType.text,
-          decoration: const InputDecoration(
-            labelText: '收款人姓名',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: t.invite.withdraw.recipientName,
+            border: const OutlineInputBorder(),
           ),
           validator: (value) {
             if (value == null || value.isEmpty) {
-              return '请输入收款人姓名';
+              return t.invite.withdraw.recipientNameHint;
             }
             return null;
           },
@@ -75,13 +76,13 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
         TextFormField(
           controller: _defaultController,
           keyboardType: TextInputType.text,
-          decoration: const InputDecoration(
-            labelText: '钱包地址 Tron(TRC20)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: t.invite.withdraw.walletAddress,
+            border: const OutlineInputBorder(),
           ),
           validator: (value) {
             if (value == null || value.isEmpty) {
-              return '请输入钱包地址';
+              return t.invite.withdraw.walletAddressHint;
             }
             return null;
           },
@@ -94,13 +95,13 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
           TextFormField(
             controller: _defaultController,
             keyboardType: TextInputType.text,
-            decoration: const InputDecoration(
-              labelText: '提现账号',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: t.invite.withdraw.account,
+              border: const OutlineInputBorder(),
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return '请输入内容';
+                return t.general.searchHint;
               }
               return null;
             },
@@ -114,7 +115,7 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
     final store = Provider.of<GlobalStore>(context);
     final uC = store.uC;
     return AlertDialog(
-      title: const Text('提现'),
+      title: Text(t.invite.withdraw.title),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -124,7 +125,7 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
             children: [
               Row(
                 children: [
-                  const Text('您的推广佣金余额：'),
+                  Text(t.invite.withdraw.yourBalance),
                   Text(widget.availableBalance.toStringAsFixed(2),
                       style: TextStyle(
                           color: Theme.of(context).colorScheme.primary)),
@@ -134,9 +135,9 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                decoration: const InputDecoration(
-                  labelText: '选择提现方式',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t.invite.withdraw.selectMethod,
+                  border: const OutlineInputBorder(),
                 ),
                 items: uC?.withdrawMethods.map((method) {
                   return DropdownMenuItem<String>(
@@ -153,7 +154,7 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
                   });
                 },
                 validator: (value) {
-                  if (value == null) return '请选择提现方式';
+                  if (value == null) return t.invite.withdraw.selectMethod;
                   return null;
                 },
               ),
@@ -166,24 +167,24 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
                 controller: _amountController,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: '提现金额',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t.invite.withdraw.amount,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return '请输入提现金额';
+                    return t.invite.withdraw.amountHint;
                   }
                   try {
                     final amount = double.parse(value);
                     if (amount <= 0) {
-                      return '提现金额必须大于0';
+                      return t.invite.withdraw.mustGreaterThan0;
                     }
                     if (amount > widget.availableBalance) {
-                      return '提现金额不能超过可用余额';
+                      return t.invite.withdraw.mustLessThanBalance;
                     }
                   } catch (e) {
-                    return '请输入有效的金额';
+                    return t.invite.transfer.invalidAmount;
                   }
                   return null;
                 },
@@ -195,7 +196,7 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(t.general.cancel),
         ),
         TextButton(
           onPressed: transLoading
@@ -226,8 +227,8 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
                       if (mounted) {
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('申请成功，请等待客服确认'),
+                          SnackBar(
+                            content: Text(t.invite.withdraw.applicationSuc),
                           ),
                         );
                         Navigator.push(
@@ -250,7 +251,7 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
                   height: 24,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('确定'),
+              : Text(t.general.confirm),
         ),
       ],
     );

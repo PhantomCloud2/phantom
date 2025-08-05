@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/invite.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'dart:async';
@@ -65,7 +66,7 @@ class CopyCodeButtonState extends State<CopyCodeButton> {
                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
               ),
             )
-          : Text(_isCopied ? _copyMessage : '复制邀请码'),
+          : Text(_isCopied ? _copyMessage : t.invite.copyInviteCode),
     );
   }
 
@@ -78,7 +79,7 @@ class CopyCodeButtonState extends State<CopyCodeButton> {
       // 更新状态为成功
       setState(() {
         _isCopied = true;
-        _copyMessage = '复制成功';
+        _copyMessage = t.general.copy.suc;
       });
       // 三秒后还原
       _timer = Timer(const Duration(seconds: 3), () {

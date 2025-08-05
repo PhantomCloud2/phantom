@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/types/invite.dart';
 import 'package:phantom/view/page/my/invite/my_.dart';
@@ -50,7 +51,7 @@ class _InvitePageState extends State<InvitePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('邀请好友'),
+        title: Text(t.invite.pageTitle),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -87,16 +88,18 @@ class _InvitePageState extends State<InvitePage> {
                         color: theme.textTheme.bodyMedium?.color
                             ?.withOpacity(0.7)), // 设置字透明度
                     children: [
+                      TextSpan(
+                        text: t.invite.description,
+                      ),
                       const TextSpan(
-                        text:
-                            '当您的好友安装 Phantom 后，注册时填写您的邀请码即算邀请成功，您将会获得您邀请好友充值金额 ',
+                        text: ' ',
                       ),
                       TextSpan(
                         text: '${stat.isNotEmpty ? stat[3] : 0}%',
                         style: TextStyle(color: color.error),
                       ),
-                      const TextSpan(
-                        text: ' 的返利，返利余额系统确认后会自动打入到您的佣金余额。',
+                      TextSpan(
+                        text: t.invite.commissionRate,
                       ),
                     ],
                   ),

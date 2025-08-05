@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/store/index.dart';
-import 'package:phantom/view/page/my/invite/stat.dart';
 import 'package:phantom/view/page/my/invite/widget/withdraw.dart';
 import 'package:provider/provider.dart';
 import 'package:phantom/view/page/my/invite/widget/transfer.dart';
@@ -40,7 +40,7 @@ class _MyCBState extends State<MyCB> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '我的佣金',
+                    t.invite.myCommission,
                     style: TextStyle(
                       fontSize: theme.textTheme.titleMedium?.fontSize,
                       fontWeight: FontWeight.bold,
@@ -95,7 +95,7 @@ class _MyCBState extends State<MyCB> {
                           );
                         },
                         icon: const Icon(Icons.currency_exchange),
-                        label: const Text('划转'),
+                        label: Text(t.invite.transfer.title),
                       ),
                       if (uC?.withdrawClose != 1) const SizedBox(width: 16.0),
                       if (uC?.withdrawClose != 1)
@@ -111,7 +111,7 @@ class _MyCBState extends State<MyCB> {
                             );
                           },
                           icon: const Icon(Icons.ios_share),
-                          label: const Text('提现'),
+                          label: Text(t.invite.withdraw.title),
                           style: FilledButton.styleFrom(
                             backgroundColor: theme.colorScheme.tertiary,
                           ),

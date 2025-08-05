@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/store/index.dart';
 import 'package:provider/provider.dart';
@@ -35,7 +36,7 @@ class _StatState extends State<Stat> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '成功推荐',
+                      t.invite.successfulRecommendations,
                       style: TextStyle(
                         fontSize: theme.textTheme.titleMedium?.fontSize,
                         fontWeight: FontWeight.w500,
@@ -54,7 +55,7 @@ class _StatState extends State<Stat> {
                         ),
                         const SizedBox(width: 4.0),
                         Text(
-                          '人',
+                          t.invite.people,
                           style: TextStyle(
                             fontSize: 20.0,
                             color: colorScheme.secondary,
@@ -77,7 +78,7 @@ class _StatState extends State<Stat> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '累计获得佣金',
+                      t.invite.totalCommission,
                       style: TextStyle(
                         fontSize: theme.textTheme.titleMedium?.fontSize,
                         fontWeight: FontWeight.w500,
@@ -130,12 +131,12 @@ class _StatState extends State<Stat> {
     //                   crossAxisAlignment: CrossAxisAlignment.start,
     //                   children: [
     //                     Text(
-    //                       '佣金比例',
-    //                       style: TextStyle(
-    //                         fontSize: theme.textTheme.titleMedium?.fontSize,
-    //                         fontWeight: FontWeight.w500,
-    //                       ),
-    //                     ),
+                    //                       t.invite.commissionRatio,
+                    //                       style: TextStyle(
+                    //                         fontSize: theme.textTheme.titleMedium?.fontSize,
+                    //                         fontWeight: FontWeight.w500,
+                    //                       ),
+                    //                     ),
     //                     const SizedBox(height: 10.0),
     //                     if (uC?.commissionDistributionEnable == 1) ...[
     //                       Row(

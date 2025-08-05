@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 import 'package:provider/provider.dart';
 import 'dart:io';
@@ -29,7 +30,7 @@ class CopyDlLinkButtonState extends State<CopyDlLinkButton> {
       style: FilledButton.styleFrom(
         backgroundColor: theme.colorScheme.secondary,
       ),
-      label: Text(_isCopied ? _copyMessage : '复制软件下载链接'),
+      label: Text(_isCopied ? _copyMessage : t.invite.copyDownloadLink),
     );
   }
 
@@ -52,11 +53,11 @@ class CopyDlLinkButtonState extends State<CopyDlLinkButton> {
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            title: const Text('错误'),
-            content: const Text('获取下载链接失败，请联系客服'),
+            title: Text(t.general.error),
+            content: Text(t.invite.downloadLinkFailed),
             actions: <Widget>[
               TextButton(
-                child: const Text('确定'),
+                child: Text(t.general.confirm),
                 onPressed: () {
                   Navigator.of(context).pop(); // 关闭弹窗
                 },
@@ -74,7 +75,7 @@ class CopyDlLinkButtonState extends State<CopyDlLinkButton> {
       // 更新状态为成功
       setState(() {
         _isCopied = true;
-        _copyMessage = '复制成功';
+        _copyMessage = t.general.copy.suc;
       });
       // 三秒后还原
       _timer = Timer(const Duration(seconds: 3), () {

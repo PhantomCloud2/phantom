@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:provider/provider.dart';
 import 'package:phantom/store/index.dart';
@@ -29,7 +30,7 @@ class _TransferDialogState extends State<TransferDialog> {
     final store = Provider.of<GlobalStore>(context);
 
     return AlertDialog(
-      title: const Text('划转'),
+      title: Text(t.invite.transfer.title),
       content: Form(
         key: _formKey,
         child: Column(
@@ -39,7 +40,7 @@ class _TransferDialogState extends State<TransferDialog> {
             // 推广佣金余额
             Row(
               children: [
-                const Text('您的推广佣金余额：'),
+                Text(t.invite.transfer.balanceLabel),
                 Text(widget.availableBalance.toStringAsFixed(2),
                     style: TextStyle(color: theme.colorScheme.primary)),
                 const SizedBox(width: 4),
@@ -48,7 +49,7 @@ class _TransferDialogState extends State<TransferDialog> {
             ),
             const SizedBox(height: 4),
             // 提示信息
-            Text('划转后的余额仅用于本平台消费使用',
+            Text(t.invite.transfer.notice,
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.error)),
 
@@ -59,15 +60,19 @@ class _TransferDialogState extends State<TransferDialog> {
               controller: _amountController,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: '划转金额',
+                labelText: t.invite.transfer.amountLabel,
                 suffixText: store.uC?.currencySymbol ?? '￥',
                 border: const OutlineInputBorder(),
               ),
               validator: (value) {
-                if (value == null || value.isEmpty) return '请输入划转金额';
+                if (value == null || value.isEmpty) {
+                  return t.invite.transfer.amountHint;
+                }
                 final amount = double.tryParse(value);
-                if (amount == null) return '请输入有效数字';
-                if (amount > widget.availableBalance) return '金额超过可用余额';
+                if (amount == null) return t.invite.transfer.invalidAmount;
+                if (amount > widget.availableBalance) {
+                  return t.invite.transfer.amountExceeded;
+                }
                 return null;
               },
             ),
@@ -77,7 +82,7 @@ class _TransferDialogState extends State<TransferDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(t.general.cancel),
         ),
         TextButton(
           onPressed: transLoading
@@ -98,8 +103,8 @@ class _TransferDialogState extends State<TransferDialog> {
                       if (mounted) {
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('划转成功'),
+                          SnackBar(
+                            content: Text(t.invite.transfer.success),
                           ),
                         );
                       }
@@ -118,7 +123,7 @@ class _TransferDialogState extends State<TransferDialog> {
                   height: 24,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('确定'),
+              : Text(t.general.confirm),
         ),
       ],
     );
