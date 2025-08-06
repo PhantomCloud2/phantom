@@ -45,6 +45,25 @@
     "retry": "Retry",
     "sec": "sec"
   },
+  "onboarding": {
+    "start": "Start",
+    "next": "Next",
+    "done": "Done",
+    "step": {
+      "one": {
+        "title": "Welcome to @:general.appTitle",
+        "description": "We believe everyone can connect to the world internet freely!"
+      },
+      "two": {
+        "title": "Quick Connection",
+        "description": "One click connection, stable and efficient network experience"
+      },
+      "three": {
+        "title": "Security Protection",
+        "description": "Protect your network privacy and data security"
+      }
+    }
+  },
   "splash": {
     "initErr": "Initialization failed: ${error}"
   },

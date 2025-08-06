@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/gen/translations.g.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -15,18 +16,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   final List<Map<String, dynamic>> _pages = [
     {
-      'title': '欢迎使用 Phantom',
-      'description': '我们相信人人都能与世界互联网自由的连接！',
+      'title': t.onboarding.step.one.title,
+      'description': t.onboarding.step.one.description,
       'icon': Icons.rocket_launch,
     },
     {
-      'title': '快速连接',
-      'description': '一键连接，稳定高效的网络体验',
+      'title': t.onboarding.step.two.title,
+      'description': t.onboarding.step.two.description,
       'icon': Icons.speed,
     },
     {
-      'title': '安全保障',
-      'description': '保护您的网络隐私和数据安全',
+      'title': t.onboarding.step.three.title,
+      'description': t.onboarding.step.three.description,
       'icon': Icons.security,
     },
   ];
@@ -108,8 +109,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                     icon: const Icon(Icons.navigate_next),
                     iconAlignment: IconAlignment.end,
-                    label:
-                        Text(_currentPage == _totalPages - 1 ? '开始使用' : '下一步'),
+                    label: Text(_currentPage == _totalPages - 1
+                        ? t.onboarding.start
+                        : t.onboarding.next),
                   ),
                 ],
               ),
