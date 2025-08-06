@@ -284,12 +284,6 @@
     "pageTitle": "设置",
     "reqReCon": "修改后需要重新连接才可生效！",
     "requiresRestartMsg": "要使其生效，请重新启动应用程序",
-    "experimental": "实验性选项",
-    "experimentalMsg": "带有实验标志的功能仍在开发中，可能会出现问题。",
-    "exportOptions": "将匿名选项导出到剪贴板",
-    "exportAllOptions": "将所有选项导出到剪贴板（用于调试）",
-    "importOptions": "从剪贴板导入选项",
-    "importOptionsMsg": "这将使用提供的值重写所有配置选项。您确定吗？",
     "general": {
       "sectionTitle": "通用",
       "lang": {
@@ -302,17 +296,7 @@
         "dark": "暗色",
         "light": "浅色",
         "black": "黑色"
-      },
-      "enableAnalytics": "启用分析",
-      "enableAnalyticsMsg": "授予收集分析并发送崩溃报告以改进应用程序的权限",
-      "autoStart": "开机启动",
-      "silentStart": "静默启动",
-      "openWorkingDir": "打开工作目录",
-      "ignoreBatteryOptimizations": "禁用电池优化",
-      "ignoreBatteryOptimizationsMsg": "消除限制以获得最佳 VPN 性能",
-      "dynamicNotification": "在通知中显示网络速度",
-      "hapticFeedback": "触觉反馈",
-      "autoIpCheck": "自动检查连接的 IP"
+      }
     },
     "connection": {
       "sectionTitle": "连接设置",

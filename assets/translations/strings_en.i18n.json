@@ -285,12 +285,6 @@
     "pageTitle": "Settings",
     "reqReCon": "Changes require reconnection to take effect!",
     "requiresRestartMsg": "For this to take effect restart the app",
-    "experimental": "Experimental",
-    "experimentalMsg": "Features with Experimental flag are still in development and might cause issues.",
-    "exportOptions": "Copy Anonymous Options to Clipboard",
-    "exportAllOptions": "Copy All Options to Clipboard",
-    "importOptions": "Import Options From Clipboard",
-    "importOptionsMsg": "This will rewrite all config options with provided values. Are you sure?",
     "general": {
       "sectionTitle": "General",
       "lang": {
@@ -346,13 +340,7 @@
             "desc": "Intelligent recognition of traffic to be proxied"
           }
         }
-      },
-      "autoConnect": "Auto Connect",
-      "autoConnectDesc": "Connect automatically on startup",
-      "dnsSettings": "DNS Settings",
-      "dnsSettingsDesc": "Configure DNS servers",
-      "enterPort": "Please enter port number",
-      "invalidPort": "Invalid port number"
+      }
     },
     "support": {
       "sectionTitle": "Updates & Support",
