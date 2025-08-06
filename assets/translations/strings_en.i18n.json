@@ -43,7 +43,8 @@
     },
     "loading": "Loading...",
     "loadFailed": "Load failed: ${error}",
-    "retry": "Retry"
+    "retry": "Retry",
+    "sec": "sec"
   },
   "menu": {
     "store": "Store",
@@ -61,33 +62,56 @@
     "version": "Version"
   },
   "auth": {
+    "emailLabel": "Email Address",
+    "emailHint": "Please enter your email",
+    "passwordLabel": "Password",
+    "emailVerificationCode": "Email Verification Code",
+    "verificationCodeHint": "Please enter verification code",
+    "sendVerificationCode": "Send Code",
+    "confirmPasswordLabel": "Confirm Password",
+    "confirmPasswordHint": "Please enter password again",
+    "verificationCodeSent": "Verification code sent successfully",
+    "verificationCodeSendFailed": "Failed to send verification code",
+    "login": {
+      "pageTitle": "Login",
+      "welcomeBack": "Welcome Back",
+      "nextLine": "Using your @:general.appTitle account",
+      "passwordHint": "Please enter your password",
+      "loginButton": "Login",
+      "loginSuccess": "Login successful",
+      "loginFailed": "Login failed"
+    },
+    "register": {
+      "pageTitle": "Register",
+      "createAccount": "Create Account",
+      "subtitle": "Please complete your account information",
+      "inviteCodeLabel": "Invite Code",
+      "inviteCodeRequired": "required",
+      "inviteCodeOptional": "optional",
+      "inviteCodeHint": "Please enter invite code",
+      "registerButton": "Register Now",
+      "registerSuccess": "Registration successful",
+      "registerFailed": "Registration failed"
+    },
+    "reset": "Reset Password",
     "notLogin": "Not Logged In",
     "or": "or",
     "registerNow": "Register Now",
     "resetPassword": "Reset Password",
     "noAccountRegister": "Don't have an account? Register now",
     "forgotPasswordReset": "Forgot password? Reset password",
-    "login": {
-      "pageTitle": "Login",
-      "welcomeBack": "Welcome Back",
-      "nextLine": "Using your @:general.appTitle account",
-      "emailLabel": "Email Address",
-      "emailHint": "Please enter your email",
-      "passwordLabel": "Password",
-      "passwordHint": "Please enter your password",
-      "loginButton": "Login",
-      "loginSuccess": "Login successful",
-      "loginFailed": "Login failed"
-    },
+    "alreadyHaveAccount": "Already have an account? Login now",
+    "loginExpired": "Login Expired, Please Login Again",
     "validation": {
       "emailRequired": "Please enter email",
       "emailInvalid": "Please enter a valid email address",
       "passwordRequired": "Please enter password",
-      "passwordMinLength": "Password must be at least 6 characters"
-    },
-    "register": "Register",
-    "reset": "Reset Password",
-    "loginExpired": "Login Expired, Please Login Again"
+      "passwordMinLength": "Password must be at least 6 characters",
+      "confirmPasswordRequired": "Please enter confirm password",
+      "passwordMismatch": "Passwords do not match",
+      "verificationCodeRequired": "Please enter verification code",
+      "inviteCodeRequired": "Please enter invite code"
+    }
   },
   "intro": {
     "termsAndPolicyCaution(rich)": "By Continuing You Agree With ${tap(@:settings.support.terms)} and ${tap(@:settings.support.privacy)}",

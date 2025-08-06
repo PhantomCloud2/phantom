@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
 import 'package:phantom/store/index.dart';
 import 'package:provider/provider.dart';
@@ -107,7 +108,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                   ),
                                   const SizedBox(height: 16),
                                   Text(
-                                    '创建账号',
+                                    t.auth.register.createAccount,
                                     style: theme.textTheme.headlineMedium
                                         ?.copyWith(
                                       fontWeight: FontWeight.bold,
@@ -116,7 +117,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    '请完善您的账号信息',
+                                    t.auth.register.subtitle,
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       color: colorScheme.onSurface
                                           .withOpacity(0.7),
@@ -132,8 +133,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                   keyboardType: TextInputType.emailAddress,
                                   textInputAction: TextInputAction.next,
                                   decoration: InputDecoration(
-                                    labelText: '邮箱地址',
-                                    hintText: '请输入您的邮箱',
+                                    labelText: t.auth.emailLabel,
+                                    hintText: t.auth.emailHint,
                                     prefixIcon: Icon(
                                       Icons.email_outlined,
                                       color: colorScheme.primary,
@@ -160,12 +161,12 @@ class _RegisterPageState extends State<RegisterPage> {
                                   ),
                                   validator: (value) {
                                     if (value == null || value.isEmpty) {
-                                      return '请输入邮箱';
+                                      return t.auth.validation.emailRequired;
                                     }
                                     if (!RegExp(
                                             r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
                                         .hasMatch(value)) {
-                                      return '请输入有效的邮箱地址';
+                                      return t.auth.validation.emailInvalid;
                                     }
                                     return null;
                                   },
@@ -180,8 +181,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                             TextInputType.emailAddress,
                                         textInputAction: TextInputAction.next,
                                         decoration: InputDecoration(
-                                          labelText: '邮箱地址',
-                                          hintText: '请输入您的邮箱',
+                                          labelText: t.auth.emailLabel,
+                                          hintText: t.auth.emailHint,
                                           prefixIcon: Icon(
                                             Icons.email_outlined,
                                             color: colorScheme.primary,
@@ -216,7 +217,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                         ),
                                         validator: (value) {
                                           if (value == null || value.isEmpty) {
-                                            return '请输入邮箱';
+                                            return t
+                                                .auth.validation.emailRequired;
                                           }
                                           return null;
                                         },
@@ -276,8 +278,9 @@ class _RegisterPageState extends State<RegisterPage> {
                                         keyboardType: TextInputType.number,
                                         textInputAction: TextInputAction.next,
                                         decoration: InputDecoration(
-                                          labelText: '邮箱验证码',
-                                          hintText: '请输入验证码',
+                                          labelText:
+                                              t.auth.emailVerificationCode,
+                                          hintText: t.auth.verificationCodeHint,
                                           prefixIcon: Icon(
                                             Icons.mail_lock_outlined,
                                             color: colorScheme.primary,
@@ -307,7 +310,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                         ),
                                         validator: (value) {
                                           if (value == null || value.isEmpty) {
-                                            return '请输入验证码';
+                                            return t.auth.validation
+                                                .verificationCodeRequired;
                                           }
                                           return null;
                                         },
@@ -357,8 +361,9 @@ class _RegisterPageState extends State<RegisterPage> {
                                               )
                                             : Text(
                                                 _verificationCodeCountdown > 0
-                                                    ? '$_verificationCodeCountdown秒'
-                                                    : '发送验证码',
+                                                    ? '$_verificationCodeCountdown${t.general.sec}'
+                                                    : t.auth
+                                                        .sendVerificationCode,
                                                 style: const TextStyle(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w500,
@@ -376,8 +381,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                 controller: _passwordController,
                                 textInputAction: TextInputAction.next,
                                 decoration: InputDecoration(
-                                  labelText: '密码',
-                                  hintText: '请输入您的密码',
+                                  labelText: t.auth.passwordLabel,
+                                  hintText: t.auth.login.passwordHint,
                                   prefixIcon: Icon(
                                     Icons.lock_outline,
                                     color: colorScheme.primary,
@@ -405,10 +410,10 @@ class _RegisterPageState extends State<RegisterPage> {
                                 obscureText: true,
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return '请输入密码';
+                                    return t.auth.validation.passwordRequired;
                                   }
                                   if (value.length < 6) {
-                                    return '密码长度至少6位';
+                                    return t.auth.validation.passwordMinLength;
                                   }
                                   return null;
                                 },
@@ -420,8 +425,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                 controller: _confirmPasswordController,
                                 textInputAction: TextInputAction.next,
                                 decoration: InputDecoration(
-                                  labelText: '确认密码',
-                                  hintText: '请再次输入密码',
+                                  labelText: t.auth.confirmPasswordLabel,
+                                  hintText: t.auth.confirmPasswordHint,
                                   prefixIcon: Icon(
                                     Icons.lock_outline,
                                     color: colorScheme.primary,
@@ -449,10 +454,11 @@ class _RegisterPageState extends State<RegisterPage> {
                                 obscureText: true,
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return '请输入确认密码';
+                                    return t.auth.validation
+                                        .confirmPasswordRequired;
                                   }
                                   if (value != _passwordController.text) {
-                                    return '两次输入的密码不一致';
+                                    return t.auth.validation.passwordMismatch;
                                   }
                                   return null;
                                 },
@@ -465,8 +471,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                 textInputAction: TextInputAction.done,
                                 decoration: InputDecoration(
                                   labelText:
-                                      '邀请码 (${(store.config?.isInviteForce) == 1 ? '必' : '可不'}填)',
-                                  hintText: '请输入邀请码',
+                                      '${t.auth.register.inviteCodeLabel} (${(store.config?.isInviteForce) == 1 ? t.auth.register.inviteCodeRequired : t.auth.register.inviteCodeOptional})',
+                                  hintText: t.auth.register.inviteCodeHint,
                                   prefixIcon: Icon(
                                     Icons.turned_in_not_outlined,
                                     color: colorScheme.primary,
@@ -495,7 +501,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                 validator: (value) {
                                   if ((store.config?.isInviteForce) == 1) {
                                     if (value == null || (value.isEmpty)) {
-                                      return '请输入邀请码';
+                                      return t
+                                          .auth.validation.inviteCodeRequired;
                                     }
                                   }
                                   return null;
@@ -529,7 +536,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                           ),
                                         )
                                       : Text(
-                                          '立即注册',
+                                          t.auth.register.registerButton,
                                           style: theme.textTheme.titleMedium
                                               ?.copyWith(
                                             fontWeight: FontWeight.w600,
@@ -553,7 +560,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 16),
                                     child: Text(
-                                      '或',
+                                      t.auth.or,
                                       style:
                                           theme.textTheme.bodySmall?.copyWith(
                                         color: colorScheme.onSurface
@@ -593,7 +600,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '立即登录',
+                                          t.auth.login.loginButton,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -618,7 +625,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '重置密码',
+                                          t.auth.resetPassword,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -648,7 +655,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '已有账号？立即登录',
+                                          t.auth.alreadyHaveAccount,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -674,7 +681,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '忘记密码？重置密码',
+                                          t.auth.forgotPasswordReset,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -731,14 +738,16 @@ class _RegisterPageState extends State<RegisterPage> {
       // 显示验证码发送成功的提示
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('验证码发送成功')),
+          SnackBar(content: Text(t.auth.verificationCodeSent)),
         );
       }
     } catch (e) {
       // 显示错误信息
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('验证码发送失败：${e.toString()}')),
+          SnackBar(
+              content:
+                  Text('${t.auth.verificationCodeSendFailed}：${e.toString()}')),
         );
       }
     } finally {
@@ -777,7 +786,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('注册成功')),
+            SnackBar(content: Text(t.auth.register.registerSuccess)),
           );
           await store.fetchCommonConfig();
           await store.fetchUserInfo();
@@ -791,7 +800,9 @@ class _RegisterPageState extends State<RegisterPage> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('注册失败：${e.toString()}')),
+            SnackBar(
+                content:
+                    Text('${t.auth.register.registerFailed}：${e.toString()}')),
           );
         }
       } finally {

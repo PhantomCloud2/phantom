@@ -36,7 +36,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
       {
         'icon': Icons.person_add_alt,
         'activeIcon': Icons.person_add_alt,
-        'label': t.auth.register,
+        'label': t.auth.register.pageTitle,
         'index': 4,
       },
       {

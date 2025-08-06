@@ -114,8 +114,8 @@ class LoginPageState extends State<LoginPage> {
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 decoration: InputDecoration(
-                                  labelText: t.auth.login.emailLabel,
-                                  hintText: t.auth.login.emailHint,
+                                  labelText: t.auth.emailLabel,
+                                  hintText: t.auth.emailHint,
                                   prefixIcon: Icon(
                                     Icons.email_outlined,
                                     color: colorScheme.primary,
@@ -159,7 +159,7 @@ class LoginPageState extends State<LoginPage> {
                                 controller: _passwordController,
                                 textInputAction: TextInputAction.done,
                                 decoration: InputDecoration(
-                                  labelText: t.auth.login.passwordLabel,
+                                  labelText: t.auth.passwordLabel,
                                   hintText: t.auth.login.passwordHint,
                                   prefixIcon: Icon(
                                     Icons.lock_outline,

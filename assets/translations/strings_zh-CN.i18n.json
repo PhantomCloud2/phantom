@@ -42,7 +42,8 @@
     },
     "loading": "加载中...",
     "loadFailed": "加载失败: ${error}",
-    "retry": "重试"
+    "retry": "重试",
+    "sec": "秒"
   },
   "menu": {
     "store": "商城",
@@ -60,33 +61,56 @@
     "version": "版本号"
   },
   "auth": {
+    "emailLabel": "邮箱地址",
+    "emailHint": "请输入您的邮箱",
+    "passwordLabel": "密码",
+    "confirmPasswordLabel": "确认密码",
+    "confirmPasswordHint": "请再次输入密码",
+    "emailVerificationCode": "邮箱验证码",
+    "verificationCodeHint": "请输入验证码",
+    "sendVerificationCode": "发送验证码",
+    "verificationCodeSent": "验证码发送成功",
+    "verificationCodeSendFailed": "验证码发送失败",
+    "login": {
+      "pageTitle": "登录",
+      "welcomeBack": "欢迎回来",
+      "nextLine": "使用您的 @:general.appTitle 账号",
+      "passwordHint": "请输入您的密码",
+      "loginButton": "登 录",
+      "loginSuccess": "登录成功",
+      "loginFailed": "登录失败"
+    },
+    "register": {
+      "pageTitle": "注册",
+      "createAccount": "创建账号",
+      "subtitle": "请完善您的账号信息",
+      "inviteCodeLabel": "邀请码",
+      "inviteCodeRequired": "必填",
+      "inviteCodeOptional": "可不填",
+      "inviteCodeHint": "请输入邀请码",
+      "registerButton": "立即注册",
+      "registerSuccess": "注册成功",
+      "registerFailed": "注册失败"
+    },
+    "reset": "重置密码",
     "notLogin": "未登录",
     "or": "或",
     "registerNow": "立即注册",
     "resetPassword": "重置密码",
     "noAccountRegister": "还没有账号？立即注册",
     "forgotPasswordReset": "忘记密码？重置密码",
-    "login": {
-      "pageTitle": "登录",
-      "welcomeBack": "欢迎回来",
-      "nextLine": "使用您的 @:general.appTitle 账号",
-      "emailLabel": "邮箱地址",
-      "emailHint": "请输入您的邮箱",
-      "passwordLabel": "密码",
-      "passwordHint": "请输入您的密码",
-      "loginButton": "登 录",
-      "loginSuccess": "登录成功",
-      "loginFailed": "登录失败"
-    },
+    "alreadyHaveAccount": "已有账号？立即登录",
+    "loginExpired": "登录过期，请重新登录",
     "validation": {
       "emailRequired": "请输入邮箱",
       "emailInvalid": "请输入有效的邮箱地址",
       "passwordRequired": "请输入密码",
-      "passwordMinLength": "密码长度至少6位"
-    },
-    "register": "注册",
-    "reset": "重置密码",
-    "loginExpired": "登录过期，请重新登录"
+      "passwordMinLength": "密码长度至少6位",
+      "confirmPasswordRequired": "请输入确认密码",
+      "passwordMismatch": "两次输入的密码不一致",
+      "verificationCodeRequired": "请输入验证码",
+      "inviteCodeRequired": "请输入邀请码"
+    }
   },
   "intro": {
     "termsAndPolicyCaution(rich)": "继续即表示您同意 ${tap(@:settings.support.terms)} 和 ${tap(@:settings.support.privacy)}",
