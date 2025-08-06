@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/core/localization/translations.dart';
 import 'package:phantom/data/route.dart';
 import 'package:circle_nav_bar/circle_nav_bar.dart';
 import 'package:phantom/store/index.dart';
@@ -101,7 +102,7 @@ class _BottomNav extends State<BottomNav> {
       activeIndex: selectedIndex,
       onTap: (index) {
         if (!store.isLogin && index == 0) {
-          store.showAlert(context, '请先登录~');
+          store.showAlert(context, t.menu.needLogin);
           return;
         }
         setState(() {

@@ -202,9 +202,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
                                   border: Border.all(
                                       color: Colors.white.withOpacity(0.3)),
                                 ),
-                                child: const Text(
-                                  'Oi，请先登录 ~',
-                                  style: TextStyle(
+                                child: Text(
+                                  'Oi, ${t.menu.needLogin}',
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w600,
                                     fontSize: 16,

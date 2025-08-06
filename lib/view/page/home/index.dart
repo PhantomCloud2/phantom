@@ -394,7 +394,7 @@ class _HomeViewState extends State<HomeView> {
                   TextButton(
                     onPressed: () => toLogin(w),
                     child: Text(
-                      '请先登录 ~，戳我！',
+                      t.home.needLogin,
                       style: TextStyle(color: theme.colorScheme.secondary),
                     ),
                   ),

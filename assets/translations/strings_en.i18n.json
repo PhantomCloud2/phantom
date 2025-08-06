@@ -45,6 +45,22 @@
     "retry": "Retry",
     "sec": "sec"
   },
+  "menu": {
+    "needLogin": "Please login first",
+    "store": "Store",
+    "connect": "Connect",
+    "my": "My",
+    "home": "Home",
+    "settings": "Settings",
+    "more": {
+      "title": "More",
+      "order": "Orders",
+      "ticket": "Tickets",
+      "invite": "Invitation",
+      "cs": "Support"
+    },
+    "version": "Version"
+  },
   "onboarding": {
     "start": "Start",
     "next": "Next",
@@ -66,21 +82,6 @@
   },
   "splash": {
     "initErr": "Initialization failed: ${error}"
-  },
-  "menu": {
-    "store": "Store",
-    "connect": "Connect",
-    "my": "My",
-    "home": "Home",
-    "settings": "Settings",
-    "more": {
-      "title": "More",
-      "order": "Orders",
-      "ticket": "Tickets",
-      "invite": "Invitation",
-      "cs": "Support"
-    },
-    "version": "Version"
   },
   "auth": {
     "emailLabel": "Email Address",
@@ -154,6 +155,7 @@
     "start": "Start"
   },
   "home": {
+    "needLogin": "Please login first",
     "upgrade": "Upgrade package",
     "subCard": {
       "title": "Subscription Info",
