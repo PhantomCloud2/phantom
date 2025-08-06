@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/store/index.dart';
 import 'package:provider/provider.dart';
@@ -24,7 +25,7 @@ class _ChangePwdState extends State<ChangePwd> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: AppBar(
-          title: const Text("修改密码"),
+          title: Text(t.settings.account.resetPwd.listTitle),
         ),
         body: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -38,7 +39,7 @@ class _ChangePwdState extends State<ChangePwd> {
                   autofocus: true,
                   controller: _oldPwdController,
                   decoration: InputDecoration(
-                    labelText: '原密码',
+                    labelText: t.settings.account.resetPwd.oldPassword,
                     border: const OutlineInputBorder(),
                     prefixIcon: const Icon(Icons.lock_clock_outlined),
                     suffixIcon: _oldPwdController.text.isNotEmpty
@@ -51,10 +52,10 @@ class _ChangePwdState extends State<ChangePwd> {
                   },
                   validator: (value) {
                     if (value!.trim().isEmpty) {
-                      return '请输入原密码';
+                      return t.settings.account.resetPwd.oldPasswordRequired;
                     }
                     if (value.trim().length < 8) {
-                      return '密码长度至少 8 位';
+                      return t.settings.account.resetPwd.passwordMinLength;
                     }
                     return null;
                   },
@@ -63,7 +64,7 @@ class _ChangePwdState extends State<ChangePwd> {
                 TextFormField(
                   controller: _newPwdController,
                   decoration: InputDecoration(
-                      labelText: '新密码',
+                      labelText: t.settings.account.resetPwd.newPassword,
                       border: const OutlineInputBorder(),
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: _newPwdController.text.isNotEmpty
@@ -75,10 +76,10 @@ class _ChangePwdState extends State<ChangePwd> {
                   },
                   validator: (value) {
                     if (value!.trim().isEmpty) {
-                      return '请输入原密码';
+                      return t.settings.account.resetPwd.newPasswordRequired;
                     }
                     if (value.trim().length < 8) {
-                      return '密码长度至少 8 位';
+                      return t.settings.account.resetPwd.passwordMinLength;
                     }
                     return null;
                   },
@@ -87,7 +88,7 @@ class _ChangePwdState extends State<ChangePwd> {
                 TextFormField(
                   controller: _confirmController,
                   decoration: InputDecoration(
-                    labelText: '确认新密码',
+                    labelText: t.settings.account.resetPwd.confirmPassword,
                     border: const OutlineInputBorder(),
                     prefixIcon: const Icon(Icons.lock),
                     suffixIcon: _confirmController.text.isNotEmpty
@@ -100,13 +101,14 @@ class _ChangePwdState extends State<ChangePwd> {
                   },
                   validator: (value) {
                     if (value!.trim().isEmpty) {
-                      return '请输入原密码';
+                      return t
+                          .settings.account.resetPwd.confirmPasswordRequired;
                     }
                     if (value.trim().length < 8) {
-                      return '密码长度至少 8 位';
+                      return t.settings.account.resetPwd.passwordMinLength;
                     }
                     if (value != _newPwdController.text) {
-                      return '两次密码不一致';
+                      return t.settings.account.resetPwd.passwordMismatch;
                     }
                     return null;
                   },
@@ -123,7 +125,7 @@ class _ChangePwdState extends State<ChangePwd> {
                             height: 24,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('保存更改'),
+                        : Text(t.settings.account.resetPwd.saveChanges),
                   ),
                 ),
               ],
@@ -147,11 +149,11 @@ class _ChangePwdState extends State<ChangePwd> {
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            title: const Text('OK！'),
-            content: const Text('密码修改成功，请重新登录'),
+            title: Text(t.settings.account.resetPwd.success),
+            content: Text(t.settings.account.resetPwd.successMessage),
             actions: <Widget>[
               TextButton(
-                child: const Text('确定'),
+                child: Text(t.general.confirm),
                 onPressed: () {
                   prefs.remove('email');
                   prefs.remove('token');

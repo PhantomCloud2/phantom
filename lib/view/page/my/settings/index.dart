@@ -8,6 +8,7 @@ import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/view/page/my/change_pwd.dart';
 import 'package:phantom/view/page/my/settings/app/select_lang.dart';
 import 'package:phantom/view/page/my/settings/connect/proxy_mode.dart';
 import 'package:phantom/view/page/my/settings/privacy.dart';
@@ -377,11 +378,20 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
 
           // 账户管理分组
-          if (store.isLogin)
+          if (store.isLogin) ...[
             _buildSectionHeader(t.settings.account.sectionTitle),
-          if (store.isLogin)
             _buildSettingsCard(
               children: [
+                _buildSettingsTile(
+                  title: t.settings.account.resetPwd.listTitle,
+                  icon: Icons.lock_outline,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ChangePwd()),
+                    );
+                  },
+                ),
                 _buildSettingsTile(
                   title: t.settings.account.logout.listTitle,
                   icon: Icons.logout_outlined,
@@ -392,6 +402,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ],
             ),
+          ]
         ],
       ),
     );

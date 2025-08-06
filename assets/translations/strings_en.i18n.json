@@ -310,7 +310,7 @@
       "autoIpCheck": "Automatically Check Connection IP"
     },
     "connection": {
-      "sectionTitle": "Connection Settings",
+      "sectionTitle": "Connection",
       "proxyMode": {
         "listTitle": "Proxy Mode",
         "dialogTitle": "Select connection mode",
@@ -340,7 +340,9 @@
             "desc": "Intelligent recognition of traffic to be proxied"
           }
         }
-      }
+      },
+      "enterPort": "Enter Port Number",
+      "invalidPort": "Invalid Port Number"
     },
     "support": {
       "sectionTitle": "Updates & Support",
@@ -368,7 +370,21 @@
       }
     },
     "account": {
-      "sectionTitle": "Account Management",
+      "sectionTitle": "Account",
+      "resetPwd": {
+        "listTitle": "Reset Password",
+        "oldPassword": "Current Password",
+        "newPassword": "New Password",
+        "confirmPassword": "Confirm New Password",
+        "oldPasswordRequired": "Please enter current password",
+        "newPasswordRequired": "Please enter new password",
+        "confirmPasswordRequired": "Please confirm new password",
+        "passwordMinLength": "Password must be at least 8 characters",
+        "passwordMismatch": "Passwords do not match",
+        "saveChanges": "Save Changes",
+        "success": "Success!",
+        "successMessage": "Password changed successfully, please log in again"
+      },
       "logout": {
         "listTitle": "Logout",
         "confirm": "Are you sure you want to logout?",

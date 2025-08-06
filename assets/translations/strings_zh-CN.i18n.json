@@ -331,11 +331,7 @@
         }
       },
       "enterPort": "请输入端口号",
-      "invalidPort": "端口号无效",
-      "autoConnect": "自动连接",
-      "autoConnectDesc": "启动时自动连接",
-      "dnsSettings": "DNS设置",
-      "dnsSettingsDesc": "配置DNS服务器"
+      "invalidPort": "端口号无效"
     },
     "support": {
       "sectionTitle": "更新与支持",
@@ -368,6 +364,20 @@
         "listTitle": "退出登录",
         "confirm": "确定要退出登录吗？",
         "warning": "退出登录后，您需要重新登录才能使用服务。"
+      },
+      "resetPwd": {
+        "listTitle": "重置密码",
+        "oldPassword": "原密码",
+        "newPassword": "新密码",
+        "confirmPassword": "确认新密码",
+        "oldPasswordRequired": "请输入原密码",
+        "newPasswordRequired": "请输入新密码",
+        "confirmPasswordRequired": "请确认新密码",
+        "passwordMinLength": "密码长度至少 8 位",
+        "passwordMismatch": "两次密码不一致",
+        "saveChanges": "保存更改",
+        "success": "成功！",
+        "successMessage": "密码修改成功，请重新登录"
       }
     }
   },
