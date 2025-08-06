@@ -739,7 +739,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: Text(t.general.ok),
+                  child: Text(t.general.confirm),
                 ),
               ],
             );
