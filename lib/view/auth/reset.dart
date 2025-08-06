@@ -299,7 +299,7 @@ class _ResetPageState extends State<ResetPage> {
                                   if (value == null || value.isEmpty) {
                                     return t.auth.validation.passwordRequired;
                                   }
-                                  if (value.length < 6) {
+                                  if (value.length < 8) {
                                     return t.auth.validation.passwordMinLength;
                                   }
                                   return null;
