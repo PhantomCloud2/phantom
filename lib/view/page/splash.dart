@@ -56,7 +56,7 @@ class _SplashPageState extends State<SplashPage> {
 
       if (!mounted) return;
 
-      if (!isFirstLaunch) {
+      if (isFirstLaunch) {
         // 首次启动，导航到引导页
         context.go('/onboarding');
         // 更新首次启动状态
