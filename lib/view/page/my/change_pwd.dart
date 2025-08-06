@@ -55,7 +55,7 @@ class _ChangePwdState extends State<ChangePwd> {
                       return t.settings.account.resetPwd.oldPasswordRequired;
                     }
                     if (value.trim().length < 8) {
-                      return t.settings.account.resetPwd.passwordMinLength;
+                      return t.auth.validation.passwordMinLength;
                     }
                     return null;
                   },
@@ -64,7 +64,7 @@ class _ChangePwdState extends State<ChangePwd> {
                 TextFormField(
                   controller: _newPwdController,
                   decoration: InputDecoration(
-                      labelText: t.settings.account.resetPwd.newPassword,
+                      labelText: t.auth.reset.newPasswordLabel,
                       border: const OutlineInputBorder(),
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: _newPwdController.text.isNotEmpty
@@ -79,7 +79,7 @@ class _ChangePwdState extends State<ChangePwd> {
                       return t.settings.account.resetPwd.newPasswordRequired;
                     }
                     if (value.trim().length < 8) {
-                      return t.settings.account.resetPwd.passwordMinLength;
+                      return t.auth.validation.passwordMinLength;
                     }
                     return null;
                   },
@@ -88,7 +88,7 @@ class _ChangePwdState extends State<ChangePwd> {
                 TextFormField(
                   controller: _confirmController,
                   decoration: InputDecoration(
-                    labelText: t.settings.account.resetPwd.confirmPassword,
+                    labelText: t.auth.reset.confirmNewPasswordLabel,
                     border: const OutlineInputBorder(),
                     prefixIcon: const Icon(Icons.lock),
                     suffixIcon: _confirmController.text.isNotEmpty
@@ -105,10 +105,10 @@ class _ChangePwdState extends State<ChangePwd> {
                           .settings.account.resetPwd.confirmPasswordRequired;
                     }
                     if (value.trim().length < 8) {
-                      return t.settings.account.resetPwd.passwordMinLength;
+                      return t.auth.validation.passwordMinLength;
                     }
                     if (value != _newPwdController.text) {
-                      return t.settings.account.resetPwd.passwordMismatch;
+                      return t.auth.validation.passwordMismatch;
                     }
                     return null;
                   },
