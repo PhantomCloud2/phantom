@@ -314,7 +314,7 @@ class LoginPageState extends State<LoginPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          t.auth.resetPassword,
+                                          t.auth.reset.pageTitle,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,

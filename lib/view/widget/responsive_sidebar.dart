@@ -42,7 +42,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
       {
         'icon': Icons.lock_outline,
         'activeIcon': Icons.lock,
-        'label': t.auth.reset,
+        'label': t.auth.reset.pageTitle,
         'index': 5,
       },
     ];

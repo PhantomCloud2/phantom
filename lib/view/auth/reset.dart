@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
 import 'package:phantom/store/index.dart';
 import 'package:provider/provider.dart';
@@ -94,7 +95,7 @@ class _ResetPageState extends State<ResetPage> {
                                   ),
                                   const SizedBox(height: 16),
                                   Text(
-                                    '重置密码',
+                                    t.auth.reset.pageTitle,
                                     style: theme.textTheme.headlineMedium
                                         ?.copyWith(
                                       fontWeight: FontWeight.bold,
@@ -103,7 +104,7 @@ class _ResetPageState extends State<ResetPage> {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    '请输入您的邮箱和新密码',
+                                    t.auth.reset.subtitle,
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       color: colorScheme.onSurface
                                           .withOpacity(0.7),
@@ -119,8 +120,8 @@ class _ResetPageState extends State<ResetPage> {
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 decoration: InputDecoration(
-                                  labelText: '邮箱地址',
-                                  hintText: '请输入您的邮箱',
+                                  labelText: t.auth.emailLabel,
+                                  hintText: t.auth.emailHint,
                                   prefixIcon: Icon(
                                     Icons.email_outlined,
                                     color: colorScheme.primary,
@@ -147,12 +148,12 @@ class _ResetPageState extends State<ResetPage> {
                                 ),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return '请输入邮箱';
+                                    return t.auth.validation.emailRequired;
                                   }
                                   if (!RegExp(
                                           r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
                                       .hasMatch(value)) {
-                                    return '请输入有效的邮箱地址';
+                                    return t.auth.validation.emailInvalid;
                                   }
                                   return null;
                                 },
@@ -169,8 +170,8 @@ class _ResetPageState extends State<ResetPage> {
                                       keyboardType: TextInputType.number,
                                       textInputAction: TextInputAction.next,
                                       decoration: InputDecoration(
-                                        labelText: '邮箱验证码',
-                                        hintText: '请输入验证码',
+                                        labelText: t.auth.emailVerificationCode,
+                                        hintText: t.auth.verificationCodeHint,
                                         prefixIcon: Icon(
                                           Icons.mail_lock_outlined,
                                           color: colorScheme.primary,
@@ -200,7 +201,8 @@ class _ResetPageState extends State<ResetPage> {
                                       ),
                                       validator: (value) {
                                         if (value == null || value.isEmpty) {
-                                          return '请输入验证码';
+                                          return t.auth.validation
+                                              .verificationCodeRequired;
                                         }
                                         return null;
                                       },
@@ -248,8 +250,8 @@ class _ResetPageState extends State<ResetPage> {
                                             )
                                           : Text(
                                               _verificationCodeCountdown > 0
-                                                  ? '$_verificationCodeCountdown秒'
-                                                  : '发送验证码',
+                                                  ? '$_verificationCodeCountdown${t.general.sec}'
+                                                  : t.auth.sendVerificationCode,
                                               style: const TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w500,
@@ -266,8 +268,8 @@ class _ResetPageState extends State<ResetPage> {
                                 controller: _passwordController,
                                 textInputAction: TextInputAction.next,
                                 decoration: InputDecoration(
-                                  labelText: '新密码',
-                                  hintText: '请输入您的新密码',
+                                  labelText: t.auth.reset.newPasswordLabel,
+                                  hintText: t.auth.reset.newPasswordHint,
                                   prefixIcon: Icon(
                                     Icons.lock_outline,
                                     color: colorScheme.primary,
@@ -295,10 +297,10 @@ class _ResetPageState extends State<ResetPage> {
                                 obscureText: true,
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return '请输入密码';
+                                    return t.auth.validation.passwordRequired;
                                   }
                                   if (value.length < 6) {
-                                    return '密码长度至少6位';
+                                    return t.auth.validation.passwordMinLength;
                                   }
                                   return null;
                                 },
@@ -310,8 +312,9 @@ class _ResetPageState extends State<ResetPage> {
                                 controller: _confirmPasswordController,
                                 textInputAction: TextInputAction.done,
                                 decoration: InputDecoration(
-                                  labelText: '确认新密码',
-                                  hintText: '请再次输入新密码',
+                                  labelText:
+                                      t.auth.reset.confirmNewPasswordLabel,
+                                  hintText: t.auth.reset.confirmNewPasswordHint,
                                   prefixIcon: Icon(
                                     Icons.lock_outline,
                                     color: colorScheme.primary,
@@ -340,10 +343,11 @@ class _ResetPageState extends State<ResetPage> {
                                 onFieldSubmitted: (_) => _handleReset(),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return '请输入确认密码';
+                                    return t.auth.validation
+                                        .confirmPasswordRequired;
                                   }
                                   if (value != _passwordController.text) {
-                                    return '两次输入的密码不一致';
+                                    return t.auth.validation.passwordMismatch;
                                   }
                                   return null;
                                 },
@@ -376,7 +380,7 @@ class _ResetPageState extends State<ResetPage> {
                                           ),
                                         )
                                       : Text(
-                                          '立即重置',
+                                          t.auth.reset.button,
                                           style: theme.textTheme.titleMedium
                                               ?.copyWith(
                                             fontWeight: FontWeight.w600,
@@ -400,7 +404,7 @@ class _ResetPageState extends State<ResetPage> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 16),
                                     child: Text(
-                                      '或',
+                                      t.auth.or,
                                       style:
                                           theme.textTheme.bodySmall?.copyWith(
                                         color: colorScheme.onSurface
@@ -440,7 +444,7 @@ class _ResetPageState extends State<ResetPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '返回登录',
+                                          t.auth.reset.backToLogin,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -465,7 +469,7 @@ class _ResetPageState extends State<ResetPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '立即注册',
+                                          t.auth.registerNow,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -495,7 +499,7 @@ class _ResetPageState extends State<ResetPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '返回登录',
+                                          t.auth.reset.backToLogin,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -521,7 +525,7 @@ class _ResetPageState extends State<ResetPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '立即注册',
+                                          t.auth.registerNow,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -572,14 +576,16 @@ class _ResetPageState extends State<ResetPage> {
       // 显示验证码发送成功的提示
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('验证码发送成功')),
+          SnackBar(content: Text(t.auth.verificationCodeSent)),
         );
       }
     } catch (e) {
       // 显示错误信息
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('验证码发送失败：${e.toString()}')),
+          SnackBar(
+              content:
+                  Text('${t.auth.verificationCodeSendFailed}：${e.toString()}')),
         );
       }
     } finally {
@@ -607,27 +613,28 @@ class _ResetPageState extends State<ResetPage> {
             context: context,
             builder: (BuildContext context) {
               return AlertDialog(
-                title: const Text('密码重置成功！'),
+                title: Text(t.auth.reset.successTitle),
                 content: SizedBox(
                   height: 100,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('请牢记你的用户名和密码'),
-                      Text('新的邮箱：${_emailController.text}'),
-                      Text('新的密码：${_passwordController.text}'),
+                      Text(t.auth.reset.successContent),
+                      Text(t.auth.reset.newEmail(email: _emailController.text)),
+                      Text(t.auth.reset
+                          .newPassword(password: _passwordController.text)),
                     ],
                   ),
                 ),
                 actions: <Widget>[
                   TextButton(
-                    child: const Text('关闭'),
+                    child: Text(t.general.close),
                     onPressed: () {
                       Navigator.of(context).pop();
                     },
                   ),
                   TextButton(
-                    child: const Text('前往登录'),
+                    child: Text(t.auth.reset.goToLogin),
                     onPressed: () {
                       Navigator.of(context).pop();
                       context.go('/auth/login');
@@ -641,7 +648,7 @@ class _ResetPageState extends State<ResetPage> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('重置失败：${e.toString()}')),
+            SnackBar(content: Text('${t.auth.reset.failed}：${e.toString()}')),
           );
         }
       } finally {

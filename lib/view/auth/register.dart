@@ -625,7 +625,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          t.auth.resetPassword,
+                                          t.auth.reset.pageTitle,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
