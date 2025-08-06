@@ -62,7 +62,29 @@
   },
   "auth": {
     "notLogin": "Not Logged In",
-    "login": "Login",
+    "or": "or",
+    "registerNow": "Register Now",
+    "resetPassword": "Reset Password",
+    "noAccountRegister": "Don't have an account? Register now",
+    "forgotPasswordReset": "Forgot password? Reset password",
+    "login": {
+      "pageTitle": "Login",
+      "welcomeBack": "Welcome Back",
+      "nextLine": "Using your @:general.appTitle account",
+      "emailLabel": "Email Address",
+      "emailHint": "Please enter your email",
+      "passwordLabel": "Password",
+      "passwordHint": "Please enter your password",
+      "loginButton": "Login",
+      "loginSuccess": "Login successful",
+      "loginFailed": "Login failed"
+    },
+    "validation": {
+      "emailRequired": "Please enter email",
+      "emailInvalid": "Please enter a valid email address",
+      "passwordRequired": "Please enter password",
+      "passwordMinLength": "Password must be at least 6 characters"
+    },
     "register": "Register",
     "reset": "Reset Password",
     "loginExpired": "Login Expired, Please Login Again"
@@ -327,7 +349,7 @@
       },
       "localPort": "Local Port",
       "localPortDesc": "Local HTTP/SOCKS5 proxy port, do not modify unless necessary",
-      "routeMode":{
+      "routeMode": {
         "listTitle": "Route Mode",
         "dialogTitle": "Select Route Mode",
         "mode": {

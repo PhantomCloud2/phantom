@@ -61,7 +61,29 @@
   },
   "auth": {
     "notLogin": "未登录",
-    "login": "登录",
+    "or": "或",
+    "registerNow": "立即注册",
+    "resetPassword": "重置密码",
+    "noAccountRegister": "还没有账号？立即注册",
+    "forgotPasswordReset": "忘记密码？重置密码",
+    "login": {
+      "pageTitle": "登录",
+      "welcomeBack": "欢迎回来",
+      "nextLine": "使用您的 @:general.appTitle 账号",
+      "emailLabel": "邮箱地址",
+      "emailHint": "请输入您的邮箱",
+      "passwordLabel": "密码",
+      "passwordHint": "请输入您的密码",
+      "loginButton": "登 录",
+      "loginSuccess": "登录成功",
+      "loginFailed": "登录失败"
+    },
+    "validation": {
+      "emailRequired": "请输入邮箱",
+      "emailInvalid": "请输入有效的邮箱地址",
+      "passwordRequired": "请输入密码",
+      "passwordMinLength": "密码长度至少6位"
+    },
     "register": "注册",
     "reset": "重置密码",
     "loginExpired": "登录过期，请重新登录"

@@ -30,7 +30,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
       {
         'icon': Icons.login,
         'activeIcon': Icons.login,
-        'label': t.auth.login,
+        'label': t.auth.login.pageTitle,
         'index': 3,
       },
       {

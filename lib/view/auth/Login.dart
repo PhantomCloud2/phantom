@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
 import 'package:phantom/services/http_client.dart';
 import 'package:phantom/store/index.dart';
@@ -9,13 +10,13 @@ import 'package:go_router/go_router.dart';
 final authService = AuthService();
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({Key? key}) : super(key: key);
+  const LoginPage({super.key});
 
   @override
-  _LoginPageState createState() => _LoginPageState();
+  LoginPageState createState() => LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -88,7 +89,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                   const SizedBox(height: 16),
                                   Text(
-                                    '欢迎回来',
+                                    t.auth.login.welcomeBack,
                                     style: theme.textTheme.headlineMedium
                                         ?.copyWith(
                                       fontWeight: FontWeight.bold,
@@ -97,7 +98,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    '使用您的 Phantom 账号',
+                                    t.auth.login.nextLine,
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       color: colorScheme.onSurface
                                           .withOpacity(0.7),
@@ -113,8 +114,8 @@ class _LoginPageState extends State<LoginPage> {
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 decoration: InputDecoration(
-                                  labelText: '邮箱地址',
-                                  hintText: '请输入您的邮箱',
+                                  labelText: t.auth.login.emailLabel,
+                                  hintText: t.auth.login.emailHint,
                                   prefixIcon: Icon(
                                     Icons.email_outlined,
                                     color: colorScheme.primary,
@@ -141,12 +142,12 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return '请输入邮箱';
+                                    return t.auth.validation.emailRequired;
                                   }
                                   if (!RegExp(
                                           r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
                                       .hasMatch(value)) {
-                                    return '请输入有效的邮箱地址';
+                                    return t.auth.validation.emailInvalid;
                                   }
                                   return null;
                                 },
@@ -158,8 +159,8 @@ class _LoginPageState extends State<LoginPage> {
                                 controller: _passwordController,
                                 textInputAction: TextInputAction.done,
                                 decoration: InputDecoration(
-                                  labelText: '密码',
-                                  hintText: '请输入您的密码',
+                                  labelText: t.auth.login.passwordLabel,
+                                  hintText: t.auth.login.passwordHint,
                                   prefixIcon: Icon(
                                     Icons.lock_outline,
                                     color: colorScheme.primary,
@@ -188,10 +189,10 @@ class _LoginPageState extends State<LoginPage> {
                                 onFieldSubmitted: (_) => _handleLogin(),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return '请输入密码';
+                                    return t.auth.validation.passwordRequired;
                                   }
                                   if (value.length < 6) {
-                                    return '密码长度至少6位';
+                                    return t.auth.validation.passwordMinLength;
                                   }
                                   return null;
                                 },
@@ -224,7 +225,7 @@ class _LoginPageState extends State<LoginPage> {
                                           ),
                                         )
                                       : Text(
-                                          '登 录',
+                                          t.auth.login.loginButton,
                                           style: theme.textTheme.titleMedium
                                               ?.copyWith(
                                             fontWeight: FontWeight.w600,
@@ -248,7 +249,7 @@ class _LoginPageState extends State<LoginPage> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 16),
                                     child: Text(
-                                      '或',
+                                      t.auth.or,
                                       style:
                                           theme.textTheme.bodySmall?.copyWith(
                                         color: colorScheme.onSurface
@@ -288,7 +289,7 @@ class _LoginPageState extends State<LoginPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '立即注册',
+                                          t.auth.registerNow,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -313,7 +314,7 @@ class _LoginPageState extends State<LoginPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '重置密码',
+                                          t.auth.resetPassword,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -343,7 +344,7 @@ class _LoginPageState extends State<LoginPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '还没有账号？立即注册',
+                                          t.auth.noAccountRegister,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -369,7 +370,7 @@ class _LoginPageState extends State<LoginPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          '忘记密码？重置密码',
+                                          t.auth.forgotPasswordReset,
                                           style: TextStyle(
                                             color: colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -417,7 +418,7 @@ class _LoginPageState extends State<LoginPage> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('登录成功')),
+            SnackBar(content: Text(t.auth.login.loginSuccess)),
           );
           await store.fetchCommonConfig();
           await store.fetchUserInfo();
@@ -431,7 +432,8 @@ class _LoginPageState extends State<LoginPage> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('登录失败：${e.toString()}')),
+            SnackBar(
+                content: Text('${t.auth.login.loginFailed}：${e.toString()}')),
           );
         }
       } finally {
