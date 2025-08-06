@@ -283,6 +283,7 @@
   },
   "settings": {
     "pageTitle": "Settings",
+    "reqReCon": "Changes require reconnection to take effect!",
     "requiresRestartMsg": "For this to take effect restart the app",
     "experimental": "Experimental",
     "experimentalMsg": "Features with Experimental flag are still in development and might cause issues.",
@@ -316,7 +317,20 @@
     },
     "connection": {
       "sectionTitle": "Connection Settings",
-      "proxyMode": "Proxy Mode",
+      "proxyMode": {
+        "listTitle": "Proxy Mode",
+        "dialogTitle": "Select connection mode",
+        "mode": {
+          "mixed": {
+            "name": "Default",
+            "desc": "Only proxy browser traffic and open a local HTTP/SOCKS5 tunnel at the same time"
+          },
+          "tun": {
+            "name": "Virtual Network Card",
+            "desc": "Proxy all application traffic, more privacy, preferred for gaming"
+          }
+        }
+      },
       "localPort": "Local Port",
       "localPortDesc": "Local HTTP/SOCKS5 proxy port, do not modify unless necessary",
       "routeMode": "Route Mode",

@@ -237,8 +237,8 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               if (isDesktop)
                 _buildSettingsTile(
-                  title: t.settings.connection.proxyMode,
-                  subtitle: ProxyModeDialog.currentProxyMode.displayName,
+                  title: t.settings.connection.proxyMode.listTitle,
+                  subtitle: ProxyModeDialog.currentProxyMode.title,
                   icon: Icons.account_tree_outlined,
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => ProxyModeDialog.show(context, () {

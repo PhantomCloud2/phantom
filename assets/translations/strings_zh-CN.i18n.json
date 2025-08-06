@@ -282,6 +282,7 @@
   },
   "settings": {
     "pageTitle": "设置",
+    "reqReCon": "修改后需要重新连接才可生效！",
     "requiresRestartMsg": "要使其生效，请重新启动应用程序",
     "experimental": "实验性选项",
     "experimentalMsg": "带有实验标志的功能仍在开发中，可能会出现问题。",
@@ -315,7 +316,20 @@
     },
     "connection": {
       "sectionTitle": "连接设置",
-      "proxyMode": "连接模式",
+      "proxyMode": {
+        "listTitle": "连接模式",
+        "dialogTitle": "选择连接模式",
+        "mode": {
+          "mixed": {
+            "name": "默认",
+            "desc": "仅接管该设备上浏览器的流量，并同时开启一条本地 HTTP/SOCKS5 隧道"
+          },
+          "tun": {
+            "name": "虚拟网卡",
+            "desc": "接管该设备上的所有应用流量，隐私性更强，玩游戏首选"
+          }
+        }
+      },
       "localPort": "本地端口",
       "localPortDesc": "本地 HTTP/SOCKS5 代理端口，非必要请勿修改",
       "routeMode": "路由模式",

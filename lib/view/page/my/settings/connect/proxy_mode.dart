@@ -1,16 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/data/settings.dart';
+import 'package:phantom/gen/translations.g.dart';
 
 enum ProxyMode {
-  mixed('默认', '默认', '仅接管该设备上浏览器的流量，并同时开启一条本地 HTTP/SOCKS5 隧道', 'mixed'),
-  tun('虚拟网卡', '虚拟网卡', '接管该设备上的所有应用流量，隐私性更强，玩游戏首选', 'tun');
+  mixed('mixed'),
+  tun('tun');
 
-  const ProxyMode(this.displayName, this.title, this.description, this.value);
+  const ProxyMode(this.value);
 
-  final String displayName;
-  final String title;
-  final String description;
   final String value;
+
+  /// 获取标题
+  String get title {
+    switch (this) {
+      case ProxyMode.mixed:
+        return t.settings.connection.proxyMode.mode.mixed.name;
+      case ProxyMode.tun:
+        return t.settings.connection.proxyMode.mode.tun.name;
+    }
+  }
+
+  /// 获取描述
+  String get description {
+    switch (this) {
+      case ProxyMode.mixed:
+        return t.settings.connection.proxyMode.mode.mixed.desc;
+      case ProxyMode.tun:
+        return t.settings.connection.proxyMode.mode.tun.desc;
+    }
+  }
 
   static ProxyMode fromString(String value) {
     return ProxyMode.values.firstWhere(
@@ -35,7 +53,7 @@ class ProxyModeDialog {
             borderRadius: BorderRadius.circular(24),
           ),
           title: Text(
-            '选择代理模式',
+            t.settings.connection.proxyMode.dialogTitle,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w500,
                 ),
@@ -49,8 +67,8 @@ class ProxyModeDialog {
                       mode, dialogContext, context, onChanged))
                   .toList(),
               const SizedBox(height: 8),
-              const Text(
-                '修改后需要重新连接才可生效！',
+              Text(
+                t.settings.reqReCon,
                 textAlign: TextAlign.left,
                 textWidthBasis: TextWidthBasis.longestLine,
               )
@@ -64,7 +82,7 @@ class ProxyModeDialog {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('取消'),
+              child: Text(t.general.cancel),
             ),
           ],
         );
