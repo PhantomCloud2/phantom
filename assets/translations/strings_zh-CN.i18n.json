@@ -60,6 +60,9 @@
     },
     "version": "版本号"
   },
+  "splash": {
+    "initErr": "初始化失败：${error}"
+  },
   "auth": {
     "emailLabel": "邮箱地址",
     "emailHint": "请输入您的邮箱",

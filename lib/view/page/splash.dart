@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:provider/provider.dart';
@@ -72,7 +73,7 @@ class _SplashPageState extends State<SplashPage> {
       debugPrint('初始化错误: $e');
       if (mounted) {
         setState(() {
-          _errorMessage = '初始化失败: ${e.toString()}';
+          _errorMessage = t.splash.initErr(error: e.toString());
         });
       }
     }
@@ -138,7 +139,7 @@ class _SplashPageState extends State<SplashPage> {
                   _navigateToNextScreen(); // 重试
                 },
                 icon: const Icon(Icons.refresh),
-                label: const Text('重试'),
+                label: Text(t.general.retry),
               )
             ] else
               CircularProgressIndicator(

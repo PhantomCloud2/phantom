@@ -45,6 +45,9 @@
     "retry": "Retry",
     "sec": "sec"
   },
+  "splash": {
+    "initErr": "Initialization failed: ${error}"
+  },
   "menu": {
     "store": "Store",
     "connect": "Connect",
