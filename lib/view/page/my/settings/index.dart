@@ -186,7 +186,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        title: const Text('应用设置'),
+        title: Text(t.settings.pageTitle),
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -232,12 +232,12 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
 
           // 连接设置分组
-          _buildSectionHeader('连接设置'),
+          _buildSectionHeader(t.settings.connection.sectionTitle),
           _buildSettingsCard(
             children: [
               if (isDesktop)
                 _buildSettingsTile(
-                  title: '连接模式',
+                  title: t.settings.connection.proxyMode,
                   subtitle: ProxyModeDialog.currentProxyMode.displayName,
                   icon: Icons.account_tree_outlined,
                   trailing: const Icon(Icons.chevron_right),
@@ -249,16 +249,16 @@ class _SettingsPageState extends State<SettingsPage> {
               if (isDesktop &&
                   ProxyModeDialog.currentProxyMode.value == 'mixed')
                 _buildSettingsTile(
-                  title: '本地端口',
+                  title: t.settings.connection.localPort,
                   subtitle: AppSettings.listenPort.value.toString(),
                   icon: Icons.nat,
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     InputDialog.show(
                       context: context,
-                      title: '本地端口',
-                      hintText: '请输入端口号',
-                      descText: '本地 HTTP/SOCKS5 代理端口，非必要请勿修改',
+                      title: t.settings.connection.localPort,
+                      hintText: t.settings.connection.enterPort,
+                      descText: t.settings.connection.localPortDesc,
                       initialValue: AppSettings.listenPort.value.toString(),
                       keyboardType: TextInputType.number,
                       useRootNavigator: false,
@@ -274,14 +274,15 @@ class _SettingsPageState extends State<SettingsPage> {
                           AppSettings.listenPort.value = port;
                           setState(() {});
                         } else {
-                          store.showAlert(context, '端口号无效');
+                          store.showAlert(
+                              context, t.settings.connection.invalidPort);
                         }
                       },
                     );
                   },
                 ),
               _buildSettingsTile(
-                title: '路由模式',
+                title: t.settings.connection.routeMode,
                 subtitle: RouteModeDialog.currentRouteMode.displayName,
                 icon: Icons.location_pin,
                 trailing: const Icon(Icons.chevron_right),
@@ -315,13 +316,16 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
 
           // 更新与支持分组
-          _buildSectionHeader('更新与支持'),
+          _buildSectionHeader(t.settings.support.sectionTitle),
           _buildSettingsCard(
             children: [
               if (store.isLogin)
                 _buildSettingsTile(
-                  title: checkLoading ? '正在检查中...' : '检查更新',
-                  subtitle: '当前版本: $currentVersion',
+                  title: checkLoading
+                      ? t.settings.support.update.checking
+                      : t.settings.support.update.listTitle,
+                  subtitle:
+                      '${t.settings.support.update.currentVersion}: $currentVersion',
                   icon: Icons.system_update_outlined,
                   trailing: checkLoading
                       ? SizedBox(
@@ -336,7 +340,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   onTap: checkLoading ? null : checkForUpdates,
                 ),
               _buildSettingsTile(
-                title: '服务条款',
+                title: t.settings.support.terms,
                 icon: Icons.description_outlined,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
@@ -349,7 +353,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
               _buildSettingsTile(
-                title: '隐私政策',
+                title: t.settings.support.privacy,
                 icon: Icons.privacy_tip_outlined,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
@@ -361,7 +365,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
               _buildSettingsTile(
-                title: '关于',
+                title: t.settings.support.about.listTitle,
                 icon: Icons.info_outline,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _showAboutDialog(),
@@ -371,12 +375,13 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
 
           // 账户管理分组
-          if (store.isLogin) _buildSectionHeader('账户管理'),
+          if (store.isLogin)
+            _buildSectionHeader(t.settings.account.sectionTitle),
           if (store.isLogin)
             _buildSettingsCard(
               children: [
                 _buildSettingsTile(
-                  title: '退出登录',
+                  title: t.settings.account.logout.listTitle,
                   icon: Icons.logout_outlined,
                   titleColor: colorScheme.error,
                   iconColor: colorScheme.error,
@@ -402,7 +407,7 @@ class _SettingsPageState extends State<SettingsPage> {
             borderRadius: BorderRadius.circular(24),
           ),
           title: Text(
-            '关于应用',
+            t.settings.support.about.dialogTitle,
             style: themeData.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -446,7 +451,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 20),
               Text(
-                '感谢您使用我们的应用。如有任何问题或建议，请联系客服。',
+                t.settings.support.about.thanks,
                 style: themeData.textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -464,7 +469,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               ),
-              child: const Text('确定'),
+              child: Text(t.general.confirm),
             ),
           ],
         );
@@ -503,11 +508,8 @@ class _SettingsPageState extends State<SettingsPage> {
             useRootNavigator: false,
             builder: (context) {
               return AlertDialog(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
                 title: Text(
-                  '版本更新',
+                  t.settings.support.update.dialogTitle,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -535,7 +537,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              '有新版本可用！',
+                              t.settings.support.update.newVersion,
                               style: Theme.of(context)
                                   .textTheme
                                   .titleMedium
@@ -549,12 +551,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      '当前版本：$currentVersion',
+                      '${t.settings.support.update.currentVersion}：$currentVersion',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '最新版本：$newVersion',
+                      '${t.settings.support.update.latestVersion}：$newVersion',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w500,
@@ -562,7 +564,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '点击下载按钮即可获取最新版本。',
+                      t.settings.support.update.clickToDownload,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant,
@@ -578,7 +580,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text('取消'),
+                    child: Text(t.general.cancel),
                   ),
                   FilledButton(
                     onPressed: () {
@@ -592,7 +594,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text('下载'),
+                    child: Text(t.settings.support.update.download),
                   ),
                 ],
               );
@@ -610,7 +612,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   borderRadius: BorderRadius.circular(24),
                 ),
                 title: Text(
-                  '版本更新',
+                  t.settings.support.update.dialogTitle,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -637,7 +639,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              '您的 ${p?.appName} 当前为最新版本！',
+                              t.settings.support.update
+                                  .latest(appName: p?.appName ?? ''),
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyLarge
@@ -659,7 +662,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text('我知道啦'),
+                    child: Text(t.settings.support.update.gotIt),
                   ),
                 ],
               );
@@ -678,7 +681,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 borderRadius: BorderRadius.circular(24),
               ),
               title: Text(
-                '错误',
+                t.general.error,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -705,7 +708,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            '检查更新时出错：$e',
+                            t.settings.support.update
+                                .errorMsg(error: e.toString()),
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                         ),
@@ -722,7 +726,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text('确定'),
+                  child: Text(t.general.ok),
                 ),
               ],
             );
@@ -751,7 +755,7 @@ class _SettingsPageState extends State<SettingsPage> {
             borderRadius: BorderRadius.circular(24),
           ),
           title: Text(
-            '注意',
+            t.general.warn,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -778,7 +782,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        '你真的要退出登录吗？',
+                        t.settings.account.logout.confirm,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w500,
                             ),
@@ -799,7 +803,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('取消'),
+              child: Text(t.general.cancel),
             ),
             FilledButton(
               onPressed: () async {
@@ -826,7 +830,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('确定'),
+              child: Text(t.general.confirm),
             ),
           ],
         );

@@ -29,8 +29,9 @@
     "confirm": "Confirm",
     "tips": "Tips",
     "reqFail": "Request Failed",
-    "warn": "Warning",
     "error": "Error",
+    "warn": "Warning",
+    "ok": "OK",
     "netErr": "Network Error",
     "serverErr": "Server Error, Please Try Again Later",
     "backendUrlErr": "Cannot connect to the server",
@@ -67,7 +68,7 @@
     "loginExpired": "Login Expired, Please Login Again"
   },
   "intro": {
-    "termsAndPolicyCaution(rich)": "By Continuing You Agree With ${tap(@:about.termsAndConditions)}",
+    "termsAndPolicyCaution(rich)": "By Continuing You Agree With ${tap(@:settings.support.terms)} and ${tap(@:settings.support.privacy)}",
     "start": "Start"
   },
   "home": {
@@ -201,7 +202,7 @@
       "s4": "Converted"
     }
   },
-  "invite":{
+  "invite": {
     "pageTitle": "Invite Friends",
     "description": "When your friends install Phantom and fill in your invitation code during registration, the invitation is successful. You will receive",
     "commissionRate": "commission from your friends' recharge amount. The commission balance will be automatically credited to your commission balance after system confirmation.",
@@ -313,69 +314,51 @@
       "hapticFeedback": "Haptic Feedback",
       "autoIpCheck": "Automatically Check Connection IP"
     },
-    "advanced": {
-      "sectionTitle": "Advanced",
-      "debugMode": "Debug Mode",
-      "debugModeMsg": "Restart the app for applying this change",
-      "memoryLimit": "Memory Limit",
-      "memoryLimitMsg": "Enable if you're experiencing out of memory errors or frequent app crash",
-      "resetTunnel": "Reset VPN Profile"
+    "connection": {
+      "sectionTitle": "Connection Settings",
+      "proxyMode": "Proxy Mode",
+      "localPort": "Local Port",
+      "localPortDesc": "Local HTTP/SOCKS5 proxy port, do not modify unless necessary",
+      "routeMode": "Route Mode",
+      "autoConnect": "Auto Connect",
+      "autoConnectDesc": "Connect automatically on startup",
+      "dnsSettings": "DNS Settings",
+      "dnsSettingsDesc": "Configure DNS servers",
+      "enterPort": "Please enter port number",
+      "invalidPort": "Invalid port number"
     },
-    "network": {
-      "perAppProxyPageTitle": "Per-App Proxy",
-      "perAppProxyModes": {
-        "off": "All",
-        "offMsg": "Proxy All Apps",
-        "include": "Proxy",
-        "includeMsg": "Proxy Only Selected Apps",
-        "exclude": "Bypass",
-        "excludeMsg": "Do Not Proxy Selected Apps"
+    "support": {
+      "sectionTitle": "Updates & Support",
+      "update": {
+        "listTitle": "Check Update",
+        "dialogTitle": "Version Update",
+        "checking": "Checking...",
+        "newVersion": "New version available!",
+        "currentVersion": "Current Version",
+        "latestVersion": "Latest Version",
+        "download": "Download",
+        "later": "Later",
+        "latest": "Your ${appName} is up to date!",
+        "error": "Error checking for updates",
+        "errorMsg": "Error checking for updates: ${error}",
+        "clickToDownload": "Click the download button to get the latest version.",
+        "gotIt": "Got it"
       },
-      "showSystemApps": "Show System Apps",
-      "hideSystemApps": "Hide System Apps",
-      "clearSelection": "Clear Selection"
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy",
+      "about": {
+        "listTitle": "About",
+        "dialogTitle": "About app",
+        "thanks": "Thank you for using our app. If you have any questions or suggestions, please contact customer service."
+      }
     },
-    "geoAssets": {
-      "pageTitle": "Routing Assets",
-      "geoip": "GeoIP",
-      "geosite": "GeoSite",
-      "version": "Version ${version}",
-      "fileMissing": "File Missing",
-      "update": "Update",
-      "download": "Download",
-      "failureMsg": "Failed to Update Asset",
-      "successMsg": "Successfully Updated Asset",
-      "addRecommended": "Add Recommended Assets",
-      "missingGeoAssetsMsg": "Selected Routing Assets' files are missing. Either download them or choose existing ones"
-    }
-  },
-  "about": {
-    "pageTitle": "About",
-    "version": "Version",
-    "sourceCode": "Source Code",
-    "telegramChannel": "Telegram Channel",
-    "checkForUpdate": "Check For Update",
-    "privacyPolicy": "Privacy Policy",
-    "termsAndConditions": "Terms and Conditions"
-  },
-  "appUpdate": {
-    "notAvailableMsg": "Already Using The Latest Version",
-    "dialogTitle": "Version Update",
-    "updateMsg": "A new version is available! \nCurrent version: ${curV}\nLatest version: ${newV}\nClick the button to download",
-    "currentVersionLbl": "Current Version",
-    "newVersionText": "New Version",
-    "updateNowBtnTxt": "Download Now",
-    "laterBtnTxt": "Later"
-  },
-  "tray": {
-    "dashboard": "Dashboard",
-    "quit": "Quit",
-    "open": "Open",
-    "status": {
-      "connect": "Connect",
-      "connecting": "Connecting",
-      "disconnect": "Disconnect",
-      "disconnecting": "Disconnecting"
+    "account": {
+      "sectionTitle": "Account Management",
+      "logout": {
+        "listTitle": "Logout",
+        "confirm": "Are you sure you want to logout?",
+        "warning": "After logging out, you will need to log in again to use the service."
+      }
     }
   },
   "failure": {

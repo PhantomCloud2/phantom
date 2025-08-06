@@ -67,7 +67,7 @@
     "loginExpired": "登录过期，请重新登录"
   },
   "intro": {
-    "termsAndPolicyCaution(rich)": "继续即表示您同意 ${tap(@:about.termsAndConditions)}",
+    "termsAndPolicyCaution(rich)": "继续即表示您同意 ${tap(@:settings.support.terms)} 和 ${tap(@:settings.support.privacy)}",
     "start": "开始"
   },
   "home": {
@@ -143,7 +143,7 @@
     "cancelOrder": "取消订单",
     "pay": "支付",
     "status": "状态",
-    "cancelWarning":"如果您已经付款，取消订单可能会导致支付失败，确定要取消订单吗？",
+    "cancelWarning": "如果您已经付款，取消订单可能会导致支付失败，确定要取消订单吗？",
     "cancelSuccess": "取消订单成功",
     "info": {
       "tradeNo": "订单号",
@@ -201,7 +201,7 @@
       "s4": "已折抵"
     }
   },
-  "invite":{
+  "invite": {
     "pageTitle": "邀请好友",
     "description": "当您的好友安装 Phantom 后，注册时填写您的邀请码即算邀请成功，您将会获得您邀请好友充值金额",
     "commissionRate": "的返利，返利余额系统确认后会自动打入到您的佣金余额。",
@@ -313,70 +313,51 @@
       "hapticFeedback": "触觉反馈",
       "autoIpCheck": "自动检查连接的 IP"
     },
-    
-    "advanced": {
-      "sectionTitle": "高级选项",
-      "debugMode": "调试模式",
-      "debugModeMsg": "重新启动应用程序以应用此更改",
-      "memoryLimit": "内存限制",
-      "memoryLimitMsg": "如果您遇到内存不足错误或频繁应用程序崩溃，请启用",
-      "resetTunnel": "重置 VPN 配置文件"
+    "connection": {
+      "sectionTitle": "连接设置",
+      "proxyMode": "连接模式",
+      "localPort": "本地端口",
+      "localPortDesc": "本地 HTTP/SOCKS5 代理端口，非必要请勿修改",
+      "routeMode": "路由模式",
+      "enterPort": "请输入端口号",
+      "invalidPort": "端口号无效",
+      "autoConnect": "自动连接",
+      "autoConnectDesc": "启动时自动连接",
+      "dnsSettings": "DNS设置",
+      "dnsSettingsDesc": "配置DNS服务器"
     },
-    "network": {
-      "perAppProxyPageTitle": "分应用代理",
-      "perAppProxyModes": {
-        "off": "全部",
-        "offMsg": "代理所有应用程序",
-        "include": "代理",
-        "includeMsg": "仅代理选定的应用程序",
-        "exclude": "绕过",
-        "excludeMsg": "不代理选中的应用程序"
+    "support": {
+      "sectionTitle": "更新与支持",
+      "update": {
+        "listTitle": "检查更新",
+        "checking": "正在检查中...",
+        "dialogTitle": "版本更新",
+        "newVersion": "发现新版本！",
+        "currentVersion": "当前版本",
+        "latestVersion": "最新版本",
+        "download": "下载",
+        "later": "以后再说",
+        "latest": "您的 ${appName} 当前为最新版本！",
+        "error": "检查更新时出错",
+        "errorMsg": "检查更新时出错：${error}",
+        "clickToDownload": "点击下载按钮即可获取最新版本。",
+        "gotIt": "我知道啦"
       },
-      "showSystemApps": "显示系统应用程序",
-      "hideSystemApps": "隐藏系统应用程序",
-      "clearSelection": "清空选项"
+      "terms": "服务条款",
+      "privacy": "隐私政策",
+      "about": {
+        "listTitle": "关于",
+        "dialogTitle": "关于应用",
+        "thanks": "感谢您使用 Phantom！我们致力于为您提供安全稳定的网络代理服务。"
+      }
     },
-    "geoAssets": {
-      "pageTitle": "路由资源文件",
-      "geoip": "GeoIP",
-      "geosite": "Geosite",
-      "version": "版本 ${version}",
-      "fileMissing": "文件丢失",
-      "update": "更新",
-      "download": "下载",
-      "failureMsg": "更新资源文件失败",
-      "successMsg": "已成功更新资源文件",
-      "addRecommended": "添加建议的资源文件",
-      "missingGeoAssetsMsg": "所选路由资源的文件丢失。下载它们或选择现有的。"
-    }
-  },
-  "about": {
-    "pageTitle": "关于",
-    "version": "版本",
-    "sourceCode": "源代码",
-    "telegramChannel": "Telegram 频道",
-    "checkForUpdate": "检查更新",
-    "privacyPolicy": "隐私政策",
-    "termsAndConditions": "条款和条件"
-  },
-  "appUpdate": {
-    "notAvailableMsg": "已是最新版本",
-    "dialogTitle": "版本更新",
-    "updateMsg": "有新版本可用！\n当前版本：${curV}，最新版本：${newV} \n点击按钮即可下载。",
-    "currentVersionLbl": "当前版本",
-    "newVersionText": "发现新版本！",
-    "updateNowBtnTxt": "下载",
-    "laterBtnTxt": "以后再说"
-  },
-  "tray": {
-    "dashboard": "仪表板",
-    "quit": "退出",
-    "open": "打开",
-    "status": {
-      "connect": "连接",
-      "connecting": "正在连接",
-      "disconnect": "断开连接",
-      "disconnecting": "正在断开连接"
+    "account": {
+      "sectionTitle": "账户管理",
+      "logout": {
+        "listTitle": "退出登录",
+        "confirm": "确定要退出登录吗？",
+        "warning": "退出登录后，您需要重新登录才能使用服务。"
+      }
     }
   },
   "failure": {

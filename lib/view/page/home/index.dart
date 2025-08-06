@@ -99,21 +99,85 @@ class _HomeViewState extends State<HomeView> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text(t.appUpdate.dialogTitle),
-          content: Text(t.appUpdate.updateMsg(curV: curV, newV: newV)),
+          title: Text(
+            t.settings.support.update.dialogTitle,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer
+                      .withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.system_update,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        t.settings.support.update.newVersion,
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '${t.settings.support.update.currentVersion}：$currentVersion',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${t.settings.support.update.latestVersion}：$newVersion',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w500,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                t.settings.support.update.clickToDownload,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text(t.appUpdate.laterBtnTxt),
+              child: Text(t.general.cancel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () {
                 // 跳转到下载链接
                 launchUrl(Uri.parse(downloadUrl),
                     mode: LaunchMode.externalApplication);
                 Navigator.of(context).pop();
               },
-              child: Text(t.appUpdate.updateNowBtnTxt),
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(t.settings.support.update.download),
             ),
           ],
         );
@@ -172,7 +236,7 @@ class _HomeViewState extends State<HomeView> {
                     onPressed: () => _showUpdateDialog(currentVersion ?? '',
                         newVersion ?? '', downloadUrl ?? ''),
                     icon: const Icon(Icons.auto_awesome),
-                    label: Text(t.appUpdate.newVersionText),
+                    label: Text(t.settings.support.update.newVersion),
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.orange,
                     ),
