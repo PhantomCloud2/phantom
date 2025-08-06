@@ -332,7 +332,20 @@
       },
       "localPort": "本地端口",
       "localPortDesc": "本地 HTTP/SOCKS5 代理端口，非必要请勿修改",
-      "routeMode": "路由模式",
+      "routeMode": {
+        "listTitle": "路由模式",
+        "dialogTitle": "选择路由模式",
+        "mode": {
+          "global": {
+            "name": "全局模式",
+            "desc": "代理所有流量"
+          },
+          "auto": {
+            "name": "自动模式",
+            "desc": "智能识别需要代理的流量"
+          }
+        }
+      },
       "enterPort": "请输入端口号",
       "invalidPort": "端口号无效",
       "autoConnect": "自动连接",

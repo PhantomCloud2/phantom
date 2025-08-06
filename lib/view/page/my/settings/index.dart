@@ -282,8 +282,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               _buildSettingsTile(
-                title: t.settings.connection.routeMode,
-                subtitle: RouteModeDialog.currentRouteMode.displayName,
+                title: t.settings.connection.routeMode.listTitle,
+                subtitle: RouteModeDialog.currentRouteMode.isGlobal
+                    ? t.settings.connection.routeMode.mode.global.name
+                    : t.settings.connection.routeMode.mode.auto.name,
                 icon: Icons.location_pin,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => RouteModeDialog.show(context, () {

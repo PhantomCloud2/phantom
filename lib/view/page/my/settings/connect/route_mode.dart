@@ -1,17 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/data/settings.dart';
+import 'package:phantom/gen/translations.g.dart';
 
 enum RouteMode {
-  global('全局模式', '全局模式', '代理所有流量', true),
-  rule('智能模式', '智能模式', '智能识别需要代理的流量', false);
+  global(true),
+  rule(false);
 
-  const RouteMode(
-      this.displayName, this.title, this.description, this.isGlobal);
+  const RouteMode(this.isGlobal);
 
-  final String displayName;
-  final String title;
-  final String description;
   final bool isGlobal;
+
+  /// 获取路由模式的名称
+  String getName() {
+    switch (this) {
+      case RouteMode.global:
+        return t.settings.connection.routeMode.mode.global.name;
+      case RouteMode.rule:
+        return t.settings.connection.routeMode.mode.auto.name;
+    }
+  }
+
+  /// 获取路由模式的描述
+  String getDescription() {
+    switch (this) {
+      case RouteMode.global:
+        return t.settings.connection.routeMode.mode.global.desc;
+      case RouteMode.rule:
+        return t.settings.connection.routeMode.mode.auto.desc;
+    }
+  }
 
   static RouteMode fromBool(bool isGlobal) {
     return isGlobal ? RouteMode.global : RouteMode.rule;
@@ -33,7 +50,7 @@ class RouteModeDialog {
             borderRadius: BorderRadius.circular(24),
           ),
           title: Text(
-            '选择路由模式',
+            t.settings.connection.routeMode.dialogTitle,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -47,8 +64,8 @@ class RouteModeDialog {
                       mode, dialogContext, context, onChanged))
                   .toList(),
               const SizedBox(height: 8),
-              const Text(
-                '修改后需要重新连接才可生效！',
+              Text(
+                t.settings.reqReCon,
                 textAlign: TextAlign.left,
                 textWidthBasis: TextWidthBasis.longestLine,
               )
@@ -62,7 +79,7 @@ class RouteModeDialog {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('取消'),
+              child: Text(t.general.cancel),
             ),
           ],
         );
@@ -94,13 +111,13 @@ class RouteModeDialog {
       ),
       child: RadioListTile<RouteMode>(
         title: Text(
-          mode.title,
+          mode.getName(),
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w500,
               ),
         ),
         subtitle: Text(
-          mode.description,
+          mode.getDescription(),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
