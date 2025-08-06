@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phantom/gen/translations.g.dart';
 
 /// 可复用的输入对话框组件
 class InputDialog {
@@ -153,7 +154,7 @@ class _InputDialogWidgetState extends State<_InputDialogWidget> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text('重置'),
+            child: Text(t.general.reset),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -162,7 +163,7 @@ class _InputDialogWidgetState extends State<_InputDialogWidget> {
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: const Text('取消'),
+          child: Text(t.general.cancel),
         ),
         FilledButton(
           onPressed: _handleConfirm,
@@ -171,7 +172,7 @@ class _InputDialogWidgetState extends State<_InputDialogWidget> {
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: const Text('确认'),
+          child: Text(t.general.confirm),
         ),
       ],
     );
