@@ -313,6 +313,7 @@
       "hapticFeedback": "触觉反馈",
       "autoIpCheck": "自动检查连接的 IP"
     },
+    
     "advanced": {
       "sectionTitle": "高级选项",
       "debugMode": "调试模式",
