@@ -2,6 +2,7 @@
     "cmake.ignoreCMakeListsMissing": true,
     "cSpell.words": [
         "autofocus",
+        "checkin",
         "fullscreen",
         "LTRB",
         "prefs",

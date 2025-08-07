@@ -127,3 +127,53 @@ class UserCommonConfig {
 
   Map<String, dynamic> toJson() => _$UserCommonConfigToJson(this);
 }
+
+@JsonSerializable()
+class CheckStatus {
+  @JsonKey(name: 'can_checkin')
+  final bool canCheckin;
+  @JsonKey(name: 'checkin_days')
+  final int checkinDays;
+  @JsonKey(name: 'last_checkin_at')
+  final int lastCheckinAt;
+  @JsonKey(name: 'next_reward_gb')
+  final int nextRewardGb;
+  @JsonKey(name: 'next_reward_traffic')
+  final String nextRewardTraffic;
+
+  CheckStatus({
+    required this.canCheckin,
+    required this.checkinDays,
+    required this.lastCheckinAt,
+    required this.nextRewardGb,
+    required this.nextRewardTraffic,
+  });
+
+  factory CheckStatus.fromJson(Map<String, dynamic> json) =>
+      _$CheckStatusFromJson(json);
+
+  Map<String, dynamic> toJson() => _$CheckStatusToJson(this);
+}
+
+@JsonSerializable()
+class CheckIn {
+  @JsonKey(name: 'checkin_days')
+  final int checkinDays; // 连续签到天数
+  @JsonKey(name: 'reward_traffic')
+  final String rewardTraffic; // 奖励流量
+  @JsonKey(name: 'total_traffic')
+  final String totalTraffic; // 总流量
+  final String message; // 签到消息
+
+  CheckIn({
+    required this.checkinDays,
+    required this.rewardTraffic,
+    required this.totalTraffic,
+    required this.message,
+  });
+
+  factory CheckIn.fromJson(Map<String, dynamic> json) =>
+      _$CheckInFromJson(json);
+
+  Map<String, dynamic> toJson() => _$CheckInToJson(this);
+}

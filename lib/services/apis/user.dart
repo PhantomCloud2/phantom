@@ -141,4 +141,24 @@ class UserService {
     );
     return data;
   }
+
+  // 检查签到状态
+  Future<NyaResponse<CheckStatus>> checkInStatus() async {
+    final response = await _http.get('/user/checkinStatus');
+    final data = NyaResponse<CheckStatus>.fromJson(
+      response.data,
+      (data) => CheckStatus.fromJson(data),
+    );
+    return data;
+  }
+
+  // 签到
+  Future<NyaResponse<CheckIn>> checkIn() async {
+    final response = await _http.post('/user/checkin');
+    final data = NyaResponse<CheckIn>.fromJson(
+      response.data,
+      (data) => CheckIn.fromJson(data),
+    );
+    return data;
+  }
 }
