@@ -126,12 +126,10 @@ class UserService {
 
   // 客户端下载地址（新）
   Future<NyaResponse<List<AppVersion>>> getAppVersion(String token) async {
-    // final originalUrl = HttpClient().dio.options.baseUrl;
-    // String filteredUrl = originalUrl.replaceAll('/api/v1', '');
-    // print('filteredUrl: $filteredUrl');
-    // TODO: 更换为正式地址
-    final request = await http
-        .get(Uri.parse('https://pin.dianping.men/api-v3/app/static.json'));
+    final originalUrl = HttpClient().dio.options.baseUrl;
+    String filteredUrl = originalUrl.replaceAll(
+        '/api/v1', '/hoyoverse-api/hsr/player-crash/report');
+    final request = await http.get(Uri.parse(filteredUrl));
     final response = jsonDecode(request.body);
 
     final data = NyaResponse<List<AppVersion>>.fromJson(
