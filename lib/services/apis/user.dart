@@ -1,11 +1,12 @@
 // import 'dart:convert';
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/index.dart';
 import 'package:phantom/types/user.dart';
 import '../http_client.dart';
-// import 'package:http/http.dart' as http;
+import 'package:http/http.dart' as http;
 
 class UserService {
   final _http = HttpClient().dio;
@@ -112,13 +113,31 @@ class UserService {
     return data;
   }
 
-  // 客户端下载地址
-  Future<NyaResponse<AppVersion>> getAppVersion(String token) async {
+  // 客户端下载地址（旧）
+  Future<NyaResponse<AppVersionOld>> getAppVersionOld(String token) async {
     final response = await _http
         .get('/client/app/getVersion', queryParameters: {'token': token});
-    final data = NyaResponse<AppVersion>.fromJson(
+    final data = NyaResponse<AppVersionOld>.fromJson(
       response.data,
-      (data) => AppVersion.fromJson(data),
+      (data) => AppVersionOld.fromJson(data),
+    );
+    return data;
+  }
+
+  // 客户端下载地址（新）
+  Future<NyaResponse<List<AppVersion>>> getAppVersion(String token) async {
+    // final originalUrl = HttpClient().dio.options.baseUrl;
+    // String filteredUrl = originalUrl.replaceAll('/api/v1', '');
+    // print('filteredUrl: $filteredUrl');
+    // TODO: 更换为正式地址
+    final request = await http
+        .get(Uri.parse('https://pin.dianping.men/api-v3/app/static.json'));
+    final response = jsonDecode(request.body);
+
+    final data = NyaResponse<List<AppVersion>>.fromJson(
+      response,
+      (data) =>
+          (data as List).map((item) => AppVersion.fromJson(item)).toList(),
     );
     return data;
   }

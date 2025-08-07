@@ -1,5 +1,7 @@
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/core/model/optional_range.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 // import 'package:phantom/store/localStorage.dart';
@@ -65,19 +67,27 @@ class _HomeViewState extends State<HomeView> {
     final cur = await PackageInfo.fromPlatform();
     currentVersion = cur.version;
 
+    final info = await DeviceInfoPlugin().deviceInfo;
     // 判断当前系统
-    if (Platform.isWindows) {
-      newVersion = store.v?.windowsVersion;
-      downloadUrl = store.v?.windowsDownloadUrl;
+    final os = Platform.operatingSystem;
+    final v = store.v?.firstWhere(
+      (element) => element.name.toLowerCase() == os.toLowerCase(),
+    );
+    if (Platform.isAndroid) {
+      var architecture = info.data['supportedAbis'].first;
+      downloadUrl =
+          v?.links.firstWhere((l) => l.architecture == architecture).url;
+    } else if (Platform.isWindows) {
+      downloadUrl = v?.links.first.url;
     } else if (Platform.isMacOS) {
-      newVersion = store.v?.macosVersion;
-      downloadUrl = store.v?.macosDownloadUrl;
-    } else if (Platform.isAndroid) {
-      newVersion = store.v?.androidVersion;
-      downloadUrl = store.v?.androidDownloadUrl;
+      var architecture = info.data['arch'];
+      downloadUrl =
+          v?.links.firstWhere((l) => l.architecture == architecture).url;
+    } else if (Platform.isIOS) {
+      // TODO: 引导去 AppStore
     }
 
-    // 如果下载链接为null或当前系统不在这三个之中，则忽略
+    newVersion = v?.version;
     if (downloadUrl == null) return;
 
     // 比较版本

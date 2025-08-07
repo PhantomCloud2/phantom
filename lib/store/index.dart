@@ -129,7 +129,7 @@ class GlobalStore extends ChangeNotifier {
     }
   }
 
-  AppVersion? v;
+  List<AppVersion>? v;
   Future<void> fetchVersion() async {
     final userService = UserService();
     try {

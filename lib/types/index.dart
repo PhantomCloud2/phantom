@@ -78,7 +78,7 @@ class CommonConfig {
 }
 
 @JsonSerializable(genericArgumentFactories: true)
-class AppVersion {
+class AppVersionOld {
   @JsonKey(name: 'windows_version')
   final String? windowsVersion;
   @JsonKey(name: 'windows_download_url')
@@ -92,13 +92,53 @@ class AppVersion {
   @JsonKey(name: 'android_download_url')
   final String? androidDownloadUrl;
 
-  AppVersion({
+  AppVersionOld({
     this.windowsVersion,
     this.windowsDownloadUrl,
     this.macosVersion,
     this.macosDownloadUrl,
     this.androidVersion,
     this.androidDownloadUrl,
+  });
+
+  factory AppVersionOld.fromJson(Map<String, dynamic> json) =>
+      _$AppVersionOldFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AppVersionOldToJson(this);
+}
+
+@JsonSerializable()
+class DownloadLink {
+  final String architecture;
+  final String url;
+
+  DownloadLink({
+    required this.architecture,
+    required this.url,
+  });
+
+  factory DownloadLink.fromJson(Map<String, dynamic> json) =>
+      _$DownloadLinkFromJson(json);
+
+  Map<String, dynamic> toJson() => _$DownloadLinkToJson(this);
+}
+
+@JsonSerializable()
+class AppVersion {
+  final String name;
+  final String? desc;
+  final String icon;
+  final String color;
+  final String version;
+  final List<DownloadLink> links;
+
+  AppVersion({
+    required this.name,
+    this.desc,
+    required this.icon,
+    required this.color,
+    required this.version,
+    required this.links,
   });
 
   factory AppVersion.fromJson(Map<String, dynamic> json) =>

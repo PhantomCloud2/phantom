@@ -499,16 +499,16 @@ class _SettingsPageState extends State<SettingsPage> {
       await store.fetchVersion();
 
       // 判断当前系统
-      if (Platform.isWindows) {
-        newVersion = store.v?.windowsVersion;
-        downloadUrl = store.v?.windowsDownloadUrl;
-      } else if (Platform.isMacOS) {
-        newVersion = store.v?.macosVersion;
-        downloadUrl = store.v?.macosDownloadUrl;
-      } else if (Platform.isAndroid) {
-        newVersion = store.v?.androidVersion;
-        downloadUrl = store.v?.androidDownloadUrl;
-      }
+      // if (Platform.isWindows) {
+      //   newVersion = store.v?.windowsVersion;
+      //   downloadUrl = store.v?.windowsDownloadUrl;
+      // } else if (Platform.isMacOS) {
+      //   newVersion = store.v?.macosVersion;
+      //   downloadUrl = store.v?.macosDownloadUrl;
+      // } else if (Platform.isAndroid) {
+      //   newVersion = store.v?.androidVersion;
+      //   downloadUrl = store.v?.androidDownloadUrl;
+      // }
 
       // 如果下载链接为null或当前系统不在这三个之中，则忽略
       if (downloadUrl == null) return;

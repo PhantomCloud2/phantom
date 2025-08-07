@@ -39,13 +39,13 @@ class CopyDlLinkButtonState extends State<CopyDlLinkButton> {
     final GlobalStore store = Provider.of<GlobalStore>(context, listen: false);
 
     // 判断当前系统并获取相应的下载链接
-    if (Platform.isWindows) {
-      downloadLink = store.v?.windowsDownloadUrl;
-    } else if (Platform.isMacOS) {
-      downloadLink = store.v?.macosDownloadUrl;
-    } else if (Platform.isAndroid) {
-      downloadLink = store.v?.androidDownloadUrl;
-    }
+    // if (Platform.isWindows) {
+    //   downloadLink = store.v?.windowsDownloadUrl;
+    // } else if (Platform.isMacOS) {
+    //   downloadLink = store.v?.macosDownloadUrl;
+    // } else if (Platform.isAndroid) {
+    //   downloadLink = store.v?.androidDownloadUrl;
+    // }
 
     // 检查下载链接是否有效
     if (downloadLink == null) {
