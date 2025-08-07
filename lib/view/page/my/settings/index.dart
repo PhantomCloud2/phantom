@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/settings.dart';
+import 'package:phantom/services/update_service.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:phantom/store/index.dart';
@@ -322,26 +323,25 @@ class _SettingsPageState extends State<SettingsPage> {
           _buildSectionHeader(t.settings.support.sectionTitle),
           _buildSettingsCard(
             children: [
-              if (store.isLogin)
-                _buildSettingsTile(
-                  title: checkLoading
-                      ? t.settings.support.update.checking
-                      : t.settings.support.update.listTitle,
-                  subtitle:
-                      '${t.settings.support.update.currentVersion}: $currentVersion',
-                  icon: Icons.system_update_outlined,
-                  trailing: checkLoading
-                      ? SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        )
-                      : const Icon(Icons.chevron_right),
-                  onTap: checkLoading ? null : checkForUpdates,
-                ),
+              _buildSettingsTile(
+                title: checkLoading
+                    ? t.settings.support.update.checking
+                    : t.settings.support.update.listTitle,
+                subtitle:
+                    '${t.settings.support.update.currentVersion}: $currentVersion',
+                icon: Icons.system_update_outlined,
+                trailing: checkLoading
+                    ? SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      )
+                    : const Icon(Icons.chevron_right),
+                onTap: checkLoading ? null : checkForUpdates,
+              ),
               _buildSettingsTile(
                 title: t.settings.support.terms,
                 icon: Icons.description_outlined,
@@ -490,262 +490,13 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  void checkForUpdates() async {
+  checkForUpdates() async {
     try {
       setState(() {
         checkLoading = true;
       });
       final store = Provider.of<GlobalStore>(context, listen: false);
-      await store.fetchVersion();
-
-      // 判断当前系统
-      // if (Platform.isWindows) {
-      //   newVersion = store.v?.windowsVersion;
-      //   downloadUrl = store.v?.windowsDownloadUrl;
-      // } else if (Platform.isMacOS) {
-      //   newVersion = store.v?.macosVersion;
-      //   downloadUrl = store.v?.macosDownloadUrl;
-      // } else if (Platform.isAndroid) {
-      //   newVersion = store.v?.androidVersion;
-      //   downloadUrl = store.v?.androidDownloadUrl;
-      // }
-
-      // 如果下载链接为null或当前系统不在这三个之中，则忽略
-      if (downloadUrl == null) return;
-
-      // 比较版本
-      if (newVersion != null && newVersion != currentVersion) {
-        if (mounted) {
-          showDialog(
-            context: context,
-            useRootNavigator: false,
-            builder: (context) {
-              return AlertDialog(
-                title: Text(
-                  t.settings.support.update.dialogTitle,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .primaryContainer
-                            .withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.system_update,
-                            color: Theme.of(context).colorScheme.primary,
-                            size: 24,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              t.settings.support.update.newVersion,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '${t.settings.support.update.currentVersion}：$currentVersion',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${t.settings.support.update.latestVersion}：$newVersion',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      t.settings.support.update.clickToDownload,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: TextButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(t.general.cancel),
-                  ),
-                  FilledButton(
-                    onPressed: () {
-                      // 跳转到下载链接
-                      launchUrl(Uri.parse(downloadUrl ?? ''),
-                          mode: LaunchMode.externalApplication);
-                      Navigator.of(context).pop();
-                    },
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(t.settings.support.update.download),
-                  ),
-                ],
-              );
-            },
-          );
-        }
-      } else {
-        if (mounted) {
-          showDialog(
-            context: context,
-            useRootNavigator: false,
-            builder: (context) {
-              return AlertDialog(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                title: Text(
-                  t.settings.support.update.dialogTitle,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .primaryContainer
-                            .withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.check_circle,
-                            color: Theme.of(context).colorScheme.primary,
-                            size: 24,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              t.settings.support.update
-                                  .latest(appName: p?.appName ?? ''),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyLarge
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                actions: [
-                  FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(t.settings.support.update.gotIt),
-                  ),
-                ],
-              );
-            },
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        showDialog(
-          context: context,
-          useRootNavigator: false,
-          builder: (context) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-              ),
-              title: Text(
-                t.general.error,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .errorContainer
-                          .withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.error,
-                          color: Theme.of(context).colorScheme.error,
-                          size: 24,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            t.settings.support.update
-                                .errorMsg(error: e.toString()),
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(t.general.confirm),
-                ),
-              ],
-            );
-          },
-        );
-      }
+      await UpdateService.checkAndShowUpdateDialog(context, store);
     } finally {
       setState(() {
         checkLoading = false;

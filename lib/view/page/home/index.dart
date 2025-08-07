@@ -1,7 +1,5 @@
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:phantom/core/model/optional_range.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 // import 'package:phantom/store/localStorage.dart';
@@ -14,9 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/view/page/home/widget/subscribe.dart';
 import 'package:phantom/view/page/home/widget/connect_button.dart';
-import 'dart:io';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:phantom/services/update_service.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -30,14 +26,10 @@ class _HomeViewState extends State<HomeView> {
   bool _hasFetchedStat = false;
   final double connectIconSize = 86.0;
 
-  String? currentVersion = '';
-  String? newVersion = '';
-  String? downloadUrl = '';
-
-  bool hasUpdate = false;
-
   bool isStared = false;
   bool isLoading = false;
+
+  UpdateInfo? updateInfo;
 
   @override
   void initState() {
@@ -63,136 +55,10 @@ class _HomeViewState extends State<HomeView> {
 
   void checkForUpdates() async {
     final store = Provider.of<GlobalStore>(context, listen: false);
-    if (store.v == null) await store.fetchVersion();
-    final cur = await PackageInfo.fromPlatform();
-    currentVersion = cur.version;
-
-    final info = await DeviceInfoPlugin().deviceInfo;
-    // 判断当前系统
-    final os = Platform.operatingSystem;
-    final v = store.v?.firstWhere(
-      (element) => element.name.toLowerCase() == os.toLowerCase(),
-    );
-    if (Platform.isAndroid) {
-      var architecture = info.data['supportedAbis'].first;
-      downloadUrl =
-          v?.links.firstWhere((l) => l.architecture == architecture).url;
-    } else if (Platform.isWindows) {
-      downloadUrl = v?.links.first.url;
-    } else if (Platform.isMacOS) {
-      var architecture = info.data['arch'];
-      downloadUrl =
-          v?.links.firstWhere((l) => l.architecture == architecture).url;
-    } else if (Platform.isIOS) {
-      // TODO: 引导去 AppStore
-    }
-
-    newVersion = v?.version;
-    if (downloadUrl == null) return;
-
-    // 比较版本
-    if (newVersion != null && newVersion != cur.version) {
-      // 使用 addPostFrameCallback 确保在构建完成后显示弹窗
-      // WidgetsBinding.instance.addPostFrameCallback((_) {
-      //   _showUpdateDialog(
-      //       currentVersion ?? '', newVersion ?? '', downloadUrl ?? '');
-      // });
-      setState(() {
-        hasUpdate = true;
-      });
-    }
-  }
-
-  void _showUpdateDialog(String curV, String newV, String downloadUrl) {
-    // TODO: 对接新的检查更新API
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(
-            t.settings.support.update.dialogTitle,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primaryContainer
-                      .withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.system_update,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 24,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        t.settings.support.update.newVersion,
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                '${t.settings.support.update.currentVersion}：$currentVersion',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${t.settings.support.update.latestVersion}：$newVersion',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w500,
-                    ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                t.settings.support.update.clickToDownload,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(t.general.cancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                // 跳转到下载链接
-                launchUrl(Uri.parse(downloadUrl),
-                    mode: LaunchMode.externalApplication);
-                Navigator.of(context).pop();
-              },
-              style: FilledButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: Text(t.settings.support.update.download),
-            ),
-          ],
-        );
-      },
-    );
+    final info = await UpdateService.checkForUpdates(store);
+    setState(() {
+      updateInfo = info;
+    });
   }
 
   void toLogin(double w) {
@@ -241,10 +107,14 @@ class _HomeViewState extends State<HomeView> {
                   : MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                if (hasUpdate) ...[
+                if (updateInfo?.hasUpdate == true) ...[
                   FilledButton.icon(
-                    onPressed: () => _showUpdateDialog(currentVersion ?? '',
-                        newVersion ?? '', downloadUrl ?? ''),
+                    onPressed: () => UpdateService.showUpdateDialog(
+                      context,
+                      updateInfo?.currentVersion ?? '',
+                      updateInfo?.newVersion ?? '',
+                      updateInfo?.downloadUrl ?? '',
+                    ),
                     icon: const Icon(Icons.auto_awesome),
                     label: Text(t.settings.support.update.newVersion),
                     style: FilledButton.styleFrom(
