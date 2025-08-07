@@ -154,7 +154,7 @@ class _MorePageState extends State<MorePage> {
           _buildSettingsCard(children: [
             _buildSettingsTile(
               title: t.menu.more.features.applyAgent,
-              icon: Icons.assignment,
+              icon: Icons.handshake,
               iconColor: Colors.green,
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
