@@ -51,17 +51,26 @@
     "connect": "Connect",
     "my": "Me",
     "home": "Home",
-    "settings": "Settings",
+    "invite": "Invitation",
+    "dailyCheckIn": "Daily Check-in",
     "more": {
       "title": "More",
-      "order": "Orders",
-      "ticket": "Tickets",
-      "invite": "Invitation",
-      "dailyCheckIn": "Daily Check-in",
-      "websiteNavigation": "Website Navigation",
-      "applyAgent": "Apply Agent",
-      "cs": "Support"
+      "features": {
+        "listTileTitle": "Features",
+        "applyAgent": "Apply Agent",
+        "websiteNavigation": "Website Navigation"
+      },
+      "finance": {
+        "listTileTitle": "Finance",
+        "order": "Orders"
+      },
+      "support": {
+        "listTileTitle": "Support",
+        "ticket": "Tickets",
+        "cs": "Customer Service"
+      }
     },
+    "settings": "Settings",
     "version": "Version"
   },
   "onboarding": {

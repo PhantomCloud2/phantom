@@ -352,7 +352,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     final goRouter = GoRouter.of(context);
 
     final loginMenuItems = [
-      _MenuItem(t.menu.more.order, Icons.assignment, Colors.blue, () {
+      _MenuItem(t.menu.more.finance.order, Icons.assignment, Colors.blue, () {
         store.toggleBottomNav();
         Navigator.push(
                 context, MaterialPageRoute(builder: (_) => const MyOrder()))
@@ -364,22 +364,21 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 context, MaterialPageRoute(builder: (_) => const ChangePwd()))
             .then((_) => store.toggleBottomNav());
       }),
-      _MenuItem(t.menu.more.invite, Icons.monetization_on, Colors.green, () {
+      _MenuItem(t.menu.invite, Icons.monetization_on, Colors.green, () {
         store.toggleBottomNav();
         Navigator.push(
                 context, MaterialPageRoute(builder: (_) => const InvitePage()))
             .then((_) => store.toggleBottomNav());
       }),
-      _MenuItem(t.menu.more.dailyCheckIn, Icons.emoji_symbols, Colors.purple,
+      _MenuItem(t.menu.dailyCheckIn, Icons.emoji_symbols, Colors.purple,
           () async {
         //   final u =
         //       Uri.parse(store.chatUrl);
         //  await launchUrl(u, mode: LaunchMode.inAppWebView);
         store.showAlert(context, t.my.comingSoon);
       }),
-      _MenuItem(
-          t.menu.more.websiteNavigation, Icons.alternate_email, Colors.red,
-          () async {
+      _MenuItem(t.menu.more.features.websiteNavigation, Icons.alternate_email,
+          Colors.red, () async {
         // final queryParameters = {
         //   'email': store.userInfo?.email ?? '',
         //   'Plan': store.sub?.plan?.name ?? '',
@@ -395,14 +394,16 @@ class _MyInfoPageState extends State<MyInfoPage> {
         //     Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
         // await launchUrl(u, mode: LaunchMode.inAppWebView);
       }),
-      _MenuItem(t.menu.more.applyAgent, Icons.handshake, Colors.purple, () {
+      _MenuItem(t.menu.more.features.applyAgent, Icons.handshake, Colors.purple,
+          () {
         // store.toggleBottomNav();
         // Navigator.push(context,
         //         MaterialPageRoute(builder: (_) => const TicketListPage()))
         //     .then((_) => store.toggleBottomNav());
         store.showAlert(context, t.my.comingSoon);
       }),
-      _MenuItem(t.menu.more.cs, Icons.contact_phone, Colors.red, () async {
+      _MenuItem(t.menu.more.support.cs, Icons.contact_phone, Colors.red,
+          () async {
         final queryParameters = {
           'email': store.userInfo?.email ?? '',
           'Plan': store.sub?.plan?.name ?? '',
@@ -418,7 +419,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
             Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
         await launchUrl(u, mode: LaunchMode.inAppWebView);
       }),
-      _MenuItem(t.menu.more.ticket, Icons.comment_bank, Colors.purple, () {
+      _MenuItem(t.menu.more.support.ticket, Icons.comment_bank, Colors.purple,
+          () {
         store.toggleBottomNav();
         Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const TicketListPage()))
@@ -440,7 +442,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
           () {
         goRouter.push('/auth/register');
       }),
-      _MenuItem(t.menu.more.cs, Icons.contact_phone_outlined, Colors.red,
+      _MenuItem(
+          t.menu.more.support.cs, Icons.contact_phone_outlined, Colors.red,
           () async {
         final u = Uri.parse(store.chatUrl);
         await launchUrl(u, mode: LaunchMode.inAppWebView);

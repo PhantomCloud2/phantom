@@ -240,7 +240,7 @@ class _HomeViewState extends State<HomeView> {
                                         contentPadding:
                                             const EdgeInsets.symmetric(
                                                 horizontal: 14.0),
-                                        title: Text(t.menu.more.invite),
+                                        title: Text(t.menu.invite),
                                         trailing:
                                             const Icon(Icons.card_giftcard),
                                       ),

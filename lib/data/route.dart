@@ -8,5 +8,7 @@ final paths = {
   6: '/order',
   7: '/ticket',
   8: '/settings',
-  9: '/invite'
+  9: '/invite',
+  10: '/daily-checkin',
+  11: '/more'
 };

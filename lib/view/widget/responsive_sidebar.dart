@@ -6,7 +6,6 @@ import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/user.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class ResponsiveSidebar extends StatefulWidget {
   const ResponsiveSidebar({
@@ -55,22 +54,22 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
         'index': 0,
       },
       {
-        'icon': Icons.content_paste,
-        'activeIcon': Icons.assignment,
-        'label': t.menu.more.order,
-        'index': 6,
-      },
-      {
         'icon': Icons.card_giftcard_outlined,
         'activeIcon': Icons.card_giftcard,
-        'label': t.menu.more.invite,
+        'label': t.menu.invite,
         'index': 9,
       },
       {
-        'icon': Icons.chat_outlined,
-        'activeIcon': Icons.chat,
-        'label': t.menu.more.ticket,
-        'index': 7,
+        'icon': Icons.emoji_events_outlined,
+        'activeIcon': Icons.emoji_events,
+        'label': t.menu.dailyCheckIn,
+        'index': 10,
+      },
+      {
+        'icon': Icons.more_horiz_outlined,
+        'activeIcon': Icons.more_horiz,
+        'label': t.menu.more.title,
+        'index': 11,
       },
     ];
 
@@ -82,27 +81,6 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
         'index': 1,
       },
       if (store.isLogin) ...loginOk else ...auth,
-      {
-        'icon': Icons.contact_phone_outlined,
-        'activeIcon': Icons.contact_phone,
-        'label': t.menu.more.cs,
-        'onClick': () async {
-          final queryParameters = {
-            'email': store.userInfo?.email ?? '',
-            'Plan': store.sub?.plan?.name ?? '',
-            'Balance': store.userInfo?.balance.toString() ?? '',
-            'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
-                    (store.sub?.expiredAt ?? 0) * 1000)
-                .toString()
-                .split('.')[0],
-            'UsedTraffic': store.flowData['usedFlow'].toString(),
-            'AllTraffic': store.flowData['totalFlow'].toString(),
-          };
-          final u = Uri.parse(store.chatUrl)
-              .replace(queryParameters: queryParameters);
-          await launchUrl(u, mode: LaunchMode.inAppWebView);
-        }
-      },
       {
         'icon': Icons.settings_outlined,
         'activeIcon': Icons.settings,

@@ -51,17 +51,26 @@
     "connect": "连接",
     "my": "我的",
     "home": "首页",
-    "settings": "设置",
+    "invite": "邀请赚钱",
+    "dailyCheckIn": "每日签到",
     "more": {
       "title": "更多",
-      "order": "我的订单",
-      "ticket": "工单列表",
-      "invite": "邀请赚钱",
-      "dailyCheckIn": "每日签到",
-      "websiteNavigation": "网址导航",
-      "applyAgent": "申请代理",
-      "cs": "在线客服"
+      "features": {
+        "listTileTitle": "功能",
+        "applyAgent": "申请代理",
+        "websiteNavigation": "网址导航"
+      },
+      "finance": {
+        "listTileTitle": "财务",
+        "order": "我的订单"
+      },
+      "support": {
+        "listTileTitle": "客服支持",
+        "ticket": "工单列表",
+        "cs": "在线客服"
+      }
     },
+    "settings": "设置",
     "version": "版本号"
   },
   "onboarding": {
