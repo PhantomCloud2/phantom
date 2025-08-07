@@ -480,48 +480,5 @@
         "successMessage": "密码修改成功，请重新登录"
       }
     }
-  },
-  "failure": {
-    "unexpected": "意外错误",
-    "clash": {
-      "unexpected": "意外错误",
-      "core": "Clash 错误 ${reason}"
-    },
-    "singbox": {
-      "unexpected": "意外服务错误",
-      "serviceNotRunning": "服务未运行",
-      "missingPrivilege": "缺少权限",
-      "missingPrivilegeMsg": "VPN 模式需要管理员权限。以管理员身份重新启动应用程序或更改服务模式",
-      "missingGeoAssets": "缺失 GEO 资源文件",
-      "missingGeoAssetsMsg": "缺失 GEO 资源文件。请考虑更改激活的资源文件或在设置中下载所选资源文件。",
-      "invalidConfigOptions": "配置选项无效",
-      "invalidConfig": "无效配置",
-      "create": "服务创建错误",
-      "start": "服务启动错误"
-    },
-    "connectivity": {
-      "unexpected": "意外失败",
-      "missingVpnPermission": "缺少 VPN 权限",
-      "missingNotificationPermission": "缺少通知权限",
-      "core": "核心错误"
-    },
-    "profiles": {
-      "unexpected": "意外错误",
-      "notFound": "未找到配置文件",
-      "invalidConfig": "无效配置",
-      "invalidUrl": "网址无效"
-    },
-    "connection": {
-      "unexpected": "意外连接错误",
-      "timeout": "连接超时",
-      "badResponse": "错误响应",
-      "connectionError": "连接错误",
-      "badCertificate": "证书无效"
-    },
-    "geoAssets": {
-      "unexpected": "意外错误",
-      "notUpdate": "无可用更新",
-      "activeNotFound": "未找到激活的 GEO 资源文件"
-    }
   }
 }
