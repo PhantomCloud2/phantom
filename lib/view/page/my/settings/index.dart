@@ -186,10 +186,8 @@ class _SettingsPageState extends State<SettingsPage> {
     });
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(t.settings.pageTitle),
-        backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
