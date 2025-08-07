@@ -57,6 +57,9 @@
       "order": "Orders",
       "ticket": "Tickets",
       "invite": "Invitation",
+      "dailyCheckIn": "Daily Check-in",
+      "websiteNavigation": "Website Navigation",
+      "applyAgent": "Apply Agent",
       "cs": "Support"
     },
     "version": "Version"
@@ -170,7 +173,22 @@
     }
   },
   "my": {
-    "noBuy": "No purchased"
+    "noBuy": "No purchased",
+    "expTime": "Expiration Time",
+    "planLevel": "Plan Level",
+    "notPurchased": "Empty",
+    "daysToExpire": "Days to Expire",
+    "expired": "Expired",
+    "remainingTraffic": "Remaining Traffic",
+    "permanentValid": "Permanent Valid",
+    "days": "days",
+    "menu": {
+      "changePassword": "Change Password",
+      "appSettings": "Settings",
+      "login": "Login",
+      "register": "Register"
+    },
+    "comingSoon": "Coming soon, stay tuned!"
   },
   "toggleMode": {
     "mixed": "Auto",

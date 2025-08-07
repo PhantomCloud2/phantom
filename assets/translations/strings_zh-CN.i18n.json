@@ -54,10 +54,13 @@
     "settings": "设置",
     "more": {
       "title": "更多",
-      "order": "订单列表",
+      "order": "我的订单",
       "ticket": "工单列表",
-      "invite": "邀请返利",
-      "cs": "客服"
+      "invite": "邀请赚钱",
+      "dailyCheckIn": "每日签到",
+      "websiteNavigation": "网址导航",
+      "applyAgent": "申请代理",
+      "cs": "在线客服"
     },
     "version": "版本号"
   },
@@ -170,7 +173,22 @@
     }
   },
   "my": {
-    "noBuy": "未购买任何套餐"
+    "noBuy": "未购买任何套餐",
+    "expTime": "到期时间",
+    "planLevel": "套餐等级",
+    "notPurchased": "未购买",
+    "daysToExpire": "距离到期",
+    "expired": "已过期",
+    "remainingTraffic": "剩余流量",
+    "permanentValid": "永久有效",
+    "days": "天",
+    "menu": {
+      "changePassword": "修改密码",
+      "appSettings": "应用设置",
+      "login": "登录",
+      "register": "注册"
+    },
+    "comingSoon": "即将开放，敬请期待！"
   },
   "toggleMode": {
     "mixed": "智能",

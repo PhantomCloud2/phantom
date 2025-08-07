@@ -184,7 +184,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                               const SizedBox(height: 8),
                               Text(
                                 (sub?.planId != null || sub?.planId != 0)
-                                    ? '到期时间：${expAt.toString().split(' ')[0]}'
+                                    ? '${t.my.expTime}:${expAt.toString().split(' ')[0]}'
                                     : t.my.noBuy,
                                 style: const TextStyle(
                                   color: Colors.white,
@@ -257,12 +257,12 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 Expanded(
                   child: _buildStatItem(
                     context,
-                    '套餐等级',
+                    t.my.planLevel,
                     store.isLogin
                         ? sub?.plan?.name != null
                             ? '${sub?.plan?.name}'
-                            : '未购买'
-                        : '未购买',
+                            : t.my.notPurchased
+                        : t.my.notPurchased,
                     Icons.cloud_outlined,
                     Colors.blue,
                   ),
@@ -272,23 +272,25 @@ class _MyInfoPageState extends State<MyInfoPage> {
                   child: sub?.expiredAt == null
                       ? _buildStatItem(
                           context,
-                          '距离到期',
-                          store.isLogin ? '永久有效' : '已过期',
+                          t.my.daysToExpire,
+                          store.isLogin ? t.my.permanentValid : t.my.expired,
                           Icons.diamond_outlined,
                           const Color.fromARGB(255, 143, 24, 255),
                         )
                       : (sub?.plan != null && exp >= 0)
                           ? _buildStatItem(
                               context,
-                              '距离到期',
-                              '$exp 天',
+                              t.my.daysToExpire,
+                              '$exp ${t.my.days}',
                               Icons.today_outlined,
                               Colors.green,
                             )
                           : _buildStatItem(
                               context,
-                              '已过期',
-                              sub?.expiredAt == 0 ? '0 天' : '${exp.abs()} 天',
+                              t.my.expired,
+                              sub?.expiredAt == 0
+                                  ? '0 ${t.my.days}'
+                                  : '${exp.abs()} ${t.my.days}',
                               Icons.today_outlined,
                               Colors.grey,
                             ),
@@ -297,7 +299,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 Expanded(
                   child: _buildStatItem(
                     context,
-                    '剩余流量',
+                    t.my.remainingTraffic,
                     '${store.flowData['remainFlow']} GB',
                     Icons.trending_up_outlined,
                     Colors.orange,
@@ -350,31 +352,34 @@ class _MyInfoPageState extends State<MyInfoPage> {
     final goRouter = GoRouter.of(context);
 
     final loginMenuItems = [
-      _MenuItem('我的订单', Icons.assignment, Colors.blue, () {
+      _MenuItem(t.menu.more.order, Icons.assignment, Colors.blue, () {
         store.toggleBottomNav();
         Navigator.push(
                 context, MaterialPageRoute(builder: (_) => const MyOrder()))
             .then((_) => store.toggleBottomNav());
       }),
-      _MenuItem('修改密码', Icons.lock, Colors.orange, () {
+      _MenuItem(t.my.menu.changePassword, Icons.lock, Colors.orange, () {
         store.toggleBottomNav();
         Navigator.push(
                 context, MaterialPageRoute(builder: (_) => const ChangePwd()))
             .then((_) => store.toggleBottomNav());
       }),
-      _MenuItem('邀请赚钱', Icons.monetization_on, Colors.green, () {
+      _MenuItem(t.menu.more.invite, Icons.monetization_on, Colors.green, () {
         store.toggleBottomNav();
         Navigator.push(
                 context, MaterialPageRoute(builder: (_) => const InvitePage()))
             .then((_) => store.toggleBottomNav());
       }),
-      _MenuItem('每日签到', Icons.emoji_symbols, Colors.purple, () async {
+      _MenuItem(t.menu.more.dailyCheckIn, Icons.emoji_symbols, Colors.purple,
+          () async {
         //   final u =
         //       Uri.parse(store.chatUrl);
         //  await launchUrl(u, mode: LaunchMode.inAppWebView);
-        store.showAlert(context, '即将开放，敬请期待！');
+        store.showAlert(context, t.my.comingSoon);
       }),
-      _MenuItem('网址导航', Icons.alternate_email, Colors.red, () async {
+      _MenuItem(
+          t.menu.more.websiteNavigation, Icons.alternate_email, Colors.red,
+          () async {
         // final queryParameters = {
         //   'email': store.userInfo?.email ?? '',
         //   'Plan': store.sub?.plan?.name ?? '',
@@ -390,14 +395,14 @@ class _MyInfoPageState extends State<MyInfoPage> {
         //     Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
         // await launchUrl(u, mode: LaunchMode.inAppWebView);
       }),
-      _MenuItem('申请代理', Icons.handshake, Colors.purple, () {
+      _MenuItem(t.menu.more.applyAgent, Icons.handshake, Colors.purple, () {
         // store.toggleBottomNav();
         // Navigator.push(context,
         //         MaterialPageRoute(builder: (_) => const TicketListPage()))
         //     .then((_) => store.toggleBottomNav());
-        store.showAlert(context, '即将开放，敬请期待！');
+        store.showAlert(context, t.my.comingSoon);
       }),
-      _MenuItem('联系客服', Icons.contact_phone, Colors.red, () async {
+      _MenuItem(t.menu.more.cs, Icons.contact_phone, Colors.red, () async {
         final queryParameters = {
           'email': store.userInfo?.email ?? '',
           'Plan': store.sub?.plan?.name ?? '',
@@ -413,13 +418,13 @@ class _MyInfoPageState extends State<MyInfoPage> {
             Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
         await launchUrl(u, mode: LaunchMode.inAppWebView);
       }),
-      _MenuItem('我的工单', Icons.comment_bank, Colors.purple, () {
+      _MenuItem(t.menu.more.ticket, Icons.comment_bank, Colors.purple, () {
         store.toggleBottomNav();
         Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const TicketListPage()))
             .then((_) => store.toggleBottomNav());
       }),
-      _MenuItem('应用设置', Icons.settings, Colors.grey, () {
+      _MenuItem(t.my.menu.appSettings, Icons.settings, Colors.grey, () {
         store.toggleBottomNav();
         Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SettingsPage()))
@@ -428,17 +433,20 @@ class _MyInfoPageState extends State<MyInfoPage> {
     ];
 
     final guestMenuItems = [
-      _MenuItem('登录', Icons.login_outlined, Colors.blue, () {
+      _MenuItem(t.my.menu.login, Icons.login_outlined, Colors.blue, () {
         goRouter.push('/auth/login');
       }),
-      _MenuItem('注册', Icons.sports_martial_arts, Colors.green, () {
+      _MenuItem(t.my.menu.register, Icons.sports_martial_arts, Colors.green,
+          () {
         goRouter.push('/auth/register');
       }),
-      _MenuItem('联系客服', Icons.contact_phone_outlined, Colors.red, () async {
+      _MenuItem(t.menu.more.cs, Icons.contact_phone_outlined, Colors.red,
+          () async {
         final u = Uri.parse(store.chatUrl);
         await launchUrl(u, mode: LaunchMode.inAppWebView);
       }),
-      _MenuItem('应用设置', Icons.settings_outlined, Colors.grey, () {
+      _MenuItem(t.my.menu.appSettings, Icons.settings_outlined, Colors.grey,
+          () {
         store.toggleBottomNav();
         Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SettingsPage()))
