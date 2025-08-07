@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/services/update_service.dart';
 import 'package:phantom/store/index.dart';
 import 'package:provider/provider.dart';
-import 'dart:io';
 import 'dart:async';
 
 class CopyDlLinkButton extends StatefulWidget {
@@ -35,17 +35,9 @@ class CopyDlLinkButtonState extends State<CopyDlLinkButton> {
   }
 
   Future<void> _copyToClipboard() async {
-    String? downloadLink;
-    final GlobalStore store = Provider.of<GlobalStore>(context, listen: false);
-
-    // 判断当前系统并获取相应的下载链接
-    // if (Platform.isWindows) {
-    //   downloadLink = store.v?.windowsDownloadUrl;
-    // } else if (Platform.isMacOS) {
-    //   downloadLink = store.v?.macosDownloadUrl;
-    // } else if (Platform.isAndroid) {
-    //   downloadLink = store.v?.androidDownloadUrl;
-    // }
+    final store = Provider.of<GlobalStore>(context, listen: false);
+    final info = await UpdateService.checkForUpdates(store);
+    final downloadLink = info.downloadUrl;
 
     // 检查下载链接是否有效
     if (downloadLink == null) {
