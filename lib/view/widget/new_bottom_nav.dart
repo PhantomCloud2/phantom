@@ -63,10 +63,10 @@ class _BottomNav extends State<BottomNav> {
         Icon(Icons.hub_outlined),
         Icon(Icons.person_outlined),
       ],
-      levels: const [
-        "商城",
-        "连接",
-        "我的",
+      levels: [
+        t.menu.store,
+        t.menu.connect,
+        t.menu.my,
       ],
       activeLevelsStyle: TextStyle(
         fontSize: 8,
