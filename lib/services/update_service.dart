@@ -22,8 +22,9 @@ class UpdateInfo {
 
 class UpdateService {
   static Future<bool> checkAndShowUpdateDialog(
-      BuildContext context, GlobalStore store) async {
-    final updateInfo = await checkForUpdates(store);
+      BuildContext context, GlobalStore store,
+      [bool force = true]) async {
+    final updateInfo = await checkForUpdates(store, force);
     if (updateInfo.hasUpdate && context.mounted) {
       showUpdateDialog(
         context,
@@ -36,8 +37,9 @@ class UpdateService {
     return false;
   }
 
-  static Future<UpdateInfo> checkForUpdates(GlobalStore store) async {
-    if (store.v == null) await store.fetchVersion();
+  static Future<UpdateInfo> checkForUpdates(GlobalStore store,
+      [bool force = true]) async {
+    if (force || store.v == null) await store.fetchVersion();
     final cur = await PackageInfo.fromPlatform();
     final currentVersion = cur.version;
 

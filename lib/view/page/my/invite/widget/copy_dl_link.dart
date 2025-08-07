@@ -36,7 +36,7 @@ class CopyDlLinkButtonState extends State<CopyDlLinkButton> {
 
   Future<void> _copyToClipboard() async {
     final store = Provider.of<GlobalStore>(context, listen: false);
-    final info = await UpdateService.checkForUpdates(store);
+    final info = await UpdateService.checkForUpdates(store, false);
     final downloadLink = info.downloadUrl;
 
     // 检查下载链接是否有效
