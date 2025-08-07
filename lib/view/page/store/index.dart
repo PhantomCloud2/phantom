@@ -48,8 +48,6 @@ class _StorePageState extends State<StorePage> {
   @override
   Widget build(BuildContext context) {
     final store = Provider.of<GlobalStore>(context);
-    final goRouter = GoRouter.of(context);
-    final w = MediaQuery.of(context).size.width;
     // final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
@@ -57,14 +55,10 @@ class _StorePageState extends State<StorePage> {
         actions: [
           IconButton(
             onPressed: () {
-              if (w > 768) {
-                goRouter.replace('/order');
-              } else {
-                store.toggleBottomNav();
-                Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => const MyOrder()))
-                    .then((_) => store.toggleBottomNav());
-              }
+              store.toggleBottomNav();
+              Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const MyOrder()))
+                  .then((_) => store.toggleBottomNav());
             },
             icon: const Icon(Icons.assignment_outlined),
           ),

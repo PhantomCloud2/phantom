@@ -34,7 +34,6 @@ class _StatState extends State<Stat> {
     final ThemeData theme = Theme.of(context);
     final store = Provider.of<GlobalStore>(context);
     final stat = store.stat[0];
-    final goRouter = GoRouter.of(context);
 
     return stat != 0
         ? Card(
@@ -46,15 +45,11 @@ class _StatState extends State<Stat> {
               title: Text(t.stats.unpaid),
               trailing: TextButton(
                 onPressed: () {
-                  if (w > 768) {
-                    goRouter.replace('/order');
-                  } else {
-                    store.toggleBottomNav();
-                    Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => const MyOrder()))
-                        .then((_) => store.toggleBottomNav())
-                        .then((_) => store.fetchStat());
-                  }
+                  store.toggleBottomNav();
+                  Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const MyOrder()))
+                      .then((_) => store.toggleBottomNav())
+                      .then((_) => store.fetchStat());
                 },
                 child: Text(
                   t.stats.unpaidBtn,
@@ -70,7 +65,7 @@ class _StatState extends State<Stat> {
     final ThemeData theme = Theme.of(context);
     final store = Provider.of<GlobalStore>(context);
     final stat = store.stat[1];
-    final goRouter = GoRouter.of(context);
+
     return stat != 0
         ? Card(
             elevation: 0.0,
@@ -81,17 +76,13 @@ class _StatState extends State<Stat> {
               title: Text(t.stats.ticket(count: stat.toString())),
               trailing: TextButton(
                 onPressed: () {
-                  if (w > 768) {
-                    goRouter.replace('/ticket');
-                  } else {
-                    store.toggleBottomNav();
-                    Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const TicketListPage()))
-                        .then((_) => store.toggleBottomNav())
-                        .then((_) => store.fetchStat());
-                  }
+                  store.toggleBottomNav();
+                  Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const TicketListPage()))
+                      .then((_) => store.toggleBottomNav())
+                      .then((_) => store.fetchStat());
                 },
                 child: Text(
                   t.stats.ticketBtn,

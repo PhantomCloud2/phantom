@@ -3,9 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:phantom/core/localization/translations.dart';
 import 'package:phantom/view/auth/reset.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
-import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/settings/index.dart';
-import 'package:phantom/view/page/my/ticket/index.dart';
 import 'package:phantom/view/page/daily_checkin/index.dart';
 import 'package:phantom/view/page/more/index.dart';
 import 'package:provider/provider.dart' as provider;
@@ -216,20 +214,6 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
               pageBuilder: (context, state) => FadeTransitionPage(
                 key: state.pageKey,
                 child: const ResetPage(),
-              ),
-            ),
-            GoRoute(
-              path: paths[6]!,
-              pageBuilder: (context, state) => FadeTransitionPage(
-                key: state.pageKey,
-                child: const MyOrder(),
-              ),
-            ),
-            GoRoute(
-              path: paths[7]!,
-              pageBuilder: (context, state) => FadeTransitionPage(
-                key: state.pageKey,
-                child: const TicketListPage(),
               ),
             ),
             GoRoute(
