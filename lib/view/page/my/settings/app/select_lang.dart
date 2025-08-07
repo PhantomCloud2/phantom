@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/store/index.dart';
 import 'package:provider/provider.dart';
 
 class SelectLanguageDialog {
@@ -67,7 +68,9 @@ class SelectLanguageDialog {
     BuildContext dialogContext,
     BuildContext context,
   ) {
+    final store = Provider.of<GlobalStore>(context, listen: false);
     final i18n = Provider.of<I18nManager>(context, listen: false);
+    final w = MediaQuery.of(context).size.width;
     final isSelected = locale == i18n.currentLocale;
 
     return Container(
@@ -99,8 +102,9 @@ class SelectLanguageDialog {
         ),
         onChanged: (AppLocale? newLanguage) async {
           if (newLanguage != null) {
-            await i18n.changeLanguage(newLanguage);
-            Navigator.of(dialogContext).pop();
+            i18n.changeLanguage(newLanguage).then((_) {
+              if (w < 768) store.toggleBottomNav();
+            });
           }
         },
       ),
