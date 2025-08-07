@@ -156,20 +156,19 @@ class _MorePageState extends State<MorePage> {
               iconColor: Colors.green,
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
-                store.toggleBottomNav();
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const MyOrder()),
-                ).then((_) => store.toggleBottomNav());
+                store.showAlert(context, t.my.comingSoon);
               },
-              isLast: true,
             ),
             _buildSettingsTile(
-                title: t.menu.more.features.websiteNavigation,
-                icon: Icons.alternate_email,
-                iconColor: Colors.orange,
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {})
+              title: t.menu.more.features.websiteNavigation,
+              icon: Icons.alternate_email,
+              iconColor: Colors.orange,
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                store.showAlert(context, t.my.comingSoon);
+              },
+              isLast: true,
+            )
           ]),
 
           // 财务
