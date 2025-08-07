@@ -139,10 +139,8 @@ class _MorePageState extends State<MorePage> {
     final store = Provider.of<GlobalStore>(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(t.menu.more.title),
-        backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),

@@ -392,6 +392,16 @@
       "closeTooltip": "Close Ticket"
     }
   },
+  "checkIn": {
+    "checkIn": "Check In",
+    "noCheckIn": "You have not checked in today~",
+    "checkInSuccess": "Check-in successful",
+    "checkInFailed": "Check-in failed",
+    "checkInDesc": "Check in to get traffic rewards",
+    "consecutiveDays": "Consecutive check-in",
+    "nextRewardTraffic": "Next reward traffic",
+    "alreadyCheckedIn": "Already checked in today, come back tomorrow!"
+  },
   "settings": {
     "pageTitle": "Settings",
     "reqReCon": "Changes require reconnection to take effect!",

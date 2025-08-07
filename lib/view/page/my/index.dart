@@ -6,6 +6,7 @@ import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/user.dart';
+import 'package:phantom/view/page/daily_checkin/index.dart';
 import 'package:phantom/view/page/my/change_pwd.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
 import 'package:phantom/view/page/my/order.dart';
@@ -372,10 +373,10 @@ class _MyInfoPageState extends State<MyInfoPage> {
       }),
       _MenuItem(t.menu.dailyCheckIn, Icons.emoji_symbols, Colors.purple,
           () async {
-        //   final u =
-        //       Uri.parse(store.chatUrl);
-        //  await launchUrl(u, mode: LaunchMode.inAppWebView);
-        store.showAlert(context, t.my.comingSoon);
+        store.toggleBottomNav();
+        Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const DailyCheckinPage()))
+            .then((_) => store.toggleBottomNav());
       }),
       _MenuItem(t.menu.more.features.websiteNavigation, Icons.alternate_email,
           Colors.red, () async {

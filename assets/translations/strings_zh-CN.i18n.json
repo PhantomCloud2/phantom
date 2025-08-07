@@ -392,6 +392,16 @@
       "closeTooltip": "关闭工单"
     }
   },
+  "checkIn": {
+    "checkIn": "签到",
+    "noCheckIn": "您今天还未签到哦~",
+    "checkInSuccess": "签到成功",
+    "checkInFailed": "签到失败",
+    "checkInDesc": "签到即可获得流量奖励",
+    "consecutiveDays": "已连续签到",
+    "nextRewardTraffic": "下次奖励流量",
+    "alreadyCheckedIn": "今日已签到，明天再来吧！"
+  },
   "settings": {
     "pageTitle": "设置",
     "reqReCon": "修改后需要重新连接才可生效！",
