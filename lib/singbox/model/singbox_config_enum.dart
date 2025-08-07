@@ -36,19 +36,18 @@ enum ServiceMode {
       };
 
   String present(TranslationsEn t) => switch (this) {
-        proxy => t.config.serviceModes.proxy,
-        systemProxy => t.config.serviceModes.systemProxy,
-        tun =>
-          "${t.config.serviceModes.tun}${isExperimental ? " (${t.settings.experimental})" : ""}",
+        proxy => 'proxy',
+        systemProxy => 'systemProxy',
+        tun => "tun${isExperimental ? " (${t.settings.experimental})" : ""}",
         tunService =>
-          "${t.config.serviceModes.tunService}${isExperimental ? " (${t.settings.experimental})" : ""}",
+          "tunService${isExperimental ? " (${t.settings.experimental})" : ""}",
       };
 
   String presentShort(TranslationsEn t) => switch (this) {
-        proxy => t.config.shortServiceModes.proxy,
-        systemProxy => t.config.shortServiceModes.systemProxy,
-        tun => t.config.shortServiceModes.tun,
-        tunService => t.config.shortServiceModes.tunService,
+        proxy => "proxy",
+        systemProxy => "systemProxy",
+        tun => "tun",
+        tunService => "tunService",
       };
 }
 
@@ -64,10 +63,10 @@ enum IPv6Mode {
   final String key;
 
   String present(TranslationsEn t) => switch (this) {
-        disable => t.config.ipv6Modes.disable,
-        enable => t.config.ipv6Modes.enable,
-        prefer => t.config.ipv6Modes.prefer,
-        only => t.config.ipv6Modes.only,
+        disable => "disable",
+        enable => "enable",
+        prefer => "prefer",
+        only => "only",
       };
 }
 
@@ -111,7 +110,7 @@ enum WarpDetourMode {
   final String key;
 
   String present(TranslationsEn t) => switch (this) {
-        proxyOverWarp => t.config.warpDetourModes.proxyOverWarp,
-        warpOverProxy => t.config.warpDetourModes.warpOverProxy,
+        proxyOverWarp => 'proxyOverWarp',
+        warpOverProxy => 'warpOverProxy',
       };
 }
