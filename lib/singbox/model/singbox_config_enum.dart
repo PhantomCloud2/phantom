@@ -38,9 +38,8 @@ enum ServiceMode {
   String present(TranslationsEn t) => switch (this) {
         proxy => 'proxy',
         systemProxy => 'systemProxy',
-        tun => "tun${isExperimental ? " (${t.settings.experimental})" : ""}",
-        tunService =>
-          "tunService${isExperimental ? " (${t.settings.experimental})" : ""}",
+        tun => "tun",
+        tunService => "tunService",
       };
 
   String presentShort(TranslationsEn t) => switch (this) {
