@@ -55,6 +55,7 @@ class GlobalStore extends ChangeNotifier {
   }
 
   UserInfo? userInfo;
+  bool get isAgent => userInfo?.commissionType == 1;
   Future<void> fetchUserInfo() async {
     final userService = UserService();
 

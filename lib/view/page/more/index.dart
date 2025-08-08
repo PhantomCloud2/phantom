@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
+import 'package:phantom/view/page/more/features/apply_agent.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
 import 'package:provider/provider.dart';
@@ -156,7 +157,12 @@ class _MorePageState extends State<MorePage> {
               iconColor: Colors.green,
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
-                store.showAlert(context, t.my.comingSoon);
+                // store.showAlert(context, t.my.comingSoon);
+                store.toggleBottomNav();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ApplyAgentPage()),
+                ).then((_) => store.toggleBottomNav());
               },
             ),
             _buildSettingsTile(

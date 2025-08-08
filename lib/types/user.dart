@@ -26,6 +26,8 @@ class UserInfo {
   late int? discount;
   @JsonKey(name: 'commission_rate')
   late int? commissionRate;
+  @JsonKey(name: 'commission_type')
+  late int? commissionType;
   @JsonKey(name: 'telegram_id')
   late int? telegramId;
   late String uuid;

@@ -402,6 +402,10 @@
     "nextRewardTraffic": "下次奖励流量",
     "alreadyCheckedIn": "今日已签到，明天再来吧！"
   },
+  "applyAgent": {
+    "pageTitle": "成为代理商",
+    "desc": "申请成为 @:general.appTitle 代理商，即可获得流量奖励和佣金"
+  },
   "settings": {
     "pageTitle": "设置",
     "reqReCon": "修改后需要重新连接才可生效！",

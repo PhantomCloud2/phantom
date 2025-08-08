@@ -402,6 +402,10 @@
     "nextRewardTraffic": "Next reward traffic",
     "alreadyCheckedIn": "Already checked in today, come back tomorrow!"
   },
+  "applyAgent": {
+    "pageTitle": "Apply Agent",
+    "desc": "Apply to become a @:general.appTitle agent, and you can get traffic rewards and commissions"
+  },
   "settings": {
     "pageTitle": "Settings",
     "reqReCon": "Changes require reconnection to take effect!",
