@@ -2,6 +2,45 @@ import 'package:flutter/material.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/user.dart';
 
+Widget buildSubInfoCard(
+  BuildContext context,
+  Subscribe sub,
+) {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final expAt =
+      DateTime.fromMillisecondsSinceEpoch((sub.expiredAt ?? 0) * 1000);
+  final exp =
+      ((expAt.millisecondsSinceEpoch - now) / (1000 * 60 * 60 * 24)).floor();
+
+  final ThemeData theme = Theme.of(context);
+  final ColorScheme colorScheme = theme.colorScheme;
+  final TextTheme textTheme = theme.textTheme;
+
+  bool hasPlan = sub.plan?.name.isNotEmpty == true;
+
+  return Card(
+    elevation: 0.0,
+    color: Colors.transparent,
+    child: Padding(
+      padding: const EdgeInsets.all(14.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            (sub.planId != null || sub.planId != 0)
+                ? '${t.my.expTime}: ${expAt.toString().split(' ')[0]}'
+                : t.my.noBuy,
+            style: TextStyle(
+              fontSize: textTheme.titleMedium?.fontSize,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 Widget buildSubscribeCard(
     BuildContext context, Subscribe sub, Map<String, double> flowData) {
   final now = DateTime.now().millisecondsSinceEpoch;
@@ -192,7 +231,7 @@ Widget buildSubFlowCard(
   );
 }
 
-Widget _buildDataUsageColumn(String title, String value, Color valueColor) {
+Widget buildDataUsageColumn(String title, String value, Color valueColor) {
   return Column(
     children: [
       Text(
