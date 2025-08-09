@@ -1,3 +1,4 @@
+import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/gen/translations.g.dart';
@@ -93,12 +94,15 @@ class _HomeViewState extends State<HomeView> {
         backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.0),
         toolbarHeight: 0.0,
       ),
-      backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
+      // backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             // 当屏幕高度小于600时启用滚动
             final needsScroll = constraints.maxHeight < 600;
+            final maxWidth = constraints.maxWidth > 768
+                ? constraints.maxWidth * 0.6
+                : constraints.maxWidth;
 
             Widget content = Padding(
               padding: const EdgeInsets.all(8.0),
@@ -151,23 +155,28 @@ class _HomeViewState extends State<HomeView> {
                               ? theme.colorScheme.primary
                               : theme.colorScheme.secondary),
                     ),
-                    if (!needsScroll) const Spacer(),
-                    if (needsScroll) const SizedBox(height: 20),
-
                     // Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
-                    Opacity(
-                      opacity: isStared ? 0.5 : 1.0,
-                      child: IgnorePointer(
-                        ignoring: isStared,
-                        child: buildToggleModeTabs(context, setState),
-                      ),
-                    ),
 
+                    if (needsScroll)
+                      const SizedBox(height: 20)
+                    else
+                      const Spacer(),
+
+                    if (sub != null && false)
+                      Opacity(
+                        opacity: isStared ? 0.5 : 1.0,
+                        child: IgnorePointer(
+                          ignoring: isStared,
+                          child: buildToggleModeTabs(context, setState),
+                        ),
+                      ),
                     const SizedBox(height: 12),
                     // 流量统计信息
                     // sb.status == const SingboxStatus.started()
                     //     ? sb.buildStatsInfo(context)
                     //     : const SizedBox(),
+                    if (sb.status == const SingboxStatus.started())
+                      sb.selectNodeCard(context, maxWidth),
 
                     if (sub != null) ...[
                       IntrinsicHeight(
@@ -175,92 +184,22 @@ class _HomeViewState extends State<HomeView> {
                           mainAxisAlignment: MainAxisAlignment.start,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // 节点选择
-                            Expanded(child: sb.buildGroupsList(context)),
-                            const SizedBox(width: 6.0),
                             // 订阅信息
                             Expanded(
                               child: buildSubscribeCard(context, sub, flowData),
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 6.0),
-                      IntrinsicHeight(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                // mainAxisSize: MainAxisSize.max,
-                                children: [
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: needsScroll ? 60 : null,
-                                    child: Card(
-                                        elevation: 0.0,
-                                        color: theme.colorScheme.onPrimary,
-                                        child: InkWell(
-                                          onTap: () {
-                                            goRouter.replace('/store');
-                                          },
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          child: ListTile(
-                                            contentPadding:
-                                                const EdgeInsets.symmetric(
-                                                    horizontal: 14.0),
-                                            title: Text(t.home.upgrade),
-                                            trailing: const Icon(
-                                                Icons.rocket_launch_outlined),
-                                          ),
-                                        )),
-                                  ),
-                                  const SizedBox(height: 6.0),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: needsScroll ? 60 : null,
-                                    child: Card(
-                                      elevation: 0.0,
-                                      color: theme.colorScheme.onPrimary,
-                                      child: InkWell(
-                                        onTap: () {
-                                          if (w > 768) {
-                                            goRouter.replace('/invite');
-                                          } else {
-                                            store.toggleBottomNav();
-                                            Navigator.push(
-                                                    context,
-                                                    MaterialPageRoute(
-                                                        builder: (_) =>
-                                                            const InvitePage()))
-                                                .then((_) =>
-                                                    store.toggleBottomNav());
-                                          }
-                                        },
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: ListTile(
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                  horizontal: 14.0),
-                                          title: Text(t.menu.invite),
-                                          trailing:
-                                              const Icon(Icons.card_giftcard),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+
                             const SizedBox(width: 6.0),
-                            // TODO: 剩余流量不会自动更新
+
                             Expanded(
                               child: buildSubFlowCard(context, sub, flowData),
                             ),
                           ],
                         ),
                       ),
+                    ] else ...[
+                      const SizedBox(height: 6.0),
+                      const Row()
                     ]
                   ] else ...[
                     if (!needsScroll) const Spacer(),
@@ -294,6 +233,7 @@ class _HomeViewState extends State<HomeView> {
 
             return needsScroll
                 ? SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     child: content,
                   )
                 : content;

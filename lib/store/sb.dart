@@ -505,6 +505,110 @@ class SingboxState extends ChangeNotifier {
       ),
     );
   }
+
+  Widget selectNodeCard(BuildContext context, double maxWidth) {
+    final theme = Theme.of(context);
+    var isStarted = status == const SingboxStatus.started();
+    const borderRadius = 16.0;
+    return SizedBox(
+      width: maxWidth,
+      child: Card(
+        // shadowColor: theme.colorScheme.outline.withOpacity(0.8),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(borderRadius),
+            side: BorderSide(
+                color: theme.colorScheme.secondary.withOpacity(0.3), width: 1)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(borderRadius),
+          onTap: () {
+            if (!isStarted) return;
+            if (groups.isEmpty) return;
+            _store.toggleBottomNav();
+            Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => NodesPage(onSelect: (groupTag, nodeTag) {
+                          _selectOutbound(groupTag, nodeTag);
+                        }))).then((_) => _store.toggleBottomNav());
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_selected != "智能首选")
+                  CountryFlag.fromCountryCode(
+                    countryCodes[
+                            removeFlagEmojis(_selected).split('-').first] ??
+                        '',
+                    height: 20,
+                    width: 28,
+                    shape: const Circle(),
+                  )
+                else
+                  CircleAvatar(
+                    key: ValueKey(_selected),
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    radius: 14,
+                    child: Icon(
+                      Icons.webhook,
+                      size: 16,
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    removeFlagEmojis(_selected),
+                    style: TextStyle(
+                      fontSize: theme.textTheme.titleMedium?.fontSize,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: getDelayColor(_nodeDelay).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: getDelayColor(_nodeDelay).withOpacity(0.3),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        (_nodeDelay > 2000 || _nodeDelay == 0)
+                            ? Icons.signal_wifi_off
+                            : fakeDelay(_nodeDelay) > 120
+                                ? Icons.network_wifi_3_bar
+                                : Icons.signal_wifi_4_bar,
+                        size: 14,
+                        color: getDelayColor(_nodeDelay),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        // '${_nodeDelay} | ${_getDelayText(_nodeDelay)}',
+                        getDelayText(_nodeDelay),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: getDelayColor(_nodeDelay),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // 新增一个 StatefulWidget 来管理节点选择对话框
