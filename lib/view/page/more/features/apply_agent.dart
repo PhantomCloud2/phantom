@@ -189,7 +189,7 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
                   onRefresh: _loadInviteData,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(24.0),
+                    padding: const EdgeInsets.all(16.0),
                     child: SizedBox(
                       width: double.infinity,
                       child: Column(

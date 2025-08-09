@@ -389,20 +389,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
       }),
       _MenuItem(t.menu.more.features.websiteNavigation, Icons.alternate_email,
           Colors.red, () async {
-        // final queryParameters = {
-        //   'email': store.userInfo?.email ?? '',
-        //   'Plan': store.sub?.plan?.name ?? '',
-        //   'Balance': store.userInfo?.balance.toString() ?? '',
-        //   'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
-        //           (store.sub?.expiredAt ?? 0) * 1000)
-        //       .toString()
-        //       .split('.')[0],
-        //   'UsedTraffic': store.flowData['usedFlow'].toString(),
-        //   'AllTraffic': store.flowData['totalFlow'].toString(),
-        // };
-        // final u =
-        //     Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
-        // await launchUrl(u, mode: LaunchMode.inAppWebView);
+        store.showAlert(context, t.my.comingSoon);
       }),
       _MenuItem(t.menu.more.features.applyAgent, Icons.handshake, Colors.purple,
           () {

@@ -157,7 +157,6 @@ class _MorePageState extends State<MorePage> {
               iconColor: Colors.green,
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
-                // store.showAlert(context, t.my.comingSoon);
                 store.toggleBottomNav();
                 Navigator.push(
                   context,
