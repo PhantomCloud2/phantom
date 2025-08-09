@@ -188,9 +188,9 @@ class _ConnectButtonState extends State<ConnectButton>
                         BoxShadow(
                           color: isStared
                               ? color.primary.withOpacity(0.4)
-                              : color.secondary.withOpacity(0.2),
-                          spreadRadius: isStared ? 8 : 3,
-                          blurRadius: isStared ? 25 : 15,
+                              : color.secondary.withOpacity(0.4),
+                          spreadRadius: 8,
+                          blurRadius: 25,
                           offset: const Offset(0, 3),
                         ),
                         // 内阴影效果
