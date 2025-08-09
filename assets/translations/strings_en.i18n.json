@@ -405,6 +405,12 @@
   "applyAgent": {
     "pageTitle": "Apply Agent",
     "desc": "Apply to become a @:general.appTitle agent, and you can get package rewards and commissions",
+    "alreadyAgent": "You are already an agent",
+    "becomeAgent": "You have become an agent",
+    "applyButton": "Apply Agent",
+    "notMeetCondition": "Requirements not met",
+    "applicationSubmitted": "Agent application submitted, please wait for review",
+    "applicationFailed": "Application failed: ${error}",
     "requirements": {
       "title": "Agent Requirements",
       "content": "Users must invite at least ${minInviteCount} valid users and have no history of being banned.",

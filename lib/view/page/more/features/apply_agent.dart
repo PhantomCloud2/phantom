@@ -20,7 +20,7 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
   List<int> _inviteStat = [];
   String? _errorMessage;
 
-  final int _count = 50;
+  final int _count = 0;
   final int _ratio = 40;
   final int _month = 3;
 
@@ -112,7 +112,7 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
 
     // 检查是否已经是代理
     if (store.isAgent) {
-      store.showAlert(context, '您已经是代理商了');
+      store.showAlert(context, t.applyAgent.alreadyAgent);
       return;
     }
 
@@ -131,15 +131,13 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
         _isApplying = true;
       });
 
-      // await _ticketService.createTicket(
-      //     '[代理申请] 本工单由系统发出', 2, '代理申请，当前有效邀请用户数：$validInviteCount');
+      await _ticketService.createTicket(
+          '[代理申请] 本工单由系统发出', 2, '代理申请，当前有效邀请用户数：$validInviteCount');
 
-      // 模拟工单创建成功
-      await Future.delayed(const Duration(seconds: 1));
-
-      store.showAlert(context, '代理申请已提交，请等待审核');
+      store.showAlert(context, t.applyAgent.applicationSubmitted);
     } catch (e) {
-      store.showAlert(context, '申请失败：${e.toString()}');
+      store.showAlert(
+          context, t.applyAgent.applicationFailed(error: e.toString()));
     } finally {
       setState(() {
         _isApplying = false;
@@ -219,7 +217,9 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
                           ),
                           const SizedBox(height: 32),
                           Text(
-                            store.isAgent ? '你已成为代理商' : t.applyAgent.pageTitle,
+                            store.isAgent
+                                ? t.applyAgent.becomeAgent
+                                : t.applyAgent.pageTitle,
                             style: theme.textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: colorScheme.onSurface,
@@ -248,7 +248,7 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
                                             ),
                                           )
                                         : const Icon(Icons.business_center),
-                                    label: const Text('申请代理'),
+                                    label: Text(t.applyAgent.applyButton),
                                     style: FilledButton.styleFrom(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 32,
@@ -260,7 +260,7 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
                                     onPressed: null,
                                     icon:
                                         const Icon(Icons.report_gmailerrorred),
-                                    label: const Text('未满足条件'),
+                                    label: Text(t.applyAgent.notMeetCondition),
                                     style: FilledButton.styleFrom(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 32,
