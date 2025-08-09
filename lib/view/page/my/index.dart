@@ -194,7 +194,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                               const SizedBox(height: 8),
                               Text(
                                 (sub?.planId != null || sub?.planId != 0)
-                                    ? '${t.my.expTime}:${expAt.toString().split(' ')[0]}'
+                                    ? '${t.my.expTime}: ${expAt.toString().split(' ')[0]}'
                                     : t.my.noBuy,
                                 style: const TextStyle(
                                   color: Colors.white,
