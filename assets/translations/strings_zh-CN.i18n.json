@@ -419,7 +419,7 @@
     "benefits": {
       "title": "代理特权",
       "commission": "佣金比例：${ratio}%（循环）",
-      "package": "套餐福利：赠送年付周期套餐",
+      "package": "套餐福利：赠送免费的年付订阅套餐",
       "notification": "订单推送：享受 bot 订单实时推送",
       "period": "审验周期：${month}个月"
     },
