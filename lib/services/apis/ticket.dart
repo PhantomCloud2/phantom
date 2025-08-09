@@ -55,7 +55,22 @@ class TicketService {
     }
   }
 
-  // 新建工单（暂时无用）
+  // 新建工单
+  Future<NyaResponse<bool>> createTicket(
+      String subject, int level, String message) async {
+    try {
+      final response = await _http.post('/user/ticket/save',
+          data: {"subject": subject, "level": level, "message": message});
+      final data = NyaResponse<bool>.fromJson(
+        response.data,
+        (data) => (data),
+      );
+      return data;
+    } on DioException catch (e) {
+      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      throw errMsg;
+    }
+  }
 
   // 回复工单
   Future<NyaResponse<bool>> replyTicket(int id, String message) async {

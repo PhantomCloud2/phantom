@@ -68,8 +68,8 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
         _isApplying = true;
       });
 
-      // TODO: 这里使用假代码代替工单创建
-      // await _ticketService.createTicket('申请代理', '我想申请成为代理商，当前有效邀请用户数：$validInviteCount');
+      // await _ticketService.createTicket(
+      //     '[代理申请] 本工单由系统发出', 2, '代理申请，当前有效邀请用户数：$validInviteCount');
 
       // 模拟工单创建成功
       await Future.delayed(const Duration(seconds: 1));
