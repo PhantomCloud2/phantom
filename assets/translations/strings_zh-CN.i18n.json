@@ -316,7 +316,7 @@
   "invite": {
     "pageTitle": "邀请好友",
     "description": "当您的好友安装 Phantom 后，注册时填写您的邀请码即算邀请成功，您将会获得您邀请好友充值金额",
-    "commissionRate": "的返利，返利余额系统确认后会自动打入到您的佣金余额。",
+    "commissionRate": " 的返利，返利余额系统确认后会自动打入到您的佣金余额。",
     "copyInviteCode": "复制邀请码",
     "copyDownloadLink": "复制软件下载链接（当前系统）",
     "myCommission": "我的佣金",
