@@ -221,7 +221,7 @@ class _MorePageState extends State<MorePage> {
                   };
                   final u = Uri.parse(store.chatUrl)
                       .replace(queryParameters: queryParameters);
-                  await launchUrl(u, mode: LaunchMode.inAppWebView);
+                  await launchUrl(u, mode: LaunchMode.platformDefault);
                 },
               ),
               _buildSettingsTile(
