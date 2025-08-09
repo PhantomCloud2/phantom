@@ -396,7 +396,7 @@ class _ConnectButtonState extends State<ConnectButton>
                                               child: Icon(
                                                 isStared
                                                     ? Icons.public
-                                                    : Icons.public_off,
+                                                    : Icons.power_settings_new,
                                                 key: ValueKey(isStared),
                                                 size: widget.iconSize * 0.8,
                                                 color: Colors.white,
