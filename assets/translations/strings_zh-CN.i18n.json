@@ -404,7 +404,23 @@
   },
   "applyAgent": {
     "pageTitle": "成为代理商",
-    "desc": "申请成为 @:general.appTitle 代理商，即可获得流量奖励和佣金"
+    "desc": "申请成为 @:general.appTitle 代理商，即可获得套餐奖励和佣金",
+    "requirements": {
+      "title": "加盟代理条件",
+      "content": "有效推荐用户数至少达到 ${minInviteCount} 人，且没有过被禁封记录。",
+      "condition": "您已邀请 ${validInviteCount} 人，还需邀请 ${x} 人"
+    },
+    "benefits": {
+      "title": "代理特权",
+      "commission": "佣金比例：${ratio}%（循环）",
+      "package": "套餐福利：赠送年付周期套餐",
+      "notification": "订单推送：享受 bot 订单实时推送",
+      "period": "审验周期：${month}个月"
+    },
+    "note": {
+      "title": "注释",
+      "content": "1. 您可以点击上面按钮申请代理权限，如果审核通过您将获得以上特权 \n2. ${month}个月后如果您邀请的有效用户还保持至少 ${minInviteCount} 名以上，以上特权将继续延续一年，以此类推 \n3. 保持有效用户数可享受永久免费的 @:general.appTitle 年付周期套餐，相反的当有效人数低于 ${minInviteCount} 名，那么您所拥有的特权将会消失。"
+    }
   },
   "settings": {
     "pageTitle": "设置",

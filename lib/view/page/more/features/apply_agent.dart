@@ -20,6 +20,10 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
   List<int> _inviteStat = [];
   String? _errorMessage;
 
+  final int _count = 50;
+  final int _ratio = 40;
+  final int _month = 3;
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +50,63 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
     }
   }
 
+  int get validInviteCount => _inviteStat.isNotEmpty ? _inviteStat[0] : 0;
+  bool get isMeet => validInviteCount >= _count;
+
+  Widget _buildCard({
+    required BuildContext context,
+    required String title,
+    required IconData icon,
+    required Color color,
+    required Widget content,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: color,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            content,
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _applyAgent() async {
     final store = Provider.of<GlobalStore>(context, listen: false);
 
@@ -56,10 +117,12 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
     }
 
     // 检查有效邀请人数是否满50个
-    final validInviteCount = _inviteStat.isNotEmpty ? _inviteStat[0] : 0;
-    if (validInviteCount < 50) {
+    if (!isMeet) {
       store.showAlert(
-          context, '申请代理需要至少50个有效邀请用户，您当前有效邀请用户数：$validInviteCount');
+          context,
+          t.applyAgent.requirements.condition(
+              validInviteCount: validInviteCount,
+              x: _count - validInviteCount));
       return;
     }
 
@@ -170,52 +233,178 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 48),
+                          const SizedBox(height: 14),
                           if (!store.isAgent)
-                            FilledButton.icon(
-                              onPressed: !_isApplying ? _applyAgent : null,
-                              icon: _isApplying
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                            isMeet
+                                ? FilledButton.icon(
+                                    onPressed:
+                                        !_isApplying ? _applyAgent : null,
+                                    icon: _isApplying
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(Icons.business_center),
+                                    label: const Text('申请代理'),
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 32,
+                                        vertical: 16,
                                       ),
-                                    )
-                                  : const Icon(Icons.business_center),
-                              label: Text('申请代理'),
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 32,
-                                  vertical: 16,
-                                ),
-                              ),
-                            ),
-                          if (store.isAgent)
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.verified,
-                                    color: colorScheme.primary,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '您已是代理商',
-                                    style: TextStyle(
-                                      color: colorScheme.primary,
-                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  )
+                                : FilledButton.icon(
+                                    onPressed: null,
+                                    icon:
+                                        const Icon(Icons.report_gmailerrorred),
+                                    label: const Text('未满足条件'),
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 32,
+                                        vertical: 16,
+                                      ),
                                     ),
                                   ),
-                                ],
+                          const SizedBox(height: 14),
+                          // 条件卡片
+                          _buildCard(
+                            context: context,
+                            title: t.applyAgent.requirements.title,
+                            icon: Icons.rule,
+                            color: Colors.blue,
+                            content: Text(
+                              t.applyAgent.requirements.content(
+                                    minInviteCount: _count,
+                                  ) +
+                                  ((isMeet || store.isAgent)
+                                      ? ''
+                                      : '\n${t.applyAgent.requirements.condition(validInviteCount: validInviteCount, x: _count - validInviteCount)}'),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.5,
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 16),
+                          // 特权卡片
+                          _buildCard(
+                            context: context,
+                            title: t.applyAgent.benefits.title,
+                            icon: Icons.star,
+                            color: Colors.green,
+                            content: Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.monetization_on,
+                                      size: 16,
+                                      color: Colors.green,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        t.applyAgent.benefits.commission(
+                                          ratio: _ratio,
+                                        ),
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.card_giftcard,
+                                      size: 16,
+                                      color: Colors.green,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        t.applyAgent.benefits.package,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.notifications,
+                                      size: 16,
+                                      color: Colors.green,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        t.applyAgent.benefits.notification,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.schedule,
+                                      size: 16,
+                                      color: Colors.green,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        t.applyAgent.benefits.period(
+                                          month: _month,
+                                        ),
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          // 注释卡片
+                          _buildCard(
+                            context: context,
+                            title: t.applyAgent.note.title,
+                            icon: Icons.info_outline,
+                            color: Colors.orange,
+                            content: Text(
+                              t.applyAgent.note.content(
+                                minInviteCount: _count,
+                                month: _month,
+                              ),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),

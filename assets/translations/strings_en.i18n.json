@@ -404,7 +404,23 @@
   },
   "applyAgent": {
     "pageTitle": "Apply Agent",
-    "desc": "Apply to become a @:general.appTitle agent, and you can get traffic rewards and commissions"
+    "desc": "Apply to become a @:general.appTitle agent, and you can get package rewards and commissions",
+    "requirements": {
+      "title": "Agent Requirements",
+      "content": "Users must invite at least ${minInviteCount} valid users and have no history of being banned.",
+      "condition": "You have invited ${validInviteCount} valid users, and you need to invite ${x} more users."
+    },
+    "benefits": {
+      "title": "Agent Benefits",
+      "commission": "Commission Rate: ${ratio}% (recurring)",
+      "package": "Package Benefits: Free annual subscription",
+      "notification": "Order Notifications: Real-time bot order push notifications",
+      "period": "Review Period: ${month} months"
+    },
+    "note": {
+      "title": "Note",
+      "content": "1. You can apply for agent privileges through the button. If approved, you will receive the above benefits. \n2. ${month} months after your invitation, if your invited valid users remain at least ${minInviteCount} or more, the above benefits will continue for another year, and so on. \n3. Maintaining valid user count allows you to enjoy permanent free @:general.appTitle year subscription privileges. Conversely, when the number of valid users falls below ${minInviteCount}, your benefits will disappear."
+    }
   },
   "settings": {
     "pageTitle": "Settings",
