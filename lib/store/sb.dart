@@ -511,12 +511,13 @@ class SingboxState extends ChangeNotifier {
     var isStarted = status == const SingboxStatus.started();
     const borderRadius = 16.0;
     return Card(
-      // shadowColor: theme.colorScheme.outline.withOpacity(0.8),
-      elevation: 0,
+      shadowColor: theme.colorScheme.outline.withOpacity(0.1),
+      elevation: 2,
+      color: theme.colorScheme.onPrimary.withOpacity(0.7),
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
           side: BorderSide(
-              color: theme.colorScheme.secondary.withOpacity(0.3), width: 1)),
+              color: theme.colorScheme.outline.withOpacity(0.2), width: 1)),
       child: InkWell(
         borderRadius: BorderRadius.circular(borderRadius),
         onTap: () {
@@ -531,9 +532,9 @@ class SingboxState extends ChangeNotifier {
                       }))).then((_) => _store.toggleBottomNav());
         },
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (_selected != "智能首选")
                 CountryFlag.fromCountryCode(
@@ -598,6 +599,18 @@ class SingboxState extends ChangeNotifier {
                   ],
                 ),
               ),
+              const SizedBox(
+                width: 6,
+              ),
+              CircleAvatar(
+                backgroundColor: theme.colorScheme.secondary.withOpacity(0.1),
+                radius: 14,
+                child: Icon(
+                  Icons.keyboard_arrow_right,
+                  size: 16,
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
+              ),
             ],
           ),
         ),
@@ -606,7 +619,6 @@ class SingboxState extends ChangeNotifier {
   }
 }
 
-// 新增一个 StatefulWidget 来管理节点选择对话框
 class _NodeSelectionDialog extends StatefulWidget {
   final List<SingboxOutboundGroup> groups;
   final String initialSelected;

@@ -7,6 +7,7 @@ import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/user.dart';
 import 'package:phantom/view/page/daily_checkin/index.dart';
+import 'package:phantom/view/page/home/widget/data_card.dart';
 import 'package:phantom/view/page/more/features/apply_agent.dart';
 import 'package:phantom/view/page/my/change_pwd.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
@@ -117,7 +118,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.transparent,
-                    Theme.of(context).colorScheme.surface,
+                    colorScheme.surface,
                   ],
                 ),
               ),
@@ -243,16 +244,24 @@ class _MyInfoPageState extends State<MyInfoPage> {
         DateTime.fromMillisecondsSinceEpoch((sub?.expiredAt ?? 0) * 1000);
     final exp =
         ((expAt.millisecondsSinceEpoch - now) / (1000 * 60 * 60 * 24)).floor();
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            colorScheme.surface.withOpacity(0.6),
+            colorScheme.surface,
+          ],
+        ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
-            blurRadius: 5,
+            color: colorScheme.shadow.withOpacity(0.05),
+            blurRadius: 8,
             offset: const Offset(0, 4),
           ),
         ],
@@ -265,7 +274,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
             Row(
               children: [
                 Expanded(
-                  child: _buildStatItem(
+                  child: buildDataItem(
                     context,
                     t.my.planLevel,
                     store.isLogin
@@ -280,7 +289,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: sub?.expiredAt == null
-                      ? _buildStatItem(
+                      ? buildDataItem(
                           context,
                           t.my.daysToExpire,
                           store.isLogin ? t.my.permanentValid : t.my.expired,
@@ -288,14 +297,14 @@ class _MyInfoPageState extends State<MyInfoPage> {
                           const Color.fromARGB(255, 143, 24, 255),
                         )
                       : (sub?.plan != null && exp >= 0)
-                          ? _buildStatItem(
+                          ? buildDataItem(
                               context,
                               t.my.daysToExpire,
                               '$exp ${t.my.days}',
                               Icons.today_outlined,
                               Colors.green,
                             )
-                          : _buildStatItem(
+                          : buildDataItem(
                               context,
                               t.my.expired,
                               sub?.expiredAt == 0
@@ -307,7 +316,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _buildStatItem(
+                  child: buildDataItem(
                     context,
                     t.my.remainingTraffic,
                     '${store.flowData['remainFlow']} GB',
@@ -319,41 +328,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildStatItem(BuildContext context, String title, String value,
-      IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(0),
-      // decoration: BoxDecoration(
-      //   color: color.withOpacity(0.1),
-      //   borderRadius: BorderRadius.circular(10),
-      //   border: Border.all(color: color.withOpacity(0.2)),
-      // ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 30),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -477,6 +451,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
   }
 
   Widget _buildGridItem(BuildContext context, _MenuItem item) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -496,7 +471,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: Theme.of(context).colorScheme.onSurface,
+                color: colorScheme.onSurface,
               ),
               textAlign: TextAlign.center,
             ),

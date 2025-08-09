@@ -5,6 +5,8 @@ import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 // import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/types/user.dart';
+import 'package:phantom/view/page/home/widget/data_card.dart';
 import 'package:phantom/view/page/home/widget/sb_stat.dart';
 import 'package:phantom/view/page/home/widget/stat.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
@@ -64,6 +66,105 @@ class _HomeViewState extends State<HomeView> {
 
   void toLogin(double w) {
     w > 768 ? context.go('/login') : context.push('/auth/login');
+  }
+
+  Widget _buildDataCard(
+      BuildContext context, GlobalStore store, UserInfo? u, Subscribe? sub) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final expAt =
+        DateTime.fromMillisecondsSinceEpoch((sub?.expiredAt ?? 0) * 1000);
+    final exp =
+        ((expAt.millisecondsSinceEpoch - now) / (1000 * 60 * 60 * 24)).floor();
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: colorScheme.onPrimary,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colorScheme.outline.withOpacity(0.2),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colorScheme.shadow.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+        gradient: LinearGradient(
+          colors: [
+            colorScheme.onPrimary,
+            colorScheme.surface,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: buildDataItem(
+                    context,
+                    t.my.planLevel,
+                    store.isLogin
+                        ? sub?.plan?.name != null
+                            ? '${sub?.plan?.name}'
+                            : t.my.notPurchased
+                        : t.my.notPurchased,
+                    Icons.cloud_outlined,
+                    Colors.blue,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: sub?.expiredAt == null
+                      ? buildDataItem(
+                          context,
+                          t.my.daysToExpire,
+                          store.isLogin ? t.my.permanentValid : t.my.expired,
+                          Icons.diamond_outlined,
+                          const Color.fromARGB(255, 143, 24, 255),
+                        )
+                      : (sub?.plan != null && exp >= 0)
+                          ? buildDataItem(
+                              context,
+                              t.my.daysToExpire,
+                              '$exp ${t.my.days}',
+                              Icons.today_outlined,
+                              Colors.green,
+                            )
+                          : buildDataItem(
+                              context,
+                              t.my.expired,
+                              sub?.expiredAt == 0
+                                  ? '0 ${t.my.days}'
+                                  : '${exp.abs()} ${t.my.days}',
+                              Icons.today_outlined,
+                              Colors.grey,
+                            ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: buildDataItem(
+                    context,
+                    t.my.remainingTraffic,
+                    '${store.flowData['remainFlow']} GB',
+                    Icons.trending_up_outlined,
+                    Colors.orange,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -185,7 +286,14 @@ class _HomeViewState extends State<HomeView> {
                           children: [
                             if (sb.status == const SingboxStatus.started())
                               sb.selectNodeCard(context),
-                            if (sub != null) ...[buildSubInfoCard(context, sub)]
+                            if (sub != null) ...[
+                              // buildSubInfoCard(context, sub),
+                              const SizedBox(height: 6.0),
+                              _buildDataCard(
+                                  context, store, store.userInfo, sub),
+
+                              const SizedBox(height: 6.0),
+                            ]
                           ],
                         ),
                       ),
