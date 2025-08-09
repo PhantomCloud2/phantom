@@ -2,6 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/user.dart';
 
+Color getDayColor(int exp) {
+  if (exp <= 5) {
+    return Colors.red;
+  } else if (exp <= 15) {
+    return Colors.orange;
+  } else {
+    return Colors.green;
+  }
+}
+
 Widget buildSubInfoCard(
   BuildContext context,
   Subscribe sub,
@@ -26,15 +36,48 @@ Widget buildSubInfoCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            (sub.planId != null || sub.planId != 0)
-                ? '${t.my.expTime}: ${expAt.toString().split(' ')[0]}'
-                : t.my.noBuy,
-            style: TextStyle(
-              fontSize: textTheme.titleMedium?.fontSize,
-              fontWeight: FontWeight.w500,
+          CircleAvatar(
+            backgroundColor: theme.colorScheme.primaryContainer,
+            radius: 14,
+            child: Icon(
+              Icons.filter_drama,
+              size: 16,
+              color: theme.colorScheme.onPrimaryContainer,
             ),
           ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              hasPlan ? (sub.plan?.name ?? '') : t.my.noBuy,
+              style: TextStyle(
+                fontSize: textTheme.titleMedium?.fontSize,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: getDayColor(exp).withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: getDayColor(exp).withOpacity(0.3),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  // '${_nodeDelay} | ${_getDelayText(_nodeDelay)}',
+                  '${exp <= 0 ? '0' : '$exp'} ${t.home.subCard.day}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: getDayColor(exp),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          )
         ],
       ),
     ),
