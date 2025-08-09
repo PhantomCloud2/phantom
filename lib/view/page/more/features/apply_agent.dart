@@ -20,7 +20,7 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
   List<int> _inviteStat = [];
   String? _errorMessage;
 
-  final int _count = 0;
+  final int _count = 50;
   final int _ratio = 40;
   final int _month = 3;
 
