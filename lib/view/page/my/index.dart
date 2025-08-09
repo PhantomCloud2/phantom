@@ -7,6 +7,7 @@ import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/types/user.dart';
 import 'package:phantom/view/page/daily_checkin/index.dart';
+import 'package:phantom/view/page/more/features/apply_agent.dart';
 import 'package:phantom/view/page/my/change_pwd.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
 import 'package:phantom/view/page/my/order.dart';
@@ -405,11 +406,10 @@ class _MyInfoPageState extends State<MyInfoPage> {
       }),
       _MenuItem(t.menu.more.features.applyAgent, Icons.handshake, Colors.purple,
           () {
-        // store.toggleBottomNav();
-        // Navigator.push(context,
-        //         MaterialPageRoute(builder: (_) => const TicketListPage()))
-        //     .then((_) => store.toggleBottomNav());
-        store.showAlert(context, t.my.comingSoon);
+        store.toggleBottomNav();
+        Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ApplyAgentPage()))
+            .then((_) => store.toggleBottomNav());
       }),
       _MenuItem(t.menu.more.support.cs, Icons.contact_phone, Colors.red,
           () async {
@@ -426,7 +426,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
         };
         final u =
             Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
-        await launchUrl(u, mode: LaunchMode.inAppWebView);
+        await launchUrl(u, mode: LaunchMode.platformDefault);
       }),
       _MenuItem(t.menu.more.support.ticket, Icons.comment_bank, Colors.purple,
           () {
@@ -455,7 +455,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
           t.menu.more.support.cs, Icons.contact_phone_outlined, Colors.red,
           () async {
         final u = Uri.parse(store.chatUrl);
-        await launchUrl(u, mode: LaunchMode.inAppWebView);
+        await launchUrl(u, mode: LaunchMode.platformDefault);
       }),
       _MenuItem(t.my.menu.appSettings, Icons.settings_outlined, Colors.grey,
           () {
