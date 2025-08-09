@@ -31,18 +31,6 @@ class _NodesPageState extends State<NodesPage> {
     super.dispose();
   }
 
-  Color _getDelayColor(int delay) {
-    if (delay > 5000 || delay == 0) return Theme.of(context).colorScheme.error;
-    if (fakeDelay(delay) > 120) return Colors.orange;
-    return Colors.green;
-  }
-
-  String _getDelayText(int delay) {
-    return (delay > 5000 || delay == 0)
-        ? t.nodes.timeout
-        : '${fakeDelay(delay)} ms';
-  }
-
   Widget _buildNodeCard(List<SingboxOutboundGroup> currentGroups,
       String selected, dynamic item, int index) {
     final isSelected = selected == item.tag;
@@ -129,23 +117,18 @@ class _NodesPageState extends State<NodesPage> {
 
                 // 节点名称
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        removeFlagEmojis(item.tag),
-                        // item.tag,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w500,
-                          color: isSelected
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurface,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      )
-                    ],
+                  child: Text(
+                    removeFlagEmojis(item.tag),
+                    // item.tag,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.w500,
+                      color: isSelected
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
 
@@ -154,10 +137,10 @@ class _NodesPageState extends State<NodesPage> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _getDelayColor(item.urlTestDelay).withOpacity(0.1),
+                    color: getDelayColor(item.urlTestDelay).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: _getDelayColor(item.urlTestDelay).withOpacity(0.3),
+                      color: getDelayColor(item.urlTestDelay).withOpacity(0.3),
                     ),
                   ),
                   child: Row(
@@ -170,14 +153,14 @@ class _NodesPageState extends State<NodesPage> {
                                 ? Icons.network_wifi_3_bar
                                 : Icons.signal_wifi_4_bar,
                         size: 14,
-                        color: _getDelayColor(item.urlTestDelay),
+                        color: getDelayColor(item.urlTestDelay),
                       ),
                       const SizedBox(width: 4),
                       Text(
                         // '${item.urlTestDelay} | ${_getDelayText(item.urlTestDelay)}',
-                        _getDelayText(item.urlTestDelay),
+                        getDelayText(item.urlTestDelay),
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: _getDelayColor(item.urlTestDelay),
+                          color: getDelayColor(item.urlTestDelay),
                           fontWeight: FontWeight.w600,
                         ),
                       ),

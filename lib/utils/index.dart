@@ -54,9 +54,10 @@ Future<Map<String, dynamic>> getBaseConfig() async {
   throw '${t.general.backendUrlErr}\n${errors.join('\n')}';
 }
 
+const maxDelay = 5000;
 int fakeDelay(int delay) {
   // 如果延迟大于5000或等于0，直接返回原值
-  if (delay > 5000 || delay == 0) return delay;
+  if (delay > maxDelay || delay == 0) return delay;
 
   if (delay < 22) return delay;
 
@@ -81,4 +82,16 @@ String removeFlagEmojis(String input) {
   );
 
   return input.replaceAll(flagEmojiRegex, '');
+}
+
+Color getDelayColor(int delay) {
+  if (delay > maxDelay || delay == 0) return Colors.red;
+  if (fakeDelay(delay) > 120) return Colors.orange;
+  return Colors.green;
+}
+
+String getDelayText(int delay) {
+  return (delay > maxDelay || delay == 0)
+      ? t.nodes.timeout
+      : '${fakeDelay(delay)} ms';
 }
