@@ -1,4 +1,3 @@
-import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/gen/translations.g.dart';
@@ -7,13 +6,10 @@ import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/types/user.dart';
 import 'package:phantom/view/page/home/widget/data_card.dart';
-import 'package:phantom/view/page/home/widget/sb_stat.dart';
 import 'package:phantom/view/page/home/widget/stat.dart';
-import 'package:phantom/view/page/my/invite/index.dart';
 // import 'package:phantom/view/auth/login.dart';
 import 'package:provider/provider.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
-import 'package:phantom/view/page/home/widget/subscribe.dart';
 import 'package:phantom/view/page/home/widget/connect_button.dart';
 import 'package:phantom/services/update_service.dart';
 
@@ -119,6 +115,9 @@ class _HomeViewState extends State<HomeView> {
                         : t.my.notPurchased,
                     Icons.cloud_outlined,
                     Colors.blue,
+                    () {
+                      context.go('/store');
+                    },
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -157,6 +156,11 @@ class _HomeViewState extends State<HomeView> {
                     '${store.flowData['remainFlow']} GB',
                     Icons.trending_up_outlined,
                     Colors.orange,
+                    () {
+                      store.fetchSubscription().then((_) {
+                        setState(() {});
+                      });
+                    },
                   ),
                 ),
               ],
@@ -173,10 +177,8 @@ class _HomeViewState extends State<HomeView> {
   ) {
     final ThemeData theme = Theme.of(context);
     SingboxState sb = Provider.of<SingboxState>(context);
-    final goRouter = GoRouter.of(context);
     final store = Provider.of<GlobalStore>(context);
     final sub = store.sub;
-    final flowData = store.flowData;
     final w = MediaQuery.of(context).size.width;
     // final h = MediaQuery.of(context).size.height;
 
@@ -200,7 +202,7 @@ class _HomeViewState extends State<HomeView> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             // 当屏幕高度小于600时启用滚动
-            final needsScroll = constraints.maxHeight < 600;
+            final needsScroll = constraints.maxHeight < 555;
             final maxWidth = constraints.maxWidth > 768
                 ? constraints.maxWidth * 0.6
                 : constraints.maxWidth;
@@ -208,146 +210,119 @@ class _HomeViewState extends State<HomeView> {
             Widget content = Center(
               child: Padding(
                 padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  mainAxisAlignment: needsScroll
-                      ? MainAxisAlignment.start
-                      : MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    if (updateInfo?.hasUpdate == true) ...[
-                      FilledButton.icon(
-                        onPressed: () => UpdateService.showUpdateDialog(
-                          context,
-                          updateInfo?.currentVersion ?? '',
-                          updateInfo?.newVersion ?? '',
-                          updateInfo?.downloadUrl ?? '',
-                        ),
-                        icon: const Icon(Icons.auto_awesome),
-                        label: Text(t.settings.support.update.newVersion),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.orange,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    if (store.isLogin) ...[
-                      if (store.stat.isNotEmpty) ...[
-                        const Stat(),
-                        const SizedBox(height: 20),
-                      ],
-                      if (!needsScroll)
-                        const Spacer()
-                      else
-                        const SizedBox(height: 20),
-                      ConnectButton(
-                        iconSize: connectIconSize,
-                        onStateChanged: () {
-                          // 可以在这里添加状态变化的回调逻辑
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      Text(
-                        // TODO: 断开连接loading
-                        sb.status == const SingboxStatus.started()
-                            ? t.connection.connected
-                            : isLoading
-                                ? t.connection.connecting
-                                : t.connection.tapToConnect,
-                        style: TextStyle(
-                            fontSize: 16,
-                            color: sb.status == const SingboxStatus.started()
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.secondary),
-                      ),
-                      // Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
-
-                      if (needsScroll)
-                        const SizedBox(height: 20)
-                      else
-                        const Spacer(),
-
-                      if (sub != null && false)
-                        Opacity(
-                          opacity: isStared ? 0.5 : 1.0,
-                          child: IgnorePointer(
-                            ignoring: isStared,
-                            child: buildToggleModeTabs(context, setState),
+                child: SizedBox(
+                  width: maxWidth,
+                  child: Column(
+                    mainAxisAlignment: needsScroll
+                        ? MainAxisAlignment.start
+                        : MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // 检查更新
+                      if (updateInfo?.hasUpdate == true) ...[
+                        FilledButton.icon(
+                          onPressed: () => UpdateService.showUpdateDialog(
+                            context,
+                            updateInfo?.currentVersion ?? '',
+                            updateInfo?.newVersion ?? '',
+                            updateInfo?.downloadUrl ?? '',
+                          ),
+                          icon: const Icon(Icons.auto_awesome),
+                          label: Text(t.settings.support.update.newVersion),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.orange,
                           ),
                         ),
-                      const SizedBox(height: 12),
-                      // 流量统计信息
-                      // sb.status == const SingboxStatus.started()
-                      //     ? sb.buildStatsInfo(context)
-                      //     : const SizedBox(),
+                        const SizedBox(height: 16),
+                      ],
+                      if (store.isLogin) ...[
+                        // 订单、工单信息
+                        if (store.stat.isNotEmpty) ...[
+                          const Stat(),
+                          const SizedBox(height: 20),
+                        ],
 
-                      SizedBox(
-                        width: maxWidth,
-                        child: Column(
-                          children: [
-                            if (sb.status == const SingboxStatus.started())
-                              sb.selectNodeCard(context),
-                            if (sub != null) ...[
-                              // buildSubInfoCard(context, sub),
-                              const SizedBox(height: 6.0),
-                              _buildDataCard(
-                                  context, store, store.userInfo, sub),
+                        if (!needsScroll)
+                          const Spacer()
+                        else
+                          const SizedBox(height: 20),
 
-                              const SizedBox(height: 6.0),
-                            ]
-                          ],
+                        // 连接按钮
+                        ConnectButton(
+                          iconSize: connectIconSize,
+                          onStateChanged: () {
+                            // 可以在这里添加状态变化的回调逻辑
+                          },
                         ),
-                      ),
+                        const SizedBox(height: 15),
+                        Text(
+                          // TODO: 断开连接loading
+                          sb.status == const SingboxStatus.started()
+                              ? t.connection.connected
+                              : isLoading
+                                  ? t.connection.connecting
+                                  : t.connection.tapToConnect,
+                          style: TextStyle(
+                              fontSize: 16,
+                              color: sb.status == const SingboxStatus.started()
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.secondary),
+                        ),
+                        // Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
 
-                      if (sub != null) ...[
-                        // IntrinsicHeight(
-                        //   child: Row(
-                        //     mainAxisAlignment: MainAxisAlignment.start,
-                        //     crossAxisAlignment: CrossAxisAlignment.center,
-                        //     children: [
-                        //       // 订阅信息
-                        //       Expanded(
-                        //         child: buildSubscribeCard(context, sub, flowData),
-                        //       ),
+                        if (needsScroll)
+                          const SizedBox(height: 20)
+                        else
+                          const Spacer(),
 
-                        //       const SizedBox(width: 6.0),
-
-                        //       Expanded(
-                        //         child: const Text('1'),
-                        //       ),
-                        //     ],
+                        // if (sub != null && false)
+                        //   Opacity(
+                        //     opacity: isStared ? 0.5 : 1.0,
+                        //     child: IgnorePointer(
+                        //       ignoring: isStared,
+                        //       child: buildToggleModeTabs(context, setState),
+                        //     ),
                         //   ),
-                        // ),
-                      ] else ...[
+                        const SizedBox(height: 12),
+                        // 流量统计信息
+                        // sb.status == const SingboxStatus.started()
+                        //     ? sb.buildStatsInfo(context)
+                        //     : const SizedBox(),
+
+                        if (sb.status == const SingboxStatus.started())
+                          sb.selectNodeCard(context),
                         const SizedBox(height: 6.0),
-                        const Row()
-                      ]
-                    ] else ...[
-                      if (!needsScroll) const Spacer(),
-                      if (needsScroll) const SizedBox(height: 40),
-                      IconButton.filled(
-                        icon: const Icon(Icons.connect_without_contact),
-                        onPressed: () => toLogin(w),
-                        iconSize: connectIconSize,
-                        padding: const EdgeInsets.all(20.0),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: theme.colorScheme.secondary,
+                        _buildDataCard(context, store, store.userInfo, sub),
+                        const SizedBox(height: 6.0),
+                      ] else ...[
+                        if (!needsScroll) const Spacer(),
+                        if (needsScroll) const SizedBox(height: 40),
+                        IconButton.filled(
+                          icon: const Icon(Icons.connect_without_contact),
+                          onPressed: () => toLogin(w),
+                          iconSize: connectIconSize,
+                          padding: const EdgeInsets.all(20.0),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: theme.colorScheme.secondary,
+                          ),
                         ),
-                      ),
-                      TextButton(
-                        onPressed: () => toLogin(w),
-                        child: Text(
-                          t.home.needLogin,
-                          style: TextStyle(color: theme.colorScheme.secondary),
+                        TextButton(
+                          onPressed: () => toLogin(w),
+                          child: Text(
+                            t.home.needLogin,
+                            style:
+                                TextStyle(color: theme.colorScheme.secondary),
+                          ),
                         ),
-                      ),
-                      const SizedBox(
-                        width: double.infinity,
-                      ),
-                      if (!needsScroll) const Spacer(),
-                      if (needsScroll) const SizedBox(height: 40),
+                        const SizedBox(
+                          width: double.infinity,
+                        ),
+                        if (!needsScroll) const Spacer(),
+                        if (needsScroll) const SizedBox(height: 40),
+                      ],
+                      const SizedBox(height: 15),
                     ],
-                    const SizedBox(height: 15),
-                  ],
+                  ),
                 ),
               ),
             );

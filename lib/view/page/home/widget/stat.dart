@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/view/page/my/order.dart';
