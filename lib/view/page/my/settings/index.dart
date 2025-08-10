@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -9,6 +7,7 @@ import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/page/my/change_pwd.dart';
 import 'package:phantom/view/page/my/settings/app/select_lang.dart';
 import 'package:phantom/view/page/my/settings/connect/proxy_mode.dart';
@@ -18,7 +17,6 @@ import 'package:phantom/view/page/my/settings/connect/route_mode.dart';
 import 'package:phantom/view/widget/input_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:phantom/gen/translations.g.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -176,8 +174,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final store = Provider.of<GlobalStore>(context);
     final sb = Provider.of<SingboxState>(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final isDesktop =
-        Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+    final isDesktop = PlatformUtils.isDesktop;
     final i18n = Provider.of<I18nManager>(context);
     final t = context.t;
 
