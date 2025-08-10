@@ -5,7 +5,6 @@ import 'package:phantom/store/index.dart';
 // import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/types/user.dart';
-import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/page/home/widget/data_card.dart';
 import 'package:phantom/view/page/home/widget/stat.dart';
 // import 'package:phantom/view/auth/login.dart';
