@@ -5,6 +5,7 @@ import 'package:phantom/store/index.dart';
 // import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/types/user.dart';
+import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/page/home/widget/data_card.dart';
 import 'package:phantom/view/page/home/widget/stat.dart';
 // import 'package:phantom/view/auth/login.dart';
@@ -80,7 +81,7 @@ class _HomeViewState extends State<HomeView> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: colorScheme.outline.withOpacity(0.2),
-          width: 1,
+          width: 0.5,
         ),
         boxShadow: [
           BoxShadow(
@@ -204,7 +205,10 @@ class _HomeViewState extends State<HomeView> {
           builder: (context, constraints) {
             // 当屏幕高度小于600时启用滚动
             final needsScroll = constraints.maxHeight < 555;
-            final maxWidth = constraints.maxWidth > 768
+            final isWideScreen = constraints.maxWidth >= 528;
+            final isVeryWideScreen = constraints.maxWidth >= 768;
+
+            final maxWidth = isVeryWideScreen
                 ? constraints.maxWidth * 0.6
                 : constraints.maxWidth;
 
@@ -304,9 +308,9 @@ class _HomeViewState extends State<HomeView> {
 
                           if (sb.status == const SingboxStatus.started())
                             sb.selectNodeCard(context),
-                          const SizedBox(height: 6.0),
+                          const SizedBox(height: 12.0),
                           _buildDataCard(context, store, store.userInfo, sub),
-                          const SizedBox(height: 6.0),
+                          // const SizedBox(height: 6.0),
                         ] else ...[
                           if (!needsScroll) const Spacer(),
                           if (needsScroll) const SizedBox(height: 40),
@@ -333,7 +337,7 @@ class _HomeViewState extends State<HomeView> {
                           if (!needsScroll) const Spacer(),
                           if (needsScroll) const SizedBox(height: 40),
                         ],
-                        const SizedBox(height: 15),
+                        SizedBox(height: (isWideScreen ? 4 : 30)),
                       ],
                     ),
                   ),

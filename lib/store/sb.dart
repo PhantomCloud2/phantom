@@ -511,13 +511,13 @@ class SingboxState extends ChangeNotifier {
     var isStarted = status == const SingboxStatus.started();
     const borderRadius = 16.0;
     return Card(
-      shadowColor: theme.colorScheme.outline.withOpacity(0.1),
-      elevation: 2,
+      shadowColor: theme.colorScheme.shadow.withOpacity(0.05),
+      elevation: 2.5,
       color: theme.colorScheme.onPrimary.withOpacity(0.7),
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
           side: BorderSide(
-              color: theme.colorScheme.outline.withOpacity(0.2), width: 1)),
+              color: theme.colorScheme.outline.withOpacity(0.2), width: 0.5)),
       child: InkWell(
         borderRadius: BorderRadius.circular(borderRadius),
         onTap: () {
