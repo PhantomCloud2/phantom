@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:provider/provider.dart';
 import 'package:phantom/store/index.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -25,9 +25,8 @@ class _SplashPageState extends State<SplashPage> {
 
   Future<void> _navigateToNextScreen() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final isFirstLaunch = prefs.getBool('is_first_launch') ?? true;
-      final token = prefs.getString('token');
+      final isFirstLaunch = AppSettings.isFirstLaunch.value;
+      final token = AppSettings.token.value;
 
       // 获取全局状态
       if (!mounted) return;
@@ -36,11 +35,11 @@ class _SplashPageState extends State<SplashPage> {
 
       // 确保基本配置已加载
       final u = (await getBaseConfig());
-      await store.initBackendUrl(u, token ?? '', i18n.currentLanguageCode);
+      await store.initBackendUrl(u, token, i18n.currentLanguageCode);
       await store.fetchCommonConfig();
 
       // 如果用户已登录，加载用户相关配置
-      if (token != null) {
+      if (token.isNotEmpty) {
         await store.fetchUserCommonConfig();
         await store.fetchUserInfo();
         await store.fetchSubscription();
@@ -59,9 +58,7 @@ class _SplashPageState extends State<SplashPage> {
       if (isFirstLaunch) {
         // 首次启动，导航到引导页
         context.go('/onboarding');
-        // 更新首次启动状态
-        await prefs.setBool('is_first_launch', false);
-      } else if (token != null && store.isLogin) {
+      } else if (token.isNotEmpty && store.isLogin) {
         // 已登录且数据加载成功，导航到主页
         context.go('/home');
       } else {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:provider/provider.dart';
@@ -52,6 +53,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     } else {
       // 完成引导，进入登录页面
       context.go('/home');
+      AppSettings.isFirstLaunch.value = false;
     }
   }
 
@@ -208,61 +210,56 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
           ),
           const SizedBox(height: 40),
-          ...i18n.supportedLocales
-              .map((locale) => Container(
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    constraints: const BoxConstraints(maxWidth: 300),
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        await i18n.changeLanguage(locale);
-                        setState(() {});
-                      },
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 16, horizontal: 24),
-                        side: BorderSide(
-                          color: i18n.currentLocale == locale
-                              ? Theme.of(context).colorScheme.primary
-                              : Colors.grey.shade300,
-                          width: 2,
-                        ),
-                        backgroundColor: i18n.currentLocale == locale
-                            ? Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withOpacity(0.1)
-                            : Colors.transparent,
+          ...i18n.supportedLocales.map((locale) => Container(
+                margin: const EdgeInsets.symmetric(vertical: 8),
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: OutlinedButton(
+                  onPressed: () async {
+                    await i18n.changeLanguage(locale);
+                    setState(() {});
+                  },
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 16, horizontal: 24),
+                    side: BorderSide(
+                      color: i18n.currentLocale == locale
+                          ? Theme.of(context).colorScheme.primary
+                          : Colors.grey.shade300,
+                      width: 2,
+                    ),
+                    backgroundColor: i18n.currentLocale == locale
+                        ? Theme.of(context).colorScheme.primary.withOpacity(0.1)
+                        : Colors.transparent,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        i18n.currentLocale == locale
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        color: i18n.currentLocale == locale
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.grey.shade400,
                       ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            i18n.currentLocale == locale
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_unchecked,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          i18n.languageName(locale.languageCode),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: i18n.currentLocale == locale
+                                ? FontWeight.w600
+                                : FontWeight.normal,
                             color: i18n.currentLocale == locale
                                 ? Theme.of(context).colorScheme.primary
-                                : Colors.grey.shade400,
+                                : Colors.black87,
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              i18n.languageName(locale.languageCode),
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: i18n.currentLocale == locale
-                                    ? FontWeight.w600
-                                    : FontWeight.normal,
-                                color: i18n.currentLocale == locale
-                                    ? Theme.of(context).colorScheme.primary
-                                    : Colors.black87,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ))
-              .toList(),
+                    ],
+                  ),
+                ),
+              )),
         ],
       ),
     );

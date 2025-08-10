@@ -4,6 +4,8 @@ class AppSettings {
   // static const String _namespace = 'AppSettings';
   static AppSettings? _instance;
 
+  static final isFirstLaunch = create<bool>('isFirstLaunch', true);
+  static final token = create<String>('token', '');
   static final isGlobalMode = create<bool>('isGlobalMode', false);
   static final proxyMode = create<String>('proxyMode', 'mixed');
   static final listenPort = create<int>('listenPort', 65533);
