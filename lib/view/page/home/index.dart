@@ -74,19 +74,20 @@ class _HomeViewState extends State<HomeView> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: colorScheme.onPrimary,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: colorScheme.outline.withOpacity(0.2),
-          width: 0.5,
+          color: colorScheme.outline.withOpacity(0.1),
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: colorScheme.shadow.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: colorScheme.shadow.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+            spreadRadius: 0,
           ),
         ],
         gradient: LinearGradient(
@@ -100,70 +101,89 @@ class _HomeViewState extends State<HomeView> {
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: buildDataItem(
-                    context,
-                    t.my.planLevel,
-                    store.isLogin
-                        ? sub?.plan?.name != null
-                            ? '${sub?.plan?.name}'
-                            : t.my.notPurchased
-                        : t.my.notPurchased,
-                    Icons.cloud_outlined,
-                    Colors.blue,
-                    () {
-                      context.go('/store');
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: sub?.expiredAt == null
-                      ? buildDataItem(
-                          context,
-                          t.my.daysToExpire,
-                          store.isLogin ? t.my.permanentValid : t.my.expired,
-                          Icons.diamond_outlined,
-                          const Color.fromARGB(255, 143, 24, 255),
-                        )
-                      : (sub?.plan != null && exp >= 0)
-                          ? buildDataItem(
-                              context,
-                              t.my.daysToExpire,
-                              '$exp ${t.my.days}',
-                              Icons.today_outlined,
-                              Colors.green,
-                            )
-                          : buildDataItem(
-                              context,
-                              t.my.expired,
-                              sub?.expiredAt == 0
-                                  ? '0 ${t.my.days}'
-                                  : '${exp.abs()} ${t.my.days}',
-                              Icons.today_outlined,
-                              Colors.grey,
-                            ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: buildDataItem(
-                    context,
-                    t.my.remainingTraffic,
-                    '${store.flowData['remainFlow']} GB',
-                    Icons.trending_up_outlined,
-                    Colors.orange,
-                    () {
-                      store.fetchSubscription().then((_) {
-                        setState(() {});
-                      });
-                    },
-                  ),
-                ),
-              ],
+            Expanded(
+              child: buildDataItem(
+                context,
+                t.my.planLevel,
+                store.isLogin
+                    ? sub?.plan?.name != null
+                        ? '${sub?.plan?.name}'
+                        : t.my.notPurchased
+                    : t.my.notPurchased,
+                Icons.cloud_outlined,
+                Colors.blue,
+                () {
+                  context.go('/store');
+                },
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 60,
+              margin: const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(
+                color: colorScheme.outline.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(0.5),
+              ),
+            ),
+            Expanded(
+                child: store.isLogin
+                    ? sub?.expiredAt == null
+                        ? buildDataItem(
+                            context,
+                            t.my.daysToExpire,
+                            t.my.permanentValid,
+                            Icons.diamond_outlined,
+                            const Color.fromARGB(255, 143, 24, 255),
+                          )
+                        : (sub?.plan != null && exp >= 0)
+                            ? buildDataItem(
+                                context,
+                                t.my.daysToExpire,
+                                '$exp ${t.my.days}',
+                                Icons.schedule_outlined,
+                                exp > 7 ? Colors.green : Colors.orange,
+                              )
+                            : buildDataItem(
+                                context,
+                                t.my.expired,
+                                sub?.expiredAt == 0
+                                    ? '0 ${t.my.days}'
+                                    : '${exp.abs()} ${t.my.days}',
+                                Icons.schedule_outlined,
+                                Colors.red,
+                              )
+                    : buildDataItem(
+                        context,
+                        t.my.expTime,
+                        t.my.expired,
+                        Icons.schedule_outlined,
+                        Colors.red,
+                      )),
+            Container(
+              width: 1,
+              height: 60,
+              margin: const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(
+                color: colorScheme.outline.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(0.5),
+              ),
+            ),
+            Expanded(
+              child: buildDataItem(
+                context,
+                t.my.remainingTraffic,
+                '${store.flowData['remainFlow']} GB',
+                Icons.data_usage_outlined,
+                colorScheme.secondary,
+                () {
+                  store.fetchSubscription().then((_) {
+                    setState(() {});
+                  });
+                },
+              ),
             ),
           ],
         ),

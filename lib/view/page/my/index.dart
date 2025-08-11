@@ -288,40 +288,47 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: sub?.expiredAt == null
-                      ? buildDataItem(
-                          context,
-                          t.my.daysToExpire,
-                          store.isLogin ? t.my.permanentValid : t.my.expired,
-                          Icons.diamond_outlined,
-                          const Color.fromARGB(255, 143, 24, 255),
-                        )
-                      : (sub?.plan != null && exp >= 0)
-                          ? buildDataItem(
-                              context,
-                              t.my.daysToExpire,
-                              '$exp ${t.my.days}',
-                              Icons.today_outlined,
-                              Colors.green,
-                            )
-                          : buildDataItem(
-                              context,
-                              t.my.expired,
-                              sub?.expiredAt == 0
-                                  ? '0 ${t.my.days}'
-                                  : '${exp.abs()} ${t.my.days}',
-                              Icons.today_outlined,
-                              Colors.grey,
-                            ),
-                ),
+                    child: store.isLogin
+                        ? sub?.expiredAt == null
+                            ? buildDataItem(
+                                context,
+                                t.my.daysToExpire,
+                                t.my.permanentValid,
+                                Icons.diamond_outlined,
+                                const Color.fromARGB(255, 143, 24, 255),
+                              )
+                            : (sub?.plan != null && exp >= 0)
+                                ? buildDataItem(
+                                    context,
+                                    t.my.daysToExpire,
+                                    '$exp ${t.my.days}',
+                                    Icons.schedule_outlined,
+                                    exp > 7 ? Colors.green : Colors.orange,
+                                  )
+                                : buildDataItem(
+                                    context,
+                                    t.my.expired,
+                                    sub?.expiredAt == 0
+                                        ? '0 ${t.my.days}'
+                                        : '${exp.abs()} ${t.my.days}',
+                                    Icons.schedule_outlined,
+                                    Colors.red,
+                                  )
+                        : buildDataItem(
+                            context,
+                            t.my.expTime,
+                            t.my.expired,
+                            Icons.schedule_outlined,
+                            Colors.red,
+                          )),
                 const SizedBox(width: 12),
                 Expanded(
                   child: buildDataItem(
                     context,
                     t.my.remainingTraffic,
                     '${store.flowData['remainFlow']} GB',
-                    Icons.trending_up_outlined,
-                    Colors.orange,
+                    Icons.data_usage_outlined,
+                    colorScheme.secondary,
                   ),
                 ),
               ],
