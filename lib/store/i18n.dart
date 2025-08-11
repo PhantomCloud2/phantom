@@ -48,6 +48,7 @@ class I18nManager extends ChangeNotifier {
     } else {
       // 使用设备默认语言
       _currentLocale = AppLocaleUtils.findDeviceLocale();
+      prefs.setString('locale', _currentLocale.name);
     }
 
     // 设置全局语言
