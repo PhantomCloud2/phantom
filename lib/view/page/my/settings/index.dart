@@ -463,7 +463,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 style: themeData.textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-                textAlign: TextAlign.center,
               ),
             ],
           ),
