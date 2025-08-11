@@ -74,19 +74,19 @@ class _HomeViewState extends State<HomeView> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: colorScheme.outline.withOpacity(0.1),
-          width: 1,
+          color: colorScheme.outline.withOpacity(0.2),
+          width: 0.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: colorScheme.shadow.withOpacity(0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: colorScheme.shadow.withOpacity(0.05),
+            blurRadius: 2,
+            offset: const Offset(0, 2),
             spreadRadius: 0,
           ),
         ],
@@ -327,7 +327,7 @@ class _HomeViewState extends State<HomeView> {
 
                           if (sb.status == const SingboxStatus.started())
                             sb.selectNodeCard(context),
-                          const SizedBox(height: 12.0),
+                          const SizedBox(height: 8.0),
                           _buildDataCard(context, store, store.userInfo, sub),
                           // const SizedBox(height: 6.0),
                         ] else ...[

@@ -511,9 +511,9 @@ class SingboxState extends ChangeNotifier {
     var isStarted = status == const SingboxStatus.started();
     const borderRadius = 16.0;
     return Card(
-      shadowColor: theme.colorScheme.shadow.withOpacity(0.05),
-      elevation: 2.5,
-      color: theme.colorScheme.onPrimary.withOpacity(0.7),
+      shadowColor: theme.colorScheme.shadow.withOpacity(0.08),
+      elevation: 4,
+      color: theme.colorScheme.onPrimary.withOpacity(0.8),
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
           side: BorderSide(
