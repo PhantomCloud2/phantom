@@ -592,6 +592,63 @@
     }
   },
   "privacy": {
-    "pageTitle": "Privacy Policy"
+    "pageTitle": "Privacy Policy",
+    "intro": "${appName} respects and fully protects user privacy. We want you to understand what information we collect, what we don't collect, and how we collect, use, and store information. We do not collect your activity logs, including not recording browsing history, traffic data, data content, or DNS queries. We also never store connection logs, which means your IP address, connection time, or session duration are not logged.",
+    "consent": {
+      "title": "Consent",
+      "desc1": "We pay great attention to user privacy, so we have formulated a privacy policy. Please read the content of these privacy policies carefully to help this platform provide you with satisfactory services. The content of this policy covers how this platform collects personal data through the use of this platform.",
+      "desc2": "By using the services of this platform, you have agreed to accept the privacy policy of this platform and agree to this platform collecting personal data and usage methods in accordance with the following policies."
+    },
+    "informationCollection": {
+      "title": "Information Collection",
+      "desc1": "When you register on this platform, you must fill in your email address, and not filling it in will affect account registration. We greatly respect user personal information and will not sell or rent any of your information to third parties for marketing purposes. We may share your information with third parties in the following situations:",
+      "desc2": "For example, we may use your information when using third-party platform tools to analyze user data. We will send you service notifications through the contact information you provide and respond to your customer service requests. You can log in to this platform to modify your personal information.",
+      "emailUsage": "${appName} uses your email address for the following reasons:",
+      "emailReason1": "Provide links to our applications, including password reset emails;",
+      "emailReason2": "Communicate with you about your VPN service or respond to your communications;",
+      "personalInfoUsage": "${appName} only uses your personal information for the purposes listed in this privacy policy, and we will not sell your personal information to third parties."
+    },
+    "informationTransmission": {
+      "title": "Information Transmission",
+      "desc1": "Our services are distributed globally, so your data will be transmitted through our global servers, which may not be in the country where you reside. We rely on certain third-party service providers to enable us to provide our services to you. Whenever we transmit your information, we take measures to protect it.",
+      "desc2": "You acknowledge and understand that your information will be transmitted as described, which is necessary to provide our services and comply with our terms of service."
+    },
+    "informationSecurity": {
+      "title": "Information Security",
+      "desc1": "You are also responsible for protecting and properly storing personal data, avoiding sharing or disclosing your login password on this platform to others through any means (including phone and email).",
+      "desc2": "When necessary, we will use powerful encryption algorithms to securely protect all public and private keys and passwords. Appropriate security measures have been taken to protect this information from unauthorized access, unauthorized changes, destruction, or data leakage. ${appName} employees, contractors, and agents have restricted access to personal information. These employees are required to provide information to operate, develop, or improve our services, but are bound by confidentiality obligations. If they fail to fulfill these obligations, they may be subject to disciplinary action, including dismissal and criminal prosecution."
+    },
+    "thirdPartyWebsites": {
+      "title": "Third-Party Websites",
+      "desc": "${appName}'s website may contain links to other third-party websites. Please understand that we do not control how they operate their privacy practices, and we assume no responsibility for this."
+    },
+    "consentAndAgeRestriction": {
+      "title": "Consent and Age Restrictions",
+      "desc1": "By using the website, content, applications, software, or services, you agree to the processing of your information as described in our terms of service and privacy policy.",
+      "desc2": "This service is for adults over 18 years old. If you believe your child has provided information to us, please notify us immediately."
+    },
+    "applicableLaw": {
+      "title": "Applicable Law",
+      "desc1": "Keeping your information confidential is our core mission. To fulfill this mission, ${appName}'s registered business location is in @:location, @:location has complete data protection regulations, and ${appName} complies with the laws of the server location or the requirements of law enforcement agencies.",
+      "desc2": "Please note that ${appName} does not collect any IP addresses, browsing history, traffic data, etc."
+    },
+    "euUsers": {
+      "title": "EU Users",
+      "desc1": "${appName} is committed to protecting user privacy globally, and our existing practices reflect this by minimizing data collection and ensuring users can control their personal information. The European Union (EU) General Data Protection Regulation (GDPR) requires us to outline these practices for EU users in a specific way.",
+      "desc2": "Under GDPR, we collect and process the data outlined in this privacy policy based on one of the following situations:",
+      "contractualObligations": "To fulfill our contractual obligations to users, including:",
+      "contractualItem1": "To provide users with the services and applications they request.",
+      "contractualItem2": "Manage user subscriptions and process payments.",
+      "contractualItem3": "Provide customer support.",
+      "legitimateInterests": "For legitimate interests related to our business operations, including:",
+      "legitimateItem1": "Improve the quality, reliability, and effectiveness of our websites, services, and applications.",
+      "legitimateItem2": "Communicate with customers to provide information and seek feedback related to our services and applications.",
+      "userConsent": "With user consent, which the user can withdraw at any time.",
+      "gdprRights": "You can exercise your rights under GDPR to access, transfer, correct, delete, or object to the processing of your personal information by contacting us through \"Online Customer Service\"."
+    },
+    "policyChanges": {
+      "title": "Privacy Policy Changes",
+      "desc": "In accordance with applicable privacy laws and principles, we may change our privacy policy from time to time without notice. Your continued use of this website or service indicates your acceptance of our privacy policy."
+    }
   }
 }
