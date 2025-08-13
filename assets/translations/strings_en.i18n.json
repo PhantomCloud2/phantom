@@ -524,9 +524,9 @@
       }
     }
   },
+  "location": "Albania",
   "terms": {
     "pageTitle": "Terms of Service",
-    "location": "Albania",
     "intro1": "${appName} reserves the right to modify, cancel, add, or replace any of the terms listed herein at any time without prior notice, and these terms are effective and binding on users and registered members of this platform. Therefore, you should browse this page regularly. If you continue to use this platform after these terms are revised, you will be deemed to accept these revisions.",
     "intro2": "When you use ${appName} or register as a user of this platform, you will be deemed to accept all the rules and constraints of these terms. Please read all relevant terms carefully before using this platform.",
     "service": {
@@ -584,7 +584,7 @@
     },
     "applicableLaw": {
       "title": "Applicable Law",
-      "desc": "This agreement shall be governed by and construed in accordance with the laws of @:terms.location, except for its conflict of laws rules."
+      "desc": "This agreement shall be governed by and construed in accordance with the laws of @:location, except for its conflict of laws rules."
     },
     "changes": {
       "title": "Changes to Terms of Service",
