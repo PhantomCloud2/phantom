@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:phantom/core/localization/translations.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -24,12 +25,12 @@ class TrayService with TrayListener, WindowListener {
       items: [
         MenuItem(
           key: 'show_window',
-          label: '显示窗口',
+          label: t.general.showWindow,
         ),
         MenuItem.separator(),
         MenuItem(
           key: 'exit_app',
-          label: '退出',
+          label: t.general.exit,
         ),
       ],
     );

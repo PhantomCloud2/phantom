@@ -43,7 +43,9 @@
     "loading": "Loading...",
     "loadFailed": "Load failed: ${error}",
     "retry": "Retry",
-    "sec": "sec"
+    "sec": "sec",
+    "showWindow": "Show Window",
+    "exit": "Exit"
   },
   "menu": {
     "needLogin": "Please login first",
