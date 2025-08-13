@@ -65,17 +65,23 @@ class UserService {
   }
 
   // 订阅配置文件
-  Future<Map<String, dynamic>> getSubConfig(String token) async {
+  Future<Map<String, dynamic>> getSubConfig(String subUrl) async {
     debugPrint('开始获取配置请求');
     try {
       // final request =
       //     await http.get(Uri.parse('http://192.168.1.230/sub.json'));
       // final data = jsonDecode(request.body);
       // return data;
-      final response = await _http.get('/client/subscribe', queryParameters: {
-        'token': token,
-      });
-      final data = response.data;
+
+      // final response = await _http.get('/client/subscribe', queryParameters: {
+      //   'token': token,
+      // });
+      // final data = response.data;
+      // return data;
+      final request =
+          await http.get(Uri.parse(subUrl), headers: HttpClient().headers);
+      final data = jsonDecode(request.body);
+
       return data;
     } on DioException catch (e) {
       final errMsg = e.response?.data['message'] ?? t.general.serverErr;

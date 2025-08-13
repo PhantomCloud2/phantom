@@ -91,7 +91,7 @@ class SingboxState extends ChangeNotifier {
   // TODO: 初始化配置文件
   Future<void> initConfig([bool? force]) async {
     getConfig() async =>
-        await UserService().getSubConfig(_store.sub?.token ?? '');
+        await UserService().getSubConfig(_store.sub?.subscribeUrl ?? '');
 
     if (force != null) {
       _config = await getConfig();
@@ -192,7 +192,8 @@ class SingboxState extends ChangeNotifier {
     await logToFile('Restarting');
     await logToFile('Fetching configuration');
     // _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
-    final config = await UserService().getSubConfig(_store.sub?.token ?? '');
+    final config =
+        await UserService().getSubConfig(_store.sub?.subscribeUrl ?? '');
     String modifiedConfig = _patchConfigForPlatform(config);
 
     final restartResult =
@@ -223,7 +224,8 @@ class SingboxState extends ChangeNotifier {
     }
     try {
       await logToFile('Fetching configuration');
-      final data = await UserService().getSubConfig(_store.sub?.token ?? '');
+      final data =
+          await UserService().getSubConfig(_store.sub?.subscribeUrl ?? '');
       await logToFile('Fetched, prepare to start');
       await _startService(data);
     } catch (err) {

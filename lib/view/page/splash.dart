@@ -44,7 +44,6 @@ class _SplashPageState extends State<SplashPage> {
         await store.fetchUserInfo();
         await store.fetchSubscription();
         await store.fetchVersion();
-        await store.fetchStat();
 
         // 所有用户相关数据加载成功后才设置登录状态
         if (!store.isLogin) store.toggleLogin();
