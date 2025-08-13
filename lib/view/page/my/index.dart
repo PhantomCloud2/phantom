@@ -286,7 +286,15 @@ class _MyInfoPageState extends State<MyInfoPage> {
                     Colors.blue,
                   ),
                 ),
-                const SizedBox(width: 12),
+                Container(
+                  width: 1,
+                  height: 60,
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: colorScheme.outline.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(0.5),
+                  ),
+                ),
                 Expanded(
                     child: store.isLogin
                         ? sub?.expiredAt == null
@@ -321,7 +329,15 @@ class _MyInfoPageState extends State<MyInfoPage> {
                             Icons.schedule_outlined,
                             Colors.red,
                           )),
-                const SizedBox(width: 12),
+                Container(
+                  width: 1,
+                  height: 60,
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: colorScheme.outline.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(0.5),
+                  ),
+                ),
                 Expanded(
                   child: buildDataItem(
                     context,
