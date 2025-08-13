@@ -10,7 +10,7 @@ class TermsPage extends StatefulWidget {
 
 class _TermsPageState extends State<TermsPage> {
   PackageInfo? p;
-  final String location = '新加坡';
+  final String location = '阿尔巴尼亚';
 
   @override
   void initState() {
@@ -43,7 +43,7 @@ class _TermsPageState extends State<TermsPage> {
             ),
             const SizedBox(height: 16),
             Text(
-                '${p?.appName} 有权在任何时间及不需事先通知的情况下修改、取消、增加、替代任何在此列明的条款，而此条款均对本网站的使用者及注册会员有效力及约束力。因此，您应定期浏览本页。如在本条款作出修订后仍继续使用本网站，即被视为接受这些修订。'),
+                '${p?.appName} 有权在任何时间及不需事先通知的情况下修改、取消、增加、替代任何在此列明的条款，而此条款均对本平台的使用者及注册会员有效力及约束力。因此，您应定期浏览本页。如在本条款作出修订后仍继续使用本平台，即被视为接受这些修订。'),
             const SizedBox(height: 16),
             Text(
                 '当您使用 ${p?.appName} 或注册成为本平台用户的同时，您将会被视作接受本条款之所有规则约束。请您在使用本平台前仔细阅读所有有关条款。'),
@@ -117,7 +117,7 @@ class _TermsPageState extends State<TermsPage> {
             const Text(
                 '11) 与任何不合理数量的人共享任何数据或其他内容，包括但不限于向大量接收者发送爆炸性通信或与您不认识或不认识您的人共享内容；'),
             const SizedBox(height: 16),
-            Text('12) 代表您是任何 ${p?.appName} 服务（包括其任何功能）的代表或代理商；'),
+            Text('12) 代表您是任何 ${p?.appName} 服务（包括其任何功能）的代表；'),
             const SizedBox(height: 16),
             Text('13) 将 ${p?.appName} 服务或其任何部分合并到任何其他程序或产品中；'),
             const SizedBox(height: 16),

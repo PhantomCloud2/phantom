@@ -10,7 +10,7 @@ class PrivacyPolicyPage extends StatefulWidget {
 
 class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
   PackageInfo? p;
-  final String location = '新加坡';
+  final String location = '阿尔巴尼亚';
 
   @override
   void initState() {
@@ -63,7 +63,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
             ),
             const SizedBox(height: 16),
             const Text(
-                '当您注册本平台时，您可以选择填写邮箱，但是邮箱不是必须的，不填写也不会影响账号注册。我们非常尊重用户个人信息，不会为满足第三方营销目的而向其出售或出租您的任何信息。我们可能会在下列情况下将您的信息与第三方共享：'),
+                '当您注册本平台时，您必须填写邮箱，不填写会影响账号注册。我们非常尊重用户个人信息，不会为满足第三方营销目的而向其出售或出租您的任何信息。我们可能会在下列情况下将您的信息与第三方共享：'),
             const SizedBox(height: 16),
             const Text(
                 '比如说，我们在使用第三方平台工具来分析用户数据时可能会使用您的信息。我们会通过您提供的联系方式向您发送服务通知以及对您的客服请求作出回应。您可以登录本平台修改您的个人资料。'),
@@ -72,7 +72,6 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
             const SizedBox(height: 16),
             const Text('  ●  提供指向我们应用程序的链接，包括密码重置电子邮件；'),
             const Text('  ●  与您交流有关您的 VPN 服务或响应您的交流；'),
-            const Text('  ●  发送营销信息，您可以按照这些电子邮件中所述的退出程序选择不接收营销电子邮件。'),
             const SizedBox(height: 16),
             Text('${p?.appName} 仅将您的个人信息用于本隐私政策中列出的目的，我们不会将您的个人信息出售给第三方。'),
             const SizedBox(height: 16),
