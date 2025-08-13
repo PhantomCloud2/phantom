@@ -413,8 +413,8 @@
     "applicationFailed": "申请失败：${error}",
     "requirements": {
       "title": "加盟代理条件",
-      "content": "有效推荐用户数至少达到 ${minInviteCount} 人，且没有过被禁封记录。",
-      "condition": "您已邀请 ${validInviteCount} 人，还需邀请 ${x} 人。"
+      "content": "邀请有效用户：≥ ${minInviteCount} 人，且没有过被禁封记录。",
+      "condition": "当前有效人数：已邀请 ${validInviteCount} 人，还需邀请 ${x} 人。"
     },
     "benefits": {
       "title": "代理特权",

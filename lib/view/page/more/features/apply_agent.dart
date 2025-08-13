@@ -271,23 +271,46 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
                           const SizedBox(height: 14),
                           // 条件卡片
                           _buildCard(
-                            context: context,
-                            title: t.applyAgent.requirements.title,
-                            icon: Icons.rule,
-                            color: Colors.blue,
-                            content: Text(
-                              t.applyAgent.requirements.content(
-                                    minInviteCount: _count,
-                                  ) +
-                                  ((isMeet || store.isAgent)
-                                      ? ''
-                                      : '\n${t.applyAgent.requirements.condition(validInviteCount: validInviteCount, x: _count - validInviteCount)}'),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                height: 1.5,
-                              ),
-                            ),
-                          ),
+                              context: context,
+                              title: t.applyAgent.requirements.title,
+                              icon: Icons.rule,
+                              color: Colors.blue,
+                              content: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.check_circle_outline,
+                                        size: 16,
+                                        color: Colors.blue,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(t.applyAgent.requirements.content(
+                                        minInviteCount: _count,
+                                      )),
+                                    ],
+                                  ),
+                                  if (isMeet || store.isAgent)
+                                    const SizedBox()
+                                  else
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.block,
+                                          size: 16,
+                                          color: Colors.red,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(t.applyAgent.requirements
+                                            .condition(
+                                                validInviteCount:
+                                                    validInviteCount,
+                                                x: _count - validInviteCount)),
+                                      ],
+                                    )
+                                ],
+                              )),
                           const SizedBox(height: 16),
                           // 特权卡片
                           _buildCard(
