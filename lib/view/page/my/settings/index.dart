@@ -338,7 +338,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: checkLoading ? null : checkForUpdates,
               ),
               _buildSettingsTile(
-                title: t.settings.support.terms,
+                title: t.terms.pageTitle,
                 icon: Icons.description_outlined,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
@@ -351,7 +351,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
               _buildSettingsTile(
-                title: t.settings.support.privacy,
+                title: t.privacy.pageTitle,
                 icon: Icons.privacy_tip_outlined,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
