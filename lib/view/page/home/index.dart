@@ -36,6 +36,11 @@ class _HomeViewState extends State<HomeView> {
   }
 
   @override
+  void dispose() {
+    super.dispose();
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_hasFetchedStat) {
@@ -55,9 +60,11 @@ class _HomeViewState extends State<HomeView> {
   void checkForUpdates() async {
     final store = Provider.of<GlobalStore>(context, listen: false);
     final info = await UpdateService.checkForUpdates(store);
-    setState(() {
-      updateInfo = info;
-    });
+    if (mounted) {
+      setState(() {
+        updateInfo = info;
+      });
+    }
   }
 
   void toLogin(double w) {
@@ -202,13 +209,12 @@ class _HomeViewState extends State<HomeView> {
     final w = MediaQuery.of(context).size.width;
     // final h = MediaQuery.of(context).size.height;
 
-    setState(() {
-      isLoading = (sb.status == const SingboxStatus.starting() ||
-              sb.status == const SingboxStatus.stopping()) ||
-          sb.cd;
-      sb.cd = false;
-      isStared = sb.status == const SingboxStatus.started();
-    });
+    // 移除build方法中的setState调用，这些状态应该通过状态管理来处理
+    isLoading = (sb.status == const SingboxStatus.starting() ||
+            sb.status == const SingboxStatus.stopping()) ||
+        sb.cd;
+    sb.cd = false;
+    isStared = sb.status == const SingboxStatus.started();
 
     // final isLoading = sb.status == const SingboxStatus.starting() ||
     //     sb.status == const SingboxStatus.stopping();
