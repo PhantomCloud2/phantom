@@ -303,18 +303,18 @@ class SingboxState extends ChangeNotifier {
         config['experimental'].remove('clash_api');
 
         // 移动平台使用 TUN 模式
-        config['inbounds'] = [
-          {
-            "type": "tun",
-            "tag": "tun-in",
-            "stack": "mixed",
-            "address": ["172.19.0.1/30", "2001:0470:f9da:fdfa::1/64"],
-            "auto_route": true,
-            "strict_route": true,
-            "sniff": true,
-            "sniff_override_destination": true
-          }
-        ];
+        // config['inbounds'] = [
+        //   {
+        //     "type": "tun",
+        //     "tag": "tun-in",
+        //     "stack": "mixed",
+        //     "address": ["172.19.0.1/30", "2001:0470:f9da:fdfa::1/64"],
+        //     "auto_route": true,
+        //     "strict_route": true,
+        //     "sniff": true,
+        //     "sniff_override_destination": true
+        //   }
+        // ];
       } else {
         final isTun = AppSettings.proxyMode.value == "tun";
         // 桌面平台使用 mixed 模式
