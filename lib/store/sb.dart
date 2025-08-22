@@ -290,18 +290,19 @@ class SingboxState extends ChangeNotifier {
       Map<String, dynamic> config = originalConfig;
 
       if (AppSettings.isGlobalMode.value) {
-        config['route'].remove('rule_set');
-        config['route']['rules'] = (config['route']['rules'] as List)
-            .where((rule) =>
-                rule['rule_set'] != 'geoip-cn' &&
-                rule['rule_set'] != 'geosite-cn')
-            .toList();
+        config['experimental']['clash_api']['default_mode'] = '全局代理';
+
+        // 老配置
+        // config['route'].remove('rule_set');
+        // config['route']['rules'] = (config['route']['rules'] as List)
+        //     .where((rule) =>
+        //         rule['rule_set'] != 'geoip-cn' &&
+        //         rule['rule_set'] != 'geosite-cn')
+        //     .toList();
       }
 
       // 根据平台设置不同的 inbounds
       if (Platform.isAndroid || Platform.isIOS) {
-        config['experimental'].remove('clash_api');
-
         // 移动平台使用 TUN 模式
         // config['inbounds'] = [
         //   {
@@ -326,7 +327,7 @@ class SingboxState extends ChangeNotifier {
                   "stack": "mixed",
                   "mtu": 9000,
                   "interface_name": Platform.isMacOS ? "" : "Phantom",
-                  "address": ["172.19.0.1/30", "2001:0470:f9da:fdfa::1/64"],
+                  "address": ["172.19.0.0/30", "fdfe:dcba:9876::0/126"],
                   "auto_route": true,
                   "strict_route": true,
                   "sniff": true,
