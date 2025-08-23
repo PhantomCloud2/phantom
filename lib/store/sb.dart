@@ -332,6 +332,22 @@ class SingboxState extends ChangeNotifier {
                   "strict_route": true,
                   "sniff": true,
                   "sniff_override_destination": true,
+                  "platform": {
+                    "http_proxy": {
+                      "enabled": true,
+                      "server": "127.0.0.1",
+                      "server_port": 7890
+                    }
+                  }
+                },
+                {
+                  "type": "mixed",
+                  "tag": "mixed-in",
+                  "listen": "127.0.0.1",
+                  "listen_port": AppSettings.listenPort.value,
+                  // "sniff": true,
+                  // "sniff_override_destination": true,
+                  "set_system_proxy": true
                 }
               ]
             : [
