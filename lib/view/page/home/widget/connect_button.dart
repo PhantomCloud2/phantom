@@ -254,7 +254,10 @@ class _ConnectButtonState extends State<ConnectButton>
 
                                         if (store.sub?.plan?.name.isEmpty ==
                                                 true ||
-                                            exp < 0) {
+                                            exp < 0 ||
+                                            (store.flowData['remainFlow'] ??
+                                                    0) <=
+                                                0) {
                                           // 错误状态的动画
                                           _scaleController.forward().then((_) {
                                             _scaleController.reverse();
