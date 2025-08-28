@@ -264,10 +264,14 @@ class SingboxState extends ChangeNotifier {
             error.contains('denied') ||
             error.contains('proc')) {
           _showErrorDialog(
-              t.proxies.noPermit, '${t.proxies.noPermitMsg}: $error');
+              t.proxies.noPermit, '${t.proxies.noPermitMsg}: $error', () {
+            _updateStatus(const SingboxStatus.stopped());
+          });
         } else {
           _showErrorDialog(
-              t.proxies.launchFailed, '${t.proxies.connectFailed}: $error');
+              t.proxies.launchFailed, '${t.proxies.connectFailed}: $error', () {
+            _updateStatus(const SingboxStatus.stopped());
+          });
         }
         _handleError('Error starting', error);
         // 重置状态为停止
