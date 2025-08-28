@@ -37,12 +37,12 @@ Widget buildSubInfoCard(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           CircleAvatar(
-            backgroundColor: theme.colorScheme.primaryContainer,
+            backgroundColor: colorScheme.primaryContainer,
             radius: 14,
             child: Icon(
               Icons.filter_drama,
               size: 16,
-              color: theme.colorScheme.onPrimaryContainer,
+              color: colorScheme.onPrimaryContainer,
             ),
           ),
           const SizedBox(width: 12),
