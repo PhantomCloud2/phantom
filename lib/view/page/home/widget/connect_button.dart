@@ -252,12 +252,15 @@ class _ConnectButtonState extends State<ConnectButton>
                                         // 强烈触觉反馈
                                         HapticFeedback.mediumImpact();
 
+                                        final isFlowUsedUp =
+                                            (store.flowData['remainFlow'] ??
+                                                    0) <=
+                                                0;
+
                                         if (store.sub?.plan?.name.isEmpty ==
                                                 true ||
                                             exp < 0 ||
-                                            (store.flowData['remainFlow'] ??
-                                                    0) <=
-                                                0) {
+                                            isFlowUsedUp) {
                                           // 错误状态的动画
                                           _scaleController.forward().then((_) {
                                             _scaleController.reverse();
@@ -268,8 +271,10 @@ class _ConnectButtonState extends State<ConnectButton>
                                             builder: (context) {
                                               return AlertDialog(
                                                 title: Text(t.general.error),
-                                                content: Text(t.connection
-                                                    .noPlanOrExpired),
+                                                content: Text(isFlowUsedUp
+                                                    ? t.connection.flowUsedUp
+                                                    : t.connection
+                                                        .noPlanOrExpired),
                                                 actions: [
                                                   TextButton(
                                                     onPressed: () =>
@@ -284,8 +289,8 @@ class _ConnectButtonState extends State<ConnectButton>
                                                           .pop();
                                                       context.go('/store');
                                                     },
-                                                    child: Text(t
-                                                        .connection.buyNewPlan),
+                                                    child: Text(
+                                                        t.connection.toStore),
                                                   ),
                                                 ],
                                               );

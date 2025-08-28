@@ -228,7 +228,8 @@
     "connected": "已连接",
     "reconnect": "重新连接",
     "noPlanOrExpired": "未购买套餐或套餐已过期！",
-    "buyNewPlan": "购买新套餐"
+    "flowUsedUp": "流量已用完！请购买“流量包”或新套餐！",
+    "toStore": "前往商城"
   },
   "nodes": {
     "pageTitle": "节点选择",

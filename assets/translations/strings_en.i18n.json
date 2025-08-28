@@ -228,7 +228,8 @@
     "connected": "Connected",
     "reconnect": "Reconnect",
     "noPlanOrExpired": "No plan purchased or plan has expired!",
-    "buyNewPlan": "Buy New Plan"
+    "flowUsedUp": "Flow used up! Please buy a traffic package or new plan!",
+    "toStore": "To store"
   },
   "nodes": {
     "pageTitle": "Nodes",
