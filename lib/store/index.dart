@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/gen/translations.g.dart';
@@ -17,10 +19,13 @@ class GlobalStore extends ChangeNotifier {
       Map<String, dynamic> u, String token, String curLangCode) async {
     curPackage = await PackageInfo.fromPlatform();
     backendUrl = HttpClient().dio.options.baseUrl = u['url'];
+    HttpClient().dio.options.headers['User-Agent'] =
+        'Phantom/${curPackage?.version ?? '1.0.0'} '
+        '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})';
     HttpClient().dio.options.headers['Authorization'] = token;
     HttpClient().dio.options.headers['Content-Language'] =
         (curLangCode == 'zh' ? 'zh-CN' : curLangCode);
-    HttpClient().initPackageInfo(curPackage!);
+
     chatUrl = u['chatUrl'];
     debugPrint('初始化后端地址: $backendUrl');
   }
