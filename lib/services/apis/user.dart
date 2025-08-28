@@ -66,7 +66,6 @@ class UserService {
 
   // 订阅配置文件
   Future<Map<String, dynamic>> getSubConfig(String subUrl) async {
-    debugPrint('开始获取配置请求：$subUrl');
     try {
       // final request =
       //     await http.get(Uri.parse('http://192.168.1.230/sub.json'));
@@ -78,8 +77,12 @@ class UserService {
       // });
       // final data = response.data;
       // return data;
-      final request =
-          await http.get(Uri.parse(subUrl), headers: HttpClient().headers);
+      final headers = HttpClient().dio.options.headers;
+
+      debugPrint('开始获取配置请求：$subUrl');
+
+      final request = await http.get(Uri.parse(subUrl),
+          headers: Map<String, String>.from(headers));
       final data = jsonDecode(request.body);
 
       return data;
