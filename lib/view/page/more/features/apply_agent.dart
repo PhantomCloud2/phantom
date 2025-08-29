@@ -50,7 +50,7 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
     }
   }
 
-  int get validInviteCount => _inviteStat.isNotEmpty ? _inviteStat[0] : 0;
+  int get validInviteCount => _inviteStat.isNotEmpty ? _inviteStat[5] : 0;
   bool get isMeet => validInviteCount >= _count;
 
   Widget _buildCard({
