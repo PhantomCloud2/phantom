@@ -165,12 +165,14 @@ class _MorePageState extends State<MorePage> {
               },
             ),
             _buildSettingsTile(
-              title: t.menu.more.features.websiteNavigation,
-              icon: Icons.alternate_email,
+              title: t.menu.more.features.officialWebsite,
+              icon: Icons.public,
               iconColor: Colors.orange,
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
-                store.showAlert(context, t.my.comingSoon);
+                final u = Uri.parse(store.owUrl);
+                await launchUrl(u, mode: LaunchMode.platformDefault);
+                // store.showAlert(context, t.my.comingSoon);
               },
               isLast: true,
             )

@@ -13,6 +13,8 @@ class GlobalStore extends ChangeNotifier {
   bool isLogin = false;
   String backendUrl = '';
   String chatUrl = '';
+  String owUrl = '';
+
   PackageInfo? curPackage;
 
   initBackendUrl(
@@ -26,7 +28,8 @@ class GlobalStore extends ChangeNotifier {
     HttpClient().dio.options.headers['Content-Language'] =
         (curLangCode == 'zh' ? 'zh-CN' : curLangCode);
 
-    chatUrl = u['chatUrl'];
+    chatUrl = u['chatUrl'] ?? '';
+    owUrl = u['owUrl'] ?? '';
     debugPrint('初始化后端地址: $backendUrl');
   }
 

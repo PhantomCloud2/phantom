@@ -384,9 +384,11 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 MaterialPageRoute(builder: (_) => const DailyCheckinPage()))
             .then((_) => store.toggleBottomNav());
       }),
-      _MenuItem(t.menu.more.features.websiteNavigation, Icons.alternate_email,
-          Colors.red, () async {
-        store.showAlert(context, t.my.comingSoon);
+      _MenuItem(t.menu.more.features.officialWebsite, Icons.public, Colors.red,
+          () async {
+        final u = Uri.parse(store.owUrl);
+        await launchUrl(u, mode: LaunchMode.platformDefault);
+        // store.showAlert(context, t.my.comingSoon);
       }),
       _MenuItem(t.menu.more.features.applyAgent, Icons.handshake, Colors.purple,
           () {
