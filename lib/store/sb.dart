@@ -312,6 +312,16 @@ class SingboxState extends ChangeNotifier {
         // 桌面平台覆写规则
         final isTun = AppSettings.proxyMode.value == "tun";
 
+        if (!isTun) {
+          // 遍历所有规则
+          for (var rule in config["route"]["rules"]) {
+            if (rule["inbound"] is List) {
+              // 移除 "tun-in"
+              (rule["inbound"] as List).remove("tun-in");
+            }
+          }
+        }
+
         config['inbounds'] = [
           if (isTun)
             {
