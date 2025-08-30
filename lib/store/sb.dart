@@ -307,64 +307,38 @@ class SingboxState extends ChangeNotifier {
 
       // 根据平台设置不同的 inbounds
       if (Platform.isAndroid || Platform.isIOS) {
-        // 移动平台使用 TUN 模式
-        // config['inbounds'] = [
-        //   {
-        //     "type": "tun",
-        //     "tag": "tun-in",
-        //     "stack": "mixed",
-        //     "address": ["172.19.0.1/30", "2001:0470:f9da:fdfa::1/64"],
-        //     "auto_route": true,
-        //     "strict_route": true,
-        //     "sniff": true,
-        //     "sniff_override_destination": true
-        //   }
-        // ];
+        // 移动平台覆写规则
       } else {
+        // 桌面平台覆写规则
         final isTun = AppSettings.proxyMode.value == "tun";
-        // 桌面平台使用 mixed 模式
-        config['inbounds'] = isTun
-            ? [
-                {
-                  "type": "tun",
-                  "tag": "tun-in",
-                  "stack": "mixed",
-                  "mtu": 9000,
-                  "interface_name": Platform.isMacOS ? "" : "Phantom",
-                  "address": ["172.19.0.0/30", "fdfe:dcba:9876::0/126"],
-                  "auto_route": true,
-                  "strict_route": true,
-                  "sniff": true,
-                  "sniff_override_destination": true,
-                  "platform": {
-                    "http_proxy": {
-                      "enabled": true,
-                      "server": "127.0.0.1",
-                      "server_port": 7890
-                    }
-                  }
-                },
-                {
-                  "type": "mixed",
-                  "tag": "mixed-in",
-                  "listen": "127.0.0.1",
-                  "listen_port": AppSettings.listenPort.value,
-                  // "sniff": true,
-                  // "sniff_override_destination": true,
-                  "set_system_proxy": true
+
+        config['inbounds'] = [
+          if (isTun)
+            {
+              "type": "tun",
+              "tag": "tun-in",
+              "stack": "mixed",
+              "mtu": 9000,
+              "interface_name": Platform.isMacOS ? "" : "Phantom",
+              "address": ["172.19.0.0/30", "fdfe:dcba:9876::0/126"],
+              "auto_route": true,
+              "strict_route": true,
+              "platform": {
+                "http_proxy": {
+                  "enabled": true,
+                  "server": "127.0.0.1",
+                  "server_port": AppSettings.listenPort.value
                 }
-              ]
-            : [
-                {
-                  "type": "mixed",
-                  "tag": "mixed-in",
-                  "listen": "127.0.0.1",
-                  "listen_port": AppSettings.listenPort.value,
-                  "sniff": true,
-                  "sniff_override_destination": true,
-                  "set_system_proxy": true
-                }
-              ];
+              }
+            },
+          {
+            "type": "mixed",
+            "tag": "mixed-in",
+            "listen": "127.0.0.1",
+            "listen_port": AppSettings.listenPort.value,
+            "set_system_proxy": true
+          }
+        ];
       }
 
       // 将修改后的配置转换回 JSON 字符串
