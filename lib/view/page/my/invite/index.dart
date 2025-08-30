@@ -6,6 +6,7 @@ import 'package:phantom/view/page/my/invite/my_.dart';
 import 'package:phantom/view/page/my/invite/stat.dart';
 import 'package:phantom/view/page/my/invite/widget/copy_code.dart';
 import 'package:phantom/view/page/my/invite/widget/copy_dl_link.dart';
+import 'package:phantom/view/page/my/invite/widget/copy_invite_link.dart';
 
 final inviteService = InviteService();
 
@@ -116,10 +117,19 @@ class _InvitePageState extends State<InvitePage> {
               ),
             ),
             const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: CopyILButton(
+                inviteCode: codes,
+                onInviteCodeCreated: fetchData,
+              ),
+            ),
+            const SizedBox(height: 8),
             const SizedBox(
               width: double.infinity,
               child: CopyDlLinkButton(),
             ),
+
             // CodeList(
             //   inviteCode: codes,
             //   onInviteCodeCreated: fetchData,
