@@ -1,13 +1,20 @@
 import 'dart:io';
 
 import 'package:phantom/core/localization/translations.dart';
+import 'package:phantom/store/sb.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 class TrayService with TrayListener, WindowListener {
+  SingboxState? sb;
+
   static final TrayService _instance = TrayService._internal();
   factory TrayService() => _instance;
   TrayService._internal();
+
+  setSb(SingboxState sb) {
+    this.sb = sb;
+  }
 
   Future<void> initSystemTray() async {
     // 初始化系统托盘
@@ -81,6 +88,8 @@ class TrayService with TrayListener, WindowListener {
   }
 
   void _exitApp() async {
+    // SingboxState
+    await sb?.stop();
     await trayManager.destroy();
     exit(0);
   }

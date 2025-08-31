@@ -34,7 +34,7 @@ Future<void> runWithAdminPrivileges() async {
 Future<void> main() async {
   // 必须先初始化 Flutter 绑定
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   if (!await FlutterSingleInstance().isFirstInstance()) {
     exit(0);
   }

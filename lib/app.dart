@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:phantom/core/localization/translations.dart';
+import 'package:phantom/services/tray.dart';
+import 'package:phantom/store/sb.dart';
 import 'package:phantom/view/auth/reset.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
 import 'package:phantom/view/page/my/settings/index.dart';
@@ -50,7 +52,9 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
   Widget build(BuildContext context) {
     _initApp(context);
     final i18nManager = provider.Provider.of<I18nManager>(context);
+    final sb = provider.Provider.of<SingboxState>(context, listen: false);
 
+    TrayService().setSb(sb);
     return I18nProvider(
       notifier: i18nManager,
       child: MaterialApp.router(
