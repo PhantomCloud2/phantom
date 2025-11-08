@@ -11,7 +11,7 @@ class PrivacyPolicyPage extends StatefulWidget {
 
 class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
   PackageInfo? p;
-  String appName = "Phantom";
+  String appName = "Nano";
 
   @override
   void initState() {
@@ -24,7 +24,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
 
     setState(() {
       p = cur;
-      appName = p?.appName ?? "Phantom";
+      appName = p?.appName ?? "Nano";
     });
   }
 

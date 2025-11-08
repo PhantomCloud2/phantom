@@ -1,6 +1,6 @@
 {
   "general": {
-    "appTitle": "Phantom",
+    "appTitle": "Nano",
     "back": "返回",
     "reset": "重置",
     "toggle": {
@@ -318,7 +318,7 @@
   },
   "invite": {
     "pageTitle": "邀请好友",
-    "description": "当您的好友安装 Phantom 后，注册时填写您的邀请码即算邀请成功，您将会获得您邀请好友充值金额",
+    "description": "当您的好友安装 Nano 后，注册时填写您的邀请码即算邀请成功，您将会获得您邀请好友充值金额",
     "commissionRate": " 的返利，返利余额系统确认后会自动打入到您的佣金余额。",
     "copyInviteCode": "复制邀请码",
     "copyInviteLink": "复制邀请链接",
@@ -505,7 +505,7 @@
       "about": {
         "listTitle": "关于",
         "dialogTitle": "关于应用",
-        "thanks": "感谢您使用 Phantom！我们致力于为您提供安全稳定的网络代理服务。"
+        "thanks": "感谢您使用 Nano！我们致力于为您提供安全稳定的网络代理服务。"
       }
     },
     "account": {

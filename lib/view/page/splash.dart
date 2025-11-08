@@ -77,37 +77,29 @@ class _SplashPageState extends State<SplashPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme color = theme.colorScheme;
     return Scaffold(
-      backgroundColor: color.surface,
+      backgroundColor: Colors.black,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // 应用logo
-            Icon(
-              Icons.rocket_launch,
-              size: 120,
-              color: color.primary,
-              shadows: [
-                Shadow(
-                  color: color.primary.withOpacity(0.3),
-                  offset: const Offset(-2.0, 2.0),
-                  blurRadius: 15.0,
-                ),
-              ],
+            Image.asset(
+              'assets/images/app-logo.png',
+              width: 120,
+              height: 120,
+              fit: BoxFit.contain,
             ),
             const SizedBox(height: 24),
             Text(
-              'Phantom',
+              'Nano',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.normal,
-                color: Colors.black,
+                color: Colors.white,
                 shadows: [
                   Shadow(
-                    color: color.primary.withOpacity(0.2),
+                    color: Colors.white.withOpacity(0.2),
                     blurRadius: 5.0,
                   ),
                 ],
@@ -120,7 +112,7 @@ class _SplashPageState extends State<SplashPage> {
                 child: Text(
                   _errorMessage!,
                   style: TextStyle(
-                    color: color.error,
+                    color: Colors.red.shade300,
                     fontSize: 14,
                   ),
                   textAlign: TextAlign.center,
@@ -136,10 +128,14 @@ class _SplashPageState extends State<SplashPage> {
                 },
                 icon: const Icon(Icons.refresh),
                 label: Text(t.general.retry),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: Colors.black,
+                ),
               )
             ] else
               CircularProgressIndicator(
-                color: color.primary,
+                color: Colors.white,
               ),
           ],
         ),

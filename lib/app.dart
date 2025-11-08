@@ -58,7 +58,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
     return I18nProvider(
       notifier: i18nManager,
       child: MaterialApp.router(
-        title: 'Phantom',
+        title: 'Nano',
         locale: i18nManager.flutterLocale,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: AppLocaleUtils.supportedLocales,
@@ -85,7 +85,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
             return Column(
               children: [
                 CustomTitleBar(
-                  title: 'Phantom',
+                  title: 'Nano',
                   centerTitle: Platform.isMacOS, // macOS下居中，其他左对齐
                 ),
                 Expanded(child: child),
