@@ -67,21 +67,22 @@ class UserService {
   // 订阅配置文件
   Future<Map<String, dynamic>> getSubConfig(String subUrl) async {
     try {
-      // final request =
-      //     await http.get(Uri.parse('http://192.168.1.230/sub.json'));
-      // final data = jsonDecode(request.body);
-      // return data;
+      // 获取 baseUrl 的域名部分
+      final originalUrl = HttpClient().dio.options.baseUrl;
+      final baseUri = Uri.parse(originalUrl);
+      final baseDomain =
+          '${baseUri.scheme}://${baseUri.host}${baseUri.hasPort ? ':${baseUri.port}' : ''}';
 
-      // final response = await _http.get('/client/subscribe', queryParameters: {
-      //   'token': token,
-      // });
-      // final data = response.data;
-      // return data;
+      // 解析 subUrl 并替换域名部分
+      final subUri = Uri.parse(subUrl);
+      final newSubUrl =
+          '$baseDomain${subUri.path}${subUri.hasQuery ? '?${subUri.query}' : ''}';
+
       final headers = HttpClient().dio.options.headers;
 
-      debugPrint('开始获取配置请求：$subUrl');
+      debugPrint('开始获取配置请求：$newSubUrl');
 
-      final request = await http.get(Uri.parse(subUrl),
+      final request = await http.get(Uri.parse(newSubUrl),
           headers: Map<String, String>.from(headers));
       final data = jsonDecode(request.body);
 
