@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
@@ -69,6 +70,10 @@ int fakeDelay(int delay) {
 
   if (result >= 300) return (result / 5).floor();
 
+  if (result >= 400) return (result / 6).floor();
+
+  if (result >= 500) return (result / 7).floor();
+
   return result.floor();
 }
 
@@ -76,8 +81,9 @@ int fakeDelay(int delay) {
 String removeFlagEmojis(String input) {
   // 匹配国旗、旗帜类emoji的正则表达式
   // 包括：🏳️, 🏴, 🏴‍☠️, 🏁, 🚩, 🏳️‍🌈 等
+  // 包括 ❇️
   final flagEmojiRegex = RegExp(
-    r'[\u{1F1E6}-\u{1F1FF}]{2}|[\u{1F3F3}\u{1F3F4}](?:\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0077}\u{E006C}\u{E0073}|\u{E0073}\u{E0063}\u{E0074})\u{E007F}|\u200D\u{1F308})',
+    r'[\u{1F1E6}-\u{1F1FF}]{2}|[\u{1F3F3}\u{1F3F4}](?:\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0077}\u{E006C}\u{E0073}|\u{E0073}\u{E0063}\u{E0074})\u{E007F}|\u200D\u{1F308})|\u{2747}',
     unicode: true,
   );
 
