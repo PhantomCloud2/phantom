@@ -1,2 +1,2 @@
-BASE_BUNDLE_IDENTIFIER=app.phantom.com
+BASE_BUNDLE_IDENTIFIER=com.vpn.phantom
 SERVICE_IDENTIFIER=com.phantom.app

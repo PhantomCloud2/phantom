@@ -148,7 +148,7 @@ class GlobalStore extends ChangeNotifier {
       debugPrint('获取版本信息成功: ${v.toString()}');
     } catch (e) {
       debugPrint('获取版本信息时发生错误: $e');
-      rethrow;
+      // rethrow;
     }
   }
 

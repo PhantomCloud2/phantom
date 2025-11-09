@@ -204,4 +204,8 @@ const Map<String, String> countryCodes = {
   '也门': 'YE',
   '赞比亚': 'ZM',
   '津巴布韦': 'ZW',
+  '香江': 'HK',
+  '狮城': 'SG',
+  '西美': 'US',
+  '马来': 'MY',
 };

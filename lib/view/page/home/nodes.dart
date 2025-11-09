@@ -1,11 +1,10 @@
-import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
-import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_proxy_type.dart';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/utils/index.dart';
+import 'package:phantom/view/widget/country_flag_icon.dart';
 import 'package:provider/provider.dart';
 
 class NodesPage extends StatefulWidget {
@@ -94,13 +93,7 @@ class _NodesPageState extends State<NodesPage> {
 
                 // 国旗图标
                 if (item.tag != "智能首选")
-                  CountryFlag.fromCountryCode(
-                    countryCodes[removeFlagEmojis(item.tag).split('-').first] ??
-                        '',
-                    height: 20,
-                    width: 28,
-                    shape: const Circle(),
-                  )
+                  CountryFlagIcon(nodeTag: item.tag, height: 20, width: 28)
                 else
                   CircleAvatar(
                     key: ValueKey(item.tag),

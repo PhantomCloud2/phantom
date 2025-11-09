@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:phantom/data/const.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
@@ -16,8 +15,8 @@ import 'package:phantom/store/index.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/page/home/nodes.dart';
 import 'package:phantom/view/page/home/widget/sb_stat.dart';
-import 'package:country_flags/country_flags.dart';
 import 'package:phantom/app.dart' show appShellNavigatorKey;
+import 'package:phantom/view/widget/country_flag_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SingboxState extends ChangeNotifier {
@@ -544,13 +543,7 @@ class SingboxState extends ChangeNotifier {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (_selected != "智能首选")
-                CountryFlag.fromCountryCode(
-                  countryCodes[removeFlagEmojis(_selected).split('-').first] ??
-                      '',
-                  height: 20,
-                  width: 28,
-                  shape: const Circle(),
-                )
+                CountryFlagIcon(nodeTag: _selected, height: 20, width: 28)
               else
                 CircleAvatar(
                   key: ValueKey(_selected),
@@ -661,10 +654,11 @@ class _NodeSelectionDialogState extends State<_NodeSelectionDialog> {
           value: e.tag,
           title: Row(
             children: [
-              CountryFlag.fromCountryCode(
-                  countryCodes[e.tag.split('-').first] ?? '',
-                  height: 14,
-                  width: 16),
+              CountryFlagIcon(
+                nodeTag: e.tag,
+                height: 14,
+                width: 16,
+              ),
               const SizedBox(
                 width: 4.0,
               ),
