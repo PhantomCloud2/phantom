@@ -34,8 +34,17 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "libcore.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist 
+Source: "build\windows\x64\runner\Release\*.exe"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "build\windows\app.so"; DestDir: "{app}\data"; Flags: ignoreversion
+Source: "windows\flutter\ephemeral\icudtl.dat"; DestDir: "{app}\data"; Flags: ignoreversion
+Source: "build\flutter_assets\*"; DestDir: "{app}\data\flutter_assets"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "libcore\bin\libcore.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist
+Source: "windows\flutter\ephemeral\flutter_windows.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist
+Source: "build\windows\x64\plugins\screen_retriever\Release\screen_retriever_plugin.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist 
+Source: "build\windows\x64\plugins\tray_manager\Release\tray_manager_plugin.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist 
+Source: "build\windows\x64\plugins\url_launcher_windows\Release\url_launcher_windows_plugin.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist
+Source: "build\windows\x64\plugins\window_manager\Release\window_manager_plugin.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist 
+
 ; 注意: 不要在任何共享系统文件上使用"Flags: ignoreversion"
 
 [Icons]
