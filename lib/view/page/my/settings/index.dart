@@ -49,6 +49,17 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
+  /// 重启 singbox 服务（如果已启动）
+  Future<void> _restartSingboxIfRunning() async {
+    final sb = Provider.of<SingboxState>(context, listen: false);
+    if (sb.status == const SingboxStatus.started()) {
+      await sb.stop();
+      // 等待状态更新完成后再启动
+      await Future.delayed(const Duration(milliseconds: 500));
+      await sb.toggleService();
+    }
+  }
+
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 26, 24, 6),
@@ -238,8 +249,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: ProxyModeDialog.currentProxyMode.title,
                   icon: Icons.account_tree_outlined,
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => ProxyModeDialog.show(context, () {
+                  onTap: () => ProxyModeDialog.show(context, () async {
                     setState(() {});
+                    await _restartSingboxIfRunning();
                   }),
                 ),
               // TODO: 遮罩层ctx有问题
@@ -285,9 +297,23 @@ class _SettingsPageState extends State<SettingsPage> {
                     : t.settings.connection.routeMode.mode.auto.name,
                 icon: Icons.location_pin,
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => RouteModeDialog.show(context, () {
+                onTap: () => RouteModeDialog.show(context, () async {
                   setState(() {});
+                  await _restartSingboxIfRunning();
                 }),
+              ),
+              _buildSettingsTile(
+                title: t.settings.connection.safeDns.title,
+                subtitle: t.settings.connection.safeDns.desc,
+                icon: Icons.dns_outlined,
+                trailing: Switch(
+                  value: AppSettings.safeDns.value,
+                  onChanged: (value) async {
+                    AppSettings.safeDns.value = value;
+                    setState(() {});
+                    await _restartSingboxIfRunning();
+                  },
+                ),
               ),
 
               // _buildSettingsTile(

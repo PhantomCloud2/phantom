@@ -434,8 +434,6 @@
   },
   "settings": {
     "pageTitle": "设置",
-    "reqReCon": "修改后需要重新连接才可生效！",
-    "requiresRestartMsg": "要使其生效，请重新启动应用程序",
     "general": {
       "sectionTitle": "通用",
       "lang": {
@@ -481,6 +479,10 @@
             "desc": "智能识别需要代理的流量"
           }
         }
+      },
+      "safeDns": {
+        "title": "安全模式",
+        "desc": "使用私密DNS服务"
       },
       "enterPort": "请输入端口号",
       "invalidPort": "端口号无效"

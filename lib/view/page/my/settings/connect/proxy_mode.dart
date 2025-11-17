@@ -66,12 +66,6 @@ class ProxyModeDialog {
                   .map((mode) => _buildProxyModeOptionForDialog(
                       mode, dialogContext, context, onChanged))
                   .toList(),
-              const SizedBox(height: 8),
-              Text(
-                t.settings.reqReCon,
-                textAlign: TextAlign.left,
-                textWidthBasis: TextWidthBasis.longestLine,
-              )
             ],
           ),
           actions: [

@@ -434,8 +434,6 @@
   },
   "settings": {
     "pageTitle": "Settings",
-    "reqReCon": "Changes require reconnection to take effect!",
-    "requiresRestartMsg": "For this to take effect restart the app",
     "general": {
       "sectionTitle": "General",
       "lang": {
@@ -481,6 +479,10 @@
             "desc": "Intelligent recognition of traffic to be proxied"
           }
         }
+      },
+      "safeDns": {
+        "title": "Safe Mode",
+        "desc": "Use private DNS service"
       },
       "enterPort": "Enter Port Number",
       "invalidPort": "Invalid Port Number"
