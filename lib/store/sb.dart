@@ -353,8 +353,8 @@ class SingboxState extends ChangeNotifier {
       // 如果关闭安全DNS，则使用本地DNS
       if (!AppSettings.safeDns.value) {
         config['dns']["servers"] = [
-          {"tag": "dns_local", "type": "local"},
-          {"tag": "alidns_local", "type": "local"}
+          {"tag": "dns_local", "type": "udp", "server": "223.5.5.5"},
+          {"tag": "alidns_local", "type": "udp", "server": "223.6.6.6"}
         ];
       }
 
