@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "test.vpm.pha" "\0"
-            VALUE "FileDescription", "phantom" "\0"
+            VALUE "FileDescription", "nano" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "phantom" "\0"
+            VALUE "InternalName", "nano" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2024 test.vpm.pha. All rights reserved." "\0"
-            VALUE "OriginalFilename", "phantom.exe" "\0"
-            VALUE "ProductName", "phantom" "\0"
+            VALUE "OriginalFilename", "nano.exe" "\0"
+            VALUE "ProductName", "nano" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

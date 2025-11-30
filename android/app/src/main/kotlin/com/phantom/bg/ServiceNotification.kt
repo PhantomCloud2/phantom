@@ -85,7 +85,7 @@ class ServiceNotification(
 
     private fun createNotificationChannelIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(NOTIFICATION_CHANNEL, "phantom service", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(NOTIFICATION_CHANNEL, "nano service", NotificationManager.IMPORTANCE_LOW)
             Application.notification.createNotificationChannel(channel)
         }
     }
