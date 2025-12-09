@@ -398,7 +398,7 @@
   },
   "checkIn": {
     "checkIn": "Check In",
-    "noCheckIn": "You have not checked in today~",
+    "noCheckIn": "Not checked in today~",
     "checkInSuccess": "Check-in successful",
     "checkInFailed": "Check-in failed",
     "checkInDesc": "Check in to get traffic rewards",
