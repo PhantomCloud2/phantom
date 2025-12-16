@@ -569,12 +569,86 @@ class _SettingsPageState extends State<SettingsPage> {
         checkLoading = true;
       });
       final store = Provider.of<GlobalStore>(context, listen: false);
-      await UpdateService.checkAndShowUpdateDialog(context, store);
+      final hasUpdate =
+          await UpdateService.checkAndShowUpdateDialog(context, store);
+      if (!hasUpdate && mounted) {
+        _showAlreadyLatestDialog(context);
+      }
     } finally {
       setState(() {
         checkLoading = false;
       });
     }
+  }
+
+  void _showAlreadyLatestDialog(BuildContext context) async {
+    final cur = await PackageInfo.fromPlatform();
+    final currentVersion = cur.version;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(
+            t.settings.support.update.dialogTitle,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer
+                      .withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        t.settings.support.update.alreadyLatest,
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '${t.settings.support.update.currentVersion}：$currentVersion',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(t.settings.support.update.gotIt),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> logout(BuildContext context) async {

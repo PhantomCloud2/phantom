@@ -494,6 +494,7 @@
         "dialogTitle": "Version Update",
         "checking": "Checking...",
         "newVersion": "New version available!",
+        "alreadyLatest": "Already the latest version",
         "currentVersion": "Current Version",
         "latestVersion": "Latest Version",
         "download": "Download",
