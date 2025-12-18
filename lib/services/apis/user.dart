@@ -137,13 +137,13 @@ class UserService {
   // 客户端下载地址（新）
   Future<NyaResponse<List<AppVersion>>> getAppVersion(String token) async {
     final originalUrl = HttpClient().dio.options.baseUrl;
-    String filteredUrl = originalUrl.replaceAll(
+    final filteredUrl = originalUrl.replaceAll(
         '/api/v1', '/hoyoverse-api/hsr/player-crash/report');
-    final request = await http.get(Uri.parse(filteredUrl));
-    final response = jsonDecode(request.body);
+
+    final response = await _http.get(filteredUrl);
 
     final data = NyaResponse<List<AppVersion>>.fromJson(
-      response,
+      response.data,
       (data) =>
           (data as List).map((item) => AppVersion.fromJson(item)).toList(),
     );

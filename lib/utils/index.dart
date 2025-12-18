@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/plan.dart';
@@ -26,9 +27,18 @@ List<Map<String, dynamic>> getFirstPrice(Plan item) {
 Future<Map<String, dynamic>> getBaseConfig() async {
   List<String> errors = [];
 
+  // 构建 UA，与 /api 请求相同
+  final packageInfo = await PackageInfo.fromPlatform();
+  final ua = 'Phantom/${packageInfo.version} '
+      '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})';
   for (int i = 0; i < serviceUrls.length; i++) {
     try {
-      final res = await http.get(Uri.parse(serviceUrls[i]));
+      final res = await http.get(
+        Uri.parse(serviceUrls[i]),
+        headers: {
+          'User-Agent': ua,
+        },
+      );
       if (res.statusCode == 200) {
         return jsonDecode(res.body);
       } else {
