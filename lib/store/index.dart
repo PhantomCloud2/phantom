@@ -14,6 +14,7 @@ class GlobalStore extends ChangeNotifier {
   String backendUrl = '';
   String chatUrl = '';
   String owUrl = '';
+  String iosUrl = '';
 
   PackageInfo? curPackage;
 
@@ -30,6 +31,8 @@ class GlobalStore extends ChangeNotifier {
 
     chatUrl = u['chatUrl'] ?? '';
     owUrl = u['owUrl'] ?? '';
+    // 官方网站（iOS 专用优先使用 iosUrl）
+    iosUrl = u['iosUrl'] ?? owUrl;
     debugPrint('初始化后端地址: $backendUrl');
   }
 
@@ -139,11 +142,13 @@ class GlobalStore extends ChangeNotifier {
   }
 
   List<AppVersion>? v;
+  String? minVersion;
   Future<void> fetchVersion() async {
     final userService = UserService();
     try {
       final res = await userService.getAppVersion(sub?.token ?? '');
       v = res.data;
+      minVersion = res.minVersion;
       notifyListeners();
       debugPrint('获取版本信息成功: ${v.toString()}');
     } catch (e) {

@@ -1,5 +1,3 @@
-import 'dart:ffi';
-
 import 'package:json_annotation/json_annotation.dart';
 part 'index.g.dart';
 
@@ -9,12 +7,14 @@ class NyaResponse<T> {
   final String message;
   final T data;
   final dynamic error;
+  final String? minVersion;
 
   NyaResponse({
     required this.status,
     required this.message,
     required this.data,
     this.error,
+    this.minVersion,
   });
 
   factory NyaResponse.fromJson(
@@ -130,6 +130,7 @@ class AppVersion {
   final String icon;
   final String color;
   final String version;
+  final String? minVersion;
   final List<DownloadLink> links;
 
   AppVersion({
@@ -138,6 +139,7 @@ class AppVersion {
     required this.icon,
     required this.color,
     required this.version,
+    this.minVersion,
     required this.links,
   });
 
