@@ -1,6 +1,7 @@
-// import 'dart:convert';
 import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:encrypt/encrypt.dart' as encrypt;
+import 'package:phantom/core/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/index.dart';
@@ -82,15 +83,44 @@ class UserService {
 
       debugPrint('开始获取配置请求：$newSubUrl');
 
-      final request = await http.get(Uri.parse(newSubUrl),
-          headers: Map<String, String>.from(headers));
-      final data = jsonDecode(request.body);
+      final request = await http.get(
+        Uri.parse(newSubUrl),
+        headers: Map<String, String>.from(headers),
+      );
 
-      return data;
+      final rawBody = request.body.trim();
+      const key = AppCrypto.aesKey;
+      const iv = AppCrypto.aesIv;
+
+      // 服务器直接返回 base64 密文
+      final decrypted = _tryDecryptAes128(rawBody, key, iv);
+
+      if (decrypted == null) throw t.general.serverErr;
+
+      final data = jsonDecode(decrypted);
+      if (data is Map<String, dynamic>) return data;
+      throw t.general.serverErr;
     } on DioException catch (e) {
       final errMsg = e.response?.data['message'] ?? t.general.serverErr;
       throw errMsg;
     }
+  }
+
+  // AES-128-CBC base64 密文解密
+  String? _tryDecryptAes128(String input, String keyStr, String ivStr) {
+    try {
+      final key = encrypt.Key.fromUtf8(keyStr);
+      final iv = encrypt.IV.fromUtf8(ivStr);
+      final encrypter = encrypt.Encrypter(
+        encrypt.AES(key, mode: encrypt.AESMode.cbc),
+      );
+
+      final encrypted = encrypt.Encrypted.fromBase64(input);
+      return encrypter.decrypt(encrypted, iv: iv);
+    } catch (err) {
+      debugPrint('AES 解密失败: $err');
+    }
+    return null;
   }
 
   // 修改密码
