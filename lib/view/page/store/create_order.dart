@@ -26,6 +26,7 @@ class _CreateOrderState extends State<CreateOrder> {
   late String _selectedPeriod;
   dynamic totalPrice = 0;
   double periodPrice = 0;
+  final List<String> allowedPeriod = [];
   Map<String, dynamic> discount = {
     'has': false,
     'type': 1,
@@ -259,10 +260,50 @@ class _CreateOrderState extends State<CreateOrder> {
 
   void useCoupon(Coupon coupon) {
     // 弹出Snackbar
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(t.order.coupon.ok)),
-    );
+
     setState(() {
+      final periods = filterPeriod(widget.plan).map((e) {
+        return e['value'];
+      });
+      if ((coupon.limitPeriod ?? []).isNotEmpty) {
+        setState(() {
+          allowedPeriod.clear();
+        });
+        discount['limit'] = coupon.limitPeriod;
+        coupon.limitPeriod?.forEach((item) {
+          if (periods.contains(item)) {
+            setState(() {
+              allowedPeriod.add(item);
+            });
+          }
+        });
+      }
+
+      if ((coupon.limitPeriod ?? []).isNotEmpty && allowedPeriod.isEmpty) {
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: Text(t.general.error),
+              content: Text(t.order.coupon.noCycles),
+              actions: <Widget>[
+                TextButton(
+                  child: Text(t.general.confirm),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            );
+          },
+        );
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.order.coupon.ok)),
+      );
+
       discount['has'] = true;
       discount['name'] = coupon.name;
       discount['type'] = coupon.type;
@@ -272,12 +313,11 @@ class _CreateOrderState extends State<CreateOrder> {
       //     ? (periodPrice * (coupon.value / 100))
       //     : (coupon.value / 100);
 
-      if ((coupon.limitPeriod ?? []).isNotEmpty) {
-        discount['limit'] = coupon.limitPeriod;
-        // TODO: 限制付款周期
-        _selectedPeriod = coupon.limitPeriod![0];
-      }
-
+      setState(() {
+        _selectedPeriod =
+            allowedPeriod.isEmpty ? _selectedPeriod : allowedPeriod.first;
+        periodPrice = widget.plan.toJson()[_selectedPeriod] / 100;
+      });
       updateTotalPrice();
     });
   }
@@ -372,23 +412,32 @@ class _CreateOrderState extends State<CreateOrder> {
     }
   }
 
+  // 付款周期过滤
+  List<Map<String, dynamic>> filterPeriod(Plan plan) {
+    if (allowedPeriod.isNotEmpty) {
+      return allowedPeriod.map((item) {
+        return {
+          'label': periodText[item],
+          'value': item,
+        };
+      }).toList();
+    }
+
+    final keys = periodText.keys.where((item) {
+      final value = (plan as dynamic).toJson()[item];
+      return value != null && value != 0; // 排除null和0值
+    }).toList();
+
+    return keys.map((item) {
+      return {
+        'label': periodText[item],
+        'value': item,
+      };
+    }).toList();
+  }
+
   @override
   void dispose() {
     super.dispose();
   }
-}
-
-// 付款周期过滤
-List<Map<String, dynamic>> filterPeriod(Plan plan) {
-  final keys = periodText.keys.where((item) {
-    final value = (plan as dynamic).toJson()[item];
-    return value != null && value != 0; // 排除null和0值
-  }).toList();
-
-  return keys.map((item) {
-    return {
-      'label': periodText[item],
-      'value': item,
-    };
-  }).toList();
 }
