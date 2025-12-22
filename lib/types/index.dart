@@ -7,6 +7,7 @@ class NyaResponse<T> {
   final String message;
   final T data;
   final dynamic error;
+  @JsonKey(name: 'min_version')
   final String? minVersion;
 
   NyaResponse({
@@ -22,6 +23,11 @@ class NyaResponse<T> {
     T Function(dynamic json) fromJsonT,
   ) =>
       _$NyaResponseFromJson(json, fromJsonT);
+
+  Map<String, dynamic> toJson(
+    Object? Function(T value) toJsonT,
+  ) =>
+      _$NyaResponseToJson(this, toJsonT);
 }
 
 @JsonSerializable(genericArgumentFactories: true)
@@ -130,6 +136,7 @@ class AppVersion {
   final String icon;
   final String color;
   final String version;
+  @JsonKey(name: 'min_version')
   final String? minVersion;
   final List<DownloadLink> links;
 

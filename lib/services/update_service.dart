@@ -73,7 +73,7 @@ class UpdateService {
 
     if (versionInfo != null) {
       newVersion = versionInfo.version;
-      minVersion = versionInfo.minVersion ?? store.minVersion;
+      minVersion = versionInfo.minVersion;
       downloadUrl = _resolveDownloadUrl(versionInfo, info, store);
     }
 
@@ -199,22 +199,20 @@ class UpdateService {
       barrierDismissible: false,
       builder: (context) {
         return AlertDialog(
-          title: const Text('更新提醒'),
-          content: const Text(
-            '尊敬的用户：\n您当前使用的版本已停止维护，为了确保您的数据安全和最佳使用体验，请立即下载并安装最新版本。',
-          ),
+          title: Text(t.settings.support.update.forceUpdateTitle),
+          content: Text(t.settings.support.update.forceUpdateContent),
           actions: [
             FilledButton(
               onPressed: () async {
                 final targetUrl = Platform.isIOS
-                    ? store.iosUrl
+                    ? store.storeUrl
                     : info.downloadUrl ?? store.owUrl;
                 if (targetUrl.isNotEmpty) {
                   final uri = Uri.parse(targetUrl);
                   await launchUrl(uri, mode: LaunchMode.externalApplication);
                 }
               },
-              child: const Text('立即更新'),
+              child: Text(t.settings.support.update.updateNow),
             ),
           ],
         );
