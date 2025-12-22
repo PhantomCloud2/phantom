@@ -73,7 +73,7 @@ class UpdateService {
 
     if (versionInfo != null) {
       newVersion = versionInfo.version;
-      minVersion = versionInfo.minVersion ?? store.minVersion;
+      minVersion = versionInfo.minVersion;
       downloadUrl = _resolveDownloadUrl(versionInfo, info, store);
     }
 
