@@ -503,7 +503,12 @@
         "error": "Error checking for updates",
         "errorMsg": "Error checking for updates: ${error}",
         "clickToDownload": "Click the download button to get the latest version.",
-        "gotIt": "Got it"
+        "goToAppStore": "The version you are currently using will soon be discontinued. To ensure normal use, please go to the App Store to download the latest version. Thank you for your understanding and support!",
+        "goToUpdate": "Go to Update",
+        "gotIt": "Got it",
+        "forceUpdateTitle": "Update Reminder",
+        "forceUpdateContent": "Dear User:\nThe version you are currently using is no longer maintained. To ensure your data security and best user experience, please download and install the latest version immediately.",
+        "updateNow": "Update Now"
       },
       "about": {
         "listTitle": "About",

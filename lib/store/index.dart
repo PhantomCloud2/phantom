@@ -15,6 +15,7 @@ class GlobalStore extends ChangeNotifier {
   String chatUrl = '';
   String owUrl = '';
   String iosUrl = '';
+  String storeUrl = '';
 
   PackageInfo? curPackage;
 
@@ -33,6 +34,7 @@ class GlobalStore extends ChangeNotifier {
     owUrl = u['owUrl'] ?? '';
     // 官方网站（iOS 专用优先使用 iosUrl）
     iosUrl = u['iosUrl'] ?? owUrl;
+    storeUrl = u['storeUrl'] ?? iosUrl;
     debugPrint('初始化后端地址: $backendUrl');
   }
 
