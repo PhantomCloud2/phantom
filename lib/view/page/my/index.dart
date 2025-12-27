@@ -18,6 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:phantom/view/page/my/settings/index.dart';
 
 final userService = UserService();
+const _officialChannelUrl = 'https://t.me/+4lJv0rPdfJVjNzQ1';
 
 class MyInfoPage extends StatefulWidget {
   const MyInfoPage({super.key});
@@ -414,6 +415,13 @@ class _MyInfoPageState extends State<MyInfoPage> {
             Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
         await launchUrl(u, mode: LaunchMode.platformDefault);
       }),
+      _MenuItem(t.menu.more.support.channel, Icons.campaign, Colors.indigo,
+          () async {
+        await launchUrl(
+          Uri.parse(_officialChannelUrl),
+          mode: LaunchMode.platformDefault,
+        );
+      }),
       _MenuItem(t.menu.more.support.ticket, Icons.comment_bank, Colors.purple,
           () {
         store.toggleBottomNav();
@@ -442,6 +450,13 @@ class _MyInfoPageState extends State<MyInfoPage> {
           () async {
         final u = Uri.parse(store.chatUrl);
         await launchUrl(u, mode: LaunchMode.platformDefault);
+      }),
+      _MenuItem(t.menu.more.support.channel, Icons.campaign_outlined,
+          Colors.indigo, () async {
+        await launchUrl(
+          Uri.parse(_officialChannelUrl),
+          mode: LaunchMode.platformDefault,
+        );
       }),
       _MenuItem(t.my.menu.appSettings, Icons.settings_outlined, Colors.grey,
           () {

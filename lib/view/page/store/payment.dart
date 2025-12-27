@@ -79,6 +79,11 @@ class _PaymentState extends State<Payment> {
         _order = res.data;
       });
 
+      // Recalculate handling fee once order detail arrives and a payment method is selected.
+      if (_selectedPayment.id != 0) {
+        calculateHandingFee();
+      }
+
       if (res.data.status != 0) {
         _timer?.cancel();
         if (mounted) {
@@ -113,6 +118,11 @@ class _PaymentState extends State<Payment> {
         _selectedPayment = res.data[0];
         _paymentMethods = (res.data);
       });
+
+      // Initialize handling fee based on first payment method and current order info.
+      if (_order.totalAmount > 0) {
+        calculateHandingFee();
+      }
     } catch (e) {
       if (mounted) {
         showDialog(

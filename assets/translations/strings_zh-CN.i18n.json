@@ -69,7 +69,8 @@
       "support": {
         "listTileTitle": "客服支持",
         "ticket": "工单列表",
-        "cs": "在线客服"
+        "cs": "在线客服",
+        "channel": "官方频道"
       }
     },
     "settings": "设置",

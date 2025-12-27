@@ -69,7 +69,8 @@
       "support": {
         "listTileTitle": "Support",
         "ticket": "Tickets",
-        "cs": "Customer Service"
+        "cs": "Customer Service",
+        "channel": "Official Channel"
       }
     },
     "settings": "Settings",
