@@ -49,10 +49,13 @@ class _HomeViewState extends State<HomeView> {
         context,
       );
       if (store.backendUrl.isEmpty) return;
-      if (!store.isLogin) return;
-      store.fetchStat();
-      store.fetchSubscription();
+      // 始终检查更新（无需登录）
       checkForUpdates();
+      // 登录后再拉取用户相关数据
+      if (store.isLogin) {
+        store.fetchStat();
+        store.fetchSubscription();
+      }
       _hasFetchedStat = true; // 设置标志位为 true
     }
   }
@@ -60,10 +63,13 @@ class _HomeViewState extends State<HomeView> {
   void checkForUpdates() async {
     final store = Provider.of<GlobalStore>(context, listen: false);
     final info = await UpdateService.checkForUpdates(store);
-    if (mounted) {
-      setState(() {
-        updateInfo = info;
-      });
+    if (!mounted) return;
+    setState(() {
+      updateInfo = info;
+    });
+
+    if (info.forceUpdate) {
+      UpdateService.showForceUpdateDialog(context, store, info);
     }
   }
 

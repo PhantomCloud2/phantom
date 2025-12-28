@@ -69,7 +69,8 @@
       "support": {
         "listTileTitle": "Support",
         "ticket": "Tickets",
-        "cs": "Customer Service"
+        "cs": "Customer Service",
+        "channel": "Official Channel"
       }
     },
     "settings": "Settings",
@@ -296,7 +297,8 @@
       "name": "Coupon Code",
       "placeholder": "Enter coupon code",
       "verify": "Verify",
-      "ok": "Coupon Code is Valid"
+      "ok": "Coupon Code is Valid",
+      "noCycles": "This coupon is not valid for the current plan"
     },
     "periodText": {
       "month_price": "Month",
@@ -398,7 +400,7 @@
   },
   "checkIn": {
     "checkIn": "Check In",
-    "noCheckIn": "You have not checked in today~",
+    "noCheckIn": "Not checked in today~",
     "checkInSuccess": "Check-in successful",
     "checkInFailed": "Check-in failed",
     "checkInDesc": "Check in to get traffic rewards",
@@ -434,8 +436,6 @@
   },
   "settings": {
     "pageTitle": "Settings",
-    "reqReCon": "Changes require reconnection to take effect!",
-    "requiresRestartMsg": "For this to take effect restart the app",
     "general": {
       "sectionTitle": "General",
       "lang": {
@@ -482,6 +482,10 @@
           }
         }
       },
+      "safeDns": {
+        "title": "Safe Mode",
+        "desc": "Use private DNS service"
+      },
       "enterPort": "Enter Port Number",
       "invalidPort": "Invalid Port Number"
     },
@@ -492,6 +496,7 @@
         "dialogTitle": "Version Update",
         "checking": "Checking...",
         "newVersion": "New version available!",
+        "alreadyLatest": "Already the latest version",
         "currentVersion": "Current Version",
         "latestVersion": "Latest Version",
         "download": "Download",
@@ -500,7 +505,12 @@
         "error": "Error checking for updates",
         "errorMsg": "Error checking for updates: ${error}",
         "clickToDownload": "Click the download button to get the latest version.",
-        "gotIt": "Got it"
+        "goToAppStore": "The version you are currently using will soon be discontinued. To ensure normal use, please go to the App Store to download the latest version. Thank you for your understanding and support!",
+        "goToUpdate": "Go to Update",
+        "gotIt": "Got it",
+        "forceUpdateTitle": "Update Reminder",
+        "forceUpdateContent": "Dear User:\nThe version you are currently using is no longer maintained. To ensure your data security and best user experience, please download and install the latest version immediately.",
+        "updateNow": "Update Now"
       },
       "about": {
         "listTitle": "About",
@@ -651,7 +661,7 @@
       "gdprRights": "You can exercise your rights under GDPR to access, transfer, correct, delete, or object to the processing of your personal information by contacting us through \"Online Customer Service\"."
     },
     "policyChanges": {
-      "title": "Privacy Policy Changes",
+      "title": "Changes to the Privacy Policy",
       "desc": "In accordance with applicable privacy laws and principles, we may change our privacy policy from time to time without notice. Your continued use of this website or service indicates your acceptance of our privacy policy."
     }
   }

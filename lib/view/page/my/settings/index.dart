@@ -28,10 +28,8 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   String? currentVersion = '';
-  String? newVersion = '';
-  String? downloadUrl = '';
   bool checkLoading = false;
-  bool isStared = false;
+  bool isRestarting = false; // 标记是否正在重启
   PackageInfo? p;
 
   @override
@@ -47,6 +45,59 @@ class _SettingsPageState extends State<SettingsPage> {
       p = cur;
       currentVersion = cur.version;
     });
+  }
+
+  /// 等待 singbox 达到指定状态
+  Future<bool> _waitForStatus(SingboxState sb, SingboxStatus targetStatus,
+      {int maxAttempts = 30}) async {
+    int attempts = 0;
+    while (attempts < maxAttempts) {
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (sb.status == targetStatus) {
+        return true;
+      }
+      attempts++;
+    }
+    return false;
+  }
+
+  /// 重启 singbox 服务（如果已启动）
+  Future<void> _restartSingboxIfRunning() async {
+    if (isRestarting || !mounted) return;
+
+    final sb = Provider.of<SingboxState>(context, listen: false);
+    if (sb.status != const SingboxStatus.started()) return;
+
+    // 设置重启状态
+    setState(() {
+      isRestarting = true;
+    });
+
+    try {
+      await sb.stop();
+
+      // 等待停止完成
+      if (await _waitForStatus(sb, const SingboxStatus.stopped())) {
+        await Future.delayed(const Duration(milliseconds: 500));
+
+        await sb.toggleService();
+
+        // 等待启动完成
+        if (!await _waitForStatus(sb, const SingboxStatus.started())) {
+          debugPrint('重启失败：启动超时');
+        }
+      } else {
+        debugPrint('重启失败：停止超时');
+      }
+    } catch (e) {
+      debugPrint('重启出错: $e');
+    } finally {
+      // 始终重置状态
+      isRestarting = false;
+      if (mounted) {
+        setState(() {});
+      }
+    }
   }
 
   Widget _buildSectionHeader(String title) {
@@ -94,75 +145,84 @@ class _SettingsPageState extends State<SettingsPage> {
     Color? titleColor,
     Color? iconColor,
     bool isLast = false,
+    bool isDisabled = false,
   }) {
+    final effectiveIconColor = isDisabled
+        ? Theme.of(context).colorScheme.onSurface.withOpacity(0.38)
+        : (iconColor ?? Theme.of(context).colorScheme.primary);
+    final effectiveTitleColor = isDisabled
+        ? Theme.of(context).colorScheme.onSurface.withOpacity(0.38)
+        : titleColor;
+    final effectiveSubtitleColor = isDisabled
+        ? Theme.of(context).colorScheme.onSurface.withOpacity(0.38)
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          decoration: BoxDecoration(
-            border: isLast
-                ? null
-                : Border(
-                    bottom: BorderSide(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .outlineVariant
-                          .withOpacity(0.5),
-                      width: 0.5,
+      child: Opacity(
+        opacity: isDisabled ? 0.6 : 1.0,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            decoration: BoxDecoration(
+              border: isLast
+                  ? null
+                  : Border(
+                      bottom: BorderSide(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .outlineVariant
+                            .withOpacity(0.5),
+                        width: 0.5,
+                      ),
                     ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: effectiveIconColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: iconColor?.withOpacity(0.1) ??
-                      Theme.of(context)
-                          .colorScheme
-                          .primaryContainer
-                          .withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(12),
+                  child: Icon(
+                    icon,
+                    size: 24,
+                    color: effectiveIconColor,
+                  ),
                 ),
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: iconColor ?? Theme.of(context).colorScheme.primary,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: titleColor,
-                          ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 4),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        subtitle,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
+                        title,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: effectiveTitleColor,
                             ),
                       ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: effectiveSubtitleColor,
+                                  ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              if (trailing != null) ...[
-                const SizedBox(width: 12),
-                trailing,
+                if (trailing != null) ...[
+                  const SizedBox(width: 12),
+                  trailing,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -172,15 +232,10 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final store = Provider.of<GlobalStore>(context);
-    final sb = Provider.of<SingboxState>(context);
     final colorScheme = Theme.of(context).colorScheme;
     final isDesktop = PlatformUtils.isDesktop;
     final i18n = Provider.of<I18nManager>(context);
     final t = context.t;
-
-    setState(() {
-      isStared = sb.status == const SingboxStatus.started();
-    });
 
     return Scaffold(
       appBar: AppBar(
@@ -238,9 +293,13 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: ProxyModeDialog.currentProxyMode.title,
                   icon: Icons.account_tree_outlined,
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => ProxyModeDialog.show(context, () {
-                    setState(() {});
-                  }),
+                  isDisabled: isRestarting,
+                  onTap: isRestarting
+                      ? null
+                      : () => ProxyModeDialog.show(context, () async {
+                            setState(() {});
+                            await _restartSingboxIfRunning();
+                          }),
                 ),
               // TODO: 遮罩层ctx有问题
               // 1 ProxyModeDialog.currentProxyMode.value == 'mixed'
@@ -285,9 +344,29 @@ class _SettingsPageState extends State<SettingsPage> {
                     : t.settings.connection.routeMode.mode.auto.name,
                 icon: Icons.location_pin,
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => RouteModeDialog.show(context, () {
-                  setState(() {});
-                }),
+                isDisabled: isRestarting,
+                onTap: isRestarting
+                    ? null
+                    : () => RouteModeDialog.show(context, () async {
+                          setState(() {});
+                          await _restartSingboxIfRunning();
+                        }),
+              ),
+              _buildSettingsTile(
+                title: t.settings.connection.safeDns.title,
+                subtitle: t.settings.connection.safeDns.desc,
+                icon: Icons.dns_outlined,
+                isDisabled: isRestarting,
+                trailing: Switch(
+                  value: AppSettings.safeDns.value,
+                  onChanged: isRestarting
+                      ? null
+                      : (value) async {
+                          AppSettings.safeDns.value = value;
+                          setState(() {});
+                          await _restartSingboxIfRunning();
+                        },
+                ),
               ),
 
               // _buildSettingsTile(
@@ -490,12 +569,86 @@ class _SettingsPageState extends State<SettingsPage> {
         checkLoading = true;
       });
       final store = Provider.of<GlobalStore>(context, listen: false);
-      await UpdateService.checkAndShowUpdateDialog(context, store);
+      final hasUpdate =
+          await UpdateService.checkAndShowUpdateDialog(context, store);
+      if (!hasUpdate && mounted) {
+        _showAlreadyLatestDialog(context);
+      }
     } finally {
       setState(() {
         checkLoading = false;
       });
     }
+  }
+
+  void _showAlreadyLatestDialog(BuildContext context) async {
+    final cur = await PackageInfo.fromPlatform();
+    final currentVersion = cur.version;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(
+            t.settings.support.update.dialogTitle,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer
+                      .withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        t.settings.support.update.alreadyLatest,
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '${t.settings.support.update.currentVersion}：$currentVersion',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(t.settings.support.update.gotIt),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> logout(BuildContext context) async {

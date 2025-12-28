@@ -7,6 +7,8 @@ import 'package:phantom/view/page/my/ticket/index.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+const _officialChannelUrl = 'https://t.me/+4lJv0rPdfJVjNzQ1';
+
 class MorePage extends StatefulWidget {
   const MorePage({super.key});
 
@@ -223,6 +225,18 @@ class _MorePageState extends State<MorePage> {
                   final u = Uri.parse(store.chatUrl)
                       .replace(queryParameters: queryParameters);
                   await launchUrl(u, mode: LaunchMode.platformDefault);
+                },
+              ),
+              _buildSettingsTile(
+                title: t.menu.more.support.channel,
+                icon: Icons.campaign,
+                iconColor: Colors.indigo,
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  await launchUrl(
+                    Uri.parse(_officialChannelUrl),
+                    mode: LaunchMode.platformDefault,
+                  );
                 },
               ),
               _buildSettingsTile(

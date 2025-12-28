@@ -350,6 +350,14 @@ class SingboxState extends ChangeNotifier {
         ];
       }
 
+      // 如果关闭安全DNS，则使用本地DNS
+      if (!AppSettings.safeDns.value) {
+        config['dns']["servers"] = [
+          {"tag": "google_dns", "type": "udp", "server":"223.5.5.5"},
+          {"tag": "ali_dns", "type": "udp", "server":"223.6.6.6"}
+        ];
+      }
+
       // 将修改后的配置转换回 JSON 字符串
       String modifiedConfig = jsonEncode(config);
 

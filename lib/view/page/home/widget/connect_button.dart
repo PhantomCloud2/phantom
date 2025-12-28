@@ -116,10 +116,11 @@ class _ConnectButtonState extends State<ConnectButton>
     final ColorScheme color = theme.colorScheme;
 
     final now = DateTime.now().millisecondsSinceEpoch;
-    final expAt =
-        DateTime.fromMillisecondsSinceEpoch((store.sub?.expiredAt ?? 0) * 1000);
+    final expiredAtRaw = store.sub?.expiredAt;
+    final isPermanent = expiredAtRaw == null;
+    final expAt = DateTime.fromMillisecondsSinceEpoch((expiredAtRaw ?? 0) * 1000);
     final exp =
-        ((expAt.millisecondsSinceEpoch - now) / (1000 * 60 * 60 * 24)).floor();
+      ((expAt.millisecondsSinceEpoch - now) / (1000 * 60 * 60 * 24)).floor();
 
     final isStarting = sb.status == const SingboxStatus.starting();
     final isStopping = sb.status == const SingboxStatus.stopping();
@@ -257,9 +258,12 @@ class _ConnectButtonState extends State<ConnectButton>
                                                     0) <=
                                                 0;
 
-                                        if (store.sub?.plan?.name.isEmpty ==
-                                                true ||
-                                            exp < 0 ||
+                                        // 检查是否有有效的订阅（永久有效或未过期）
+                                        final hasValidSubscription =
+                                          store.sub?.plan?.name.isNotEmpty == true &&
+                                          (isPermanent || exp >= 0);
+
+                                        if (!hasValidSubscription ||
                                             isFlowUsedUp) {
                                           // 错误状态的动画
                                           _scaleController.forward().then((_) {

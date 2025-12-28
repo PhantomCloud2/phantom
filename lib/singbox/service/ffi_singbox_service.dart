@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
-import 'package:combine/combine.dart';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/material.dart';
 import 'package:fpdart/fpdart.dart';
@@ -67,25 +66,23 @@ class FFISingboxService implements SingboxService {
   ) {
     final port = _statusReceiver.sendPort.nativePort;
     return TaskEither(
-      () => CombineWorker().execute(
-        () async {
-          final directories = await AppDirectories().getDirectories();
-          final err = _box
-              .setup(
-                directories.baseDir.path.toNativeUtf8().cast(),
-                directories.workingDir.path.toNativeUtf8().cast(),
-                directories.tempDir.path.toNativeUtf8().cast(),
-                port,
-                debug ? 1 : 0,
-              )
-              .cast<Utf8>()
-              .toDartString();
-          if (err.isNotEmpty) {
-            return left(err);
-          }
-          return right(unit);
-        },
-      ),
+      () async {
+        final directories = await AppDirectories().getDirectories();
+        final err = _box
+            .setup(
+              directories.baseDir.path.toNativeUtf8().cast(),
+              directories.workingDir.path.toNativeUtf8().cast(),
+              directories.tempDir.path.toNativeUtf8().cast(),
+              port,
+              debug ? 1 : 0,
+            )
+            .cast<Utf8>()
+            .toDartString();
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      },
     );
   }
 
@@ -96,36 +93,32 @@ class FFISingboxService implements SingboxService {
     bool disableMemoryLimit,
   ) {
     return TaskEither(
-      () => CombineWorker().execute(
-        () {
-          final err = _box
-              .start(
-                config.toNativeUtf8().cast(),
-                disableMemoryLimit ? 1 : 0,
-              )
-              .cast<Utf8>()
-              .toDartString();
-          if (err.isNotEmpty) {
-            return left(err);
-          }
-          return right(unit);
-        },
-      ),
+      () async {
+        final err = _box
+            .start(
+              config.toNativeUtf8().cast(),
+              disableMemoryLimit ? 1 : 0,
+            )
+            .cast<Utf8>()
+            .toDartString();
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      },
     );
   }
 
   @override
   TaskEither<String, Unit> stop() {
     return TaskEither(
-      () => CombineWorker().execute(
-        () {
-          final err = _box.stop().cast<Utf8>().toDartString();
-          if (err.isNotEmpty) {
-            return left(err);
-          }
-          return right(unit);
-        },
-      ),
+      () async {
+        final err = _box.stop().cast<Utf8>().toDartString();
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      },
     );
   }
 
@@ -136,21 +129,19 @@ class FFISingboxService implements SingboxService {
     bool disableMemoryLimit,
   ) {
     return TaskEither(
-      () => CombineWorker().execute(
-        () {
-          final err = _box
-              .restart(
-                config.toNativeUtf8().cast(),
-                disableMemoryLimit ? 1 : 0,
-              )
-              .cast<Utf8>()
-              .toDartString();
-          if (err.isNotEmpty) {
-            return left(err);
-          }
-          return right(unit);
-        },
-      ),
+      () async {
+        final err = _box
+            .restart(
+              config.toNativeUtf8().cast(),
+              disableMemoryLimit ? 1 : 0,
+            )
+            .cast<Utf8>()
+            .toDartString();
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      },
     );
   }
 
@@ -285,39 +276,35 @@ class FFISingboxService implements SingboxService {
   @override
   TaskEither<String, Unit> selectOutbound(String groupTag, String outboundTag) {
     return TaskEither(
-      () => CombineWorker().execute(
-        () {
-          final err = _box
-              .selectOutbound(
-                groupTag.toNativeUtf8().cast(),
-                outboundTag.toNativeUtf8().cast(),
-              )
-              .cast<Utf8>()
-              .toDartString();
-          if (err.isNotEmpty) {
-            return left(err);
-          }
-          return right(unit);
-        },
-      ),
+      () async {
+        final err = _box
+            .selectOutbound(
+              groupTag.toNativeUtf8().cast(),
+              outboundTag.toNativeUtf8().cast(),
+            )
+            .cast<Utf8>()
+            .toDartString();
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      },
     );
   }
 
   @override
   TaskEither<String, Unit> urlTest(String groupTag) {
     return TaskEither(
-      () => CombineWorker().execute(
-        () {
-          final err = _box
-              .urlTest(groupTag.toNativeUtf8().cast())
-              .cast<Utf8>()
-              .toDartString();
-          if (err.isNotEmpty) {
-            return left(err);
-          }
-          return right(unit);
-        },
-      ),
+      () async {
+        final err = _box
+            .urlTest(groupTag.toNativeUtf8().cast())
+            .cast<Utf8>()
+            .toDartString();
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      },
     );
   }
 
@@ -340,12 +327,10 @@ class FFISingboxService implements SingboxService {
   @override
   TaskEither<String, Unit> clearLogs() {
     return TaskEither(
-      () => CombineWorker().execute(
-        () {
-          _logBuffer.clear();
-          return right(unit);
-        },
-      ),
+      () async {
+        _logBuffer.clear();
+        return right(unit);
+      },
     );
   }
 

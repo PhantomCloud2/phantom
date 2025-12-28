@@ -63,12 +63,6 @@ class RouteModeDialog {
                   .map((mode) => _buildRouteModeOptionForDialog(
                       mode, dialogContext, context, onChanged))
                   .toList(),
-              const SizedBox(height: 8),
-              Text(
-                t.settings.reqReCon,
-                textAlign: TextAlign.left,
-                textWidthBasis: TextWidthBasis.longestLine,
-              )
             ],
           ),
           actions: [

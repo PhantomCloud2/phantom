@@ -1,5 +1,3 @@
-import 'dart:ffi';
-
 import 'package:json_annotation/json_annotation.dart';
 part 'index.g.dart';
 
@@ -9,12 +7,15 @@ class NyaResponse<T> {
   final String message;
   final T data;
   final dynamic error;
+  @JsonKey(name: 'min_version')
+  final String? minVersion;
 
   NyaResponse({
     required this.status,
     required this.message,
     required this.data,
     this.error,
+    this.minVersion,
   });
 
   factory NyaResponse.fromJson(
@@ -22,6 +23,11 @@ class NyaResponse<T> {
     T Function(dynamic json) fromJsonT,
   ) =>
       _$NyaResponseFromJson(json, fromJsonT);
+
+  Map<String, dynamic> toJson(
+    Object? Function(T value) toJsonT,
+  ) =>
+      _$NyaResponseToJson(this, toJsonT);
 }
 
 @JsonSerializable(genericArgumentFactories: true)
@@ -130,6 +136,8 @@ class AppVersion {
   final String icon;
   final String color;
   final String version;
+  @JsonKey(name: 'min_version')
+  final String? minVersion;
   final List<DownloadLink> links;
 
   AppVersion({
@@ -138,6 +146,7 @@ class AppVersion {
     required this.icon,
     required this.color,
     required this.version,
+    this.minVersion,
     required this.links,
   });
 

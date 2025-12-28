@@ -2,7 +2,7 @@ name: phantom
 description: "Phantom Connect"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
 # The following defines the version and build number for your application.
 # A version number is three numbers separated by dots, like 1.2.43
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.4+1
+version: 1.0.5+1
 
 environment:
   sdk: ^3.5.3
@@ -38,7 +38,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   grpc: ^4.0.1
   fpdart: ^1.1.0
-  combine: ^0.5.7
   ffi: ^2.1.3
   loggy: ^2.0.3
   rxdart: ^0.28.0
@@ -75,6 +74,7 @@ dependencies:
   flutter_single_instance: ^1.1.2
   intl: any
   device_info_plus: ^11.3.0
+  encrypt: ^5.0.1
 
 dev_dependencies:
   flutter_test:

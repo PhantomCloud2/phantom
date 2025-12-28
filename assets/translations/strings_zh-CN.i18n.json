@@ -69,7 +69,8 @@
       "support": {
         "listTileTitle": "客服支持",
         "ticket": "工单列表",
-        "cs": "在线客服"
+        "cs": "在线客服",
+        "channel": "官方频道"
       }
     },
     "settings": "设置",
@@ -296,7 +297,8 @@
       "name": "优惠券代码",
       "placeholder": "请输入优惠券代码",
       "verify": "验证",
-      "ok": "该优惠码有效"
+      "ok": "该优惠码有效",
+      "noCycles": "该优惠券不支持当前套餐"
     },
     "periodText": {
       "month_price": "月付",
@@ -434,8 +436,6 @@
   },
   "settings": {
     "pageTitle": "设置",
-    "reqReCon": "修改后需要重新连接才可生效！",
-    "requiresRestartMsg": "要使其生效，请重新启动应用程序",
     "general": {
       "sectionTitle": "通用",
       "lang": {
@@ -482,6 +482,10 @@
           }
         }
       },
+      "safeDns": {
+        "title": "安全模式",
+        "desc": "使用私密DNS服务"
+      },
       "enterPort": "请输入端口号",
       "invalidPort": "端口号无效"
     },
@@ -492,6 +496,7 @@
         "checking": "正在检查中...",
         "dialogTitle": "版本更新",
         "newVersion": "发现新版本！",
+        "alreadyLatest": "已经是最新版本",
         "currentVersion": "当前版本",
         "latestVersion": "最新版本",
         "download": "下载",
@@ -500,7 +505,12 @@
         "error": "检查更新时出错",
         "errorMsg": "检查更新时出错：${error}",
         "clickToDownload": "点击下载按钮即可获取最新版本。",
-        "gotIt": "我知道啦"
+        "goToAppStore": "您当前使用的版本即将停止服务，为保障您正常使用，请前往 App Store 下载最新版本。感谢您的理解与支持！",
+        "goToUpdate": "前往更新",
+        "gotIt": "知道了",
+        "forceUpdateTitle": "更新提醒",
+        "forceUpdateContent": "尊敬的用户：\n您当前使用的版本已停止维护，为了确保您的数据安全和最佳使用体验，请立即下载并安装最新版本。",
+        "updateNow": "立即更新"
       },
       "about": {
         "listTitle": "关于",

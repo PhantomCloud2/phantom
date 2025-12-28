@@ -1,2 +1,2 @@
-BASE_BUNDLE_IDENTIFIER=com.vpn.phantom
+BASE_BUNDLE_IDENTIFIER=com.phantom.nano
 SERVICE_IDENTIFIER=com.phantom.app
