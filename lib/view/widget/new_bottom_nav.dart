@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/core/localization/translations.dart';
 import 'package:phantom/data/route.dart';
@@ -51,66 +54,84 @@ class _BottomNav extends State<BottomNav> {
     final theme = Theme.of(context);
     final color = theme.colorScheme;
     final store = Provider.of<GlobalStore>(context);
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+    // 仅在 Android 且底部有虚拟按键（padding 较大）时才添加底部间距
+    final double bottomSpacing =
+        (Platform.isAndroid && bottomPadding > 24) ? bottomPadding : 0;
 
-    return CircleNavBar(
-      activeIcons: const [
-        Icon(Icons.shopping_basket, color: Colors.white),
-        Icon(Icons.hub, color: Colors.white),
-        Icon(Icons.person, color: Colors.white),
-      ],
-      inactiveIcons: const [
-        Icon(Icons.shopping_basket_outlined),
-        Icon(Icons.hub_outlined),
-        Icon(Icons.person_outlined),
-      ],
-      levels: [
-        t.menu.store,
-        t.menu.connect,
-        t.menu.my,
-      ],
-      activeLevelsStyle: TextStyle(
-        fontSize: 8,
-        fontWeight: FontWeight.bold,
-        color: color.primary,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        systemNavigationBarColor: color.onPrimary,
+        systemNavigationBarIconBrightness:
+            ThemeData.estimateBrightnessForColor(color.onPrimary) ==
+                    Brightness.light
+                ? Brightness.dark
+                : Brightness.light,
       ),
-      inactiveLevelsStyle: const TextStyle(
-        fontSize: 13,
+      child: Container(
+        color: color.onPrimary,
+        padding: EdgeInsets.only(bottom: bottomSpacing),
+        child: CircleNavBar(
+          activeIcons: const [
+            Icon(Icons.shopping_basket, color: Colors.white),
+            Icon(Icons.hub, color: Colors.white),
+            Icon(Icons.person, color: Colors.white),
+          ],
+          inactiveIcons: const [
+            Icon(Icons.shopping_basket_outlined),
+            Icon(Icons.hub_outlined),
+            Icon(Icons.person_outlined),
+          ],
+          levels: [
+            t.menu.store,
+            t.menu.connect,
+            t.menu.my,
+          ],
+          activeLevelsStyle: TextStyle(
+            fontSize: 8,
+            fontWeight: FontWeight.bold,
+            color: color.primary,
+          ),
+          inactiveLevelsStyle: const TextStyle(
+            fontSize: 13,
+          ),
+          color: color.onPrimary,
+          height: 65,
+          circleWidth: 60,
+          // padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
+          // cornerRadius: const BorderRadius.only(
+          //   topLeft: Radius.circular(8),
+          //   topRight: Radius.circular(8),
+          //   bottomRight: Radius.circular(24),
+          //   bottomLeft: Radius.circular(24),
+          // ),
+          shadowColor: color.shadow.withOpacity(0.2),
+          circleShadowColor: color.primary.withOpacity(0.3),
+          elevation: 5,
+          // gradient: const LinearGradient(
+          //   begin: Alignment.topRight,
+          //   end: Alignment.bottomLeft,
+          //   colors: [Colors.blue, Colors.red],
+          // ),
+          circleGradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [color.primary, color.primary.withOpacity(0.5)],
+          ),
+          activeIndex: selectedIndex,
+          onTap: (index) {
+            if (!store.isLogin && index == 0) {
+              store.showAlert(context, t.menu.needLogin);
+              return;
+            }
+            setState(() {
+              selectedIndex = index;
+            });
+            goRouter.go(paths[index] ?? '/');
+          },
+          // items: getAppBarDestinations(globalStore),
+        ),
       ),
-      color: color.onPrimary,
-      height: 65,
-      circleWidth: 60,
-      // padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
-      // cornerRadius: const BorderRadius.only(
-      //   topLeft: Radius.circular(8),
-      //   topRight: Radius.circular(8),
-      //   bottomRight: Radius.circular(24),
-      //   bottomLeft: Radius.circular(24),
-      // ),
-      shadowColor: color.shadow.withOpacity(0.2),
-      circleShadowColor: color.primary.withOpacity(0.3),
-      elevation: 5,
-      // gradient: const LinearGradient(
-      //   begin: Alignment.topRight,
-      //   end: Alignment.bottomLeft,
-      //   colors: [Colors.blue, Colors.red],
-      // ),
-      circleGradient: LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [color.primary, color.primary.withOpacity(0.5)],
-      ),
-      activeIndex: selectedIndex,
-      onTap: (index) {
-        if (!store.isLogin && index == 0) {
-          store.showAlert(context, t.menu.needLogin);
-          return;
-        }
-        setState(() {
-          selectedIndex = index;
-        });
-        goRouter.go(paths[index] ?? '/');
-      },
-      // items: getAppBarDestinations(globalStore),
     );
   }
 }
