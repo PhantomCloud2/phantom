@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.Process
 import com.phantom.Application
 import com.phantom.ktx.toIpPrefix
+import io.nekohasekai.libbox.ConnectionOwner
 import io.nekohasekai.libbox.Notification
 import io.nekohasekai.libbox.TunOptions
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +60,7 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         sourcePort: Int,
         destinationAddress: String,
         destinationPort: Int
-    ): Int {
+    ): ConnectionOwner {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
                 val uid = Application.connectivity.getConnectionOwnerUid(
@@ -67,7 +68,15 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
                     InetSocketAddress(sourceAddress, sourcePort),
                     InetSocketAddress(destinationAddress, destinationPort)
                 )
-                if (uid != Process.INVALID_UID) uid else error("android: connection owner not found")
+                if (uid != Process.INVALID_UID) {
+                    val owner = ConnectionOwner()
+                    owner.userId = uid
+                    runCatching {
+                        val packages = Application.packageManager.getPackagesForUid(uid)
+                        if (!packages.isNullOrEmpty()) owner.androidPackageName = packages[0]
+                    }
+                    owner
+                } else error("android: connection owner not found")
             } catch (e: Exception) {
                 error("android: connection owner not found")
             }
@@ -76,12 +85,12 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         }
     }
 
-    // packageNameByUid 实现
+    // packageNameByUid
     override fun packageNameByUid(uid: Int): String =
         Application.packageManager.getPackagesForUid(uid)?.firstOrNull()
             ?: error("android: package not found")
 
-    // uidByPackageName 实现
+    // uidByPackageName
     @Suppress("DEPRECATION")
     override fun uidByPackageName(packageName: String): Int = try {
         when {
@@ -121,7 +130,20 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
     }
 
     override fun openTun(options: TunOptions): Int {
-        if (prepare(this) != null) error("android: missing vpn permission")
+        // Do NOT close the previous PFD here - Go already closed the underlying fd
+        // on the Go side before calling openTun() again. Calling close() here
+        // would double-close the fd and crash the process.
+        // Retry loop for VPN permission: on some devices prepare() from a Go native
+        // thread can transiently fail; mirror hiddify-app behavior.
+        var hasPermission = false
+        for (i in 0 until 20) {
+            if (prepare(this) == null) {
+                hasPermission = true
+                break
+            }
+            Thread.sleep(50)
+        }
+        if (!hasPermission) error("android: missing vpn permission")
 
         val builder = Builder()
             .setSession("Phantom")
@@ -231,6 +253,4 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         service.fileDescriptor = pfd
         return pfd.fd
     }
-
-    override fun writeLog(message: String) = service.writeLog(message)
 }

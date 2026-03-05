@@ -65,6 +65,7 @@ object DefaultNetworkMonitor {
                 } else {
                     listener.updateDefaultInterface(interfaceName, interfaceIndex, false, false)
                 }
+                break
             }
         } else {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1 ||
