@@ -219,12 +219,6 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
                       horizontal: 12,
                       vertical: 2,
                     ),
-                    decoration: isSelected
-                        ? BoxDecoration(
-                            color: color.primaryContainer.withOpacity(0.6),
-                            borderRadius: BorderRadius.circular(12),
-                          )
-                        : null,
                     child: ListTile(
                       leading: Icon(
                         isSelected
@@ -241,6 +235,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
                         ),
                       ),
                       selected: isSelected,
+                      selectedTileColor: color.primaryContainer.withOpacity(0.6),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
