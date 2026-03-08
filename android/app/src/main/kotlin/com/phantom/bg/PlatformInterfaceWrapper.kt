@@ -8,6 +8,7 @@ import android.system.OsConstants
 import android.net.NetworkCapabilities
 import androidx.annotation.RequiresApi
 import com.phantom.Application
+import io.nekohasekai.libbox.ConnectionOwner
 import io.nekohasekai.libbox.InterfaceUpdateListener
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.NetworkInterfaceIterator
@@ -42,7 +43,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
         sourcePort: Int,
         destinationAddress: String,
         destinationPort: Int
-    ): Int {
+    ): ConnectionOwner {
         try {
             val uid = Application.connectivity.getConnectionOwnerUid(
                 ipProtocol,
@@ -50,21 +51,27 @@ interface PlatformInterfaceWrapper : PlatformInterface {
                 InetSocketAddress(destinationAddress, destinationPort)
             )
             if (uid == Process.INVALID_UID) error("android: connection owner not found")
-            return uid
+            val owner = ConnectionOwner()
+            owner.userId = uid
+            runCatching {
+                val packages = Application.packageManager.getPackagesForUid(uid)
+                if (!packages.isNullOrEmpty()) owner.androidPackageName = packages[0]
+            }
+            return owner
         } catch (e: Exception) {
             e.printStackTrace(System.err)
             throw e
         }
     }
 
-    override fun packageNameByUid(uid: Int): String {
+    fun packageNameByUid(uid: Int): String {
         val packages = Application.packageManager.getPackagesForUid(uid)
         if (packages.isNullOrEmpty()) error("android: package not found")
         return packages[0]
     }
 
     @Suppress("DEPRECATION")
-    override fun uidByPackageName(packageName: String): Int {
+    fun uidByPackageName(packageName: String): Int {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 Application.packageManager.getPackageUid(

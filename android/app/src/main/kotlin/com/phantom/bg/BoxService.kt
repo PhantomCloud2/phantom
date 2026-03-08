@@ -19,7 +19,6 @@ import com.phantom.constant.Action
 import com.phantom.constant.Alert
 import com.phantom.constant.Status
 import go.Seq
-import io.nekohasekai.libbox.BoxService
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
 import io.nekohasekai.libbox.Libbox
@@ -30,6 +29,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -56,6 +57,7 @@ class BoxService(
                 tempPath = tempDir.path
                 fixAndroidStack = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1 ||
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                logMaxLines = 300
             }
             Libbox.setup(setupOptions)
             Libbox.redirectStderr(File(workingDir, "stderr.log").path)
@@ -92,16 +94,21 @@ class BoxService(
     private val status = MutableLiveData(Status.Stopped)
     private val binder = ServiceBinder(status)
     private val notification = ServiceNotification(status, service)
-    private var boxService: BoxService? = null
     private var commandServer: CommandServer? = null
     private var receiverRegistered = false
     private var activeProfileName = ""
+    // Serializes all service lifecycle IO work (start / reload / stop).
+    // Mirrors hiddify's runBlocking serialization but without blocking Go's JNI thread.
+    private val serviceMutex = Mutex()
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Action.SERVICE_CLOSE -> {
                     stopService()
+                }
+                Action.SERVICE_RELOAD -> {
+                    serviceReload()
                 }
                 PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -113,8 +120,14 @@ class BoxService(
     }
 
     private fun startCommandServer() {
-        val commandServer = CommandServer(this, 300)
-        commandServer.start()
+        val commandServer = CommandServer(this, platformInterface)
+        try {
+            commandServer.start()
+        } catch (e: Exception) {
+            runCatching { commandServer.close() }
+            Seq.destroyRef(commandServer.refnum)
+            throw e
+        }
         this.commandServer = commandServer
     }
 
@@ -139,30 +152,31 @@ class BoxService(
             DefaultNetworkMonitor.start()
             Libbox.setMemoryLimit(!Settings.disableMemoryLimit)
 
-            val newService = try {
-                Libbox.newService(selectedConfig, platformInterface)
+            // Capture commandServer once; it could be nulled by a concurrent stopService()
+            // (e.g. user taps stop while a reload is in progress). If null, stopService() is
+            // already running the cleanup path - just return and let it finish.
+            val cs = commandServer ?: return
+            try {
+                cs.startOrReloadService(selectedConfig, io.nekohasekai.libbox.OverrideOptions())
             } catch (e: Exception) {
                 stopAndAlert(Alert.CreateService, e.message)
                 return
             }
 
-            newService.start()
-
-            if (newService.needWIFIState()) {
+            if (cs.needWIFIState()) {
                 val wifiPermission = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                     android.Manifest.permission.ACCESS_FINE_LOCATION
                 } else {
                     android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
                 }
 //                if (!service.hasPermission(wifiPermission)) {
-//                    newService.close()
+//                    cs.closeService()
 //                    stopAndAlert(Alert.RequestLocationPermission)
 //                    return
 //                }
             }
 
-            boxService = newService
-            commandServer?.setService(boxService)
+            binder.broadcast { it.onServiceResetLogs(mutableListOf()) }
             status.postValue(Status.Started)
 
             withContext(Dispatchers.Main) {
@@ -175,23 +189,21 @@ class BoxService(
     }
 
     override fun serviceReload() {
-        notification.close()
-        status.postValue(Status.Starting)
-        fileDescriptor?.close()
-        fileDescriptor = null
-        boxService?.apply {
-            runCatching {
-                close()
-            }.onFailure {
-                writeLog("service: error when closing: $it")
+        // Return immediately from the Go JNI callback; actual work is asynchronous.
+        // runBlocking here would deadlock Go's M:N scheduler, so we use a Mutex instead
+        // to get the same serialization guarantee as hiddify.
+        if (status.value == Status.Stopped || status.value == Status.Stopping) return
+        GlobalScope.launch(Dispatchers.IO) {
+            serviceMutex.withLock {
+                // Double-check inside the lock: stopService() may have set Stopping
+                // on the main thread after our pre-launch check above passed.
+                if (status.value == Status.Stopped || status.value == Status.Stopping) return@withLock
+                withContext(Dispatchers.Main) {
+                    notification.close()
+                }
+                status.postValue(Status.Starting)
+                startService()
             }
-            Seq.destroyRef(refnum)
-        }
-        commandServer?.setService(null)
-        commandServer?.resetLog()
-        boxService = null
-        runBlocking {
-            startService()
         }
     }
 
@@ -211,54 +223,68 @@ class BoxService(
     @RequiresApi(Build.VERSION_CODES.M)
     private fun serviceUpdateIdleMode() {
         if (Application.powerManager.isDeviceIdleMode) {
-            boxService?.pause()
+            commandServer?.pause()
         } else {
-            boxService?.wake()
+            commandServer?.wake()
         }
     }
 
-    private fun stopService() {
-        if (status.value != Status.Started) return
-        status.value = Status.Stopping
+    // serviceAlreadyStopped = true when called from serviceStop() callback (Go already stopped it).
+    // In that case we must NOT call closeService() again, which would cause a Go crash.
+    // Always called on main thread (receiver, serviceStop dispatch, onRevoke), so use status.value =
+    // (synchronous) not postValue (async) - the synchronous write makes the Stopping state visible
+    // to the double-check inside the serviceReload lock before that lock is acquired.
+    private fun stopService(serviceAlreadyStopped: Boolean = false) {
+        if (status.value == Status.Stopped) return
+        status.value = Status.Stopping  // synchronous; visible to reload double-check before lock
         if (receiverRegistered) {
             service.unregisterReceiver(receiver)
             receiverRegistered = false
         }
         notification.close()
         GlobalScope.launch(Dispatchers.IO) {
-            fileDescriptor?.close()
-            fileDescriptor = null
-            boxService?.apply {
-                runCatching {
-                    close()
-                }.onFailure {
-                    writeLog("service: error when closing: $it")
+            serviceMutex.withLock {
+                // If a reload was holding the lock it has now finished; proceed with cleanup.
+                // Also re-check Stopped: stopAndAlert() inside the lock may have already cleaned up.
+                if (status.value == Status.Stopped) return@withLock
+                fileDescriptor?.close()
+                fileDescriptor = null
+                if (!serviceAlreadyStopped) {
+                    runCatching { commandServer?.closeService() }
                 }
-                Seq.destroyRef(refnum)
-            }
-            commandServer?.setService(null)
-            boxService = null
-            DefaultNetworkMonitor.stop()
-
-            commandServer?.apply {
-                close()
-                Seq.destroyRef(refnum)
-            }
-            commandServer = null
-            Settings.startedByUser = false
-            withContext(Dispatchers.Main) {
-                status.value = Status.Stopped
-                service.stopSelf()
+                DefaultNetworkMonitor.stop()
+                commandServer?.apply {
+                    runCatching { close() }
+                    Seq.destroyRef(refnum)
+                }
+                commandServer = null
+                Settings.startedByUser = false
+                withContext(Dispatchers.Main) {
+                    status.value = Status.Stopped
+                    service.stopSelf()
+                }
             }
         }
     }
 
-    override fun postServiceClose() {
-        // Not used on Android
+    override fun serviceStop() {
+        // serviceStop() is called from Go native thread; dispatch UI work to main thread.
+        // Pass serviceAlreadyStopped=true so we don't call closeService() again on Go's side.
+        GlobalScope.launch(Dispatchers.Main) {
+            stopService(serviceAlreadyStopped = true)
+        }
     }
 
     private suspend fun stopAndAlert(type: Alert, message: String? = null) {
         Settings.startedByUser = false
+        // Clean up commandServer from IO thread before switching to Main
+        runCatching { commandServer?.closeService() }
+        commandServer?.apply {
+            runCatching { close() }
+            Seq.destroyRef(refnum)
+        }
+        commandServer = null
+        DefaultNetworkMonitor.stop()
         withContext(Dispatchers.Main) {
             if (receiverRegistered) {
                 service.unregisterReceiver(receiver)
@@ -267,7 +293,6 @@ class BoxService(
             notification.close()
             fileDescriptor?.close()
             fileDescriptor = null
-            commandServer?.setService(null)
             binder.broadcast { callback ->
                 callback.onServiceAlert(type.ordinal, message)
             }
@@ -283,6 +308,7 @@ class BoxService(
         if (!receiverRegistered) {
             ContextCompat.registerReceiver(service, receiver, IntentFilter().apply {
                 addAction(Action.SERVICE_CLOSE)
+                addAction(Action.SERVICE_RELOAD)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
                 }
@@ -291,15 +317,22 @@ class BoxService(
         }
 
         GlobalScope.launch(Dispatchers.IO) {
-            Settings.startedByUser = true
-            initialize()
-            try {
-                startCommandServer()
-            } catch (e: Exception) {
-                stopAndAlert(Alert.StartCommandServer, e.message)
-                return@launch
+            serviceMutex.withLock {
+                Settings.startedByUser = true
+                try {
+                    initialize()
+                } catch (e: Exception) {
+                    stopAndAlert(Alert.StartCommandServer, e.message)
+                    return@withLock
+                }
+                try {
+                    startCommandServer()
+                } catch (e: Exception) {
+                    stopAndAlert(Alert.StartCommandServer, e.message)
+                    return@withLock
+                }
+                startService()
             }
-            startService()
         }
         return Service.START_NOT_STICKY
     }
@@ -316,9 +349,7 @@ class BoxService(
         stopService()
     }
 
-    fun writeLog(message: String) {
-        binder.broadcast {
-            it.onServiceWriteLog(message)
-        }
-    }
+    // --- CommandServerHandler: service lifecycle callbacks ---
+
+    override fun writeDebugMessage(message: String) {}
 }

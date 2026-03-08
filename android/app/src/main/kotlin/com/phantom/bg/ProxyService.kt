@@ -21,9 +21,5 @@ class ProxyService : Service(), PlatformInterfaceWrapper {
         service.onDestroy()
     }
 
-    override fun writeLog(message: String) {
-        service.writeLog(message)
-    }
-
     override fun sendNotification(notification: Notification) {}
 }

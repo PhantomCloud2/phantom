@@ -321,8 +321,8 @@ class SingboxState extends ChangeNotifier {
           }
         }
 
-        config['inbounds'] = [
-          if (isTun)
+        if (isTun) {
+          config['inbounds'] = [
             {
               "type": "tun",
               "tag": "tun-in",
@@ -339,15 +339,19 @@ class SingboxState extends ChangeNotifier {
                   "server_port": AppSettings.listenPort.value
                 }
               }
-            },
-          {
-            "type": "mixed",
-            "tag": "mixed-in",
-            "listen": "127.0.0.1",
-            "listen_port": AppSettings.listenPort.value,
-            "set_system_proxy": true
-          }
-        ];
+            }
+          ];
+        } else {
+          config['inbounds'] = [
+            {
+              "type": "mixed",
+              "tag": "mixed-in",
+              "listen": "127.0.0.1",
+              "listen_port": AppSettings.listenPort.value,
+              "set_system_proxy": true
+            }
+          ];
+        }
       }
 
       // 如果关闭安全DNS，则使用本地DNS

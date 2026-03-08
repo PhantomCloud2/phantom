@@ -25,9 +25,6 @@ class _HomeViewState extends State<HomeView> {
   bool _hasFetchedStat = false;
   final double connectIconSize = 100.0;
 
-  bool isStared = false;
-  bool isLoading = false;
-
   UpdateInfo? updateInfo;
 
   @override
@@ -215,15 +212,9 @@ class _HomeViewState extends State<HomeView> {
     final w = MediaQuery.of(context).size.width;
     // final h = MediaQuery.of(context).size.height;
 
-    // 移除build方法中的setState调用，这些状态应该通过状态管理来处理
-    isLoading = (sb.status == const SingboxStatus.starting() ||
-            sb.status == const SingboxStatus.stopping()) ||
+    final bool isLoading = sb.status == const SingboxStatus.starting() ||
+        sb.status == const SingboxStatus.stopping() ||
         sb.cd;
-    sb.cd = false;
-    isStared = sb.status == const SingboxStatus.started();
-
-    // final isLoading = sb.status == const SingboxStatus.starting() ||
-    //     sb.status == const SingboxStatus.stopping();
     return Scaffold(
       appBar: AppBar(
         backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
