@@ -214,42 +214,47 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
                   final item = navigationItems[index];
                   final isSelected = selectedIndex == item['index'];
 
-                  return Container(
-                    margin: const EdgeInsets.symmetric(
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 2,
                     ),
-                    child: ListTile(
-                      leading: Icon(
-                        isSelected
-                            ? item['activeIcon'] as IconData
-                            : item['icon'] as IconData,
-                        color: isSelected ? color.primary : color.onSurface,
-                      ),
-                      title: Text(
-                        item['label'] as String,
-                        style: theme.textTheme.bodyLarge?.copyWith(
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: Icon(
+                          isSelected
+                              ? item['activeIcon'] as IconData
+                              : item['icon'] as IconData,
                           color: isSelected ? color.primary : color.onSurface,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.normal,
                         ),
+                        title: Text(
+                          item['label'] as String,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: isSelected ? color.primary : color.onSurface,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.normal,
+                          ),
+                        ),
+                        selected: isSelected,
+                        selectedTileColor: color.primaryContainer.withOpacity(0.6),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        onTap: () {
+                          if (item['index'] != null) {
+                            setState(() {
+                              selectedIndex = item['index'] as int;
+                            });
+                            goRouter.go(paths[item['index']] ?? '/');
+                          }
+                          if (item['onClick'] != null) {
+                            item['onClick']();
+                          }
+                        },
                       ),
-                      selected: isSelected,
-                      selectedTileColor: color.primaryContainer.withOpacity(0.6),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      onTap: () {
-                        if (item['index'] != null) {
-                          setState(() {
-                            selectedIndex = item['index'] as int;
-                          });
-                          goRouter.go(paths[item['index']] ?? '/');
-                        }
-                        if (item['onClick'] != null) {
-                          item['onClick']();
-                        }
-                      },
                     ),
                   );
                 },
