@@ -159,9 +159,10 @@ class GlobalStore extends ChangeNotifier {
     }
   }
 
-  void showAlert(BuildContext context, String message) {
+  void showAlert(BuildContext context, String message, {bool useRootNavigator = true}) {
     showDialog(
       context: context,
+      useRootNavigator: useRootNavigator,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text(t.general.tips),
