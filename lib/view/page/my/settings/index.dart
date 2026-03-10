@@ -587,6 +587,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
     showDialog(
       context: context,
+      useRootNavigator: false,
       builder: (context) {
         return AlertDialog(
           title: Text(

@@ -54,12 +54,12 @@ class _DailyCheckinPageState extends State<DailyCheckinPage> {
       });
       final response = await _userService.checkIn();
       // 显示签到成功消息
-      store.showAlert(context, response.data.message);
+      store.showAlert(context, response.data.message, useRootNavigator: false);
 
       // 重新加载签到状态
       await _loadCheckStatus();
     } catch (e) {
-      store.showAlert(context, '${t.checkIn.checkInFailed}: ${e.toString()}');
+      store.showAlert(context, '${t.checkIn.checkInFailed}: ${e.toString()}', useRootNavigator: false);
     } finally {
       setState(() {
         _isChecking = false;

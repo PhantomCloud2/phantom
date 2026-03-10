@@ -28,11 +28,15 @@ class _ConnectButtonState extends State<ConnectButton>
   late AnimationController _rotationController;
   late AnimationController _scaleController;
   late AnimationController _rippleController;
+  /// 渐变切换控制器：stopped(0.0) ↔ started(1.0)，取代 AnimatedContainer 隐式动画，
+  /// 仅驱动 DecoratedBox 重绘，不触发 Material/InkWell 重建。
+  late AnimationController _gradientController;
 
   late Animation<double> _pulseAnimation;
   late Animation<double> _rotationAnimation;
   late Animation<double> _scaleAnimation;
   late Animation<double> _rippleAnimation;
+  late Animation<double> _gradientAnimation;
 
   @override
   void initState() {
@@ -56,6 +60,11 @@ class _ConnectButtonState extends State<ConnectButton>
 
     _rippleController = AnimationController(
       duration: const Duration(milliseconds: 1500),
+      vsync: this,
+    );
+
+    _gradientController = AnimationController(
+      duration: const Duration(milliseconds: 300),
       vsync: this,
     );
 
@@ -92,6 +101,11 @@ class _ConnectButtonState extends State<ConnectButton>
       curve: Curves.easeOut,
     ));
 
+    _gradientAnimation = CurvedAnimation(
+      parent: _gradientController,
+      curve: Curves.easeInOut,
+    );
+
   }
 
   @override
@@ -100,20 +114,34 @@ class _ConnectButtonState extends State<ConnectButton>
     _syncPulseAnimation();
   }
 
-  /// 根据 VPN 连接状态控制脉冲动画：
-  ///   - stopped（且无 cd 冷却）→ 停止，空闲时不消耗 CPU
-  ///   - starting / stopping / started → 运行（loading 分支的圆点和连接状态的外圈都依赖它）
   void _syncPulseAnimation() {
     final sb = Provider.of<SingboxState>(context, listen: false);
-    final isTrulyIdle = sb.status == const SingboxStatus.stopped() && !sb.cd;
-    if (isTrulyIdle) {
+    final needsPulse = (sb.status == const SingboxStatus.starting() ||
+        sb.status == const SingboxStatus.stopping() ||
+        sb.cd);
+
+    if (needsPulse) {
+      if (!_pulseController.isAnimating) {
+        _pulseController.repeat(reverse: true);
+      }
+    } else {
       if (_pulseController.isAnimating) {
         _pulseController.stop();
         _pulseController.value = 0.0;
       }
+    }
+  }
+
+  void _syncGradientAnimation(bool isStared) {
+    if (isStared) {
+      if (_gradientController.status != AnimationStatus.forward &&
+          _gradientController.status != AnimationStatus.completed) {
+        _gradientController.forward();
+      }
     } else {
-      if (!_pulseController.isAnimating) {
-        _pulseController.repeat(reverse: true);
+      if (_gradientController.status != AnimationStatus.reverse &&
+          _gradientController.status != AnimationStatus.dismissed) {
+        _gradientController.reverse();
       }
     }
   }
@@ -124,6 +152,7 @@ class _ConnectButtonState extends State<ConnectButton>
     _rotationController.dispose();
     _scaleController.dispose();
     _rippleController.dispose();
+    _gradientController.dispose();
     super.dispose();
   }
 
@@ -147,60 +176,40 @@ class _ConnectButtonState extends State<ConnectButton>
     final bool isStared = sb.status == const SingboxStatus.started();
     final bool shouldDisableButton = isStopping || (sb.cd && !isStarting);
 
-    // 外层只监听 _scaleAnimation（点击按压），主体内容作为静态 child 传入，
-    // 避免脉冲/扩散动画每帧都重建整棵按钮树。
-    return AnimatedBuilder(
+    _syncGradientAnimation(isStared);
+
+    return RepaintBoundary(
+      child: AnimatedBuilder(
         animation: _scaleAnimation,
         builder: (context, child) => Transform.scale(
               scale: _scaleAnimation.value,
               child: child,
             ),
         child: Stack(alignment: Alignment.center, children: [
-          // 外层脉冲光环 —— 独立 AnimatedBuilder，仅在连接状态下以 60fps 刷新，
-          // 其他状态下 _pulseController 已停止，不产生额外帧。
-          if (isStared && !isLoading)
-            AnimatedBuilder(
-              animation: _pulseAnimation,
-              builder: (context, _) => Transform.scale(
-                scale: _pulseAnimation.value,
-                child: Container(
-                  width: widget.iconSize + 50,
-                  height: widget.iconSize + 50,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: color.primary.withOpacity(0.3),
-                      width: 2,
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _rippleAnimation,
+              builder: (context, _) {
+                if (_rippleAnimation.value <= 0) return const SizedBox.shrink();
+                return Transform.scale(
+                  scale: _rippleAnimation.value * 2,
+                  child: Container(
+                    width: widget.iconSize + 40,
+                    height: widget.iconSize + 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: color.primary.withOpacity(
+                            (1 - _rippleAnimation.value).clamp(0.0, 1.0)),
+                        width: 3,
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
-
-          // 点击连接时的扩散圆环 —— 独立 AnimatedBuilder，仅在触发后短暂运行
-          AnimatedBuilder(
-            animation: _rippleAnimation,
-            builder: (context, _) {
-              if (_rippleAnimation.value <= 0) return const SizedBox.shrink();
-              return Transform.scale(
-                scale: _rippleAnimation.value * 2,
-                child: Container(
-                  width: widget.iconSize + 40,
-                  height: widget.iconSize + 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: color.primary.withOpacity(
-                          (1 - _rippleAnimation.value).clamp(0.0, 1.0)),
-                      width: 3,
-                    ),
-                  ),
-                ),
-              );
-            },
           ),
 
-          // 主要按钮容器 —— 仅在 Provider 状态变化时重建，不受动画帧影响
           Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(50),
@@ -223,30 +232,29 @@ class _ConnectButtonState extends State<ConnectButton>
                     ),
                 ],
               ),
-              child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: isStared
-                        ? RadialGradient(
-                            colors: [
-                              color.primary.withOpacity(0.9),
-                              color.primary,
-                              color.primary.withBlue(
-                                (color.primary.blue * 0.8).round(),
-                              ),
-                            ],
-                          )
-                        : LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              color.secondary.withOpacity(0.8),
-                              color.secondary,
-                            ],
-                          ),
-                  ),
+              child: AnimatedBuilder(
+                  animation: _gradientAnimation,
+                  builder: (context, child) {
+                    final t = _gradientAnimation.value;
+                    return DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            Color.lerp(color.secondary.withOpacity(0.8),
+                                color.primary.withOpacity(0.9), t)!,
+                            Color.lerp(color.secondary, color.primary, t)!,
+                            Color.lerp(
+                                color.secondary,
+                                color.primary.withBlue(
+                                    (color.primary.blue * 0.8).round()),
+                                t)!,
+                          ],
+                        ),
+                      ),
+                      child: child!,
+                    );
+                  },
                   child: Material(
                       color: Colors.transparent,
                       child: InkWell(
@@ -322,8 +330,6 @@ class _ConnectButtonState extends State<ConnectButton>
                                       setState(() {
                                         sb.cd = true;
                                       });
-                                      // 立即启动脉冲，确保 loading 圆点动画正常显示，
-                                      // 无需等到 Provider.notifyListeners 触发 didChangeDependencies。
                                       if (!_pulseController.isAnimating) {
                                         _pulseController.repeat(reverse: true);
                                       }
@@ -361,21 +367,20 @@ class _ConnectButtonState extends State<ConnectButton>
                                     ),
                                     // 主图标
                                     if (isLoading)
-                                      // 加载中：旋转环 + 脉冲圆点，独立 AnimatedBuilder
-                                      // 避免按钮外层在加载过渡时也重建
-                                      AnimatedBuilder(
-                                        animation: Listenable.merge([
-                                          _rotationAnimation,
-                                          _pulseAnimation,
-                                        ]),
-                                        builder: (context, _) => Stack(
+                                      RepaintBoundary(
+                                        child: Stack(
                                           alignment: Alignment.center,
                                           children: [
-                                            // 旋转的外环
-                                            Transform.rotate(
-                                              angle: _rotationAnimation.value *
-                                                  8 *
-                                                  3.14159,
+                                            AnimatedBuilder(
+                                              animation: _rotationAnimation,
+                                              builder: (context, child) =>
+                                                  Transform.rotate(
+                                                angle: _rotationAnimation
+                                                        .value *
+                                                    8 *
+                                                    3.14159,
+                                                child: child,
+                                              ),
                                               child: SizedBox(
                                                 width: widget.iconSize + 10,
                                                 height: widget.iconSize + 10,
@@ -391,22 +396,23 @@ class _ConnectButtonState extends State<ConnectButton>
                                                 ),
                                               ),
                                             ),
-                                            // 内部脉冲圆点
-                                            // clamp 防止 Cubic 曲线浮点误差导致 opacity 越界
-                                            AnimatedContainer(
-                                              duration: const Duration(
-                                                  milliseconds: 500),
-                                              width: 20,
-                                              height: 20,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: Colors.white.withOpacity(
-                                                  (0.5 +
-                                                          (_pulseAnimation
-                                                                      .value -
-                                                                  1.0) *
-                                                              5)
-                                                      .clamp(0.0, 1.0),
+                                            AnimatedBuilder(
+                                              animation: _pulseAnimation,
+                                              builder: (context, _) =>
+                                                  Container(
+                                                width: 20,
+                                                height: 20,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color:
+                                                      Colors.white.withOpacity(
+                                                    (0.5 +
+                                                            (_pulseAnimation
+                                                                        .value -
+                                                                    1.0) *
+                                                                5)
+                                                        .clamp(0.0, 1.0),
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -414,36 +420,38 @@ class _ConnectButtonState extends State<ConnectButton>
                                         ),
                                       )
                                     else
-                                      AnimatedSwitcher(
-                                        duration:
-                                            const Duration(milliseconds: 300),
-                                        transitionBuilder: (child, animation) {
-                                          return ScaleTransition(
-                                            scale: animation,
-                                            child: RotationTransition(
-                                              turns: animation,
-                                              child: child,
-                                            ),
-                                          );
-                                        },
-                                        child: Icon(
-                                          isStared
-                                              ? Icons.power_settings_new
-                                              : Icons.rocket_launch,
-                                          key: ValueKey(isStared),
-                                          size: widget.iconSize * 0.8,
-                                          color: Colors.white,
-                                          shadows: [
-                                            Shadow(
-                                              color: Colors.black
-                                                  .withOpacity(0.3),
-                                              offset: const Offset(2, 2),
-                                              blurRadius: 4,
-                                            ),
-                                          ],
+                                      RepaintBoundary(
+                                        child: AnimatedSwitcher(
+                                          duration:
+                                              const Duration(milliseconds: 300),
+                                          transitionBuilder: (child, animation) {
+                                            return ScaleTransition(
+                                              scale: animation,
+                                              child: RotationTransition(
+                                                turns: animation,
+                                                child: child,
+                                              ),
+                                            );
+                                          },
+                                          child: Icon(
+                                            isStared
+                                                ? Icons.power_settings_new
+                                                : Icons.rocket_launch,
+                                            key: ValueKey(isStared),
+                                            size: widget.iconSize * 0.8,
+                                            color: Colors.white,
+                                            shadows: [
+                                              Shadow(
+                                                color: Colors.black
+                                                    .withOpacity(0.3),
+                                                offset: const Offset(2, 2),
+                                                blurRadius: 4,
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                   ]))))))
-              ]));
+              ])));
   }
 }

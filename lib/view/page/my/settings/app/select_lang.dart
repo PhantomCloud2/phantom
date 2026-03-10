@@ -18,6 +18,7 @@ class SelectLanguageDialog {
     final t = context.t;
     showDialog(
       context: context,
+      useRootNavigator: false,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
