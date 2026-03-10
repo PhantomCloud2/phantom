@@ -44,6 +44,7 @@ class RouteModeDialog {
   static void show(BuildContext context, VoidCallback onChanged) {
     showDialog(
       context: context,
+      useRootNavigator: false,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           shape: RoundedRectangleBorder(

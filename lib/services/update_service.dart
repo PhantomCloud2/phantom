@@ -101,6 +101,7 @@ class UpdateService {
   ) {
     showDialog(
       context: context,
+      useRootNavigator: false,
       builder: (context) {
         return AlertDialog(
           title: Text(
