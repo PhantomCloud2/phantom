@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/services/apis/ticket.dart';
-import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 
-class ApplyAgentPage extends StatefulWidget {
+class ApplyAgentPage extends ConsumerStatefulWidget {
   const ApplyAgentPage({super.key});
 
   @override
-  State<ApplyAgentPage> createState() => _ApplyAgentPageState();
+  ConsumerState<ApplyAgentPage> createState() => _ApplyAgentPageState();
 }
 
-class _ApplyAgentPageState extends State<ApplyAgentPage> {
+class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
   final InviteService _inviteService = InviteService();
   final TicketService _ticketService = TicketService();
   bool _isLoading = false;
@@ -108,7 +108,7 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
   }
 
   Future<void> _applyAgent() async {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
 
     // 检查是否已经是代理
     if (store.isAgent) {
@@ -148,7 +148,7 @@ class _ApplyAgentPageState extends State<ApplyAgentPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final colorScheme = theme.colorScheme;
 
     return Scaffold(

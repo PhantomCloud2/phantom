@@ -28,8 +28,10 @@ class UpdateInfo {
 
 class UpdateService {
   static Future<bool> checkAndShowUpdateDialog(
-      BuildContext context, GlobalStore store,
-      [bool force = true]) async {
+    BuildContext context,
+    GlobalStore store, [
+    bool force = true,
+  ]) async {
     final updateInfo = await checkForUpdates(store, force);
     if (updateInfo.forceUpdate && context.mounted) {
       showForceUpdateDialog(context, store, updateInfo);
@@ -48,8 +50,10 @@ class UpdateService {
     return false;
   }
 
-  static Future<UpdateInfo> checkForUpdates(GlobalStore store,
-      [bool force = true]) async {
+  static Future<UpdateInfo> checkForUpdates(
+    GlobalStore store, [
+    bool force = true,
+  ]) async {
     if (force || store.v == null) await store.fetchVersion();
     final cur = await PackageInfo.fromPlatform();
     final currentVersion = cur.version;
@@ -77,11 +81,11 @@ class UpdateService {
       downloadUrl = _resolveDownloadUrl(versionInfo, info, store);
     }
 
-    final hasUpdate = newVersion != null &&
-        _compareVersion(currentVersion, newVersion) < 0;
+    final hasUpdate =
+        newVersion != null && _compareVersion(currentVersion, newVersion) < 0;
 
-    final forceUpdate = minVersion != null &&
-        _compareVersion(currentVersion, minVersion) < 0;
+    final forceUpdate =
+        minVersion != null && _compareVersion(currentVersion, minVersion) < 0;
 
     return UpdateInfo(
       currentVersion: currentVersion,
@@ -106,9 +110,9 @@ class UpdateService {
         return AlertDialog(
           title: Text(
             t.settings.support.update.dialogTitle,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -117,10 +121,9 @@ class UpdateService {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primaryContainer
-                      .withOpacity(0.3),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primaryContainer.withOpacity(0.3),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -134,10 +137,8 @@ class UpdateService {
                     Expanded(
                       child: Text(
                         t.settings.support.update.newVersion,
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -152,16 +153,16 @@ class UpdateService {
               Text(
                 '${t.settings.support.update.latestVersion}：$newVersion',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
                 t.settings.support.update.clickToDownload,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -173,8 +174,10 @@ class UpdateService {
             FilledButton(
               onPressed: () {
                 // 跳转到下载链接
-                launchUrl(Uri.parse(downloadUrl),
-                    mode: LaunchMode.externalApplication);
+                launchUrl(
+                  Uri.parse(downloadUrl),
+                  mode: LaunchMode.externalApplication,
+                );
                 Navigator.of(context).pop();
               },
               style: FilledButton.styleFrom(

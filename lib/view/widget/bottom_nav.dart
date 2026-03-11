@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/data/route.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 
 List<NavigationDestination> getAppBarDestinations(GlobalStore store) {
   return [
@@ -29,7 +30,7 @@ List<NavigationDestination> getAppBarDestinations(GlobalStore store) {
   ];
 }
 
-class BottomNav extends StatefulWidget {
+class BottomNav extends ConsumerStatefulWidget {
   const BottomNav({
     super.key,
     this.onSelectItem,
@@ -40,10 +41,10 @@ class BottomNav extends StatefulWidget {
   final int selectedIndex;
 
   @override
-  State<BottomNav> createState() => _BottomNav();
+  ConsumerState<BottomNav> createState() => _BottomNav();
 }
 
-class _BottomNav extends State<BottomNav> {
+class _BottomNav extends ConsumerState<BottomNav> {
   late int selectedIndex;
 
   @override
@@ -63,7 +64,7 @@ class _BottomNav extends State<BottomNav> {
   @override
   Widget build(BuildContext context) {
     final goRouter = GoRouter.of(context);
-    final globalStore = Provider.of<GlobalStore>(context);
+    final globalStore = ref.watch(globalStoreProvider);
 
     return NavigationBar(
       selectedIndex: selectedIndex,

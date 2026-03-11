@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:phantom/store/i18n.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 
 class SelectLanguageDialog {
   /// 获取当前语言选项
@@ -13,7 +12,8 @@ class SelectLanguageDialog {
 
   /// 显示语言选择对话框
   static void show(BuildContext context) {
-    final i18n = Provider.of<I18nManager>(context, listen: false);
+    final container = ProviderScope.containerOf(context);
+    final i18n = container.read(i18nManagerProvider);
 
     final t = context.t;
     showDialog(
@@ -26,16 +26,18 @@ class SelectLanguageDialog {
           ),
           title: Text(
             t.settings.general.lang.dialogTitle,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w500),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ...i18n.supportedLocales.map((locale) =>
-                  _buildLanguageOption(locale, dialogContext, context)),
+              ...i18n.supportedLocales.map(
+                (locale) =>
+                    _buildLanguageOption(locale, dialogContext, context),
+              ),
               const SizedBox(height: 8),
               // Text(
               //   '修改后需要重启应用',
@@ -69,8 +71,9 @@ class SelectLanguageDialog {
     BuildContext dialogContext,
     BuildContext context,
   ) {
-    final store = Provider.of<GlobalStore>(context, listen: false);
-    final i18n = Provider.of<I18nManager>(context, listen: false);
+    final container = ProviderScope.containerOf(context);
+    final store = container.read(globalStoreProvider);
+    final i18n = container.read(i18nManagerProvider);
     final w = MediaQuery.of(context).size.width;
     final isSelected = locale == i18n.currentLocale;
 
@@ -88,24 +91,23 @@ class SelectLanguageDialog {
             ? Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3)
             : Colors.transparent,
       ),
-      child: RadioListTile(
+      child: RadioListTile<AppLocale>(
         title: Text(
           i18n.languageName(locale.languageCode),
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
         ),
         value: locale,
         groupValue: i18n.currentLocale,
         activeColor: Theme.of(context).colorScheme.primary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         onChanged: (AppLocale? newLanguage) async {
           if (newLanguage != null) {
-            i18n.changeLanguage(newLanguage).then((_) {
-              if (w < 768) store.toggleBottomNav();
-            });
+            i18n.changeLanguage(newLanguage);
+            // .then((_) {
+            //   if (w < 768) store.toggleBottomNav();
+            // });
           }
         },
       ),

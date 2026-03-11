@@ -1,25 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
 import 'package:phantom/singbox/model/singbox_proxy_type.dart';
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/widget/country_flag_icon.dart';
-import 'package:provider/provider.dart';
 
-class NodesPage extends StatefulWidget {
+class NodesPage extends ConsumerStatefulWidget {
   final Function(String groupTag, String nodeTag) onSelect;
 
-  const NodesPage({
-    required this.onSelect,
-    super.key,
-  });
+  const NodesPage({required this.onSelect, super.key});
 
   @override
-  State<NodesPage> createState() => _NodesPageState();
+  ConsumerState<NodesPage> createState() => _NodesPageState();
 }
 
-class _NodesPageState extends State<NodesPage> {
+class _NodesPageState extends ConsumerState<NodesPage> {
   @override
   void initState() {
     super.initState();
@@ -30,8 +28,12 @@ class _NodesPageState extends State<NodesPage> {
     super.dispose();
   }
 
-  Widget _buildNodeCard(List<SingboxOutboundGroup> currentGroups,
-      String selected, dynamic item, int index) {
+  Widget _buildNodeCard(
+    List<SingboxOutboundGroup> currentGroups,
+    String selected,
+    dynamic item,
+    int index,
+  ) {
     final isSelected = selected == item.tag;
     final theme = Theme.of(context);
 
@@ -40,8 +42,9 @@ class _NodesPageState extends State<NodesPage> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Card(
         elevation: isSelected ? 8 : 0,
-        shadowColor:
-            isSelected ? theme.colorScheme.primary.withOpacity(0.3) : null,
+        shadowColor: isSelected
+            ? theme.colorScheme.primary.withOpacity(0.3)
+            : null,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: isSelected
@@ -55,10 +58,11 @@ class _NodesPageState extends State<NodesPage> {
               selected = item.tag;
             });
             widget.onSelect(
-                currentGroups
-                    .firstWhere((group) => group.items.contains(item))
-                    .tag,
-                item.tag);
+              currentGroups
+                  .firstWhere((group) => group.items.contains(item))
+                  .tag,
+              item.tag,
+            );
           },
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -114,8 +118,9 @@ class _NodesPageState extends State<NodesPage> {
                     removeFlagEmojis(item.tag),
                     // item.tag,
                     style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                       color: isSelected
                           ? theme.colorScheme.primary
                           : theme.colorScheme.onSurface,
@@ -127,8 +132,10 @@ class _NodesPageState extends State<NodesPage> {
 
                 // 延迟信息
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: getDelayColor(item.urlTestDelay).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
@@ -143,8 +150,8 @@ class _NodesPageState extends State<NodesPage> {
                         (item.urlTestDelay > 2000 || item.urlTestDelay == 0)
                             ? Icons.signal_wifi_off
                             : fakeDelay(item.urlTestDelay) > 120
-                                ? Icons.network_wifi_3_bar
-                                : Icons.signal_wifi_4_bar,
+                            ? Icons.network_wifi_3_bar
+                            : Icons.signal_wifi_4_bar,
                         size: 14,
                         color: getDelayColor(item.urlTestDelay),
                       ),
@@ -171,12 +178,13 @@ class _NodesPageState extends State<NodesPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    SingboxState sb = Provider.of<SingboxState>(context);
+    SingboxState sb = ref.watch(singboxStateProvider);
     // 处理当前的节点列表
-    final groups =
-        sb.groups.where((group) => group.type != ProxyType.urltest).toList();
+    final groups = sb.groups
+        .where((group) => group.type != ProxyType.urltest)
+        .toList();
 
-    final selected = groups?.first?.selected;
+    final selected = groups.first.selected;
     final auto = groups
         .expand((group) => group.items)
         .toList()
@@ -280,7 +288,11 @@ class _NodesPageState extends State<NodesPage> {
                     itemCount: items.length,
                     itemBuilder: (context, index) {
                       return _buildNodeCard(
-                          groups, selected ?? '', items[index], index);
+                        groups,
+                        selected ?? '',
+                        items[index],
+                        index,
+                      );
                     },
                   ),
           ),

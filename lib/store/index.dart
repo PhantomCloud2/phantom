@@ -20,15 +20,19 @@ class GlobalStore extends ChangeNotifier {
   PackageInfo? curPackage;
 
   initBackendUrl(
-      Map<String, dynamic> u, String token, String curLangCode) async {
+    Map<String, dynamic> u,
+    String token,
+    String curLangCode,
+  ) async {
     curPackage = await PackageInfo.fromPlatform();
     backendUrl = HttpClient().dio.options.baseUrl = u['url'];
     HttpClient().dio.options.headers['User-Agent'] =
         'Phantom/${curPackage?.version ?? '1.0.0'} '
         '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})';
     HttpClient().dio.options.headers['Authorization'] = token;
-    HttpClient().dio.options.headers['Content-Language'] =
-        (curLangCode == 'zh' ? 'zh-CN' : curLangCode);
+    HttpClient().dio.options.headers['Content-Language'] = (curLangCode == 'zh'
+        ? 'zh-CN'
+        : curLangCode);
 
     chatUrl = u['chatUrl'] ?? '';
     owUrl = u['owUrl'] ?? '';
@@ -159,7 +163,11 @@ class GlobalStore extends ChangeNotifier {
     }
   }
 
-  void showAlert(BuildContext context, String message, {bool useRootNavigator = true}) {
+  void showAlert(
+    BuildContext context,
+    String message, {
+    bool useRootNavigator = true,
+  }) {
     showDialog(
       context: context,
       useRootNavigator: useRootNavigator,

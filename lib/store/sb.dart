@@ -26,10 +26,17 @@ class SingboxState extends ChangeNotifier {
   SingboxStatus status = const SingboxStatus.stopped();
   List<SingboxOutboundGroup> groups = [];
   List<SingboxOutboundGroup> activeGroups = [];
-  bool cd = false;
+  bool _cd = false;
+  bool get cd => _cd;
+  set cd(bool value) {
+    if (_cd == value) return;
+    _cd = value;
+    notifyListeners();
+  }
 
-  // 是否取消启动
-  bool _operationCancelled = false;
+  // 操作令牌：每次新的 _start() 调用自增，异步回调持有启动时的令牌，
+  // 若令牌与当前值不符说明操作已被取消/覆盖，直接放弃。
+  int _startGeneration = 0;
 
   String _selected = t.proxies.unSelect;
   int _nodeDelay = 0;
@@ -82,7 +89,8 @@ class SingboxState extends ChangeNotifier {
       groups = g;
       _selected = g.first.selected ?? t.proxies.unSelect;
       _nodeDelay = fakeDelay(
-          g.first.items.where((e) => e.tag == _selected).first.urlTestDelay);
+        g.first.items.where((e) => e.tag == _selected).first.urlTestDelay,
+      );
       notifyListeners();
     }
   }
@@ -111,7 +119,9 @@ class SingboxState extends ChangeNotifier {
           // 保存新的过期时间(当前时间+24小时)
           final newExpiryTime = DateTime.now().add(const Duration(hours: 24));
           await prefs.setString(
-              'config_expiry_time', newExpiryTime.toIso8601String());
+            'config_expiry_time',
+            newExpiryTime.toIso8601String(),
+          );
         } else {
           // 未过期,使用缓存的配置
           _config = jsonDecode(prefs.getString('cached_config') ?? '{}');
@@ -123,7 +133,9 @@ class SingboxState extends ChangeNotifier {
         // 保存配置和过期时间
         final expiryTime = DateTime.now().add(const Duration(hours: 24));
         await prefs.setString(
-            'config_expiry_time', expiryTime.toIso8601String());
+          'config_expiry_time',
+          expiryTime.toIso8601String(),
+        );
         await prefs.setString('cached_config', jsonEncode(_config));
       }
     } catch (e) {
@@ -147,12 +159,14 @@ class SingboxState extends ChangeNotifier {
     await logToFile('clicked， status：$status');
 
     if (status == const SingboxStatus.started()) {
+      // 令牌自增，使正在运行的 _start 异步链失效
+      _startGeneration++;
       await _stop();
     } else if (status == const SingboxStatus.stopping()) {
-      //if (status == const SingboxStatus.stopped())
       return;
     } else if (status == const SingboxStatus.starting()) {
-      _operationCancelled = true;
+      // 令牌自增取消当前启动流程，再停止服务
+      _startGeneration++;
       await _stop();
     } else {
       await _start();
@@ -161,7 +175,8 @@ class SingboxState extends ChangeNotifier {
 
   // 启动
   Future<void> _start() async {
-    _operationCancelled = false;
+    // 每次启动自增令牌，之前未完成的启动链会因令牌不符而放弃
+    final myGeneration = ++_startGeneration;
     _updateStatus(const SingboxStatus.starting());
     await logToFile('Starting');
 
@@ -169,34 +184,36 @@ class SingboxState extends ChangeNotifier {
     // _groupsSubscription?.resume();
     setupResult.fold(
       (error) {
+        if (myGeneration != _startGeneration) return;
         _handleError('Error starting', error);
         // 重置状态为停止
         _updateStatus(const SingboxStatus.stopped());
       },
       (_) {
-        if (_operationCancelled) {
+        if (myGeneration != _startGeneration) {
           _updateStatus(const SingboxStatus.stopped());
           return;
         }
-        _fetchConfigAndStart();
+        _fetchConfigAndStart(myGeneration);
       },
     );
   }
 
   // 重启（有BUG，暂时无用）
   Future<void> restart() async {
-    _operationCancelled = false;
     _updateStatus(const SingboxStatus.starting());
 
     await logToFile('Restarting');
     await logToFile('Fetching configuration');
     // _groupsSubscription = _singboxService.watchGroups().listen(_updateGroups);
-    final config =
-        await UserService().getSubConfig(_store.sub?.subscribeUrl ?? '');
+    final config = await UserService().getSubConfig(
+      _store.sub?.subscribeUrl ?? '',
+    );
     String modifiedConfig = _patchConfigForPlatform(config);
 
-    final restartResult =
-        await _singboxService.restart(modifiedConfig, 'Phantom', false).run();
+    final restartResult = await _singboxService
+        .restart(modifiedConfig, 'Phantom', false)
+        .run();
 
     cd = false;
     notifyListeners();
@@ -208,26 +225,31 @@ class SingboxState extends ChangeNotifier {
         _updateStatus(const SingboxStatus.stopped());
       },
       (s) {
-        _handleSuccess(
-          'Restarted successfully: $s',
-        );
+        _handleSuccess('Restarted successfully: $s');
         _updateStatus(const SingboxStatus.started());
       },
     );
   }
 
-  Future<void> _fetchConfigAndStart() async {
-    if (_operationCancelled) {
+  // todo: btn clicked loading
+  Future<void> _fetchConfigAndStart(int generation) async {
+    if (generation != _startGeneration) {
       _updateStatus(const SingboxStatus.stopped());
       return;
     }
     try {
       await logToFile('Fetching configuration');
-      final data =
-          await UserService().getSubConfig(_store.sub?.subscribeUrl ?? '');
+      final data = await UserService().getSubConfig(
+        _store.sub?.subscribeUrl ?? '',
+      );
       await logToFile('Fetched, prepare to start');
-      await _startService(data);
+      if (generation != _startGeneration) {
+        _updateStatus(const SingboxStatus.stopped());
+        return;
+      }
+      await _startService(data, generation);
     } catch (err) {
+      if (generation != _startGeneration) return;
       _handleError('获取配置文件失败', err.toString());
       _showErrorDialog(t.proxies.launchFailed, t.proxies.fetchConfigFailed, () {
         _updateStatus(const SingboxStatus.stopped());
@@ -235,8 +257,11 @@ class SingboxState extends ChangeNotifier {
     }
   }
 
-  Future<void> _startService(Map<String, dynamic> config) async {
-    if (_operationCancelled) {
+  Future<void> _startService(
+    Map<String, dynamic> config,
+    int generation,
+  ) async {
+    if (generation != _startGeneration) {
       _updateStatus(const SingboxStatus.stopped());
       return;
     }
@@ -246,12 +271,13 @@ class SingboxState extends ChangeNotifier {
     // 修改配置文件以适配不同平台
     String modifiedConfig = _patchConfigForPlatform(config);
 
-    final startResult =
-        await _singboxService.start(modifiedConfig, 'Phantom', false).run();
+    final startResult = await _singboxService
+        .start(modifiedConfig, 'Phantom', false)
+        .run();
     cd = false;
     notifyListeners();
 
-    if (_operationCancelled) {
+    if (generation != _startGeneration) {
       _updateStatus(const SingboxStatus.stopped());
       return;
     }
@@ -263,25 +289,30 @@ class SingboxState extends ChangeNotifier {
             error.contains('denied') ||
             error.contains('proc')) {
           _showErrorDialog(
-              t.proxies.noPermit, '${t.proxies.noPermitMsg}: $error', () {
-            _updateStatus(const SingboxStatus.stopped());
-          });
+            t.proxies.noPermit,
+            '${t.proxies.noPermitMsg}: $error',
+            () {
+              _updateStatus(const SingboxStatus.stopped());
+            },
+          );
         } else {
           _showErrorDialog(
-              t.proxies.launchFailed, '${t.proxies.connectFailed}: $error', () {
-            _updateStatus(const SingboxStatus.stopped());
-          });
+            t.proxies.launchFailed,
+            '${t.proxies.connectFailed}: $error',
+            () {
+              _updateStatus(const SingboxStatus.stopped());
+            },
+          );
         }
         _handleError('Error starting', error);
         // 重置状态为停止
         _updateStatus(const SingboxStatus.stopped());
       },
       (s) {
-        _handleSuccess(
-          'Started successfully: $s',
+        _handleSuccess('Started successfully: $s');
+        _groupsSubscription = _singboxService.watchGroups().listen(
+          _updateGroups,
         );
-        _groupsSubscription =
-            _singboxService.watchGroups().listen(_updateGroups);
       },
     );
   }
@@ -336,10 +367,10 @@ class SingboxState extends ChangeNotifier {
                 "http_proxy": {
                   "enabled": true,
                   "server": "127.0.0.1",
-                  "server_port": AppSettings.listenPort.value
-                }
-              }
-            }
+                  "server_port": AppSettings.listenPort.value,
+                },
+              },
+            },
           ];
         } else {
           config['inbounds'] = [
@@ -348,8 +379,8 @@ class SingboxState extends ChangeNotifier {
               "tag": "mixed-in",
               "listen": "127.0.0.1",
               "listen_port": AppSettings.listenPort.value,
-              "set_system_proxy": true
-            }
+              "set_system_proxy": true,
+            },
           ];
         }
       }
@@ -357,8 +388,8 @@ class SingboxState extends ChangeNotifier {
       // 如果关闭安全DNS，则使用本地DNS
       if (!AppSettings.safeDns.value) {
         config['dns']["servers"] = [
-          {"tag": "google_dns", "type": "udp", "server":"223.5.5.5"},
-          {"tag": "ali_dns", "type": "udp", "server":"223.6.6.6"}
+          {"tag": "google_dns", "type": "udp", "server": "223.5.5.5"},
+          {"tag": "ali_dns", "type": "udp", "server": "223.6.6.6"},
         ];
       }
 
@@ -376,17 +407,13 @@ class SingboxState extends ChangeNotifier {
 
   // 停止
   Future<void> _stop() async {
-    _operationCancelled = true;
     await logToFile('Stopping service');
     _groupsSubscription?.cancel();
     final stopResult = await _singboxService.stop().run();
-    stopResult.fold(
-      (error) => _handleError('Error stopping', error),
-      (_) {
-        _handleSuccess('Stopped successfully');
-        _updateStatus(const SingboxStatus.stopped());
-      },
-    );
+    stopResult.fold((error) => _handleError('Error stopping', error), (_) {
+      _handleSuccess('Stopped successfully');
+      _updateStatus(const SingboxStatus.stopped());
+    });
   }
 
   Future<void> stop() async => _stop();
@@ -429,14 +456,12 @@ class SingboxState extends ChangeNotifier {
   }
 
   Future<void> _selectOutbound(String groupTag, String outboundTag) async {
-    final result =
-        await _singboxService.selectOutbound(groupTag, outboundTag).run();
-    result.fold(
-      (error) => debugPrint('Error selecting outbound: $error'),
-      (_) {
-        debugPrint('Outbound selected successfully');
-      },
-    );
+    final result = await _singboxService
+        .selectOutbound(groupTag, outboundTag)
+        .run();
+    result.fold((error) => debugPrint('Error selecting outbound: $error'), (_) {
+      debugPrint('Outbound selected successfully');
+    });
   }
 
   // 流量统计信息卡片
@@ -476,11 +501,15 @@ class SingboxState extends ChangeNotifier {
           if (groups.isEmpty) return;
           _store.toggleBottomNav();
           Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) => NodesPage(onSelect: (groupTag, nodeTag) {
-                        _selectOutbound(groupTag, nodeTag);
-                      }))).then((_) => _store.toggleBottomNav());
+            context,
+            MaterialPageRoute(
+              builder: (_) => NodesPage(
+                onSelect: (groupTag, nodeTag) {
+                  _selectOutbound(groupTag, nodeTag);
+                },
+              ),
+            ),
+          ).then((_) => _store.toggleBottomNav());
         },
         borderRadius: BorderRadius.circular(8),
         child: Padding(
@@ -514,8 +543,9 @@ class SingboxState extends ChangeNotifier {
                     ? '${t.nodes.curDelay}:$_nodeDelay ms'
                     : t.nodes.plsLaunch,
                 style: TextStyle(
-                    fontSize: textTheme.bodySmall?.fontSize,
-                    color: colorScheme.secondary),
+                  fontSize: textTheme.bodySmall?.fontSize,
+                  color: colorScheme.secondary,
+                ),
               ),
             ],
           ),
@@ -533,9 +563,12 @@ class SingboxState extends ChangeNotifier {
       elevation: 4,
       color: theme.colorScheme.onPrimary.withOpacity(0.8),
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(borderRadius),
-          side: BorderSide(
-              color: theme.colorScheme.outline.withOpacity(0.2), width: 0.5)),
+        borderRadius: BorderRadius.circular(borderRadius),
+        side: BorderSide(
+          color: theme.colorScheme.outline.withOpacity(0.2),
+          width: 0.5,
+        ),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(borderRadius),
         onTap: () {
@@ -543,11 +576,15 @@ class SingboxState extends ChangeNotifier {
           if (groups.isEmpty) return;
           _store.toggleBottomNav();
           Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) => NodesPage(onSelect: (groupTag, nodeTag) {
-                        _selectOutbound(groupTag, nodeTag);
-                      }))).then((_) => _store.toggleBottomNav());
+            context,
+            MaterialPageRoute(
+              builder: (_) => NodesPage(
+                onSelect: (groupTag, nodeTag) {
+                  _selectOutbound(groupTag, nodeTag);
+                },
+              ),
+            ),
+          ).then((_) => _store.toggleBottomNav());
         },
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -594,8 +631,8 @@ class SingboxState extends ChangeNotifier {
                       (_nodeDelay > 2000 || _nodeDelay == 0)
                           ? Icons.signal_wifi_off
                           : fakeDelay(_nodeDelay) > 120
-                              ? Icons.network_wifi_3_bar
-                              : Icons.signal_wifi_4_bar,
+                          ? Icons.network_wifi_3_bar
+                          : Icons.signal_wifi_4_bar,
                       size: 14,
                       color: getDelayColor(_nodeDelay),
                     ),
@@ -611,9 +648,7 @@ class SingboxState extends ChangeNotifier {
                   ],
                 ),
               ),
-              const SizedBox(
-                width: 6,
-              ),
+              const SizedBox(width: 6),
               CircleAvatar(
                 backgroundColor: theme.colorScheme.secondary.withOpacity(0.1),
                 radius: 14,
@@ -666,14 +701,8 @@ class _NodeSelectionDialogState extends State<_NodeSelectionDialog> {
           value: e.tag,
           title: Row(
             children: [
-              CountryFlagIcon(
-                nodeTag: e.tag,
-                height: 14,
-                width: 16,
-              ),
-              const SizedBox(
-                width: 4.0,
-              ),
+              CountryFlagIcon(nodeTag: e.tag, height: 14, width: 16),
+              const SizedBox(width: 4.0),
               Text(e.tag, style: const TextStyle(fontSize: 14.5)),
               const Spacer(),
               Text(
@@ -682,8 +711,8 @@ class _NodeSelectionDialogState extends State<_NodeSelectionDialog> {
                   color: e.urlTestDelay > 999
                       ? Colors.red
                       : e.urlTestDelay > 444
-                          ? Colors.orange
-                          : Colors.green,
+                      ? Colors.orange
+                      : Colors.green,
                   fontSize: 12.0,
                 ),
               ),
@@ -695,10 +724,9 @@ class _NodeSelectionDialogState extends State<_NodeSelectionDialog> {
               _selected = value.toString();
             });
             widget.onSelect(
-                widget.groups
-                    .firstWhere((group) => group.items.contains(e))
-                    .tag,
-                value.toString());
+              widget.groups.firstWhere((group) => group.items.contains(e)).tag,
+              value.toString(),
+            );
           },
         );
       },
