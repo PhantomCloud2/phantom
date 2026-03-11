@@ -4,7 +4,7 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   bitsdojo_window_windows
-  screen_retriever
+  screen_retriever_windows
   tray_manager
   url_launcher_windows
   window_manager
