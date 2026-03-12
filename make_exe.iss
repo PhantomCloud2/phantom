@@ -23,7 +23,7 @@ WizardStyle=modern
 PrivilegesRequired=admin
 SetupIconFile=assets\images\app-installer.ico
 ;要求管理员权限
-PrivilegesRequiredOverridesAllowed=dialog commandline
+PrivilegesRequiredOverridesAllowed=commandline
 ;允许用户通过UAC对话框提升权限
 
 [Languages]
