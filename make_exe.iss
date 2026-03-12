@@ -5,7 +5,7 @@
 ; 注: AppId的值为单独标识该应用程序。
 ; 不要为其他安装程序使用相同的AppId值。
 ; (生成新的GUID，点击 工具|在IDE中生成GUID。)
-AppId={{69C04C06-8471-4A54-AA9E-A270CBF0A6B6}}
+AppId={{EDF76BA5-A524-4A78-81DA-98138E2E59DD}}
 AppName=Nano
 AppVersion=1.0.6
 VersionInfoVersion=1.0.6

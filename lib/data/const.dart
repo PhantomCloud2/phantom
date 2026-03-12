@@ -26,6 +26,7 @@ const serviceUrls = [
   'https://47.76.194.59/u.json',
   'https://nanoapi.oss-ap-northeast-1.aliyuncs.com/u.json',
   'http://47.76.194.59:8080/u.json',
+  'https://54.37.159.199/u_nano.json',
 ];
 
 const Map<String, String> countryCodes = {
