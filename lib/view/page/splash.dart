@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/store/i18n.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/index.dart';
-import 'package:provider/provider.dart';
-import 'package:phantom/store/index.dart';
 
-class SplashPage extends StatefulWidget {
+class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
   @override
-  State<SplashPage> createState() => _SplashPageState();
+  ConsumerState<SplashPage> createState() => _SplashPageState();
 }
 
-class _SplashPageState extends State<SplashPage> {
+class _SplashPageState extends ConsumerState<SplashPage> {
   String? _errorMessage; // 新增状态变量用于存储错误信息
 
   @override
@@ -30,8 +29,8 @@ class _SplashPageState extends State<SplashPage> {
 
       // 获取全局状态
       if (!mounted) return;
-      final store = Provider.of<GlobalStore>(context, listen: false);
-      final i18n = Provider.of<I18nManager>(context, listen: false);
+      final store = ref.read(globalStoreProvider);
+      final i18n = ref.read(i18nManagerProvider);
 
       // 确保基本配置已加载
       final u = (await getBaseConfig());

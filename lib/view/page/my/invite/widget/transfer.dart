@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
-import 'package:provider/provider.dart';
-import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 
-class TransferDialog extends StatefulWidget {
+class TransferDialog extends ConsumerStatefulWidget {
   final double availableBalance;
 
   const TransferDialog({super.key, required this.availableBalance});
 
   @override
-  State<TransferDialog> createState() => _TransferDialogState();
+  ConsumerState<TransferDialog> createState() => _TransferDialogState();
 }
 
-class _TransferDialogState extends State<TransferDialog> {
+class _TransferDialogState extends ConsumerState<TransferDialog> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _amountController = TextEditingController();
   bool transLoading = false;
@@ -27,7 +27,7 @@ class _TransferDialogState extends State<TransferDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
 
     return AlertDialog(
       title: Text(t.invite.transfer.title),

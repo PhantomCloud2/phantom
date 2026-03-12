@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/view/page/more/features/apply_agent.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
-import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _officialChannelUrl = 'https://t.me/+KkJpoRlvXbgzZDc1';
 
-class MorePage extends StatefulWidget {
+class MorePage extends ConsumerStatefulWidget {
   const MorePage({super.key});
 
   @override
-  State<MorePage> createState() => _MorePageState();
+  ConsumerState<MorePage> createState() => _MorePageState();
 }
 
-class _MorePageState extends State<MorePage> {
+class _MorePageState extends ConsumerState<MorePage> {
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 26, 24, 6),
@@ -139,7 +139,7 @@ class _MorePageState extends State<MorePage> {
 
   @override
   Widget build(BuildContext context) {
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
 
     return Scaffold(
       appBar: AppBar(

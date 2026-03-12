@@ -55,18 +55,22 @@ class ProxyModeDialog {
           ),
           title: Text(
             t.settings.connection.proxyMode.dialogTitle,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w500),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ...ProxyMode.values
-                  .map((mode) => _buildProxyModeOptionForDialog(
-                      mode, dialogContext, context, onChanged))
-                  .toList(),
+              ...ProxyMode.values.map(
+                (mode) => _buildProxyModeOptionForDialog(
+                  mode,
+                  dialogContext,
+                  context,
+                  onChanged,
+                ),
+              ),
             ],
           ),
           actions: [
@@ -87,10 +91,11 @@ class ProxyModeDialog {
 
   /// 构建对话框中的代理模式选项
   static Widget _buildProxyModeOptionForDialog(
-      ProxyMode mode,
-      BuildContext dialogContext,
-      BuildContext context,
-      VoidCallback onChanged) {
+    ProxyMode mode,
+    BuildContext dialogContext,
+    BuildContext context,
+    VoidCallback onChanged,
+  ) {
     final isSelected = currentProxyMode == mode;
 
     return Container(
@@ -110,22 +115,20 @@ class ProxyModeDialog {
       child: RadioListTile<ProxyMode>(
         title: Text(
           mode.title,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
         ),
         subtitle: Text(
           mode.description,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         value: mode,
         groupValue: currentProxyMode,
         activeColor: Theme.of(context).colorScheme.primary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         onChanged: (ProxyMode? newMode) {
           if (newMode != null) {
             AppSettings.proxyMode.value = newMode.value;

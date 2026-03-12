@@ -13,21 +13,22 @@ import 'package:phantom/view/page/my/change_pwd.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
-import 'package:provider/provider.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:phantom/view/page/my/settings/index.dart';
 
 final userService = UserService();
 const _officialChannelUrl = 'https://t.me/+KkJpoRlvXbgzZDc1';
 
-class MyInfoPage extends StatefulWidget {
+class MyInfoPage extends ConsumerStatefulWidget {
   const MyInfoPage({super.key});
 
   @override
-  State<MyInfoPage> createState() => _MyInfoPageState();
+  ConsumerState<MyInfoPage> createState() => _MyInfoPageState();
 }
 
-class _MyInfoPageState extends State<MyInfoPage> {
+class _MyInfoPageState extends ConsumerState<MyInfoPage> {
   List<String> imgList = [
     "https://kycloud3.koyoo.cn/202507310988720250731010313385.jpg",
     "https://g.gtimg.cn/music/photo_new/T053XD01000fDYSK0ZvIKf.jpg",
@@ -57,7 +58,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     UserInfo? u = store.userInfo;
     Subscribe? sub = store.sub;
     final expAt =

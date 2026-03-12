@@ -1,26 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
-// import 'package:phantom/store/localStorage.dart';
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/types/user.dart';
 import 'package:phantom/view/page/home/widget/data_card.dart';
 import 'package:phantom/view/page/home/widget/stat.dart';
-// import 'package:phantom/view/auth/login.dart';
-import 'package:provider/provider.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/view/page/home/widget/connect_button.dart';
 import 'package:phantom/services/update_service.dart';
 
-class HomeView extends StatefulWidget {
+class HomeView extends ConsumerStatefulWidget {
   const HomeView({super.key});
 
   @override
-  State<HomeView> createState() => _HomeViewState();
+  ConsumerState<HomeView> createState() => _HomeViewState();
 }
 
-class _HomeViewState extends State<HomeView> {
+class _HomeViewState extends ConsumerState<HomeView> {
   var isConnect = false;
   bool _hasFetchedStat = false;
   final double connectIconSize = 100.0;
@@ -42,9 +41,7 @@ class _HomeViewState extends State<HomeView> {
     super.didChangeDependencies();
     if (!_hasFetchedStat) {
       // 在页面切换时只调用一次
-      final store = Provider.of<GlobalStore>(
-        context,
-      );
+      final store = ref.read(globalStoreProvider);
       if (store.backendUrl.isEmpty) return;
       // 始终检查更新（无需登录）
       checkForUpdates();
@@ -58,7 +55,7 @@ class _HomeViewState extends State<HomeView> {
   }
 
   void checkForUpdates() async {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     final info = await UpdateService.checkForUpdates(store);
     if (!mounted) return;
     setState(() {
@@ -75,12 +72,17 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Widget _buildDataCard(
-      BuildContext context, GlobalStore store, UserInfo? u, Subscribe? sub) {
+    BuildContext context,
+    GlobalStore store,
+    UserInfo? u,
+    Subscribe? sub,
+  ) {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final expAt =
-        DateTime.fromMillisecondsSinceEpoch((sub?.expiredAt ?? 0) * 1000);
-    final exp =
-        ((expAt.millisecondsSinceEpoch - now) / (1000 * 60 * 60 * 24)).floor();
+    final expAt = DateTime.fromMillisecondsSinceEpoch(
+      (sub?.expiredAt ?? 0) * 1000,
+    );
+    final exp = ((expAt.millisecondsSinceEpoch - now) / (1000 * 60 * 60 * 24))
+        .floor();
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
@@ -101,10 +103,7 @@ class _HomeViewState extends State<HomeView> {
           ),
         ],
         gradient: LinearGradient(
-          colors: [
-            colorScheme.onPrimary,
-            colorScheme.surface,
-          ],
+          colors: [colorScheme.onPrimary, colorScheme.surface],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -119,8 +118,8 @@ class _HomeViewState extends State<HomeView> {
                 t.my.planLevel,
                 store.isLogin
                     ? sub?.plan?.name != null
-                        ? '${sub?.plan?.name}'
-                        : t.my.notPurchased
+                          ? '${sub?.plan?.name}'
+                          : t.my.notPurchased
                     : t.my.notPurchased,
                 Icons.cloud_outlined,
                 Colors.blue,
@@ -139,8 +138,8 @@ class _HomeViewState extends State<HomeView> {
               ),
             ),
             Expanded(
-                child: store.isLogin
-                    ? sub?.expiredAt == null
+              child: store.isLogin
+                  ? sub?.expiredAt == null
                         ? buildDataItem(
                             context,
                             t.my.daysToExpire,
@@ -149,29 +148,30 @@ class _HomeViewState extends State<HomeView> {
                             const Color.fromARGB(255, 143, 24, 255),
                           )
                         : (sub?.plan != null && exp >= 0)
-                            ? buildDataItem(
-                                context,
-                                t.my.daysToExpire,
-                                '$exp ${t.my.days}',
-                                Icons.schedule_outlined,
-                                exp > 7 ? Colors.green : Colors.orange,
-                              )
-                            : buildDataItem(
-                                context,
-                                t.my.expired,
-                                sub?.expiredAt == 0
-                                    ? '0 ${t.my.days}'
-                                    : '${exp.abs()} ${t.my.days}',
-                                Icons.schedule_outlined,
-                                Colors.red,
-                              )
-                    : buildDataItem(
-                        context,
-                        t.my.expTime,
-                        t.my.expired,
-                        Icons.schedule_outlined,
-                        Colors.red,
-                      )),
+                        ? buildDataItem(
+                            context,
+                            t.my.daysToExpire,
+                            '$exp ${t.my.days}',
+                            Icons.schedule_outlined,
+                            exp > 7 ? Colors.green : Colors.orange,
+                          )
+                        : buildDataItem(
+                            context,
+                            t.my.expired,
+                            sub?.expiredAt == 0
+                                ? '0 ${t.my.days}'
+                                : '${exp.abs()} ${t.my.days}',
+                            Icons.schedule_outlined,
+                            Colors.red,
+                          )
+                  : buildDataItem(
+                      context,
+                      t.my.expTime,
+                      t.my.expired,
+                      Icons.schedule_outlined,
+                      Colors.red,
+                    ),
+            ),
             Container(
               width: 1,
               height: 60,
@@ -202,17 +202,16 @@ class _HomeViewState extends State<HomeView> {
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    SingboxState sb = Provider.of<SingboxState>(context);
-    final store = Provider.of<GlobalStore>(context);
+    SingboxState sb = ref.watch(singboxStateProvider);
+    final store = ref.watch(globalStoreProvider);
     final sub = store.sub;
     final w = MediaQuery.of(context).size.width;
     // final h = MediaQuery.of(context).size.height;
 
-    final bool isLoading = sb.status == const SingboxStatus.starting() ||
+    final bool isLoading =
+        sb.status == const SingboxStatus.starting() ||
         sb.status == const SingboxStatus.stopping() ||
         sb.cd;
     return Scaffold(
@@ -220,8 +219,8 @@ class _HomeViewState extends State<HomeView> {
         backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
         toolbarHeight: 0.0,
       ),
-      // backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
 
+      // backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -298,17 +297,17 @@ class _HomeViewState extends State<HomeView> {
                             sb.status == const SingboxStatus.started()
                                 ? t.connection.connected
                                 : isLoading
-                                    ? t.connection.connecting
-                                    : t.connection.tapToConnect,
+                                ? t.connection.connecting
+                                : t.connection.tapToConnect,
                             style: TextStyle(
-                                fontSize: 16,
-                                color:
-                                    sb.status == const SingboxStatus.started()
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.secondary),
+                              fontSize: 16,
+                              color: sb.status == const SingboxStatus.started()
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.secondary,
+                            ),
                           ),
-                          // Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
 
+                          // Text('isGlobalMode：${AppSettings.isGlobalMode.value}'),
                           if (needsScroll)
                             const SizedBox(height: 20)
                           else
@@ -323,11 +322,11 @@ class _HomeViewState extends State<HomeView> {
                           //     ),
                           //   ),
                           const SizedBox(height: 12),
+
                           // 流量统计信息
                           // sb.status == const SingboxStatus.started()
                           //     ? sb.buildStatsInfo(context)
                           //     : const SizedBox(),
-
                           if (sb.status == const SingboxStatus.started())
                             sb.selectNodeCard(context),
                           const SizedBox(height: 8.0),
@@ -349,13 +348,12 @@ class _HomeViewState extends State<HomeView> {
                             onPressed: () => toLogin(w),
                             child: Text(
                               t.home.needLogin,
-                              style:
-                                  TextStyle(color: theme.colorScheme.secondary),
+                              style: TextStyle(
+                                color: theme.colorScheme.secondary,
+                              ),
                             ),
                           ),
-                          const SizedBox(
-                            width: double.infinity,
-                          ),
+                          const SizedBox(width: double.infinity),
                           if (!needsScroll) const Spacer(),
                           if (needsScroll) const SizedBox(height: 40),
                         ],

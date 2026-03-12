@@ -1,23 +1,23 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
-import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
 final authService = AuthService();
 
-class ResetPage extends StatefulWidget {
+class ResetPage extends ConsumerStatefulWidget {
   const ResetPage({super.key});
 
   @override
-  State<ResetPage> createState() => _ResetPageState();
+  ConsumerState<ResetPage> createState() => _ResetPageState();
 }
 
-class _ResetPageState extends State<ResetPage> {
+class _ResetPageState extends ConsumerState<ResetPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _emailVerificationCodeController = TextEditingController();
@@ -662,7 +662,7 @@ class _ResetPageState extends State<ResetPage> {
   }
 
   Future<void> _checkLogin() async {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('token');
 

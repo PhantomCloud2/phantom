@@ -1,23 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/plan.dart';
-import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/types/plan.dart';
 import 'package:phantom/view/page/home/widget/stat.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/store/widget/item_card.dart';
-import 'package:provider/provider.dart';
 
 final planService = PlanService();
 
-class StorePage extends StatefulWidget {
+class StorePage extends ConsumerStatefulWidget {
   const StorePage({super.key});
 
   @override
-  State<StorePage> createState() => _StorePageState();
+  ConsumerState<StorePage> createState() => _StorePageState();
 }
 
-class _StorePageState extends State<StorePage> {
+class _StorePageState extends ConsumerState<StorePage> {
   List<Plan> plans = [];
 
   @override
@@ -46,7 +46,7 @@ class _StorePageState extends State<StorePage> {
 
   @override
   Widget build(BuildContext context) {
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     // final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(

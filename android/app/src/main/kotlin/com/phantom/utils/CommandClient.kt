@@ -1,17 +1,17 @@
 package com.phantom.utils
 
 import go.Seq
-import io.nekohasekai.libbox.CommandClient
+import io.nekohasekai.libbox.CommandClient as LibboxCommandClient
 import io.nekohasekai.libbox.CommandClientHandler
 import io.nekohasekai.libbox.CommandClientOptions
+import io.nekohasekai.libbox.ConnectionEvents
 import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.LogIterator
 import io.nekohasekai.libbox.OutboundGroup
 import io.nekohasekai.libbox.OutboundGroupIterator
 import io.nekohasekai.libbox.StatusMessage
 import io.nekohasekai.libbox.StringIterator
 import com.phantom.ktx.toList
-import io.nekohasekai.libbox.ConnectionEvents
-import io.nekohasekai.libbox.LogIterator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -46,7 +46,7 @@ open class CommandClient(
     }
 
 
-    private var commandClient: CommandClient? = null
+    private var commandClient: LibboxCommandClient? = null
     private val clientHandler = ClientHandler()
     fun connect() {
         disconnect()
@@ -59,7 +59,7 @@ open class CommandClient(
             ConnectionType.GroupOnly -> options.addCommand(Libbox.CommandGroup)
         }
         options.statusInterval = 1 * 1000 * 1000 * 1000
-        val commandClient = CommandClient(clientHandler, options)
+        val commandClient = LibboxCommandClient(clientHandler, options)
         scope.launch(Dispatchers.IO) {
             for (i in 1..10) {
                 delay(100 + i.toLong() * 50)
@@ -122,7 +122,7 @@ open class CommandClient(
             if (messageList == null) return
             val messages = mutableListOf<String>()
             while (messageList.hasNext()) {
-                messages.add(messageList.next().message ?: "")
+                messages.add(messageList.next().message)
             }
             handler.appendLogs(messages)
         }

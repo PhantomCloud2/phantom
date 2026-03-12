@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/services/update_service.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
-import 'package:phantom/store/i18n.dart';
-import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/page/my/change_pwd.dart';
 import 'package:phantom/view/page/my/settings/app/select_lang.dart';
@@ -15,18 +15,17 @@ import 'package:phantom/view/page/my/settings/privacy.dart';
 import 'package:phantom/view/page/my/settings/terms.dart';
 import 'package:phantom/view/page/my/settings/connect/route_mode.dart';
 import 'package:phantom/view/widget/input_dialog.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:phantom/gen/translations.g.dart';
 
-class SettingsPage extends StatefulWidget {
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends ConsumerState<SettingsPage> {
   String? currentVersion = '';
   bool checkLoading = false;
   bool isRestarting = false; // 标记是否正在重启
@@ -48,8 +47,11 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   /// 等待 singbox 达到指定状态
-  Future<bool> _waitForStatus(SingboxState sb, SingboxStatus targetStatus,
-      {int maxAttempts = 30}) async {
+  Future<bool> _waitForStatus(
+    SingboxState sb,
+    SingboxStatus targetStatus, {
+    int maxAttempts = 30,
+  }) async {
     int attempts = 0;
     while (attempts < maxAttempts) {
       await Future.delayed(const Duration(milliseconds: 500));
@@ -65,7 +67,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _restartSingboxIfRunning() async {
     if (isRestarting || !mounted) return;
 
-    final sb = Provider.of<SingboxState>(context, listen: false);
+    final sb = ref.read(singboxStateProvider);
     if (sb.status != const SingboxStatus.started()) return;
 
     // 设置重启状态
@@ -106,9 +108,9 @@ class _SettingsPageState extends State<SettingsPage> {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w600,
-            ),
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -121,16 +123,15 @@ class _SettingsPageState extends State<SettingsPage> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color:
-                Theme.of(context).colorScheme.outlineVariant.withOpacity(0.2),
+            color: Theme.of(
+              context,
+            ).colorScheme.outlineVariant.withOpacity(0.2),
             width: 1,
           ),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Column(
-            children: children,
-          ),
+          child: Column(children: children),
         ),
       ),
     );
@@ -170,10 +171,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   ? null
                   : Border(
                       bottom: BorderSide(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .outlineVariant
-                            .withOpacity(0.5),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.outlineVariant.withOpacity(0.5),
                         width: 0.5,
                       ),
                     ),
@@ -186,11 +186,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     color: effectiveIconColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 24,
-                    color: effectiveIconColor,
-                  ),
+                  child: Icon(icon, size: 24, color: effectiveIconColor),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -200,27 +196,22 @@ class _SettingsPageState extends State<SettingsPage> {
                       Text(
                         title,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w500,
-                              color: effectiveTitleColor,
-                            ),
+                          fontWeight: FontWeight.w500,
+                          color: effectiveTitleColor,
+                        ),
                       ),
                       if (subtitle != null) ...[
                         const SizedBox(height: 4),
                         Text(
                           subtitle,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: effectiveSubtitleColor,
-                                  ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: effectiveSubtitleColor),
                         ),
                       ],
                     ],
                   ),
                 ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 12),
-                  trailing,
-                ],
+                if (trailing != null) ...[const SizedBox(width: 12), trailing],
               ],
             ),
           ),
@@ -231,10 +222,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final colorScheme = Theme.of(context).colorScheme;
     final isDesktop = PlatformUtils.isDesktop;
-    final i18n = Provider.of<I18nManager>(context);
+    final i18n = ref.watch(i18nManagerProvider);
     final t = context.t;
 
     return Scaffold(
@@ -297,9 +288,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   onTap: isRestarting
                       ? null
                       : () => ProxyModeDialog.show(context, () async {
-                            setState(() {});
-                            await _restartSingboxIfRunning();
-                          }),
+                          setState(() {});
+                          await _restartSingboxIfRunning();
+                        }),
                 ),
               // TODO: 遮罩层ctx有问题
               // 1 ProxyModeDialog.currentProxyMode.value == 'mixed'
@@ -331,7 +322,9 @@ class _SettingsPageState extends State<SettingsPage> {
                           setState(() {});
                         } else {
                           store.showAlert(
-                              context, t.settings.connection.invalidPort);
+                            context,
+                            t.settings.connection.invalidPort,
+                          );
                         }
                       },
                     );
@@ -348,9 +341,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: isRestarting
                     ? null
                     : () => RouteModeDialog.show(context, () async {
-                          setState(() {});
-                          await _restartSingboxIfRunning();
-                        }),
+                        setState(() {});
+                        await _restartSingboxIfRunning();
+                      }),
               ),
               _buildSettingsTile(
                 title: t.settings.connection.safeDns.title,
@@ -423,9 +416,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) => const TermsPage(),
-                    ),
+                    MaterialPageRoute(builder: (context) => const TermsPage()),
                   );
                 },
               ),
@@ -437,7 +428,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => const PrivacyPolicyPage()),
+                      builder: (_) => const PrivacyPolicyPage(),
+                    ),
                   );
                 },
               ),
@@ -476,7 +468,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ],
             ),
-          ]
+          ],
         ],
       ),
     );
@@ -527,8 +519,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         Text(
                           'v$currentVersion',
                           style: themeData.textTheme.bodyLarge?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -552,8 +545,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
               ),
               child: Text(t.general.confirm),
             ),
@@ -568,9 +563,11 @@ class _SettingsPageState extends State<SettingsPage> {
       setState(() {
         checkLoading = true;
       });
-      final store = Provider.of<GlobalStore>(context, listen: false);
-      final hasUpdate =
-          await UpdateService.checkAndShowUpdateDialog(context, store);
+      final store = ref.read(globalStoreProvider);
+      final hasUpdate = await UpdateService.checkAndShowUpdateDialog(
+        context,
+        store,
+      );
       if (!hasUpdate && mounted) {
         _showAlreadyLatestDialog(context);
       }
@@ -592,9 +589,9 @@ class _SettingsPageState extends State<SettingsPage> {
         return AlertDialog(
           title: Text(
             t.settings.support.update.dialogTitle,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -603,10 +600,9 @@ class _SettingsPageState extends State<SettingsPage> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primaryContainer
-                      .withOpacity(0.3),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primaryContainer.withOpacity(0.3),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -620,10 +616,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     Expanded(
                       child: Text(
                         t.settings.support.update.alreadyLatest,
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -654,8 +648,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
-    final store = Provider.of<GlobalStore>(context, listen: false);
-    final sb = Provider.of<SingboxState>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
+    final sb = ref.read(singboxStateProvider);
     final goRouter = GoRouter.of(context);
 
     showDialog(
@@ -668,9 +662,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           title: Text(
             t.general.warn,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -678,10 +672,9 @@ class _SettingsPageState extends State<SettingsPage> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .errorContainer
-                      .withOpacity(0.3),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.errorContainer.withOpacity(0.3),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -696,8 +689,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       child: Text(
                         t.settings.account.logout.confirm,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],

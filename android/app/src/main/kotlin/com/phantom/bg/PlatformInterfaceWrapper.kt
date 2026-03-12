@@ -53,37 +53,14 @@ interface PlatformInterfaceWrapper : PlatformInterface {
             if (uid == Process.INVALID_UID) error("android: connection owner not found")
             val owner = ConnectionOwner()
             owner.userId = uid
-            runCatching {
-                val packages = Application.packageManager.getPackagesForUid(uid)
-                if (!packages.isNullOrEmpty()) owner.androidPackageName = packages[0]
+            val packages = Application.packageManager.getPackagesForUid(uid)
+            if (!packages.isNullOrEmpty()) {
+                owner.androidPackageName = packages[0]
             }
             return owner
         } catch (e: Exception) {
             e.printStackTrace(System.err)
             throw e
-        }
-    }
-
-    fun packageNameByUid(uid: Int): String {
-        val packages = Application.packageManager.getPackagesForUid(uid)
-        if (packages.isNullOrEmpty()) error("android: package not found")
-        return packages[0]
-    }
-
-    @Suppress("DEPRECATION")
-    fun uidByPackageName(packageName: String): Int {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                Application.packageManager.getPackageUid(
-                    packageName, PackageManager.PackageInfoFlags.of(0)
-                )
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                Application.packageManager.getPackageUid(packageName, 0)
-            } else {
-                Application.packageManager.getApplicationInfo(packageName, 0).uid
-            }
-        } catch (e: PackageManager.NameNotFoundException) {
-            error("android: package not found")
         }
     }
 
@@ -212,6 +189,8 @@ interface PlatformInterfaceWrapper : PlatformInterface {
     override fun localDNSTransport(): LocalDNSTransport? {
         return LocalResolver
     }
+
+    override fun sendNotification(notification: io.nekohasekai.libbox.Notification) {}
 
     @OptIn(ExperimentalEncodingApi::class)
     override fun systemCertificates(): StringIterator {

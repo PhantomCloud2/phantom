@@ -1,28 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/view/page/my/invite/widget/withdraw.dart';
-import 'package:provider/provider.dart';
 import 'package:phantom/view/page/my/invite/widget/transfer.dart';
 
 final inviteService = InviteService();
 
-class MyCB extends StatefulWidget {
+class MyCB extends ConsumerStatefulWidget {
   MyCB({super.key, List<int>? stat}) : stat = stat ?? [];
 
   final List<int> stat;
 
   @override
-  State<MyCB> createState() => _MyCBState();
+  ConsumerState<MyCB> createState() => _MyCBState();
 }
 
-class _MyCBState extends State<MyCB> {
+class _MyCBState extends ConsumerState<MyCB> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
-    final GlobalStore store = Provider.of<GlobalStore>(context);
+    final GlobalStore store = ref.watch(globalStoreProvider);
     final uC = store.uC;
     final u = store.userInfo;
     return Card(

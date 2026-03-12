@@ -1,17 +1,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/types/invite.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'dart:async';
 
-import 'package:provider/provider.dart';
-
 final inviteService = InviteService();
 
-class CopyILButton extends StatefulWidget {
+class CopyILButton extends ConsumerStatefulWidget {
   CopyILButton(
       {super.key,
       List<InviteCode>? inviteCode,
@@ -25,7 +24,7 @@ class CopyILButton extends StatefulWidget {
   CopyILButtonState createState() => CopyILButtonState();
 }
 
-class CopyILButtonState extends State<CopyILButton> {
+class CopyILButtonState extends ConsumerState<CopyILButton> {
   bool _isCopied = false;
   String _copyMessage = '';
   bool addLoading = false;
@@ -80,7 +79,7 @@ class CopyILButtonState extends State<CopyILButton> {
 
   Future<void> _copyToClipboard() async {
     if (widget.inviteCode.isEmpty) await createInviteCode();
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
 
     if (mounted) {
       // 复制到剪切板

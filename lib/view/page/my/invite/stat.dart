@@ -1,26 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 
 final inviteService = InviteService();
 
-class Stat extends StatefulWidget {
+class Stat extends ConsumerStatefulWidget {
   Stat({super.key, List<int>? stat}) : stat = stat ?? [];
 
   final List<int> stat;
 
   @override
-  State<Stat> createState() => _StatState();
+  ConsumerState<Stat> createState() => _StatState();
 }
 
-class _StatState extends State<Stat> {
+class _StatState extends ConsumerState<Stat> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
-    final GlobalStore store = Provider.of<GlobalStore>(context);
+    final GlobalStore store = ref.watch(globalStoreProvider);
     final uC = store.uC;
     return IntrinsicHeight(
       child: Row(

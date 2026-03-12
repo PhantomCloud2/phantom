@@ -52,18 +52,22 @@ class RouteModeDialog {
           ),
           title: Text(
             t.settings.connection.routeMode.dialogTitle,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ...RouteMode.values
-                  .map((mode) => _buildRouteModeOptionForDialog(
-                      mode, dialogContext, context, onChanged))
-                  .toList(),
+              ...RouteMode.values.map(
+                (mode) => _buildRouteModeOptionForDialog(
+                  mode,
+                  dialogContext,
+                  context,
+                  onChanged,
+                ),
+              ),
             ],
           ),
           actions: [
@@ -84,10 +88,11 @@ class RouteModeDialog {
 
   /// 构建对话框中的路由模式选项
   static Widget _buildRouteModeOptionForDialog(
-      RouteMode mode,
-      BuildContext dialogContext,
-      BuildContext context,
-      VoidCallback onChanged) {
+    RouteMode mode,
+    BuildContext dialogContext,
+    BuildContext context,
+    VoidCallback onChanged,
+  ) {
     final isSelected = currentRouteMode == mode;
 
     return Container(
@@ -107,22 +112,20 @@ class RouteModeDialog {
       child: RadioListTile<RouteMode>(
         title: Text(
           mode.getName(),
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
         ),
         subtitle: Text(
           mode.getDescription(),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         value: mode,
         groupValue: currentRouteMode,
         activeColor: Theme.of(context).colorScheme.primary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         onChanged: (RouteMode? newMode) {
           if (newMode != null) {
             AppSettings.isGlobalMode.value = newMode.isGlobal;

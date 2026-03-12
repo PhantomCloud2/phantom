@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/core/localization/translations.dart';
 import 'package:phantom/data/route.dart';
 import 'package:circle_nav_bar/circle_nav_bar.dart';
-import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 
-class BottomNav extends StatefulWidget {
+class BottomNav extends ConsumerStatefulWidget {
   const BottomNav({
     super.key,
     this.onSelectItem,
@@ -20,10 +20,10 @@ class BottomNav extends StatefulWidget {
   final int selectedIndex;
 
   @override
-  State<BottomNav> createState() => _BottomNav();
+  ConsumerState<BottomNav> createState() => _BottomNav();
 }
 
-class _BottomNav extends State<BottomNav> {
+class _BottomNav extends ConsumerState<BottomNav> {
   late int selectedIndex;
 
   @override
@@ -53,7 +53,7 @@ class _BottomNav extends State<BottomNav> {
     final goRouter = GoRouter.of(context);
     final theme = Theme.of(context);
     final color = theme.colorScheme;
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     // 仅在 Android 且底部有虚拟按键（padding 较大）时才添加底部间距
     final double bottomSpacing =

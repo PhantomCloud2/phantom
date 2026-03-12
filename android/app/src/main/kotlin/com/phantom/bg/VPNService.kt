@@ -61,7 +61,7 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         destinationAddress: String,
         destinationPort: Int
     ): ConnectionOwner {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
                 val uid = Application.connectivity.getConnectionOwnerUid(
                     ipProtocol,
@@ -71,41 +71,18 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
                 if (uid != Process.INVALID_UID) {
                     val owner = ConnectionOwner()
                     owner.userId = uid
-                    runCatching {
-                        val packages = Application.packageManager.getPackagesForUid(uid)
-                        if (!packages.isNullOrEmpty()) owner.androidPackageName = packages[0]
+                    val packages = Application.packageManager.getPackagesForUid(uid)
+                    if (!packages.isNullOrEmpty()) {
+                        owner.androidPackageName = packages[0]
                     }
-                    owner
-                } else error("android: connection owner not found")
-            } catch (e: Exception) {
-                error("android: connection owner not found")
-            }
-        } else {
-            error("android: findConnectionOwner requires API 29+")
+                    return owner
+                }
+            } catch (_: Exception) {}
         }
+        error("android: connection owner not found")
     }
 
-    // packageNameByUid
-    override fun packageNameByUid(uid: Int): String =
-        Application.packageManager.getPackagesForUid(uid)?.firstOrNull()
-            ?: error("android: package not found")
-
-    // uidByPackageName
-    @Suppress("DEPRECATION")
-    override fun uidByPackageName(packageName: String): Int = try {
-        when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                Application.packageManager.getPackageUid(packageName, PackageManager.PackageInfoFlags.of(0))
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ->
-                Application.packageManager.getPackageUid(packageName, 0)
-            else ->
-                Application.packageManager.getApplicationInfo(packageName, 0).uid
-        }
-    } catch (e: PackageManager.NameNotFoundException) {
-        error("android: package not found")
-    }
-
-    override fun sendNotification(notification: Notification?) {
+    override fun sendNotification(notification: io.nekohasekai.libbox.Notification) {
         
     }
 

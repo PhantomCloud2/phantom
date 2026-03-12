@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
 import 'package:phantom/services/http_client.dart';
-import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
 final authService = AuthService();
 
-class LoginPage extends StatefulWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
   @override
   LoginPageState createState() => LoginPageState();
 }
 
-class LoginPageState extends State<LoginPage> {
+class LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -396,7 +396,7 @@ class LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _handleLogin() async {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     if (_formKey.currentState!.validate()) {
       setState(() {
         _isLoading = true;
@@ -447,7 +447,7 @@ class LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _checkLogin() async {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('token');
 

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/store/i18n.dart';
-import 'package:provider/provider.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});

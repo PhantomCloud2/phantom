@@ -1,25 +1,25 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/order.dart';
-import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/types/order.dart' as order;
 import 'package:phantom/types/plan.dart';
-import 'package:provider/provider.dart';
 
 final orderService = OrderService();
 
-class PayCallback extends StatefulWidget {
+class PayCallback extends ConsumerStatefulWidget {
   const PayCallback({super.key, required this.tradeNo});
 
   final String tradeNo;
 
   @override
-  State<PayCallback> createState() => _PayCallbackState();
+  ConsumerState<PayCallback> createState() => _PayCallbackState();
 }
 
-class _PayCallbackState extends State<PayCallback> {
+class _PayCallbackState extends ConsumerState<PayCallback> {
   order.Order _order = order.Order(
     planId: 0,
     type: 0,
@@ -104,7 +104,7 @@ class _PayCallbackState extends State<PayCallback> {
   Widget _buildOrderInfo(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final o = _order;
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final uC = store.uC;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),

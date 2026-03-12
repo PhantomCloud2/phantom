@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/route.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/types/user.dart';
-import 'package:provider/provider.dart';
 
-class ResponsiveSidebar extends StatefulWidget {
+class ResponsiveSidebar extends ConsumerStatefulWidget {
   const ResponsiveSidebar({
     super.key,
     required this.selectedIndex,
@@ -16,14 +16,14 @@ class ResponsiveSidebar extends StatefulWidget {
   final int selectedIndex;
 
   @override
-  State<ResponsiveSidebar> createState() => _ResponsiveSidebarState();
+  ConsumerState<ResponsiveSidebar> createState() => _ResponsiveSidebarState();
 }
 
-class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
+class _ResponsiveSidebarState extends ConsumerState<ResponsiveSidebar> {
   late int selectedIndex;
   PackageInfo? p;
   List<Map<String, dynamic>> get navigationItems {
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
 
     final List<Map<String, dynamic>> auth = [
       {
@@ -117,7 +117,7 @@ class _ResponsiveSidebarState extends State<ResponsiveSidebar> {
     final goRouter = GoRouter.of(context);
     final theme = Theme.of(context);
     final color = theme.colorScheme;
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
 
     UserInfo? u = store.userInfo;
     Subscribe? sub = store.sub;

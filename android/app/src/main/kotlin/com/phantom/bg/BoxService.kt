@@ -57,7 +57,6 @@ class BoxService(
                 tempPath = tempDir.path
                 fixAndroidStack = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1 ||
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                logMaxLines = 300
             }
             Libbox.setup(setupOptions)
             Libbox.redirectStderr(File(workingDir, "stderr.log").path)
@@ -268,17 +267,15 @@ class BoxService(
     }
 
     override fun serviceStop() {
-        // serviceStop() is called from Go native thread; dispatch UI work to main thread.
-        // Pass serviceAlreadyStopped=true so we don't call closeService() again on Go's side.
         GlobalScope.launch(Dispatchers.Main) {
             stopService(serviceAlreadyStopped = true)
         }
     }
 
+    override fun writeDebugMessage(message: String) {}
+
     private suspend fun stopAndAlert(type: Alert, message: String? = null) {
         Settings.startedByUser = false
-        // Clean up commandServer from IO thread before switching to Main
-        runCatching { commandServer?.closeService() }
         commandServer?.apply {
             runCatching { close() }
             Seq.destroyRef(refnum)
@@ -351,5 +348,4 @@ class BoxService(
 
     // --- CommandServerHandler: service lifecycle callbacks ---
 
-    override fun writeDebugMessage(message: String) {}
 }

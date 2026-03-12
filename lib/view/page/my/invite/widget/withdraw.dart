@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/invite.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
-import 'package:provider/provider.dart';
-import 'package:phantom/store/index.dart';
 
-class WithdrawDialog extends StatefulWidget {
+class WithdrawDialog extends ConsumerStatefulWidget {
   final double availableBalance;
 
   const WithdrawDialog({super.key, required this.availableBalance});
 
   @override
-  State<WithdrawDialog> createState() => _WithdrawDialogState();
+  ConsumerState<WithdrawDialog> createState() => _WithdrawDialogState();
 }
 
-class _WithdrawDialogState extends State<WithdrawDialog> {
+class _WithdrawDialogState extends ConsumerState<WithdrawDialog> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _accountController = TextEditingController();
@@ -112,7 +112,7 @@ class _WithdrawDialogState extends State<WithdrawDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final uC = store.uC;
     return AlertDialog(
       title: Text(t.invite.withdraw.title),

@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/types/plan.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/page/store/create_order.dart';
-import 'package:provider/provider.dart';
 import 'package:html/parser.dart' as html_parser;
 
-class ItemCard extends StatelessWidget {
+class ItemCard extends ConsumerWidget {
   const ItemCard({
     super.key,
     required this.plan,
@@ -16,9 +17,9 @@ class ItemCard extends StatelessWidget {
   final Plan plan;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final uC = store.uC;
 
     return Container(

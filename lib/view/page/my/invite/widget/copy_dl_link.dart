@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/update_service.dart';
-import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 import 'dart:async';
 
-class CopyDlLinkButton extends StatefulWidget {
+class CopyDlLinkButton extends ConsumerStatefulWidget {
   const CopyDlLinkButton({
     super.key,
   });
@@ -15,7 +15,7 @@ class CopyDlLinkButton extends StatefulWidget {
   CopyDlLinkButtonState createState() => CopyDlLinkButtonState();
 }
 
-class CopyDlLinkButtonState extends State<CopyDlLinkButton> {
+class CopyDlLinkButtonState extends ConsumerState<CopyDlLinkButton> {
   bool _isCopied = false;
   String _copyMessage = '';
   Timer? _timer;
@@ -35,7 +35,7 @@ class CopyDlLinkButtonState extends State<CopyDlLinkButton> {
   }
 
   Future<void> _copyToClipboard() async {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     final info = await UpdateService.checkForUpdates(store, false);
     final downloadLink = info.downloadUrl;
 

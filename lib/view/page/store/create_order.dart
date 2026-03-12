@@ -1,27 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
-import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/types/plan.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/store/index.dart';
 import 'package:phantom/view/page/store/payment.dart';
 import 'package:phantom/view/page/store/widget/use_coupon.dart';
-import 'package:provider/provider.dart';
 
 final userService = UserService();
 
-class CreateOrder extends StatefulWidget {
+class CreateOrder extends ConsumerStatefulWidget {
   const CreateOrder({super.key, required this.plan});
   final Plan plan;
 
   @override
-  State<CreateOrder> createState() => _CreateOrderState();
+  ConsumerState<CreateOrder> createState() => _CreateOrderState();
 }
 
-class _CreateOrderState extends State<CreateOrder> {
+class _CreateOrderState extends ConsumerState<CreateOrder> {
   bool _isLoading = false;
   late String _selectedPeriod;
   dynamic totalPrice = 0;
@@ -70,7 +70,7 @@ class _CreateOrderState extends State<CreateOrder> {
 
   Widget payPeriod(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final uC = store.uC;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
@@ -135,7 +135,7 @@ class _CreateOrderState extends State<CreateOrder> {
 
   Widget _buildPrice(BuildContext context) {
     final p = widget.plan;
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final uC = store.uC;
     final theme = Theme.of(context);
     return Card(
@@ -337,7 +337,7 @@ class _CreateOrderState extends State<CreateOrder> {
     setState(() {
       _isLoading = true;
     });
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     final u = store.userInfo;
     if (u?.planId != 1) {
       await Future.delayed(const Duration(seconds: 2));

@@ -1,23 +1,23 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
-import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
 final authService = AuthService();
 
-class RegisterPage extends StatefulWidget {
+class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
 
   @override
-  State<RegisterPage> createState() => _RegisterPageState();
+  ConsumerState<RegisterPage> createState() => _RegisterPageState();
 }
 
-class _RegisterPageState extends State<RegisterPage> {
+class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _emailDomainController = TextEditingController();
@@ -39,7 +39,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final w = MediaQuery.of(context).size.width;
@@ -708,7 +708,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // 发送验证码
   Future<void> _sendEmailVerificationCode() async {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     String finalEmail = store.config?.emailWhitelistSuffix is int
         ? _emailController.text
         : '${_emailController.text}@${_emailDomainController.text}';
@@ -758,7 +758,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> _handleReg() async {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     if (_formKey.currentState!.validate()) {
       setState(() {
         _isLoading = true;
@@ -816,7 +816,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> _checkLogin() async {
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('token');
 

@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
-import 'package:phantom/store/index.dart';
-import 'package:provider/provider.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final userService = UserService();
 
-class ChangePwd extends StatefulWidget {
+class ChangePwd extends ConsumerStatefulWidget {
   const ChangePwd({super.key});
 
   @override
-  State<ChangePwd> createState() => _ChangePwdState();
+  ConsumerState<ChangePwd> createState() => _ChangePwdState();
 }
 
-class _ChangePwdState extends State<ChangePwd> {
+class _ChangePwdState extends ConsumerState<ChangePwd> {
   final _formKey = GlobalKey<FormState>();
   final _oldPwdController = TextEditingController();
   final _newPwdController = TextEditingController();
@@ -140,7 +140,7 @@ class _ChangePwdState extends State<ChangePwd> {
       _isLoading = true;
     });
     final prefs = await SharedPreferences.getInstance();
-    final store = Provider.of<GlobalStore>(context, listen: false);
+    final store = ref.read(globalStoreProvider);
     try {
       await userService.changePassword(
           _oldPwdController.text, _newPwdController.text);

@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/store/index.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
-import 'package:provider/provider.dart';
 
-class Stat extends StatefulWidget {
-  const Stat({bool o = true, bool t = true, super.key})
-      : _o = o,
-        _t = t;
+class Stat extends ConsumerStatefulWidget {
+  const Stat({bool o = true, bool t = true, super.key}) : _o = o, _t = t;
 
   final bool _o;
   final bool _t;
 
   @override
-  State<Stat> createState() => _StatState();
+  ConsumerState<Stat> createState() => _StatState();
 }
 
-class _StatState extends State<Stat> {
+class _StatState extends ConsumerState<Stat> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
@@ -31,7 +29,7 @@ class _StatState extends State<Stat> {
 
   Widget _buildOrder(BuildContext context, double w) {
     final ThemeData theme = Theme.of(context);
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final stat = store.stat[0];
 
     return stat != 0
@@ -45,8 +43,10 @@ class _StatState extends State<Stat> {
               trailing: TextButton(
                 onPressed: () {
                   store.toggleBottomNav();
-                  Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const MyOrder()))
+                  Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const MyOrder()),
+                      )
                       .then((_) => store.toggleBottomNav())
                       .then((_) => store.fetchStat());
                 },
@@ -62,7 +62,7 @@ class _StatState extends State<Stat> {
 
   Widget _buildTicket(BuildContext context, double w) {
     final ThemeData theme = Theme.of(context);
-    final store = Provider.of<GlobalStore>(context);
+    final store = ref.watch(globalStoreProvider);
     final stat = store.stat[1];
 
     return stat != 0
@@ -77,9 +77,11 @@ class _StatState extends State<Stat> {
                 onPressed: () {
                   store.toggleBottomNav();
                   Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const TicketListPage()))
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const TicketListPage(),
+                        ),
+                      )
                       .then((_) => store.toggleBottomNav())
                       .then((_) => store.fetchStat());
                 },

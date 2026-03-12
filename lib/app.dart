@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:phantom/core/localization/translations.dart';
 import 'package:phantom/services/tray.dart';
-import 'package:phantom/store/sb.dart';
 import 'package:phantom/view/auth/reset.dart';
 import 'package:phantom/view/page/my/invite/index.dart';
 import 'package:phantom/view/page/my/settings/index.dart';
 import 'package:phantom/view/page/daily_checkin/index.dart';
 import 'package:phantom/view/page/more/index.dart';
-import 'package:provider/provider.dart' as provider;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:phantom/store/providers.dart';
 import 'package:go_router/go_router.dart';
-import 'package:phantom/store/index.dart';
 import 'package:phantom/store/i18n.dart';
 import 'package:phantom/view/auth/login.dart';
 import 'package:phantom/view/auth/register.dart';
@@ -36,9 +34,7 @@ class UwU extends ConsumerWidget {
 }
 
 class PhantomApp extends ConsumerStatefulWidget {
-  const PhantomApp({
-    super.key,
-  });
+  const PhantomApp({super.key});
 
   @override
   ConsumerState<PhantomApp> createState() => _PhantomAppState();
@@ -48,11 +44,18 @@ final navigatorKey = GlobalKey<NavigatorState>();
 final appShellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'app shell');
 
 class _PhantomAppState extends ConsumerState<PhantomApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = _createRouter();
+  }
+
   @override
   Widget build(BuildContext context) {
-    _initApp(context);
-    final i18nManager = provider.Provider.of<I18nManager>(context);
-    final sb = provider.Provider.of<SingboxState>(context, listen: false);
+    final i18nManager = ref.watch(i18nManagerProvider);
+    final sb = ref.read(singboxStateProvider);
 
     TrayService().setSb(sb);
     return I18nProvider(
@@ -70,7 +73,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
             'Robot',
             'Noto Sans SC',
             'Droid Sans Fallback',
-            'Microsoft YaHei'
+            'Microsoft YaHei',
           ],
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
           useMaterial3: true,
@@ -95,15 +98,9 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
 
           return child;
         },
-        routerConfig: _createRouter(),
+        routerConfig: _router,
       ),
     );
-  }
-
-  Future<void> _initApp(BuildContext ctx) async {
-    // 基本初始化已经在 SplashPage 中完成
-    // 这里可以保留一些全局性的初始化逻辑
-    debugPrint('应用程序初始化');
   }
 
   GoRouter _createRouter() {
@@ -117,10 +114,8 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
         // 启动页面路由
         GoRoute(
           path: '/',
-          pageBuilder: (context, state) => FadeTransitionPage(
-            key: state.pageKey,
-            child: const SplashPage(),
-          ),
+          pageBuilder: (context, state) =>
+              FadeTransitionPage(key: state.pageKey, child: const SplashPage()),
         ),
 
         // 引导页面路由
@@ -136,9 +131,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
         ShellRoute(
           navigatorKey: GlobalKey<NavigatorState>(debugLabel: 'auth'),
           builder: (context, state, child) {
-            return Scaffold(
-              body: child,
-            );
+            return Scaffold(body: child);
           },
           routes: [
             GoRoute(
@@ -169,11 +162,10 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
         ShellRoute(
           navigatorKey: appShellNavigatorKey,
           builder: (context, state, child) {
-            final store = provider.Provider.of<GlobalStore>(context);
-            return ResponsiveLayout(
-              selectedIndex:
-                  paths.keys.firstWhere((k) => paths[k] == state.uri.path),
-              showBottomNav: store.showBottomNav,
+            return _AppShell(
+              selectedIndex: paths.keys.firstWhere(
+                (k) => paths[k] == state.uri.path,
+              ),
               child: child,
             );
           },
@@ -251,6 +243,23 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _AppShell extends ConsumerWidget {
+  const _AppShell({required this.selectedIndex, required this.child});
+
+  final int selectedIndex;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final store = ref.watch(globalStoreProvider);
+    return ResponsiveLayout(
+      selectedIndex: selectedIndex,
+      showBottomNav: store.showBottomNav,
+      child: child,
     );
   }
 }
