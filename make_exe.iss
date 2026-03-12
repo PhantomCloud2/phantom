@@ -23,7 +23,7 @@ WizardStyle=modern
 PrivilegesRequired=admin
 SetupIconFile=assets\images\app-installer.ico
 ;要求管理员权限
-PrivilegesRequiredOverridesAllowed=dialog commandline
+PrivilegesRequiredOverridesAllowed=commandline
 ;允许用户通过UAC对话框提升权限
 
 [Languages]
@@ -50,10 +50,17 @@ Name: "{autodesktop}\Nano"; Filename: "{app}\nano.exe"; IconFilename: "{app}\dat
 Type: filesandordirs; Name: "{userappdata}\test.vpm.pha"
 
 [Code]
+// GetDriveType 返回值：
+// 0 = 未知, 1 = 路径不存在, 2 = 可移动介质（软盘/U盘）,
+// 3 = 固定硬盘, 4 = 网络驱动器, 5 = 光驱, 6 = RAM 盘
+function GetDriveType(lpRootPathName: String): UINT;
+  external 'GetDriveTypeW@kernel32.dll stdcall';
+
 function GetDefaultDirName(Param: String): String;
 begin
-  if DirExists('D:\') then
-    Result := 'D:\Program Files\Nano'
+  // 仅当 D 盘是固定硬盘（类型 = 3）时才默认安装到 D 盘
+  if GetDriveType('D:\') = 3 then
+    Result := 'D:\Program Files\Phantom'
   else
     Result := ExpandConstant('{commonpf64}\Nano');
 end;

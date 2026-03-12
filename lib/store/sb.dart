@@ -79,6 +79,11 @@ class SingboxState extends ChangeNotifier {
     debugPrint(s.toString());
     status = s;
 
+    // 状态回到停止时自动清除冷却，避免按钮卡在 loading
+    if (s == const SingboxStatus.stopped()) {
+      _cd = false;
+    }
+
     // 更新后要通知
     notifyListeners();
   }
@@ -175,8 +180,23 @@ class SingboxState extends ChangeNotifier {
 
   // 启动
   Future<void> _start() async {
+    // 桌面平台：启动前检测端口是否被占用
+    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+      final port = AppSettings.listenPort.value;
+      if (await isPortInUse(port)) {
+        _updateStatus(const SingboxStatus.stopped());
+        _showErrorDialog(
+          t.proxies.launchFailed,
+          t.proxies.portInUse(port: port),
+          () {},
+        );
+        return;
+      }
+    }
+
     // 每次启动自增令牌，之前未完成的启动链会因令牌不符而放弃
     final myGeneration = ++_startGeneration;
+
     _updateStatus(const SingboxStatus.starting());
     await logToFile('Starting');
 

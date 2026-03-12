@@ -220,7 +220,8 @@
     "noPermit": "权限不足",
     "noPermitMsg": "应用缺少必要的系统权限，请检查 VPN 权限设置",
     "connectFailed": "连接服务失败",
-    "flowStatsLoading": "流量信息加载中"
+    "flowStatsLoading": "流量信息加载中",
+    "portInUse": "连接端口 ${port} 被其他程序占用，请关闭其他程序并重启电脑后重新连接！ "
   },
   "connection": {
     "tapToConnect": "点击连接",

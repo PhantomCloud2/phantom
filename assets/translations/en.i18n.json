@@ -220,7 +220,8 @@
     "noPermit": "No Permission",
     "noPermitMsg": "Application requires system VPN permission, please check VPN settings",
     "connectFailed": "Connection Failed",
-    "flowStatsLoading": "Flow Stats Loading"
+    "flowStatsLoading": "Flow Stats Loading",
+    "portInUse": "The connection port ${port} is being used by another program. Please close the other program and restart your computer before reconnecting"
   },
   "connection": {
     "tapToConnect": "Tap To Connect",
