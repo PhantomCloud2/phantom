@@ -14,10 +14,7 @@ List<Map<String, dynamic>> getFirstPrice(Plan item) {
   for (var i in item.toJson().keys) {
     if (periodText.containsKey(i)) {
       if (item.toJson()[i] != null) {
-        result.add({
-          'price': item.toJson()[i],
-          'period': i,
-        });
+        result.add({'price': item.toJson()[i], 'period': i});
       }
     }
   }
@@ -29,15 +26,14 @@ Future<Map<String, dynamic>> getBaseConfig() async {
 
   // 构建 UA，与 /api 请求相同
   final packageInfo = await PackageInfo.fromPlatform();
-  final ua = 'Phantom/${packageInfo.version} '
+  final ua =
+      'Phantom/${packageInfo.version} '
       '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})';
   for (int i = 0; i < serviceUrls.length; i++) {
     try {
       final res = await http.get(
         Uri.parse(serviceUrls[i]),
-        headers: {
-          'User-Agent': ua,
-        },
+        headers: {'User-Agent': ua},
       );
       if (res.statusCode == 200) {
         return jsonDecode(res.body);
@@ -110,4 +106,22 @@ String getDelayText(int delay) {
   return (delay > maxDelay || delay == 0)
       ? t.nodes.timeout
       : '${fakeDelay(delay)} ms';
+}
+
+// 检查端口是否已被占用
+Future<bool> isPortInUse(int port) async {
+  if (!Platform.isWindows && !Platform.isMacOS && !Platform.isLinux) {
+    return false;
+  }
+  try {
+    final server = await ServerSocket.bind(
+      InternetAddress.loopbackIPv4,
+      port,
+      shared: false,
+    );
+    await server.close();
+    return false;
+  } catch (_) {
+    return true;
+  }
 }
