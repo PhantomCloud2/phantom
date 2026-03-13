@@ -386,7 +386,7 @@ class SingboxState extends ChangeNotifier {
               "platform": {
                 "http_proxy": {
                   "enabled": true,
-                  "server": "127.0.0.1",
+                  "server": "0.0.0.0",
                   "server_port": AppSettings.listenPort.value,
                 },
               },
@@ -397,7 +397,7 @@ class SingboxState extends ChangeNotifier {
             {
               "type": "mixed",
               "tag": "mixed-in",
-              "listen": "127.0.0.1",
+              "listen": "0.0.0.0",
               "listen_port": AppSettings.listenPort.value,
               "set_system_proxy": true,
             },
