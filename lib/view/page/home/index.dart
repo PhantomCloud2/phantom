@@ -234,6 +234,12 @@ class _HomeViewState extends ConsumerState<HomeView> {
                         mainAxisSize: MainAxisSize.min,
                         children: [Stat()],
                       ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text(t.general.close),
+                        ),
+                      ],
                     ),
                   );
                 },

@@ -30,29 +30,45 @@ class _StatState extends ConsumerState<Stat> {
   Widget _buildOrder(BuildContext context, double w) {
     final ThemeData theme = Theme.of(context);
     final store = ref.watch(globalStoreProvider);
-    final stat = store.stat[0];
+    final stat = store.stat.isNotEmpty ? store.stat[0] : 0;
 
     return stat != 0
         ? Card(
-            elevation: 0.0,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: theme.colorScheme.error.withOpacity(0.5),
+                width: 1,
+              ),
+            ),
             margin: const EdgeInsets.symmetric(vertical: 6.0),
-            color: theme.colorScheme.errorContainer,
-            child: ListTile(
-              // leading: const Icon(Icons.error_outline),
-              title: Text(t.stats.unpaid),
-              trailing: TextButton(
-                onPressed: () {
-                  store.toggleBottomNav();
-                  Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const MyOrder()),
-                      )
-                      .then((_) => store.toggleBottomNav())
-                      .then((_) => store.fetchStat());
-                },
-                child: Text(
-                  t.stats.unpaidBtn,
-                  style: TextStyle(color: theme.colorScheme.error),
+            color: theme.colorScheme.errorContainer.withOpacity(0.4),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                store.toggleBottomNav();
+                Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MyOrder()),
+                    )
+                    .then((_) => store.toggleBottomNav())
+                    .then((_) => store.fetchStat());
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2.0),
+                child: ListTile(
+                  title: Text(
+                    t.stats.unpaid,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w400,
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                  trailing: Icon(
+                    Icons.chevron_right,
+                    color: theme.colorScheme.error,
+                  ),
                 ),
               ),
             ),
@@ -63,31 +79,46 @@ class _StatState extends ConsumerState<Stat> {
   Widget _buildTicket(BuildContext context, double w) {
     final ThemeData theme = Theme.of(context);
     final store = ref.watch(globalStoreProvider);
-    final stat = store.stat[1];
+    final stat = store.stat.length > 1 ? store.stat[1] : 0;
 
     return stat != 0
         ? Card(
-            elevation: 0.0,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: theme.colorScheme.primary.withOpacity(0.5),
+                width: 1,
+              ),
+            ),
             margin: const EdgeInsets.symmetric(vertical: 6.0),
-            color: theme.colorScheme.secondaryContainer,
-            child: ListTile(
-              // leading: const Icon(Icons.info_outline),
-              title: Text(t.stats.ticket(count: stat.toString())),
-              trailing: TextButton(
-                onPressed: () {
-                  store.toggleBottomNav();
-                  Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const TicketListPage(),
-                        ),
-                      )
-                      .then((_) => store.toggleBottomNav())
-                      .then((_) => store.fetchStat());
-                },
-                child: Text(
-                  t.stats.ticketBtn,
-                  style: TextStyle(color: theme.colorScheme.secondary),
+            color: theme.colorScheme.primaryContainer.withOpacity(0.4),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                store.toggleBottomNav();
+                Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TicketListPage()),
+                    )
+                    .then((_) => store.toggleBottomNav())
+                    .then((_) => store.fetchStat());
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2.0),
+                child: ListTile(
+                  title: Text(
+                    t.stats.ticket(count: stat.toString()),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w400,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+
+                  trailing: Icon(
+                    Icons.chevron_right,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
               ),
             ),
