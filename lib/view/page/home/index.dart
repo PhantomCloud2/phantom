@@ -6,6 +6,7 @@ import 'package:phantom/store/index.dart';
 import 'package:phantom/store/sb.dart';
 import 'package:phantom/store/providers.dart';
 import 'package:phantom/types/user.dart';
+import 'package:phantom/view/page/home/question/index.dart';
 import 'package:phantom/view/page/home/widget/data_card.dart';
 import 'package:phantom/view/page/home/widget/stat.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
@@ -217,7 +218,21 @@ class _HomeViewState extends ConsumerState<HomeView> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
-        toolbarHeight: 0.0,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            tooltip: t.questions.pageTitle,
+            onPressed: () {
+              store.toggleBottomNav();
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const QuestionsPage()),
+              ).then((_) => store.toggleBottomNav());
+            },
+            icon: const Icon(Icons.help_outline_outlined),
+          ),
+        ],
       ),
 
       // backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),

@@ -184,6 +184,39 @@
       "trafficResetText": "Used traffic will reset in ${days} days"
     }
   },
+  "questions": {
+    "pageTitle": "Q&A",
+    "faqList": [
+      {
+        "q": "What should I do if all nodes show red?",
+        "a": "First turn off Wi-Fi and switch to mobile data, then disconnect and tap the connect button again. (If your carrier is blocking it, you may need to wait 5–15 minutes before disconnecting and reconnecting.)"
+      },
+      {
+        "q": "Why does nothing happen when tapping the button on Android?",
+        "a": "When opening the app for the first time, you need to grant notification permission. In your phone's VPN settings, if another VPN app has Always-on VPN enabled, turn it off. Some campus VPN clients also need to be manually disabled, otherwise conflicts may prevent startup."
+      },
+      {
+        "q": "What if I get a connection error on PC?",
+        "a": "PC connection errors are usually caused by antivirus software not being fully disabled or other software occupying the VPN port. Close all software and restart your computer, then reopen the client and reconnect (if you have startup apps enabled, fully exit other software first). If the error message contains 'IPv6', it means IPv6 is not enabled on your network adapter."
+      },
+      {
+        "q": "What if initialization fails on PC?",
+        "a": "If initialization fails and the server cannot be reached, it is usually because a required certificate is missing or there is a network issue on your computer. Follow the official usage guide to install the certificate, then restart the app and try again. If it still fails, try using your phone's mobile hotspot for the computer."
+      },
+      {
+        "q": "Why can't nodes with the suffix '(Traffic)' connect?",
+        "a": "Nodes with the '(Traffic)' suffix are IPv6 nodes. If your local network does not support IPv6, connection may fail. Switch to mobile data, then disconnect and reconnect to try again. (About 80% of mobile data networks already support IPv6.)"
+      },
+      {
+        "q": "What if xxx.dll error appears when starting on PC?",
+        "a": "This is caused by a missing Microsoft Visual C++ runtime library. Download and install it from the usage guide, then restart the app."
+      },
+      {
+        "q": "What if the app crashes on Mac?",
+        "a": "On Mac, you need to trust the app in system settings first. After minimizing, the app icon appears in the top menu bar (it may be hidden if there are too many icons). If it still crashes, try restarting your Mac. If it still crashes after restart, uninstall and reinstall the app."
+      }
+    ]
+  },
   "my": {
     "noBuy": "No purchased",
     "expTime": "Expiration Time",
