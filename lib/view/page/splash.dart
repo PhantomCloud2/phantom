@@ -5,6 +5,7 @@ import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/index.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
@@ -78,8 +79,31 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme color = theme.colorScheme;
+    final store = ref.watch(globalStoreProvider);
     return Scaffold(
       backgroundColor: color.surface,
+      floatingActionButton: _errorMessage != null
+          ? FloatingActionButton(
+              tooltip: t.menu.more.support.cs,
+              onPressed: () async {
+                final queryParameters = {
+                  'email': '',
+                  'Plan': '',
+                  'Balance': '',
+                  'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
+                    0 * 1000,
+                  ).toString().split('.')[0],
+                  'UsedTraffic': "",
+                  'AllTraffic': "",
+                };
+                final u = Uri.parse(
+                  store.chatUrl,
+                ).replace(queryParameters: queryParameters);
+                await launchUrl(u, mode: LaunchMode.platformDefault);
+              },
+              child: const Icon(Icons.support_agent_outlined),
+            )
+          : null,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -118,10 +142,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 32),
                 child: Text(
                   _errorMessage!,
-                  style: TextStyle(
-                    color: color.error,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: color.error, fontSize: 14),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -135,11 +156,9 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                 },
                 icon: const Icon(Icons.refresh),
                 label: Text(t.general.retry),
-              )
-            ] else
-              CircularProgressIndicator(
-                color: color.primary,
               ),
+            ] else
+              CircularProgressIndicator(color: color.primary),
           ],
         ),
       ),
