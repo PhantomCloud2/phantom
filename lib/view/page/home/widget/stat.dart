@@ -18,16 +18,15 @@ class Stat extends ConsumerStatefulWidget {
 class _StatState extends ConsumerState<Stat> {
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
     return Column(
       children: [
-        if (widget._o) _buildOrder(context, w),
-        if (widget._t) _buildTicket(context, w),
+        if (widget._o) _buildOrder(context),
+        if (widget._t) _buildTicket(context),
       ],
     );
   }
 
-  Widget _buildOrder(BuildContext context, double w) {
+  Widget _buildOrder(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final store = ref.watch(globalStoreProvider);
     final stat = store.stat.isNotEmpty ? store.stat[0] : 0;
@@ -76,7 +75,7 @@ class _StatState extends ConsumerState<Stat> {
         : const SizedBox();
   }
 
-  Widget _buildTicket(BuildContext context, double w) {
+  Widget _buildTicket(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final store = ref.watch(globalStoreProvider);
     final stat = store.stat.length > 1 ? store.stat[1] : 0;
