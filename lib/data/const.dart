@@ -208,4 +208,5 @@ const Map<String, String> countryCodes = {
   '狮城': 'SG',
   '西美': 'US',
   '马来': 'MY',
+  '东京': 'JP',
 };
