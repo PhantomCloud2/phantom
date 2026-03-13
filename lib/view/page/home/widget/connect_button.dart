@@ -24,12 +24,10 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
   late AnimationController _pulseController;
   late AnimationController _rotationController;
   late AnimationController _scaleController;
-  late AnimationController _rippleController;
 
   late Animation<double> _pulseAnimation;
   late Animation<double> _rotationAnimation;
   late Animation<double> _scaleAnimation;
-  late Animation<double> _rippleAnimation;
 
   // 防止 onTap 异步逻辑被并发重入
   bool _isTapping = false;
@@ -54,11 +52,6 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
       vsync: this,
     );
 
-    _rippleController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
-      vsync: this,
-    );
-
     // 初始化动画
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
@@ -71,10 +64,6 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
     _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
       CurvedAnimation(parent: _scaleController, curve: Curves.easeInOut),
     );
-
-    _rippleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _rippleController, curve: Curves.easeOut),
-    );
   }
 
   @override
@@ -84,12 +73,15 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
   }
 
   /// 根据 VPN 连接状态控制脉冲动画：
-  ///   - stopped（且无 cd 冷却）→ 停止，空闲时不消耗 CPU
-  ///   - starting / stopping / started → 运行（loading 分支的圆点和连接状态的外圈都依赖它）
+  ///   - 非 loading 状态 → 停止，空闲时不消耗 CPU
+  ///   - starting / stopping / cd → 运行（loading 分支的圆点依赖它）
   void _syncPulseAnimation() {
     final sb = ref.read(singboxStateProvider);
-    final isTrulyIdle = sb.status == const SingboxStatus.stopped() && !sb.cd;
-    if (isTrulyIdle) {
+    final isLoading =
+        sb.status == const SingboxStatus.starting() ||
+        sb.status == const SingboxStatus.stopping() ||
+        sb.cd;
+    if (!isLoading) {
       if (_pulseController.isAnimating) {
         _pulseController.stop();
         _pulseController.value = 0.0;
@@ -106,7 +98,6 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
     _pulseController.dispose();
     _rotationController.dispose();
     _scaleController.dispose();
-    _rippleController.dispose();
     super.dispose();
   }
 
@@ -147,51 +138,6 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // 外层脉冲光环 —— 独立 AnimatedBuilder，仅在连接状态下以 60fps 刷新，
-          // 其他状态下 _pulseController 已停止，不产生额外帧。
-          if (isStared && !isLoading)
-            AnimatedBuilder(
-              animation: _pulseAnimation,
-              builder: (context, _) => Transform.scale(
-                scale: _pulseAnimation.value,
-                child: Container(
-                  width: widget.iconSize + 50,
-                  height: widget.iconSize + 50,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: color.primary.withOpacity(0.3),
-                      width: 2,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-          // 点击连接时的扩散圆环 —— 独立 AnimatedBuilder，仅在触发后短暂运行
-          AnimatedBuilder(
-            animation: _rippleAnimation,
-            builder: (context, _) {
-              if (_rippleAnimation.value <= 0) return const SizedBox.shrink();
-              return Transform.scale(
-                scale: _rippleAnimation.value * 2,
-                child: Container(
-                  width: widget.iconSize + 40,
-                  height: widget.iconSize + 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: color.primary.withOpacity(
-                        (1 - _rippleAnimation.value).clamp(0.0, 1.0),
-                      ),
-                      width: 3,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-
           // 主要按钮容器 —— 仅在 Provider 状态变化时重建，不受动画帧影响
           Container(
             decoration: BoxDecoration(
@@ -312,12 +258,7 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
                                 },
                               );
                             } else {
-                              // 成功连接时触发扩散动画
                               if (!isStared && !isStarting) {
-                                _rippleController.forward().then((_) {
-                                  _rippleController.reset();
-                                });
-
                                 sb.cd = true;
                                 debugPrint('isLoading: $isLoading');
                                 await Future.delayed(
