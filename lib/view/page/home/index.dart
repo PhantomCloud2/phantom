@@ -220,6 +220,25 @@ class _HomeViewState extends ConsumerState<HomeView> {
         backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
         elevation: 0,
         automaticallyImplyLeading: false,
+        leading: store.isLogin && store.stat.isNotEmpty
+            ? IconButton(
+                icon: const Icon(Icons.notifications_active_outlined),
+                color: theme.colorScheme.error,
+                tooltip: t.home.notify,
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: Text(t.home.notify),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [Stat()],
+                      ),
+                    ),
+                  );
+                },
+              )
+            : null,
         actions: [
           IconButton(
             tooltip: t.questions.pageTitle,
@@ -288,12 +307,6 @@ class _HomeViewState extends ConsumerState<HomeView> {
                           const SizedBox(height: 16),
                         ],
                         if (store.isLogin) ...[
-                          // 订单、工单信息
-                          if (store.stat.isNotEmpty) ...[
-                            const Stat(),
-                            const SizedBox(height: 20),
-                          ],
-
                           if (!needsScroll)
                             const Spacer()
                           else

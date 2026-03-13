@@ -38,7 +38,7 @@ class _StatState extends ConsumerState<Stat> {
             margin: const EdgeInsets.symmetric(vertical: 6.0),
             color: theme.colorScheme.errorContainer,
             child: ListTile(
-              leading: const Icon(Icons.error_outline),
+              // leading: const Icon(Icons.error_outline),
               title: Text(t.stats.unpaid),
               trailing: TextButton(
                 onPressed: () {
@@ -71,7 +71,7 @@ class _StatState extends ConsumerState<Stat> {
             margin: const EdgeInsets.symmetric(vertical: 6.0),
             color: theme.colorScheme.secondaryContainer,
             child: ListTile(
-              leading: const Icon(Icons.info_outline),
+              // leading: const Icon(Icons.info_outline),
               title: Text(t.stats.ticket(count: stat.toString())),
               trailing: TextButton(
                 onPressed: () {

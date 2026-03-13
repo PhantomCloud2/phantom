@@ -182,7 +182,8 @@
       "remainingTraffic": "Remaining Traffic",
       "pleaseRecharge": "Please recharge in time",
       "trafficResetText": "Used traffic will reset in ${days} days"
-    }
+    },
+    "notify": "Notifications"
   },
   "questions": {
     "pageTitle": "Q&A",

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/store/providers.dart';
 
 class QuestionsPage extends ConsumerStatefulWidget {
   const QuestionsPage({super.key});

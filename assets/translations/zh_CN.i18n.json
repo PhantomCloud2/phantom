@@ -182,7 +182,8 @@
       "remainingTraffic": "剩余流量",
       "pleaseRecharge": "请及时充值",
       "trafficResetText": "已用流量将在 ${days} 天后重置"
-    }
+    },
+    "notify": "通知"
   },
   "questions": {
     "pageTitle": "常见问题",
