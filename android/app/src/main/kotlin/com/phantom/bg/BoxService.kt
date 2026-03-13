@@ -94,6 +94,7 @@ class BoxService(
     private val binder = ServiceBinder(status)
     private val notification = ServiceNotification(status, service)
     private var commandServer: CommandServer? = null
+    private var boxService: io.nekohasekai.libbox.BoxService? = null
     private var receiverRegistered = false
     private var activeProfileName = ""
     // Serializes all service lifecycle IO work (start / reload / stop).
@@ -119,7 +120,7 @@ class BoxService(
     }
 
     private fun startCommandServer() {
-        val commandServer = CommandServer(this, platformInterface)
+        val commandServer = CommandServer(this, 0)
         try {
             commandServer.start()
         } catch (e: Exception) {
@@ -156,13 +157,22 @@ class BoxService(
             // already running the cleanup path - just return and let it finish.
             val cs = commandServer ?: return
             try {
-                cs.startOrReloadService(selectedConfig, io.nekohasekai.libbox.OverrideOptions())
+                val oldService = boxService
+                if (oldService != null) {
+                    runCatching { oldService.close() }
+                    Seq.destroyRef(oldService.refnum)
+                    boxService = null
+                }
+                val newService = Libbox.newService(selectedConfig, platformInterface)
+                cs.setService(newService)
+                newService.start()
+                boxService = newService
             } catch (e: Exception) {
                 stopAndAlert(Alert.CreateService, e.message)
                 return
             }
 
-            if (cs.needWIFIState()) {
+            if (boxService?.needWIFIState() == true) {
                 val wifiPermission = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                     android.Manifest.permission.ACCESS_FINE_LOCATION
                 } else {
@@ -222,9 +232,9 @@ class BoxService(
     @RequiresApi(Build.VERSION_CODES.M)
     private fun serviceUpdateIdleMode() {
         if (Application.powerManager.isDeviceIdleMode) {
-            commandServer?.pause()
+            boxService?.pause()
         } else {
-            commandServer?.wake()
+            boxService?.wake()
         }
     }
 
@@ -249,8 +259,12 @@ class BoxService(
                 fileDescriptor?.close()
                 fileDescriptor = null
                 if (!serviceAlreadyStopped) {
-                    runCatching { commandServer?.closeService() }
+                    boxService?.let {
+                        runCatching { it.close() }
+                        Seq.destroyRef(it.refnum)
+                    }
                 }
+                boxService = null
                 DefaultNetworkMonitor.stop()
                 commandServer?.apply {
                     runCatching { close() }
@@ -266,16 +280,19 @@ class BoxService(
         }
     }
 
-    override fun serviceStop() {
+    override fun postServiceClose() {
         GlobalScope.launch(Dispatchers.Main) {
             stopService(serviceAlreadyStopped = true)
         }
     }
 
-    override fun writeDebugMessage(message: String) {}
-
     private suspend fun stopAndAlert(type: Alert, message: String? = null) {
         Settings.startedByUser = false
+        boxService?.let {
+            runCatching { it.close() }
+            Seq.destroyRef(it.refnum)
+        }
+        boxService = null
         commandServer?.apply {
             runCatching { close() }
             Seq.destroyRef(refnum)

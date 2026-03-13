@@ -9,16 +9,12 @@ import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.IBinder
-import android.os.Process
-import com.phantom.Application
 import com.phantom.ktx.toIpPrefix
-import io.nekohasekai.libbox.ConnectionOwner
 import io.nekohasekai.libbox.Notification
 import io.nekohasekai.libbox.TunOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import java.net.InetSocketAddress
 
 class VPNService : VpnService(), PlatformInterfaceWrapper {
     private val service = BoxService(this, this)
@@ -52,35 +48,6 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
 
     var systemProxyAvailable = false
     var systemProxyEnabled = false
-
-    // findConnectionOwner 实现
-    override fun findConnectionOwner(
-        ipProtocol: Int,
-        sourceAddress: String,
-        sourcePort: Int,
-        destinationAddress: String,
-        destinationPort: Int
-    ): ConnectionOwner {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            try {
-                val uid = Application.connectivity.getConnectionOwnerUid(
-                    ipProtocol,
-                    InetSocketAddress(sourceAddress, sourcePort),
-                    InetSocketAddress(destinationAddress, destinationPort)
-                )
-                if (uid != Process.INVALID_UID) {
-                    val owner = ConnectionOwner()
-                    owner.userId = uid
-                    val packages = Application.packageManager.getPackagesForUid(uid)
-                    if (!packages.isNullOrEmpty()) {
-                        owner.androidPackageName = packages[0]
-                    }
-                    return owner
-                }
-            } catch (_: Exception) {}
-        }
-        error("android: connection owner not found")
-    }
 
     override fun sendNotification(notification: io.nekohasekai.libbox.Notification) {
         

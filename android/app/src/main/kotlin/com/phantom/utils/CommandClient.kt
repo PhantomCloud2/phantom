@@ -4,9 +4,8 @@ import go.Seq
 import io.nekohasekai.libbox.CommandClient as LibboxCommandClient
 import io.nekohasekai.libbox.CommandClientHandler
 import io.nekohasekai.libbox.CommandClientOptions
-import io.nekohasekai.libbox.ConnectionEvents
+import io.nekohasekai.libbox.Connections
 import io.nekohasekai.libbox.Libbox
-import io.nekohasekai.libbox.LogIterator
 import io.nekohasekai.libbox.OutboundGroup
 import io.nekohasekai.libbox.OutboundGroupIterator
 import io.nekohasekai.libbox.StatusMessage
@@ -52,11 +51,11 @@ open class CommandClient(
         disconnect()
         val options = CommandClientOptions()
         when (connectionType) {
-            ConnectionType.Status -> options.addCommand(Libbox.CommandStatus)
-            ConnectionType.Groups -> options.addCommand(Libbox.CommandGroup)
-            ConnectionType.Log -> options.addCommand(Libbox.CommandLog)
-            ConnectionType.ClashMode -> options.addCommand(Libbox.CommandClashMode)
-            ConnectionType.GroupOnly -> options.addCommand(Libbox.CommandGroup)
+            ConnectionType.Status -> options.command = Libbox.CommandStatus
+            ConnectionType.Groups -> options.command = Libbox.CommandGroup
+            ConnectionType.Log -> options.command = Libbox.CommandLog
+            ConnectionType.ClashMode -> options.command = Libbox.CommandClashMode
+            ConnectionType.GroupOnly -> options.command = Libbox.CommandGroup
         }
         options.statusInterval = 1 * 1000 * 1000 * 1000
         val commandClient = LibboxCommandClient(clientHandler, options)
@@ -118,11 +117,11 @@ open class CommandClient(
             handler.clearLogs()
         }
 
-        override fun writeLogs(messageList: LogIterator?) {
+        override fun writeLogs(messageList: StringIterator?) {
             if (messageList == null) return
             val messages = mutableListOf<String>()
             while (messageList.hasNext()) {
-                messages.add(messageList.next().message)
+                messages.add(messageList.next())
             }
             handler.appendLogs(messages)
         }
@@ -139,9 +138,7 @@ open class CommandClient(
             handler.updateClashMode(newMode)
         }
 
-        override fun setDefaultLogLevel(level: Int) {}
-
-        override fun writeConnectionEvents(message: ConnectionEvents?) {}
+        override fun writeConnections(message: Connections?) {}
     }
 
 }
