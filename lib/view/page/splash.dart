@@ -82,7 +82,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     final store = ref.watch(globalStoreProvider);
     return Scaffold(
       backgroundColor: color.surface,
-      floatingActionButton: _errorMessage != null
+      floatingActionButton: (_errorMessage != null && store.chatUrl.isNotEmpty)
           ? FloatingActionButton(
               tooltip: t.menu.more.support.cs,
               onPressed: () async {
@@ -109,19 +109,8 @@ class _SplashPageState extends ConsumerState<SplashPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // 应用logo
-            Icon(
-              Icons.rocket_launch,
-              size: 120,
-              color: color.primary,
-              shadows: [
-                Shadow(
-                  color: color.primary.withOpacity(0.3),
-                  offset: const Offset(-2.0, 2.0),
-                  blurRadius: 15.0,
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
+            Image.asset('assets/images/logo-t.png', width: 100, height: 100),
+            const SizedBox(height: 6),
             Text(
               'Phantom',
               style: TextStyle(
