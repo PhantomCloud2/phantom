@@ -220,7 +220,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
         backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.3),
         elevation: 0,
         automaticallyImplyLeading: false,
-        leading: store.isLogin && store.stat.isNotEmpty
+        leading:
+            store.isLogin &&
+                store.stat.isNotEmpty &&
+                store.stat.length >= 2 &&
+                (store.stat[0] != 0 || store.stat[1] != 0)
             ? IconButton(
                 icon: const Icon(Icons.notifications_active_outlined),
                 color: theme.colorScheme.error,
