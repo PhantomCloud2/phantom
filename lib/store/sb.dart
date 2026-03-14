@@ -612,7 +612,7 @@ class SingboxState extends ChangeNotifier {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (_selected != "智能首选")
-                CountryFlagIcon(nodeTag: _selected, height: 20, width: 28)
+                CountryFlagIcon(nodeTag: _selected, height: 24, width: 24)
               else
                 CircleAvatar(
                   key: ValueKey(_selected),

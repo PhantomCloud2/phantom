@@ -28,11 +28,7 @@ class CountryFlagIcon extends StatelessWidget {
     if (countryCode.isNotEmpty) {
       return CountryFlag.fromCountryCode(
         countryCode,
-        theme: ImageTheme(
-          height: height == 0 ? null : height,
-          width: width == 0 ? null : width,
-          shape: shape,
-        ),
+        theme: ImageTheme(height: height, width: width, shape: shape),
       );
     } else {
       // 如果找不到国家代码，显示一个默认的全球图标

@@ -97,7 +97,7 @@ class _NodesPageState extends ConsumerState<NodesPage> {
 
                 // 国旗图标
                 if (item.tag != "智能首选")
-                  CountryFlagIcon(nodeTag: item.tag, height: 20, width: 28)
+                  CountryFlagIcon(nodeTag: item.tag, height: 24, width: 24)
                 else
                   CircleAvatar(
                     key: ValueKey(item.tag),
