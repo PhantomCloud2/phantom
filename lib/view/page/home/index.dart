@@ -264,8 +264,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // 当屏幕高度小于600时启用滚动
-            final needsScroll = constraints.maxHeight < 555;
+            // 当屏幕高度小于400时启用滚动
+            final needsScroll = constraints.maxHeight < 400;
             final isWideScreen = constraints.maxWidth >= 528;
             final isVeryWideScreen = constraints.maxWidth >= 768;
 
