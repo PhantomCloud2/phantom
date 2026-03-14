@@ -23,9 +23,10 @@ Map<String, String> orderStatusText = {
 const serviceUrls = [
   // 'https://amaoe.wihebook.me/u.json',
   // 'http://192.168.1.230/u.json',
-  'https://8.217.204.148/api/u.json',
-  'https://phantomapi.oss-ap-northeast-1.aliyuncs.com/u.json',
-  'http://8.217.204.148:8080/u.json',
+  'https://47.76.194.59/u.json',
+  'https://nanoapi.oss-ap-northeast-1.aliyuncs.com/u.json',
+  'http://47.76.194.59:8080/u.json',
+  'https://54.37.159.199/u_nano.json',
 ];
 
 const Map<String, String> countryCodes = {

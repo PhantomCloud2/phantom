@@ -25,7 +25,7 @@ class TrayService with TrayListener, WindowListener {
     );
 
     // 设置托盘提示文本
-    await trayManager.setToolTip('Phantom');
+    await trayManager.setToolTip('Nano');
 
     // 设置托盘菜单
     Menu menu = Menu(

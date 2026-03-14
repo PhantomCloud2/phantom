@@ -4,7 +4,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "Phantom Packages",
+    name: "Nano Packages",
     platforms: [
         // Minimum platform version
         .iOS(.v15)

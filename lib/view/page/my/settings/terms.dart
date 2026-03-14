@@ -11,7 +11,7 @@ class TermsPage extends StatefulWidget {
 
 class _TermsPageState extends State<TermsPage> {
   PackageInfo? p;
-  String appName = "Phantom";
+  String appName = "Nano";
 
   @override
   void initState() {
@@ -21,7 +21,7 @@ class _TermsPageState extends State<TermsPage> {
 
   _initPackageInfo() async {
     p = await PackageInfo.fromPlatform();
-    appName = p?.appName ?? "Phantom";
+    appName = p?.appName ?? "Nano";
 
     setState(() {});
   }

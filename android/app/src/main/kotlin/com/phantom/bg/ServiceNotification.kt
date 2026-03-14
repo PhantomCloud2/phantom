@@ -53,7 +53,7 @@ class ServiceNotification(
         return NotificationCompat.Builder(service, NOTIFICATION_CHANNEL)
             .setShowWhen(false)
             .setOngoing(true)
-            .setContentTitle("Phantom")
+            .setContentTitle("Nano")
             .setOnlyAlertOnce(true)
             .setSmallIcon(R.drawable.ic_notification)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -77,7 +77,7 @@ class ServiceNotification(
     fun show(profileName: String, @StringRes contentTextId: Int) {
         createNotificationChannelIfNeeded()
         val notification = notificationBuilder
-            .setContentTitle(profileName.takeIf { it.isNotBlank() } ?: "Phantom")
+            .setContentTitle(profileName.takeIf { it.isNotBlank() } ?: "Nano")
             .setContentText(service.getString(contentTextId))
             .build()
         service.startForeground(NOTIFICATION_ID, notification)
@@ -85,7 +85,7 @@ class ServiceNotification(
 
     private fun createNotificationChannelIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(NOTIFICATION_CHANNEL, "phantom service", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(NOTIFICATION_CHANNEL, "nano service", NotificationManager.IMPORTANCE_LOW)
             Application.notification.createNotificationChannel(channel)
         }
     }

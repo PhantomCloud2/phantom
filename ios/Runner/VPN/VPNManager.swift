@@ -124,7 +124,7 @@ class VPNManager: ObservableObject {
         proto.providerBundleIdentifier = Bundle.main.baseBundleIdentifier + ".PacketTunnel"
         proto.serverAddress = "localhost"
         newManager.protocolConfiguration = proto
-        newManager.localizedDescription = "Phantom"
+        newManager.localizedDescription = "Nano"
         try await newManager.saveToPreferences()
         try await newManager.loadFromPreferences()
         self.manager = newManager

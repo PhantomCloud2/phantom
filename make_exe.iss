@@ -5,18 +5,18 @@
 ; 注: AppId的值为单独标识该应用程序。
 ; 不要为其他安装程序使用相同的AppId值。
 ; (生成新的GUID，点击 工具|在IDE中生成GUID。)
-AppId={{69C04C06-8471-4A54-AA9E-A270CBF0A6B6}}
-AppName=Phantom
+AppId={{EDF76BA5-A524-4A78-81DA-98138E2E59DD}}
+AppName=Nano
 AppVersion=1.0.6
 VersionInfoVersion=1.0.6
-AppCopyright=Copyright © 2025 Phantom. All rights reserved.
-AppPublisher=Phantom
+AppCopyright=Copyright © 2025 Nano. All rights reserved.
+AppPublisher=Nano
 DefaultDirName={code:GetDefaultDirName}
-DefaultGroupName=Phantom
+DefaultGroupName=Nano
 AllowNoIcons=yes 
 DisableProgramGroupPage=yes
 OutputDir=.\build
-OutputBaseFilename=phantom_win_amd64_setup
+OutputBaseFilename=nano_win_amd64_setup
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
@@ -40,11 +40,11 @@ Source: "libcronet.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist
 ; 注意: 不要在任何共享系统文件上使用"Flags: ignoreversion"
 
 [Icons]
-Name: "{autoprograms}\Phantom"; Filename: "{app}\phantom.exe"; IconFilename: "{app}\data\flutter_assets\assets\images\app-logo.ico"
-Name: "{autodesktop}\Phantom"; Filename: "{app}\phantom.exe"; IconFilename: "{app}\data\flutter_assets\assets\images\app-logo.ico"; Tasks: desktopicon
+Name: "{autoprograms}\Nano"; Filename: "{app}\nano.exe"; IconFilename: "{app}\data\flutter_assets\assets\images\app-logo.ico"
+Name: "{autodesktop}\Nano"; Filename: "{app}\nano.exe"; IconFilename: "{app}\data\flutter_assets\assets\images\app-logo.ico"; Tasks: desktopicon
 
 ; [Run]
-; Filename: "{app}\phantom.exe"; Description: "{cm:LaunchProgram,Phantom}"; Flags: nowait postinstall skipifsilent
+; Filename: "{app}\nano.exe"; Description: "{cm:LaunchProgram,Nano}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{userappdata}\test.vpm.pha"
@@ -62,7 +62,7 @@ begin
   if GetDriveType('D:\') = 3 then
     Result := 'D:\Program Files\Phantom'
   else
-    Result := ExpandConstant('{commonpf64}\Phantom');
+    Result := ExpandConstant('{commonpf64}\Nano');
 end;
 
 function IsAppRunning(const FileName: string): Boolean;
@@ -85,9 +85,9 @@ end;
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
-  if IsAppRunning('phantom.exe') then
+  if IsAppRunning('nano.exe') then
   begin
-      MsgBox('检测到 Phantom 程序正在运行，请手动关闭后重新运行卸载程序。', mbConfirmation, MB_YESNO)
+      MsgBox('检测到 Nano 程序正在运行，请手动关闭后重新运行卸载程序。', mbConfirmation, MB_YESNO)
       Result := False;
   end;
 end;

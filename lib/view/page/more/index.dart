@@ -7,7 +7,7 @@ import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const _officialChannelUrl = 'https://t.me/+4lJv0rPdfJVjNzQ1';
+const _officialChannelUrl = 'https://t.me/+KkJpoRlvXbgzZDc1';
 
 class MorePage extends ConsumerStatefulWidget {
   const MorePage({super.key});

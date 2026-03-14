@@ -80,7 +80,7 @@ Future<void> main() async {
       win.minSize = minSize;
       win.size = initialSize;
       win.alignment = Alignment.center;
-      win.title = "Phantom";
+      win.title = "Nano";
       win.show();
     });
   }

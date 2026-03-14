@@ -232,7 +232,7 @@ class SingboxState extends ChangeNotifier {
     String modifiedConfig = _patchConfigForPlatform(config);
 
     final restartResult = await _singboxService
-        .restart(modifiedConfig, 'Phantom', false)
+        .restart(modifiedConfig, 'Nano', false)
         .run();
 
     cd = false;
@@ -292,7 +292,7 @@ class SingboxState extends ChangeNotifier {
     String modifiedConfig = _patchConfigForPlatform(config);
 
     final startResult = await _singboxService
-        .start(modifiedConfig, 'Phantom', false)
+        .start(modifiedConfig, 'Nano', false)
         .run();
     cd = false;
     notifyListeners();
@@ -379,7 +379,7 @@ class SingboxState extends ChangeNotifier {
               "tag": "tun-in",
               "stack": "mixed",
               "mtu": 9000,
-              "interface_name": Platform.isMacOS ? "" : "Phantom",
+              "interface_name": Platform.isMacOS ? "" : "Nano",
               "address": ["172.19.0.0/30", "fdfe:dcba:9876::0/126"],
               "auto_route": true,
               "strict_route": true,

@@ -112,7 +112,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
             Image.asset('assets/images/logo-t.png', width: 100, height: 100),
             const SizedBox(height: 6),
             Text(
-              'Phantom',
+              'Nano',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.normal,

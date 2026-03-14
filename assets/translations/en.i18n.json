@@ -1,6 +1,6 @@
 {
   "general": {
-    "appTitle": "Phantom",
+    "appTitle": "Nano",
     "back": "Back",
     "reset": "Reset",
     "toggle": {
@@ -355,7 +355,7 @@
   },
   "invite": {
     "pageTitle": "Invite Friends",
-    "description": "When your friends install Phantom and fill in your invitation code during registration, the invitation is successful. You will receive",
+    "description": "When your friends install Nano and fill in your invitation code during registration, the invitation is successful. You will receive",
     "commissionRate": " commission from your friends' recharge amount. The commission balance will be automatically credited to your commission balance after system confirmation.",
     "copyInviteCode": "Copy Invite Code",
     "copyInviteLink": "Copy Invite Link",
