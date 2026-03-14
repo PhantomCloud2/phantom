@@ -52,7 +52,6 @@ class LoginPageState extends ConsumerState<LoginPage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final isWideScreen = constraints.maxWidth > 600;
-              debugPrint('constraints: $constraints');
               final cardWidth = authCardWidth(constraints);
 
               return Center(
