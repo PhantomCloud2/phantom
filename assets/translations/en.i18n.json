@@ -213,8 +213,8 @@
         "a": "This is caused by a missing Microsoft Visual C++ runtime library. Download and install it from the usage guide, then restart the app."
       },
       {
-        "q": "What if the app crashes on Mac?",
-        "a": "On Mac, you need to trust the app in system settings first. After minimizing, the app icon appears in the top menu bar (it may be hidden if there are too many icons). If it still crashes, try restarting your Mac. If it still crashes after restart, uninstall and reinstall the app."
+        "q": "What if the app crashes on MacOS?",
+        "a": "On MacOS, you need to trust the app in system settings first. After minimizing, the app icon appears in the top menu bar (it may be hidden if there are too many icons). If it still crashes, try restarting your Mac. If it still crashes after restart, uninstall and reinstall the app."
       }
     ]
   },
