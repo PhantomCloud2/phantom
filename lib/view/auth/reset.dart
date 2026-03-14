@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
 import 'package:phantom/store/providers.dart';
+import 'package:phantom/utils/index.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
@@ -57,9 +58,7 @@ class _ResetPageState extends ConsumerState<ResetPage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final isWideScreen = constraints.maxWidth > 600;
-              final cardWidth = isWideScreen
-                  ? constraints.maxWidth * 0.6
-                  : constraints.maxWidth * 0.9;
+              final cardWidth = authCardWidth(constraints);
 
               return Center(
                 child: SingleChildScrollView(
@@ -98,16 +97,17 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                     t.auth.reset.pageTitle,
                                     style: theme.textTheme.headlineMedium
                                         ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: colorScheme.onSurface,
-                                    ),
+                                          fontWeight: FontWeight.bold,
+                                          color: colorScheme.onSurface,
+                                        ),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     t.auth.reset.subtitle,
                                     style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurface
-                                          .withOpacity(0.7),
+                                      color: colorScheme.onSurface.withOpacity(
+                                        0.7,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -132,8 +132,9 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.5),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.5,
+                                      ),
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -151,8 +152,8 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                     return t.auth.validation.emailRequired;
                                   }
                                   if (!RegExp(
-                                          r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                                      .hasMatch(value)) {
+                                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                                  ).hasMatch(value)) {
                                     return t.auth.validation.emailInvalid;
                                   }
                                   return null;
@@ -177,20 +178,23 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                           color: colorScheme.primary,
                                         ),
                                         border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                         ),
                                         enabledBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           borderSide: BorderSide(
                                             color: colorScheme.outline
                                                 .withOpacity(0.5),
                                           ),
                                         ),
                                         focusedBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           borderSide: BorderSide(
                                             color: colorScheme.primary,
                                             width: 2,
@@ -201,7 +205,9 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                       ),
                                       validator: (value) {
                                         if (value == null || value.isEmpty) {
-                                          return t.auth.validation
+                                          return t
+                                              .auth
+                                              .validation
                                               .verificationCodeRequired;
                                         }
                                         return null;
@@ -220,20 +226,24 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                       style: FilledButton.styleFrom(
                                         backgroundColor:
                                             _verificationCodeCountdown > 0
-                                                ? colorScheme.outline
-                                                    .withOpacity(0.3)
-                                                : colorScheme.primary,
+                                            ? colorScheme.outline.withOpacity(
+                                                0.3,
+                                              )
+                                            : colorScheme.primary,
                                         foregroundColor:
                                             _verificationCodeCountdown > 0
-                                                ? colorScheme.onSurface
-                                                    .withOpacity(0.6)
-                                                : colorScheme.onPrimary,
+                                            ? colorScheme.onSurface.withOpacity(
+                                                0.6,
+                                              )
+                                            : colorScheme.onPrimary,
                                         shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                         ),
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 16),
+                                          horizontal: 16,
+                                        ),
                                       ),
                                       child: _isSendingVerificationCode
                                           ? SizedBox(
@@ -243,9 +253,8 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                                 strokeWidth: 2,
                                                 valueColor:
                                                     AlwaysStoppedAnimation<
-                                                        Color>(
-                                                  colorScheme.onPrimary,
-                                                ),
+                                                      Color
+                                                    >(colorScheme.onPrimary),
                                               ),
                                             )
                                           : Text(
@@ -280,8 +289,9 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.5),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.5,
+                                      ),
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -325,8 +335,9 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.5),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.5,
+                                      ),
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -343,7 +354,9 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                 onFieldSubmitted: (_) => _handleReset(),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return t.auth.validation
+                                    return t
+                                        .auth
+                                        .validation
                                         .confirmPasswordRequired;
                                   }
                                   if (value != _passwordController.text) {
@@ -375,17 +388,17 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                             strokeWidth: 2,
                                             valueColor:
                                                 AlwaysStoppedAnimation<Color>(
-                                              colorScheme.onPrimary,
-                                            ),
+                                                  colorScheme.onPrimary,
+                                                ),
                                           ),
                                         )
                                       : Text(
                                           t.auth.reset.button,
                                           style: theme.textTheme.titleMedium
                                               ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                            color: colorScheme.onPrimary,
-                                          ),
+                                                fontWeight: FontWeight.w600,
+                                                color: colorScheme.onPrimary,
+                                              ),
                                         ),
                                 ),
                               ),
@@ -396,26 +409,29 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                 children: [
                                   Expanded(
                                     child: Divider(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.3),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.3,
+                                      ),
                                     ),
                                   ),
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 16),
+                                      horizontal: 16,
+                                    ),
                                     child: Text(
                                       t.auth.or,
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurface
-                                            .withOpacity(0.6),
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurface
+                                                .withOpacity(0.6),
+                                          ),
                                     ),
                                   ),
                                   Expanded(
                                     child: Divider(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.3),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.3,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -437,10 +453,12 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -462,10 +480,12 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -492,10 +512,12 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -518,10 +540,12 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -559,8 +583,9 @@ class _ResetPageState extends ConsumerState<ResetPage> {
       });
 
       // 启动倒计时
-      _verificationCodeTimer =
-          Timer.periodic(const Duration(seconds: 1), (timer) {
+      _verificationCodeTimer = Timer.periodic(const Duration(seconds: 1), (
+        timer,
+      ) {
         if (_verificationCodeCountdown > 0) {
           setState(() {
             _verificationCodeCountdown--;
@@ -575,17 +600,19 @@ class _ResetPageState extends ConsumerState<ResetPage> {
 
       // 显示验证码发送成功的提示
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t.auth.verificationCodeSent)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(t.auth.verificationCodeSent)));
       }
     } catch (e) {
       // 显示错误信息
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content:
-                  Text('${t.auth.verificationCodeSendFailed}：${e.toString()}')),
+            content: Text(
+              '${t.auth.verificationCodeSendFailed}：${e.toString()}',
+            ),
+          ),
         );
       }
     } finally {
@@ -603,10 +630,11 @@ class _ResetPageState extends ConsumerState<ResetPage> {
 
       try {
         await authService.resetPwd(
-            _emailController.text,
-            _passwordController.text,
-            _emailVerificationCodeController.text,
-            '');
+          _emailController.text,
+          _passwordController.text,
+          _emailVerificationCodeController.text,
+          '',
+        );
 
         if (mounted) {
           showDialog(
@@ -621,8 +649,11 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                     children: [
                       Text(t.auth.reset.successContent),
                       Text(t.auth.reset.newEmail(email: _emailController.text)),
-                      Text(t.auth.reset
-                          .newPassword(password: _passwordController.text)),
+                      Text(
+                        t.auth.reset.newPassword(
+                          password: _passwordController.text,
+                        ),
+                      ),
                     ],
                   ),
                 ),

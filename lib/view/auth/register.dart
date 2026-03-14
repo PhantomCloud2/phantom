@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
 import 'package:phantom/store/providers.dart';
+import 'package:phantom/utils/index.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
@@ -47,7 +48,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     List<String> allowedDomains = [];
 
     if (store.config?.emailWhitelistSuffix is List) {
-      allowedDomains = (store.config?.emailWhitelistSuffix as List<dynamic>?)
+      allowedDomains =
+          (store.config?.emailWhitelistSuffix as List<dynamic>?)
               ?.cast<String>() ??
           [];
     } else {
@@ -70,10 +72,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final isWideScreen = constraints.maxWidth > 600;
-              final cardWidth = isWideScreen
-                  ? constraints.maxWidth * 0.6
-                  : constraints.maxWidth * 0.9;
-
+              final cardWidth = authCardWidth(constraints);
               return Center(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
@@ -111,16 +110,17 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                     t.auth.register.createAccount,
                                     style: theme.textTheme.headlineMedium
                                         ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: colorScheme.onSurface,
-                                    ),
+                                          fontWeight: FontWeight.bold,
+                                          color: colorScheme.onSurface,
+                                        ),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     t.auth.register.subtitle,
                                     style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurface
-                                          .withOpacity(0.7),
+                                      color: colorScheme.onSurface.withOpacity(
+                                        0.7,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -145,8 +145,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: BorderSide(
-                                        color: colorScheme.outline
-                                            .withOpacity(0.5),
+                                        color: colorScheme.outline.withOpacity(
+                                          0.5,
+                                        ),
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
@@ -164,8 +165,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                       return t.auth.validation.emailRequired;
                                     }
                                     if (!RegExp(
-                                            r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                                        .hasMatch(value)) {
+                                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                                    ).hasMatch(value)) {
                                       return t.auth.validation.emailInvalid;
                                     }
                                     return null;
@@ -193,20 +194,23 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                                 .withOpacity(0.7),
                                           ),
                                           border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                           ),
                                           enabledBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                             borderSide: BorderSide(
                                               color: colorScheme.outline
                                                   .withOpacity(0.5),
                                             ),
                                           ),
                                           focusedBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                             borderSide: BorderSide(
                                               color: colorScheme.primary,
                                               width: 2,
@@ -218,7 +222,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                         validator: (value) {
                                           if (value == null || value.isEmpty) {
                                             return t
-                                                .auth.validation.emailRequired;
+                                                .auth
+                                                .validation
+                                                .emailRequired;
                                           }
                                           return null;
                                         },
@@ -242,27 +248,29 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                         requestFocusOnTap: false,
                                         initialSelection:
                                             allowedDomains.isNotEmpty
-                                                ? allowedDomains.first
-                                                : '',
-                                        dropdownMenuEntries:
-                                            allowedDomains.map((String domain) {
-                                          return DropdownMenuEntry(
-                                            value: domain,
-                                            label: domain,
-                                          );
-                                        }).toList(),
+                                            ? allowedDomains.first
+                                            : '',
+                                        dropdownMenuEntries: allowedDomains.map(
+                                          (String domain) {
+                                            return DropdownMenuEntry(
+                                              value: domain,
+                                              label: domain,
+                                            );
+                                          },
+                                        ).toList(),
                                         onSelected: (String? newValue) {
                                           _emailDomainController.text =
                                               newValue ?? '';
                                         },
                                         inputDecorationTheme:
                                             const InputDecorationTheme(
-                                          border: InputBorder.none,
-                                          contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 14,
-                                          ),
-                                        ),
+                                              border: InputBorder.none,
+                                              contentPadding:
+                                                  EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 14,
+                                                  ),
+                                            ),
                                       ),
                                     ),
                                   ],
@@ -286,20 +294,23 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                             color: colorScheme.primary,
                                           ),
                                           border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                           ),
                                           enabledBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                             borderSide: BorderSide(
                                               color: colorScheme.outline
                                                   .withOpacity(0.5),
                                             ),
                                           ),
                                           focusedBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                             borderSide: BorderSide(
                                               color: colorScheme.primary,
                                               width: 2,
@@ -310,7 +321,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                         ),
                                         validator: (value) {
                                           if (value == null || value.isEmpty) {
-                                            return t.auth.validation
+                                            return t
+                                                .auth
+                                                .validation
                                                 .verificationCodeRequired;
                                           }
                                           return null;
@@ -323,47 +336,49 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                       child: FilledButton(
                                         onPressed:
                                             _verificationCodeCountdown > 0
-                                                ? null
-                                                : () async {
-                                                    await _sendEmailVerificationCode();
-                                                  },
+                                            ? null
+                                            : () async {
+                                                await _sendEmailVerificationCode();
+                                              },
                                         style: FilledButton.styleFrom(
                                           backgroundColor:
                                               _verificationCodeCountdown > 0
-                                                  ? colorScheme.outline
-                                                      .withOpacity(0.3)
-                                                  : colorScheme.primary,
+                                              ? colorScheme.outline.withOpacity(
+                                                  0.3,
+                                                )
+                                              : colorScheme.primary,
                                           foregroundColor:
                                               _verificationCodeCountdown > 0
-                                                  ? colorScheme.onSurface
-                                                      .withOpacity(0.6)
-                                                  : colorScheme.onPrimary,
+                                              ? colorScheme.onSurface
+                                                    .withOpacity(0.6)
+                                              : colorScheme.onPrimary,
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                           ),
                                           padding: const EdgeInsets.symmetric(
-                                              horizontal: 16),
+                                            horizontal: 16,
+                                          ),
                                         ),
                                         child: _isSendingVerificationCode
                                             ? SizedBox(
                                                 width: 16,
                                                 height: 16,
-                                                child:
-                                                    CircularProgressIndicator(
+                                                child: CircularProgressIndicator(
                                                   strokeWidth: 2,
                                                   valueColor:
                                                       AlwaysStoppedAnimation<
-                                                          Color>(
-                                                    colorScheme.onPrimary,
-                                                  ),
+                                                        Color
+                                                      >(colorScheme.onPrimary),
                                                 ),
                                               )
                                             : Text(
                                                 _verificationCodeCountdown > 0
                                                     ? '$_verificationCodeCountdown${t.general.sec}'
-                                                    : t.auth
-                                                        .sendVerificationCode,
+                                                    : t
+                                                          .auth
+                                                          .sendVerificationCode,
                                                 style: const TextStyle(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w500,
@@ -393,8 +408,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.5),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.5,
+                                      ),
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -437,8 +453,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.5),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.5,
+                                      ),
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -454,7 +471,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                 obscureText: true,
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return t.auth.validation
+                                    return t
+                                        .auth
+                                        .validation
                                         .confirmPasswordRequired;
                                   }
                                   if (value != _passwordController.text) {
@@ -483,8 +502,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.5),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.5,
+                                      ),
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -502,7 +522,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   if ((store.config?.isInviteForce) == 1) {
                                     if (value == null || (value.isEmpty)) {
                                       return t
-                                          .auth.validation.inviteCodeRequired;
+                                          .auth
+                                          .validation
+                                          .inviteCodeRequired;
                                     }
                                   }
                                   return null;
@@ -531,17 +553,17 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                             strokeWidth: 2,
                                             valueColor:
                                                 AlwaysStoppedAnimation<Color>(
-                                              colorScheme.onPrimary,
-                                            ),
+                                                  colorScheme.onPrimary,
+                                                ),
                                           ),
                                         )
                                       : Text(
                                           t.auth.register.registerButton,
                                           style: theme.textTheme.titleMedium
                                               ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                            color: colorScheme.onPrimary,
-                                          ),
+                                                fontWeight: FontWeight.w600,
+                                                color: colorScheme.onPrimary,
+                                              ),
                                         ),
                                 ),
                               ),
@@ -552,26 +574,29 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                 children: [
                                   Expanded(
                                     child: Divider(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.3),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.3,
+                                      ),
                                     ),
                                   ),
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 16),
+                                      horizontal: 16,
+                                    ),
                                     child: Text(
                                       t.auth.or,
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurface
-                                            .withOpacity(0.6),
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurface
+                                                .withOpacity(0.6),
+                                          ),
                                     ),
                                   ),
                                   Expanded(
                                     child: Divider(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.3),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.3,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -593,10 +618,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -618,10 +645,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -648,10 +677,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -674,10 +705,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -721,8 +754,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       });
 
       // 启动倒计时
-      _verificationCodeTimer =
-          Timer.periodic(const Duration(seconds: 1), (timer) {
+      _verificationCodeTimer = Timer.periodic(const Duration(seconds: 1), (
+        timer,
+      ) {
         if (_verificationCodeCountdown > 0) {
           setState(() {
             _verificationCodeCountdown--;
@@ -737,17 +771,19 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
       // 显示验证码发送成功的提示
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t.auth.verificationCodeSent)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(t.auth.verificationCodeSent)));
       }
     } catch (e) {
       // 显示错误信息
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content:
-                  Text('${t.auth.verificationCodeSendFailed}：${e.toString()}')),
+            content: Text(
+              '${t.auth.verificationCodeSendFailed}：${e.toString()}',
+            ),
+          ),
         );
       }
     } finally {
@@ -773,11 +809,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
         // debugPrint('reg - finalEmail: $finalEmail');
         final res = await authService.register(
-            finalEmail,
-            _passwordController.text,
-            _emailVerificationCodeController.text,
-            _inviteCodeController.text,
-            '');
+          finalEmail,
+          _passwordController.text,
+          _emailVerificationCodeController.text,
+          _inviteCodeController.text,
+          '',
+        );
         // 保存登录信息到本地
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('email', finalEmail);
@@ -801,8 +838,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content:
-                    Text('${t.auth.register.registerFailed}：${e.toString()}')),
+              content: Text(
+                '${t.auth.register.registerFailed}：${e.toString()}',
+              ),
+            ),
           );
         }
       } finally {

@@ -4,6 +4,7 @@ import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
 import 'package:phantom/services/http_client.dart';
 import 'package:phantom/store/providers.dart';
+import 'package:phantom/utils/index.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
@@ -51,9 +52,8 @@ class LoginPageState extends ConsumerState<LoginPage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final isWideScreen = constraints.maxWidth > 600;
-              final cardWidth = isWideScreen
-                  ? constraints.maxWidth * 0.5
-                  : constraints.maxWidth * 0.9;
+              debugPrint('constraints: $constraints');
+              final cardWidth = authCardWidth(constraints);
 
               return Center(
                 child: SingleChildScrollView(
@@ -92,16 +92,17 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                     t.auth.login.welcomeBack,
                                     style: theme.textTheme.headlineMedium
                                         ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: colorScheme.onSurface,
-                                    ),
+                                          fontWeight: FontWeight.bold,
+                                          color: colorScheme.onSurface,
+                                        ),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     t.auth.login.nextLine,
                                     style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurface
-                                          .withOpacity(0.7),
+                                      color: colorScheme.onSurface.withOpacity(
+                                        0.7,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -126,8 +127,9 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.5),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.5,
+                                      ),
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -145,8 +147,8 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                     return t.auth.validation.emailRequired;
                                   }
                                   if (!RegExp(
-                                          r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                                      .hasMatch(value)) {
+                                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                                  ).hasMatch(value)) {
                                     return t.auth.validation.emailInvalid;
                                   }
                                   return null;
@@ -171,8 +173,9 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.5),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.5,
+                                      ),
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -220,17 +223,17 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                             strokeWidth: 2,
                                             valueColor:
                                                 AlwaysStoppedAnimation<Color>(
-                                              colorScheme.onPrimary,
-                                            ),
+                                                  colorScheme.onPrimary,
+                                                ),
                                           ),
                                         )
                                       : Text(
                                           t.auth.login.loginButton,
                                           style: theme.textTheme.titleMedium
                                               ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                            color: colorScheme.onPrimary,
-                                          ),
+                                                fontWeight: FontWeight.w600,
+                                                color: colorScheme.onPrimary,
+                                              ),
                                         ),
                                 ),
                               ),
@@ -241,26 +244,29 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                 children: [
                                   Expanded(
                                     child: Divider(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.3),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.3,
+                                      ),
                                     ),
                                   ),
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 16),
+                                      horizontal: 16,
+                                    ),
                                     child: Text(
                                       t.auth.or,
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurface
-                                            .withOpacity(0.6),
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurface
+                                                .withOpacity(0.6),
+                                          ),
                                     ),
                                   ),
                                   Expanded(
                                     child: Divider(
-                                      color:
-                                          colorScheme.outline.withOpacity(0.3),
+                                      color: colorScheme.outline.withOpacity(
+                                        0.3,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -282,10 +288,12 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -307,10 +315,12 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -337,10 +347,12 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -363,10 +375,12 @@ class LoginPageState extends ConsumerState<LoginPage> {
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                            vertical: 12,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         child: Text(
@@ -417,9 +431,9 @@ class LoginPageState extends ConsumerState<LoginPage> {
         HttpClient().dio.options.headers['Authorization'] = res.data.authData;
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(t.auth.login.loginSuccess)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(t.auth.login.loginSuccess)));
           await store.fetchCommonConfig();
           await store.fetchUserInfo();
           await store.fetchUserCommonConfig();
@@ -433,7 +447,8 @@ class LoginPageState extends ConsumerState<LoginPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content: Text('${t.auth.login.loginFailed}：${e.toString()}')),
+              content: Text('${t.auth.login.loginFailed}：${e.toString()}'),
+            ),
           );
         }
       } finally {

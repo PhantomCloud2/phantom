@@ -125,3 +125,17 @@ Future<bool> isPortInUse(int port) async {
     return true;
   }
 }
+
+double authCardWidth(BoxConstraints constraints) {
+  if (Platform.isWindows || Platform.isMacOS) {
+    final isWideScreen = constraints.maxWidth > 735;
+    return isWideScreen
+        ? constraints.maxWidth * 0.5
+        : constraints.maxWidth * 0.9;
+  } else {
+    final isWideScreen = constraints.maxWidth > 600;
+    return isWideScreen
+        ? constraints.maxWidth * 0.5
+        : constraints.maxWidth * 0.9;
+  }
+}
