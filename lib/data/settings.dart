@@ -8,7 +8,7 @@ class AppSettings {
   static final token = create<String>('token', '');
   static final isGlobalMode = create<bool>('isGlobalMode', false);
   static final proxyMode = create<String>('proxyMode', 'mixed');
-  static final listenPort = create<int>('listenPort', 65533);
+  static final listenPort = create<int>('listenPort', 65532);
   static final safeDns = create<bool>('safeDns', true);
   // static final userName = create<String>('userName', '');
   // static final fontSize = create<double>('fontSize', 14.0);

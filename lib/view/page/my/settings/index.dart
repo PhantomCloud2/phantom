@@ -310,7 +310,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       keyboardType: TextInputType.number,
                       useRootNavigator: false,
                       onReset: () {
-                        const port = 65533;
+                        const port = 65532;
                         AppSettings.listenPort.value = port;
                         setState(() {});
                         return port.toString();

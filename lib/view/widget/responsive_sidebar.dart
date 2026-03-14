@@ -153,7 +153,7 @@ class _ResponsiveSidebarState extends ConsumerState<ResponsiveSidebar> {
             //       //         width: 36, height: 36)),
             //       // const SizedBox(width: 12),
             //       Text(
-            //         'Phantom',
+            //         'Nano',
             //         style: theme.textTheme.headlineSmall?.copyWith(
             //           fontWeight: FontWeight.w500,
             //           color: color.primary,

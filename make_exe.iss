@@ -60,7 +60,7 @@ function GetDefaultDirName(Param: String): String;
 begin
   // 仅当 D 盘是固定硬盘（类型 = 3）时才默认安装到 D 盘
   if GetDriveType('D:\') = 3 then
-    Result := 'D:\Program Files\Phantom'
+    Result := 'D:\Program Files\Nano'
   else
     Result := ExpandConstant('{commonpf64}\Nano');
 end;
