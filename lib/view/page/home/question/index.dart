@@ -46,7 +46,7 @@ class _QuestionsPagePageState extends ConsumerState<QuestionsPage> {
                 child: ExpansionTile(
                   title: Text(
                     faq.q,
-                    style: const TextStyle(fontWeight: FontWeight.normal),
+                    style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   childrenPadding: const EdgeInsets.only(
                     left: 16,

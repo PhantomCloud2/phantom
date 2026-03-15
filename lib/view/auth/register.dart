@@ -864,8 +864,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         await store.fetchUserInfo();
         await store.fetchUserCommonConfig();
         await store.fetchSubscription();
-        // ignore: use_build_context_synchronously
-        context.go('/home');
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          context.go('/home');
+        });
       }
     } catch (e) {
       //

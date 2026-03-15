@@ -24,114 +24,113 @@ class _ChangePwdState extends ConsumerState<ChangePwd> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
-          title: Text(t.settings.account.resetPwd.listTitle),
-        ),
-        body: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Form(
-            key: _formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TextFormField(
-                  autofocus: true,
-                  controller: _oldPwdController,
-                  decoration: InputDecoration(
-                    labelText: t.settings.account.resetPwd.oldPassword,
-                    border: const OutlineInputBorder(),
-                    prefixIcon: const Icon(Icons.lock_clock_outlined),
-                    suffixIcon: _oldPwdController.text.isNotEmpty
-                        ? _ClearButton(controller: _oldPwdController)
-                        : null,
-                  ),
-                  obscureText: true,
-                  onChanged: (_) {
-                    setState(() {});
-                  },
-                  validator: (value) {
-                    if (value!.trim().isEmpty) {
-                      return t.settings.account.resetPwd.oldPasswordRequired;
-                    }
-                    if (value.trim().length < 8) {
-                      return t.auth.validation.passwordMinLength;
-                    }
-                    return null;
-                  },
+      appBar: AppBar(title: Text(t.settings.account.resetPwd.listTitle)),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextFormField(
+                autofocus: true,
+                controller: _oldPwdController,
+                decoration: InputDecoration(
+                  labelText: t.settings.account.resetPwd.oldPassword,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.lock_clock_outlined),
+                  suffixIcon: _oldPwdController.text.isNotEmpty
+                      ? _ClearButton(controller: _oldPwdController)
+                      : null,
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _newPwdController,
-                  decoration: InputDecoration(
-                      labelText: t.auth.reset.newPasswordLabel,
-                      border: const OutlineInputBorder(),
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: _newPwdController.text.isNotEmpty
-                          ? _ClearButton(controller: _newPwdController)
-                          : null),
-                  obscureText: true,
-                  onChanged: (_) {
-                    setState(() {});
-                  },
-                  validator: (value) {
-                    if (value!.trim().isEmpty) {
-                      return t.settings.account.resetPwd.newPasswordRequired;
-                    }
-                    if (value.trim().length < 8) {
-                      return t.auth.validation.passwordMinLength;
-                    }
-                    return null;
-                  },
+                obscureText: true,
+                onChanged: (_) {
+                  setState(() {});
+                },
+                validator: (value) {
+                  if (value!.trim().isEmpty) {
+                    return t.settings.account.resetPwd.oldPasswordRequired;
+                  }
+                  if (value.trim().length < 8) {
+                    return t.auth.validation.passwordMinLength;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _newPwdController,
+                decoration: InputDecoration(
+                  labelText: t.auth.reset.newPasswordLabel,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: _newPwdController.text.isNotEmpty
+                      ? _ClearButton(controller: _newPwdController)
+                      : null,
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _confirmController,
-                  decoration: InputDecoration(
-                    labelText: t.auth.reset.confirmNewPasswordLabel,
-                    border: const OutlineInputBorder(),
-                    prefixIcon: const Icon(Icons.lock),
-                    suffixIcon: _confirmController.text.isNotEmpty
-                        ? _ClearButton(controller: _confirmController)
-                        : null,
-                  ),
-                  obscureText: true,
-                  onChanged: (_) {
-                    setState(() {});
-                  },
-                  validator: (value) {
-                    if (value!.trim().isEmpty) {
-                      return t
-                          .settings.account.resetPwd.confirmPasswordRequired;
-                    }
-                    if (value.trim().length < 8) {
-                      return t.auth.validation.passwordMinLength;
-                    }
-                    if (value != _newPwdController.text) {
-                      return t.auth.validation.passwordMismatch;
-                    }
-                    return null;
-                  },
+                obscureText: true,
+                onChanged: (_) {
+                  setState(() {});
+                },
+                validator: (value) {
+                  if (value!.trim().isEmpty) {
+                    return t.settings.account.resetPwd.newPasswordRequired;
+                  }
+                  if (value.trim().length < 8) {
+                    return t.auth.validation.passwordMinLength;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _confirmController,
+                decoration: InputDecoration(
+                  labelText: t.auth.reset.confirmNewPasswordLabel,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.lock),
+                  suffixIcon: _confirmController.text.isNotEmpty
+                      ? _ClearButton(controller: _confirmController)
+                      : null,
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: _isLoading ? null : _submit,
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(t.settings.account.resetPwd.saveChanges),
-                  ),
+                obscureText: true,
+                onChanged: (_) {
+                  setState(() {});
+                },
+                validator: (value) {
+                  if (value!.trim().isEmpty) {
+                    return t.settings.account.resetPwd.confirmPasswordRequired;
+                  }
+                  if (value.trim().length < 8) {
+                    return t.auth.validation.passwordMinLength;
+                  }
+                  if (value != _newPwdController.text) {
+                    return t.auth.validation.passwordMismatch;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: _isLoading ? null : _submit,
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(t.settings.account.resetPwd.saveChanges),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ));
+        ),
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -143,9 +142,10 @@ class _ChangePwdState extends ConsumerState<ChangePwd> {
     final store = ref.read(globalStoreProvider);
     try {
       await userService.changePassword(
-          _oldPwdController.text, _newPwdController.text);
+        _oldPwdController.text,
+        _newPwdController.text,
+      );
       showDialog(
-        // ignore: use_build_context_synchronously
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
@@ -169,11 +169,9 @@ class _ChangePwdState extends ConsumerState<ChangePwd> {
         Navigator.of(context).pop();
       });
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString()),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       setState(() {
         _isLoading = false;
@@ -196,7 +194,7 @@ class _ClearButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        icon: const Icon(Icons.clear),
-        onPressed: () => controller.clear(),
-      );
+    icon: const Icon(Icons.clear),
+    onPressed: () => controller.clear(),
+  );
 }

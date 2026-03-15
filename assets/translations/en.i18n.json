@@ -215,6 +215,14 @@
       {
         "q": "What if the app crashes on MacOS?",
         "a": "On MacOS, you need to trust the app in system settings first. After minimizing, the app icon appears in the top menu bar (it may be hidden if there are too many icons). If it still crashes, try restarting your Mac. If it still crashes after restart, uninstall and reinstall the app."
+      },
+      {
+        "q": "Regarding virtual network adapter mode on PC",
+        "a": "The default proxy mode only supports proxying browser traffic. If you want other software such as Telegram and Antigravity clients to proxy traffic, you may need to enable virtual network card mode in the settings. Some campus network clients may not support this mode."
+      },
+      {
+        "q": "Introduction to Routing Modes",
+        "a": "The default setting is automatic mode, which only proxies traffic from foreign websites and uses a direct connection strategy for domestic websites. Since it matches based on rules, some foreign websites may not be accessible. In this case, you can switch to global mode in the settings. When using global mode, domestic websites will also use the proxy. If you restart apps like Douyin or Xiaohongshu, the IP address in the comment section may show as foreign, which may affect the response speed of domestic applications."
       }
     ]
   },

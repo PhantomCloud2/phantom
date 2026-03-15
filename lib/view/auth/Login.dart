@@ -471,8 +471,10 @@ class LoginPageState extends ConsumerState<LoginPage> {
         await store.fetchCommonConfig();
         await store.fetchUserCommonConfig();
         await store.fetchSubscription();
-        // ignore: use_build_context_synchronously
-        context.go('/home');
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          context.go('/home');
+        });
       }
     } catch (e) {
       //
