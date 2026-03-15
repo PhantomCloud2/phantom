@@ -300,35 +300,40 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   subtitle: AppSettings.listenPort.value.toString(),
                   icon: Icons.nat,
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    InputDialog.show(
-                      context: context,
-                      title: t.settings.connection.localPort,
-                      hintText: t.settings.connection.enterPort,
-                      descText: t.settings.connection.localPortDesc,
-                      initialValue: AppSettings.listenPort.value.toString(),
-                      keyboardType: TextInputType.number,
-                      useRootNavigator: false,
-                      onReset: () {
-                        const port = 65532;
-                        AppSettings.listenPort.value = port;
-                        setState(() {});
-                        return port.toString();
-                      },
-                      onConfirm: (value) {
-                        final port = int.tryParse(value);
-                        if (port != null && port > 0 && port <= 65535) {
-                          AppSettings.listenPort.value = port;
-                          setState(() {});
-                        } else {
-                          store.showAlert(
-                            context,
-                            t.settings.connection.invalidPort,
+                  isDisabled: isRestarting,
+                  onTap: isRestarting
+                      ? null
+                      : () {
+                          InputDialog.show(
+                            context: context,
+                            title: t.settings.connection.localPort,
+                            hintText: t.settings.connection.enterPort,
+                            descText: t.settings.connection.localPortDesc,
+                            initialValue:
+                                AppSettings.listenPort.value.toString(),
+                            keyboardType: TextInputType.number,
+                            useRootNavigator: false,
+                            onReset: () {
+                              const port = 65532;
+                              AppSettings.listenPort.value = port;
+                              setState(() {});
+                              return port.toString();
+                            },
+                            onConfirm: (value) async {
+                              final port = int.tryParse(value);
+                              if (port != null && port > 0 && port <= 65535) {
+                                AppSettings.listenPort.value = port;
+                                setState(() {});
+                                await _restartSingboxIfRunning();
+                              } else {
+                                store.showAlert(
+                                  context,
+                                  t.settings.connection.invalidPort,
+                                );
+                              }
+                            },
                           );
-                        }
-                      },
-                    );
-                  },
+                        },
                 ),
               _buildSettingsTile(
                 title: t.settings.connection.routeMode.listTitle,

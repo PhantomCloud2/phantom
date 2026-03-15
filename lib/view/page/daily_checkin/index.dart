@@ -33,11 +33,13 @@ class _DailyCheckinPageState extends ConsumerState<DailyCheckinPage> {
 
     try {
       final response = await _userService.checkInStatus();
+      if (!mounted) return;
       setState(() {
         _checkStatus = response.data;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = e.toString();
         _isLoading = false;
@@ -53,21 +55,25 @@ class _DailyCheckinPageState extends ConsumerState<DailyCheckinPage> {
         _isChecking = true;
       });
       final response = await _userService.checkIn();
+      if (!mounted) return;
       // 显示签到成功消息
       store.showAlert(context, response.data.message, useRootNavigator: false);
 
       // 重新加载签到状态
       await _loadCheckStatus();
     } catch (e) {
+      if (!mounted) return;
       store.showAlert(
         context,
         '${t.checkIn.checkInFailed}: ${e.toString()}',
         useRootNavigator: false,
       );
     } finally {
-      setState(() {
-        _isChecking = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isChecking = false;
+        });
+      }
     }
   }
 
