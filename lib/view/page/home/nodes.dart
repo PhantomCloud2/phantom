@@ -147,7 +147,7 @@ class _NodesPageState extends ConsumerState<NodesPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        (item.urlTestDelay > 2000 || item.urlTestDelay == 0)
+                        (item.urlTestDelay > maxDelay || item.urlTestDelay == 0)
                             ? Icons.signal_wifi_off
                             : fakeDelay(item.urlTestDelay) > 120
                             ? Icons.network_wifi_3_bar
@@ -197,10 +197,14 @@ class _NodesPageState extends ConsumerState<NodesPage> {
         .where((item) => item.tag != "智能首选");
     final items = aItems.toList()
       ..sort((a, b) {
-        final aTimeout = a.urlTestDelay > 2000 || a.urlTestDelay == 0;
-        final bTimeout = b.urlTestDelay > 2000 || b.urlTestDelay == 0;
+        final aTimeout = a.urlTestDelay > maxDelay || a.urlTestDelay == 0;
+        final bTimeout = b.urlTestDelay > maxDelay || b.urlTestDelay == 0;
         if (aTimeout && !bTimeout) return 1;
         if (!aTimeout && bTimeout) return -1;
+
+        // 如果都是超时节点，返回0或保持相对顺序即可
+        if (aTimeout && bTimeout) return 0;
+
         return fakeDelay(a.urlTestDelay).compareTo(fakeDelay(b.urlTestDelay));
       });
 
