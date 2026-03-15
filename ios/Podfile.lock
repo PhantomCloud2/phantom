@@ -1,9 +1,5 @@
 PODS:
-  - Crisp (2.8.2):
-    - Crisp/Crisp (= 2.8.2)
-  - Crisp/Crisp (2.8.2)
-  - crisp_chat (2.3.0):
-    - Crisp (~> 2.8.2)
+  - device_info_plus (0.0.1):
     - Flutter
   - Flutter (1.0.0)
   - package_info_plus (0.4.5):
@@ -18,20 +14,16 @@ PODS:
     - Flutter
 
 DEPENDENCIES:
-  - crisp_chat (from `.symlinks/plugins/crisp_chat/ios`)
+  - device_info_plus (from `.symlinks/plugins/device_info_plus/ios`)
   - Flutter (from `Flutter`)
   - package_info_plus (from `.symlinks/plugins/package_info_plus/ios`)
   - path_provider_foundation (from `.symlinks/plugins/path_provider_foundation/darwin`)
   - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
   - url_launcher_ios (from `.symlinks/plugins/url_launcher_ios/ios`)
 
-SPEC REPOS:
-  trunk:
-    - Crisp
-
 EXTERNAL SOURCES:
-  crisp_chat:
-    :path: ".symlinks/plugins/crisp_chat/ios"
+  device_info_plus:
+    :path: ".symlinks/plugins/device_info_plus/ios"
   Flutter:
     :path: Flutter
   package_info_plus:
@@ -44,13 +36,12 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/url_launcher_ios/ios"
 
 SPEC CHECKSUMS:
-  Crisp: 6747c96b2b2c2a81babf1eaecd1688a65d98edd4
-  crisp_chat: 7cfa883efa81a122430f3605a7d8b44be3db8a60
-  Flutter: e0871f40cf51350855a761d2e70bf5af5b9b5de7
+  device_info_plus: 21fcca2080fbcd348be798aa36c3e5ed849eefbe
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   package_info_plus: af8e2ca6888548050f16fa2f1938db7b5a5df499
-  path_provider_foundation: 080d55be775b7414fd5a5ef3ac137b97b097e564
-  shared_preferences_foundation: 9e1978ff2562383bd5676f64ec4e9aa8fa06a6f7
-  url_launcher_ios: 694010445543906933d732453a59da0a173ae33d
+  path_provider_foundation: bb55f6dbba17d0dccd6737fe6f7f34fbd0376880
+  shared_preferences_foundation: 7036424c3d8ec98dfe75ff1667cb0cd531ec82bb
+  url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
 
 PODFILE CHECKSUM: be4663332fca77601dd6736e3676fe47177084e1
 
