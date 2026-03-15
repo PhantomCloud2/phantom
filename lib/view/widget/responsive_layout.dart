@@ -19,36 +19,26 @@ class ResponsiveLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWideScreen = constraints.maxWidth >= breakpoint;
+    final isWideScreen = MediaQuery.sizeOf(context).width >= breakpoint;
 
-        if (isWideScreen) {
-          // 宽屏模式：使用侧边栏布局
-          return Scaffold(
-            body: Row(
-              children: [
-                ResponsiveSidebar(
-                  selectedIndex: selectedIndex,
-                ),
-                Expanded(
-                  child: child,
-                ),
-              ],
-            ),
-          );
-        } else {
-          // 窄屏模式：使用底部导航栏
-          return Scaffold(
-            body: child,
-            bottomNavigationBar: showBottomNav
-                ? BottomNav(
-                    selectedIndex: selectedIndex,
-                  )
-                : null,
-          );
-        }
-      },
-    );
+    if (isWideScreen) {
+      // 宽屏模式：使用侧边栏布局
+      return Scaffold(
+        body: Row(
+          children: [
+            ResponsiveSidebar(selectedIndex: selectedIndex),
+            Expanded(child: child),
+          ],
+        ),
+      );
+    } else {
+      // 窄屏模式：使用底部导航栏
+      return Scaffold(
+        body: child,
+        bottomNavigationBar: showBottomNav
+            ? BottomNav(selectedIndex: selectedIndex)
+            : null,
+      );
+    }
   }
 }
