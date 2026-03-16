@@ -26,7 +26,7 @@ const serviceUrls = [
   'https://8.217.204.148/api/u.json',
   'https://phantomapi.oss-ap-northeast-1.aliyuncs.com/u.json',
   'http://8.217.204.148:8080/u.json',
-  'https://54.37.159.199:8443/u_phantom.json'
+  'https://54.37.159.199:8443/u.json'
 ];
 
 const Map<String, String> countryCodes = {
