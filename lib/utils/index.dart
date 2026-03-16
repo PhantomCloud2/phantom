@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/plan.dart';
 import 'package:http/http.dart' as http;
+
 
 List<Map<String, dynamic>> getFirstPrice(Plan item) {
   List<Map<String, dynamic>> result = [];
@@ -34,7 +34,7 @@ Future<Map<String, dynamic>> getBaseConfig() async {
       final res = await http.get(
         Uri.parse(serviceUrls[i]),
         headers: {'User-Agent': ua},
-      );
+      ).timeout(Duration(seconds: 5));
       if (res.statusCode == 200) {
         return jsonDecode(res.body);
       } else {
