@@ -83,10 +83,12 @@ class UserService {
 
       debugPrint('开始获取配置请求：$newSubUrl');
 
-      final request = await http.get(
-        Uri.parse(newSubUrl),
-        headers: Map<String, String>.from(headers),
-      );
+      final request = await http
+          .get(
+            Uri.parse(newSubUrl),
+            headers: Map<String, String>.from(headers),
+          )
+          .timeout(const Duration(seconds: 10));
 
       final rawBody = request.body.trim();
       const key = AppCrypto.aesKey;
