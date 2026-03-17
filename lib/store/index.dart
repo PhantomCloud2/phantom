@@ -12,7 +12,7 @@ import 'package:phantom/services/http_client.dart';
 class GlobalStore extends ChangeNotifier {
   bool isLogin = false;
   String backendUrl = '';
-  String chatUrl = 'https://8.217.204.148/api/chat.html';
+  String chatUrl = 'http://47.238.170.208/chat/';
   String owUrl = '';
   String iosUrl = '';
   String storeUrl = '';
