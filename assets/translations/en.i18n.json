@@ -217,8 +217,8 @@
         "a": "On MacOS, you need to trust the app in system settings first. After minimizing, the app icon appears in the top menu bar (it may be hidden if there are too many icons). If it still crashes, try restarting your Mac. If it still crashes after restart, uninstall and reinstall the app."
       },
       {
-        "q": "Regarding virtual network adapter mode on PC",
-        "a": "The default proxy mode only supports proxying browser traffic. If you want other software such as Telegram and Antigravity clients to proxy traffic, you may need to enable virtual network card mode in the settings. Some campus network clients may not support this mode."
+        "q": "About virtual network adapter mode on PC",
+        "a": "The default proxy mode only works for browser traffic. If you want apps like Telegram, Antigravity, or Codex to also use the proxy, enable \"Virtual Network Adapter Mode\" in Settings. Note: this mode can take over all traffic, but on some campus networks it may not work properly due to dial-up restrictions. Please test based on your network environment."
       },
       {
         "q": "Introduction to Routing Modes",

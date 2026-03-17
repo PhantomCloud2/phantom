@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/plan.dart';
-import 'package:http/http.dart' as http;
 
 
 List<Map<String, dynamic>> getFirstPrice(Plan item) {
@@ -23,6 +23,7 @@ List<Map<String, dynamic>> getFirstPrice(Plan item) {
 
 Future<Map<String, dynamic>> getBaseConfig() async {
   List<String> errors = [];
+  final dio = Dio();
 
   // 构建 UA，与 /api 请求相同
   final packageInfo = await PackageInfo.fromPlatform();
@@ -31,29 +32,58 @@ Future<Map<String, dynamic>> getBaseConfig() async {
       '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})';
   for (int i = 0; i < serviceUrls.length; i++) {
     try {
-      final res = await http.get(
-        Uri.parse(serviceUrls[i]),
-        headers: {'User-Agent': ua},
-      ).timeout(Duration(seconds: 5));
+      final res = await dio.get(
+        serviceUrls[i],
+        options: Options(
+          headers: {'User-Agent': ua},
+          sendTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
+        ),
+      );
       if (res.statusCode == 200) {
-        return jsonDecode(res.body);
+        final data = res.data;
+        if (data is Map<String, dynamic>) {
+          return data;
+        }
+        if (data is String) {
+          return jsonDecode(data) as Map<String, dynamic>;
+        }
+        throw const FormatException('响应数据格式错误');
       } else {
-        // errors.add('URL ${i + 1}: HTTP ${res.statusCode}');
+        errors.add('服务地址 ${i + 1}: HTTP ${res.statusCode}');
         debugPrint('服务地址 ${i + 1}: HTTP ${res.statusCode}');
         continue;
       }
     } on SocketException catch (e) {
       debugPrint('服务地址 ${i + 1}: 网络连接失败 - $e');
-      // errors.add('服务地址 ${i + 1} 网络连接失败');
-    } on TimeoutException {
-      debugPrint('服务地址 ${i + 1} 请求超时');
-      // errors.add('服务地址 ${i + 1} 请求超时');
-    } on FormatException {
-      debugPrint('服务地址 ${i + 1} 响应数据格式错误');
-      // errors.add('服务地址 ${i + 1} 响应数据格式错误');
+      errors.add('服务地址 ${i + 1}: 网络连接失败');
+    } on TimeoutException catch (e) {
+      debugPrint('服务地址 ${i + 1} 请求超时 - $e');
+      errors.add('服务地址 ${i + 1}: 请求超时');
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        debugPrint('服务地址 ${i + 1} 请求超时');
+        errors.add('服务地址 ${i + 1}: 请求超时');
+      } else {
+        debugPrint('服务地址 ${i + 1} 请求失败 - $e');
+        final status = e.response?.statusCode;
+        final msg = e.message;
+        if (status != null) {
+          errors.add('服务地址 ${i + 1}: HTTP $status');
+        } else if (msg != null && msg.isNotEmpty) {
+          errors.add('服务地址 ${i + 1}: $msg');
+        } else {
+          errors.add('服务地址 ${i + 1}: 请求失败');
+        }
+      }
+    } on FormatException catch (e) {
+      debugPrint('服务地址 ${i + 1} 响应数据格式错误 - $e');
+      errors.add('服务地址 ${i + 1}: 响应数据格式错误');
     } catch (e) {
       debugPrint('服务地址 ${i + 1} 请求失败 - $e');
-      // errors.add('服务地址 ${i + 1} 请求失败');
+      errors.add('服务地址 ${i + 1}: 请求失败');
     }
   }
 

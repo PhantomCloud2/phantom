@@ -35,8 +35,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "libcore.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist 
-Source: "libcronet.dll"; DestDir: "{app}"; Flags: onlyifdoesntexist
+Source: "libcore.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "libcronet.dll"; DestDir: "{app}"; Flags: ignoreversion
 ; 注意: 不要在任何共享系统文件上使用"Flags: ignoreversion"
 
 [Icons]
