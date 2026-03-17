@@ -36,8 +36,8 @@ Future<Map<String, dynamic>> getBaseConfig() async {
         serviceUrls[i],
         options: Options(
           headers: {'User-Agent': ua},
-          sendTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 15),
+          sendTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
         ),
       );
       if (res.statusCode == 200) {
@@ -50,13 +50,13 @@ Future<Map<String, dynamic>> getBaseConfig() async {
         }
         throw const FormatException('响应数据格式错误');
       } else {
-        errors.add('服务地址 ${i + 1}: HTTP ${res.statusCode}');
+        // errors.add('服务地址 ${i + 1}: HTTP ${res.statusCode}');
         debugPrint('服务地址 ${i + 1}: HTTP ${res.statusCode}');
         continue;
       }
     } on SocketException catch (e) {
       debugPrint('服务地址 ${i + 1}: 网络连接失败 - $e');
-      errors.add('服务地址 ${i + 1}: 网络连接失败');
+      // errors.add('服务地址 ${i + 1}: 网络连接失败');
     } on TimeoutException catch (e) {
       debugPrint('服务地址 ${i + 1} 请求超时 - $e');
       errors.add('服务地址 ${i + 1}: 请求超时');
@@ -65,25 +65,25 @@ Future<Map<String, dynamic>> getBaseConfig() async {
           e.type == DioExceptionType.sendTimeout ||
           e.type == DioExceptionType.receiveTimeout) {
         debugPrint('服务地址 ${i + 1} 请求超时');
-        errors.add('服务地址 ${i + 1}: 请求超时');
+        // errors.add('服务地址 ${i + 1}: 请求超时');
       } else {
         debugPrint('服务地址 ${i + 1} 请求失败 - $e');
-        final status = e.response?.statusCode;
-        final msg = e.message;
-        if (status != null) {
-          errors.add('服务地址 ${i + 1}: HTTP $status');
-        } else if (msg != null && msg.isNotEmpty) {
-          errors.add('服务地址 ${i + 1}: $msg');
-        } else {
-          errors.add('服务地址 ${i + 1}: 请求失败');
-        }
+        // final status = e.response?.statusCode;
+        // final msg = e.message;
+        // if (status != null) {
+        //   errors.add('服务地址 ${i + 1}: HTTP $status');
+        // } else if (msg != null && msg.isNotEmpty) {
+        //   errors.add('服务地址 ${i + 1}: $msg');
+        // } else {
+        //   errors.add('服务地址 ${i + 1}: 请求失败');
+        // }
       }
     } on FormatException catch (e) {
       debugPrint('服务地址 ${i + 1} 响应数据格式错误 - $e');
-      errors.add('服务地址 ${i + 1}: 响应数据格式错误');
+      // errors.add('服务地址 ${i + 1}: 响应数据格式错误');
     } catch (e) {
       debugPrint('服务地址 ${i + 1} 请求失败 - $e');
-      errors.add('服务地址 ${i + 1}: 请求失败');
+      // errors.add('服务地址 ${i + 1}: 请求失败');
     }
   }
 
