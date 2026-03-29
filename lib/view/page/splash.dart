@@ -5,6 +5,7 @@ import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/index.dart';
+import 'package:phantom/view/page/home/question/index.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SplashPage extends ConsumerStatefulWidget {
@@ -82,6 +83,28 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     final store = ref.watch(globalStoreProvider);
     return Scaffold(
       backgroundColor: color.surface,
+      appBar: _errorMessage == null
+          ? null
+          : AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              automaticallyImplyLeading: false,
+              actions: [
+                IconButton(
+                  tooltip: t.questions.pageTitle,
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const QuestionsPage(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.help_outline_outlined),
+                ),
+              ],
+            ),
       floatingActionButton: (_errorMessage != null && store.chatUrl.isNotEmpty)
           ? FloatingActionButton(
               tooltip: t.menu.more.support.cs,
