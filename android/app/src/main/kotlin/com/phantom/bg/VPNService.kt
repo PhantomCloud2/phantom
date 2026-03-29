@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.Process
 import com.phantom.Application
 import com.phantom.ktx.toIpPrefix
+import com.phantom.ktx.toStringIterator
 import io.nekohasekai.libbox.ConnectionOwner
 import io.nekohasekai.libbox.Notification
 import io.nekohasekai.libbox.TunOptions
@@ -73,7 +74,7 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
                     owner.userId = uid
                     val packages = Application.packageManager.getPackagesForUid(uid)
                     if (!packages.isNullOrEmpty()) {
-                        owner.androidPackageName = packages[0]
+                        owner.setAndroidPackageNames(packages.toList().toStringIterator())
                     }
                     return owner
                 }

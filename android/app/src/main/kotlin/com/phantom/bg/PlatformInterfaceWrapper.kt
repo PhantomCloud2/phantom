@@ -8,6 +8,7 @@ import android.system.OsConstants
 import android.net.NetworkCapabilities
 import androidx.annotation.RequiresApi
 import com.phantom.Application
+import com.phantom.ktx.toStringIterator
 import io.nekohasekai.libbox.ConnectionOwner
 import io.nekohasekai.libbox.InterfaceUpdateListener
 import io.nekohasekai.libbox.Libbox
@@ -55,7 +56,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
             owner.userId = uid
             val packages = Application.packageManager.getPackagesForUid(uid)
             if (!packages.isNullOrEmpty()) {
-                owner.androidPackageName = packages[0]
+                owner.setAndroidPackageNames(packages.toList().toStringIterator())
             }
             return owner
         } catch (e: Exception) {
