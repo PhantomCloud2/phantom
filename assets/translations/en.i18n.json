@@ -190,39 +190,39 @@
     "faqList": [
       {
         "q": "What should I do if all nodes show red?",
-        "a": "First turn off Wi-Fi and switch to mobile data, then disconnect and tap the connect button again. (If your carrier is blocking it, you may need to wait 5–15 minutes before disconnecting and reconnecting.)"
+        "a": "Please switch your network to mobile data, then disconnect and reconnect. Note: some carriers may apply temporary blocking. If reconnection fails, please try again in 5 to 15 minutes."
       },
       {
         "q": "Why does nothing happen when tapping the button on Android?",
-        "a": "When opening the app for the first time, you need to grant notification permission. In your phone's VPN settings, if another VPN app has Always-on VPN enabled, turn it off. Some campus VPN clients also need to be manually disabled, otherwise conflicts may prevent startup."
+        "a": "To ensure normal startup, please enable notification permission for the app first. Also check your phone's VPN settings to see whether another VPN has Always-on VPN enabled. If so, turn it off and manually exit any campus VPN app, otherwise conflicts may prevent connection."
       },
       {
         "q": "What if I get a connection error on PC?",
-        "a": "PC connection errors are usually caused by antivirus software not being fully disabled or other software occupying the VPN port. Close all software and restart your computer, then reopen the client and reconnect (if you have startup apps enabled, fully exit other software first). If the error message contains 'IPv6', it means IPv6 is not enabled on your network adapter."
+        "a": "• Fully exit antivirus software and any other tools that may occupy the port, then restart the computer and reconnect.\n• If you see an error related to 'IPv6', it is usually because IPv6 is not enabled on the network adapter. You can ask an AI assistant or search for a tutorial on how to enable it.\nNote: if any software starts automatically on boot, please exit it manually before launching this client.\n• Some computer systems do not support Virtual Network Adapter Mode. Please switch to Normal Mode in Settings and try again."
       },
       {
         "q": "What if initialization fails on PC?",
-        "a": "If initialization fails and the server cannot be reached, it is usually because a required certificate is missing or there is a network issue on your computer. Follow the official usage guide to install the certificate, then restart the app and try again. If it still fails, try using your phone's mobile hotspot for the computer."
+        "a": "• Network check: please try switching network environments, for example from Wi-Fi to a mobile hotspot, to rule out local network blocking.\n• Update issue: if this happens after an update, make sure to completely uninstall the current version with no leftover files, then download and install the latest client from the official website.\n• PC-specific fix: if the desktop client shows initialization failure, please download and install the system certificate from the official documentation.\n• Final option: if none of the above works, remove all remaining files and reinstall the latest version."
       },
       {
         "q": "Why can't nodes with the suffix '(Traffic)' connect?",
-        "a": "Nodes with the '(Traffic)' suffix are IPv6 nodes. If your local network does not support IPv6, connection may fail. Switch to mobile data, then disconnect and reconnect to try again. (About 80% of mobile data networks already support IPv6.)"
+        "a": "• Node note: nodes with the suffix '(Traffic)' only support IPv6 environments.\n• Connection failure: if your current network does not support IPv6, try turning off Wi-Fi and switching to mobile data.\n• Compatibility: about 80% of mobile data networks already support IPv6. After switching, disconnect and reconnect again."
       },
       {
         "q": "What if xxx.dll error appears when starting on PC?",
-        "a": "This is caused by a missing Microsoft Visual C++ runtime library. Download and install it from the usage guide, then restart the app."
+        "a": "If startup reports a missing .dll file, your system is missing the required Microsoft Visual C++ Redistributable runtime. Please go to the Usage Guide to download and install the runtime package collection, then restart the app. (Note: Windows 7 is not supported.)"
       },
       {
         "q": "What if the app crashes on MacOS?",
-        "a": "On MacOS, you need to trust the app in system settings first. After minimizing, the app icon appears in the top menu bar (it may be hidden if there are too many icons). If it still crashes, try restarting your Mac. If it still crashes after restart, uninstall and reinstall the app."
+        "a": "When opening it for the first time, grant trust in Privacy & Security. After launch, the app icon will appear in the top menu bar. If it crashes, try restarting your computer or reinstalling the client."
       },
       {
         "q": "About virtual network adapter mode on PC",
-        "a": "The default proxy mode only works for browser traffic. If you want apps like Telegram, Antigravity, or Codex to also use the proxy, enable \"Virtual Network Adapter Mode\" in Settings. Note: this mode can take over all traffic, but on some campus networks it may not work properly due to dial-up restrictions. Please test based on your network environment."
+        "a": "The default mode only proxies browser traffic. To accelerate third-party apps such as Telegram or Codex, enable Virtual Network Adapter Mode to take over all traffic. Note: some campus networks may impose restrictions, so please test based on your actual environment."
       },
       {
         "q": "Introduction to Routing Modes",
-        "a": "The default setting is automatic mode, which only proxies traffic from foreign websites and uses a direct connection strategy for domestic websites. Since it matches based on rules, some foreign websites may not be accessible. In this case, you can switch to global mode in the settings. When using global mode, domestic websites will also use the proxy. If you restart apps like Douyin or Xiaohongshu, the IP address in the comment section may show as foreign, which may affect the response speed of domestic applications."
+        "a": "• Automatic mode (recommended): the system default. Only overseas traffic is proxied, while domestic websites connect directly through the local network. Because this depends on rule matching, if some overseas sites cannot be accessed, try switching modes.\n• Global mode: all network requests go through the proxy server.\nNote: after enabling it, domestic apps such as Douyin and Xiaohongshu may show the proxy node location as the IP region, and response latency for domestic traffic may increase."
       }
     ]
   },
