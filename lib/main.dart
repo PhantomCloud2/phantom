@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter_single_instance/flutter_single_instance.dart';
 import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 import 'package:phantom/store/i18n.dart';
 import "app.dart";
 
@@ -31,6 +32,13 @@ Future<void> runWithAdminPrivileges() async {
 Future<void> main() async {
   // 必须先初始化 Flutter 绑定
   WidgetsFlutterBinding.ensureInitialized();
+
+  // 确保 cache 目录存在，flutter_single_instance 和 libcore.dylib 启动时
+  // 会在 ~/Library/Caches/<bundle-id>/ 下写文件，DMG 首次安装后该目录不存在
+  if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+    final cacheDir = await getApplicationCacheDirectory();
+    await cacheDir.create(recursive: true);
+  }
 
   if (!await FlutterSingleInstance().isFirstInstance()) {
     exit(0);
