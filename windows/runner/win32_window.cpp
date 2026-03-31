@@ -179,6 +179,17 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+	case WM_QUERYENDSESSION:
+      // Respond to Restart Manager / system shutdown requests.
+      // Returning TRUE signals we are ready to close.
+      return TRUE;
+
+    case WM_ENDSESSION:
+      // System confirmed shutdown or Restart Manager is closing the app.
+      if (wparam) {
+        PostQuitMessage(0);
+      }
+      return 0;
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();
