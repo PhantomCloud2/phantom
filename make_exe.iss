@@ -7,8 +7,8 @@
 ; (生成新的GUID，点击 工具|在IDE中生成GUID。)
 AppId={{EDF76BA5-A524-4A78-81DA-98138E2E59DD}}
 AppName=Nano
-AppVersion=1.0.7
-VersionInfoVersion=1.0.7
+AppVersion=1.0.8
+VersionInfoVersion=1.0.8
 AppCopyright=Copyright © 2025 Nano. All rights reserved.
 AppPublisher=Nano
 DefaultDirName={code:GetDefaultDirName}
