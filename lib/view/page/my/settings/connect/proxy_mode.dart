@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/utils/platform_utils.dart';
 
 enum ProxyMode {
   mixed('mixed'),
@@ -97,45 +98,52 @@ class ProxyModeDialog {
     VoidCallback onChanged,
   ) {
     final isSelected = currentProxyMode == mode;
+    final isDisabled = mode == ProxyMode.tun && PlatformUtils.isMacOS26OrAbove;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
+    return Opacity(
+      opacity: isDisabled ? 0.4 : 1.0,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.outlineVariant,
+            width: isSelected ? 2 : 1,
+          ),
           color: isSelected
-              ? Theme.of(context).colorScheme.primary
-              : Theme.of(context).colorScheme.outlineVariant,
-          width: isSelected ? 2 : 1,
+              ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3)
+              : Colors.transparent,
         ),
-        color: isSelected
-            ? Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3)
-            : Colors.transparent,
-      ),
-      child: RadioListTile<ProxyMode>(
-        title: Text(
-          mode.title,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-        ),
-        subtitle: Text(
-          mode.description,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        child: RadioGroup<ProxyMode>(
+          groupValue: currentProxyMode,
+          onChanged: (ProxyMode? newMode) {
+            if (!isDisabled && newMode != null) {
+              AppSettings.proxyMode.value = newMode.value;
+              Navigator.of(dialogContext).pop();
+              onChanged();
+            }
+          },
+          child: RadioListTile<ProxyMode>(
+            title: Text(
+              mode.title,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text(
+              mode.description,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            value: mode,
+            enabled: !isDisabled,
+            activeColor: Theme.of(context).colorScheme.primary,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
-        value: mode,
-        groupValue: currentProxyMode,
-        activeColor: Theme.of(context).colorScheme.primary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        onChanged: (ProxyMode? newMode) {
-          if (newMode != null) {
-            AppSettings.proxyMode.value = newMode.value;
-            Navigator.of(dialogContext).pop();
-            onChanged();
-          }
-        },
       ),
     );
   }
