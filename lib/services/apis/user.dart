@@ -7,7 +7,6 @@ import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/index.dart';
 import 'package:phantom/types/user.dart';
 import '../http_client.dart';
-import 'package:http/http.dart' as http;
 
 class UserService {
   final _http = HttpClient().dio;
@@ -79,18 +78,18 @@ class UserService {
       final newSubUrl =
           '$baseDomain${subUri.path}${subUri.hasQuery ? '?${subUri.query}' : ''}';
 
-      final headers = HttpClient().dio.options.headers;
-
       debugPrint('开始获取配置请求：$newSubUrl');
 
-      final request = await http
-          .get(
-            Uri.parse(newSubUrl),
-            headers: Map<String, String>.from(headers),
-          )
-          .timeout(const Duration(seconds: 10));
+      final response = await HttpClient().dio.get<String>(
+        newSubUrl,
+        options: Options(
+          responseType: ResponseType.plain,
+          sendTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+        ),
+      );
 
-      final rawBody = request.body.trim();
+      final rawBody = (response.data ?? '').trim();
       const key = AppCrypto.aesKey;
       const iv = AppCrypto.aesIv;
 

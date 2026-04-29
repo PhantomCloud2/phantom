@@ -96,6 +96,9 @@ flutter:
     - assets/images/app-logo.ico
     - assets/images/logo-t.png
     - assets/images/logo-n.png
+    - assets/certs/sectigo_root_r46.pem
+    - assets/certs/usertrust_rsa_root.pem
+    - assets/certs/isrg_root_x1.pem
 
   fonts:
     # - family: MiSans

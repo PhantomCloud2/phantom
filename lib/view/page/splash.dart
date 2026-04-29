@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/services/http_client.dart';
 import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/page/home/question/index.dart';
@@ -29,7 +30,8 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       final isFirstLaunch = AppSettings.isFirstLaunch.value;
       final token = AppSettings.token.value;
 
-      // 获取全局状态
+      await HttpClient().init(); // 补充内置根证书
+
       if (!mounted) return;
       final store = ref.read(globalStoreProvider);
       final i18n = ref.read(i18nManagerProvider);

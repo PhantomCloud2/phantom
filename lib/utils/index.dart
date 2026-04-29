@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/services/http_client.dart' as phantom_http;
 import 'package:phantom/types/plan.dart';
 
 
@@ -23,7 +24,8 @@ List<Map<String, dynamic>> getFirstPrice(Plan item) {
 
 Future<Map<String, dynamic>> getBaseConfig() async {
   List<String> errors = [];
-  final dio = Dio();
+
+  final dio = phantom_http.HttpClient().dio;
 
   // 构建 UA，与 /api 请求相同
   final packageInfo = await PackageInfo.fromPlatform();
