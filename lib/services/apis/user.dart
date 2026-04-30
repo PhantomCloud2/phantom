@@ -84,8 +84,8 @@ class UserService {
         newSubUrl,
         options: Options(
           responseType: ResponseType.plain,
-          sendTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 10),
+          sendTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
         ),
       );
 

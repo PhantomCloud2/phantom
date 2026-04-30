@@ -24,6 +24,8 @@ class HttpClient {
     dio = Dio(
       BaseOptions(
         headers: headers,
+        sendTimeout: const Duration(seconds: 4),
+        receiveTimeout: const Duration(seconds: 4),
       ),
     );
     dio.interceptors.add(AuthInterceptor(headers: headers));
@@ -49,7 +51,7 @@ class HttpClient {
     dio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
         final client = dart_io.HttpClient(context: secCtx);
-        client.connectionTimeout = const Duration(seconds: 8);
+        client.connectionTimeout = const Duration(seconds: 4);
         return client;
       },
     );

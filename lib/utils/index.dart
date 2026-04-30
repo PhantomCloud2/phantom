@@ -38,8 +38,8 @@ Future<Map<String, dynamic>> getBaseConfig() async {
         serviceUrls[i],
         options: Options(
           headers: {'User-Agent': ua},
-          sendTimeout: const Duration(seconds: 8),
-          receiveTimeout: const Duration(seconds: 8),
+          sendTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
         ),
       );
       if (res.statusCode == 200) {
