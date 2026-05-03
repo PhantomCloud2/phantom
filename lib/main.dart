@@ -9,10 +9,11 @@ import 'package:flutter_single_instance/flutter_single_instance.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:phantom/store/i18n.dart';
+import 'package:phantom/utils/platform_utils.dart';
 import "app.dart";
 
 Future<void> runWithAdminPrivileges() async {
-  if (Platform.isMacOS) {
+  if (Platform.isMacOS && !PlatformUtils.isMacOS26OrAbove) {
     try {
       final result = await Process.run('id', ['-u']);
       if (result.stdout.toString().trim() != '0') {
@@ -43,6 +44,7 @@ Future<void> main() async {
   if (!await FlutterSingleInstance().isFirstInstance()) {
     exit(0);
   }
+  
   await runWithAdminPrivileges();
 
   await LocalStorage.initSharedPreferences();
