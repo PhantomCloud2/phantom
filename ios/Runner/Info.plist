@@ -49,5 +49,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Used to capture photos/videos in customer support chat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Used to choose files from your library in customer support chat.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Used to save media shared in customer support chat.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Used to record audio in customer support chat.</string>
 </dict>
 </plist>

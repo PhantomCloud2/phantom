@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Crisp Chat Page</title>
+    <!-- Crisp JavaScript SDK -->
+    <script type="text/javascript">
+
+        // (function () {
+        //     var d = document;
+        //     var s = d.createElement("script");
+        //     s.src = "https://client.crisp.chat/l.js";
+        //     s.async = 1;
+        //     d.getElementsByTagName("head")[0].appendChild(s);
+        // })();
+    </script>
+    <style>
+        /* 页面整体样式 */
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-image: linear-gradient(135deg, #a4aeff, #bdffdb);
+            background-color: #badcff;
+            height: 100svh;
+            margin: 0;
+            padding: 0;
+            overflow: auto;
+            width: 100%;
+        }
+
+        /* 卡片样式 */
+        .chat-card {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+            margin: 0 20px;
+        }
+
+        /* 标题样式 */
+        .chat-card h1 {
+            font-size: 1.5em;
+            color: #333;
+            line-height: 0;
+            margin-bottom: 25px;
+        }
+
+        /* 描述样式 */
+        .chat-card p {
+            font-size: 1em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 2rem;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn:hover {
+            background-color: #0056b3;
+        }
+
+        #start-chat:active {
+            outline: 3px solid #a5d4ff
+        }
+
+        #btn-loading {
+            cursor: not-allowed;
+            background-color: #b8b8b8;
+        }
+
+        #btn-loading:hover {
+            background-color: #9f9f9f;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 聊天卡片 -->
+    <div class="chat-card">
+        <h1>Hi, <email style="font-size:16px"></email>
+        </h1>
+        <p>聊天助手在此帮助您解答问题。</p>
+        <!-- 开始聊天按钮 -->
+        <button id="start-chat" class="btn" style="display: none;">开始聊天👋🏼</button>
+        <button id="btn-loading" class="btn">🐌 加载中...</button>
+    </div>
+
+    <script>
+        window.$crisp = [];
+        window.CRISP_WEBSITE_ID = "f04e9965-b9f6-4df2-938d-0c576bce536a";  // 替换成你的 Crisp 网站 ID
+
+        const dynamicLoadJs = (url, callback) => {
+            var head = document.getElementsByTagName('head')[0];
+            var script = document.createElement('script');
+            script.type = 'text/javascript';
+            script.src = url;
+            script.async = 1;
+            if (typeof callback == 'function') {
+                script.onload = script.onreadystatechange = function () {
+                    if (!this.readyState || this.readyState === 'loaded' || this.readyState === 'complete') {
+                        callback();
+                        script.onload = script.onreadystatechange = null;
+                    }
+                }
+            }
+            head.appendChild(script);
+        }
+
+        const observer = new MutationObserver((mutationsList, observer) => {
+            // 遍历所有变更记录
+            for (let mutation of mutationsList) {
+                // 检查是否有新增的节点
+                if (mutation.addedNodes.length > 0) {
+                    // 遍历所有新增的节点
+                    mutation.addedNodes.forEach(node => {
+                        // 检查节点是否有 class 为 crisp-client
+                        if (node.nodeType === 1 && node.classList.contains('crisp-client')) {
+                            observer.disconnect();
+                            console.log('loaded');
+                            document.getElementById("btn-loading").style.display = "none";
+                            document.getElementById("start-chat").removeAttribute("style");
+                        }
+                    });
+                }
+            }
+        });
+
+        const email = __EMAIL__;
+        const l = [
+            ['Plan', __PLAN__],
+            ['Balance', __BALANCE__],
+            ['ExpireTime', __EXPIRE_TIME__],
+            ['UsedTraffic', __USED_TRAFFIC__],
+            ['AllTraffic', __ALL_TRAFFIC__]
+        ];
+
+        dynamicLoadJs('https://client.crisp.chat/l.js', () => {
+            window.$crisp.push(['set', 'user:email', email])
+            window.$crisp.push(['set', 'session:data', [l]])
+        })
+
+        document.querySelector('email').innerText = email
+
+        // 点击 "开始聊天" 按钮后，打开 Crisp 聊天窗口
+        document.getElementById("start-chat").addEventListener("click", function () {
+            window.$crisp.push(["do", "chat:open"]);
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: false
+        })
+
+
+    </script>
+</body>
+
+</html>

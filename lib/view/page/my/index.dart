@@ -15,6 +15,7 @@ import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/store/providers.dart';
+import 'package:phantom/view/page/support/crisp_chat_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:phantom/view/page/my/settings/index.dart';
 
@@ -401,20 +402,18 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
       }),
       _MenuItem(t.menu.more.support.cs, Icons.contact_phone, Colors.red,
           () async {
-        final queryParameters = {
-          'email': store.userInfo?.email ?? '',
-          'Plan': store.sub?.plan?.name ?? '',
-          'Balance': store.userInfo?.balance.toString() ?? '',
-          'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
+        await openCrispSupport(
+          context,
+          email: store.userInfo?.email ?? '',
+          plan: store.sub?.plan?.name ?? '',
+          balance: store.userInfo?.balance.toString() ?? '',
+          expireTime: DateTime.fromMillisecondsSinceEpoch(
                   (store.sub?.expiredAt ?? 0) * 1000)
               .toString()
               .split('.')[0],
-          'UsedTraffic': store.flowData['usedFlow'].toString(),
-          'AllTraffic': store.flowData['totalFlow'].toString(),
-        };
-        final u =
-            Uri.parse(store.chatUrl).replace(queryParameters: queryParameters);
-        await launchUrl(u, mode: LaunchMode.platformDefault);
+          usedTraffic: store.flowData['usedFlow'].toString(),
+          allTraffic: store.flowData['totalFlow'].toString(),
+        );
       }),
       _MenuItem(t.menu.more.support.channel, Icons.campaign, Colors.indigo,
           () async {
@@ -449,8 +448,7 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
       _MenuItem(
           t.menu.more.support.cs, Icons.contact_phone_outlined, Colors.red,
           () async {
-        final u = Uri.parse(store.chatUrl);
-        await launchUrl(u, mode: LaunchMode.platformDefault);
+        await openCrispSupport(context);
       }),
       _MenuItem(t.menu.more.support.channel, Icons.campaign_outlined,
           Colors.indigo, () async {

@@ -12,7 +12,6 @@ import 'package:phantom/services/http_client.dart';
 class GlobalStore extends ChangeNotifier {
   bool isLogin = false;
   String backendUrl = '';
-  String chatUrl = 'https://8.217.204.148/api/chat.html';
   String owUrl = '';
   String iosUrl = '';
   String storeUrl = '';
@@ -34,7 +33,6 @@ class GlobalStore extends ChangeNotifier {
         ? 'zh-CN'
         : curLangCode);
 
-    chatUrl = u['chatUrl'] ?? '';
     owUrl = u['owUrl'] ?? '';
     // 官方网站（iOS 专用优先使用 iosUrl）
     iosUrl = u['iosUrl'] ?? owUrl;

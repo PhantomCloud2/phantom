@@ -7,7 +7,7 @@ import 'package:phantom/services/http_client.dart';
 import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/page/home/question/index.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:phantom/view/page/support/crisp_chat_page.dart';
 
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
@@ -82,7 +82,6 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme color = theme.colorScheme;
-    final store = ref.watch(globalStoreProvider);
     return Scaffold(
       backgroundColor: color.surface,
       appBar: _errorMessage == null
@@ -107,24 +106,11 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                 ),
               ],
             ),
-      floatingActionButton: (_errorMessage != null && store.chatUrl.isNotEmpty)
+      floatingActionButton: _errorMessage != null
           ? FloatingActionButton(
               tooltip: t.menu.more.support.cs,
               onPressed: () async {
-                final queryParameters = {
-                  'email': '',
-                  'Plan': '',
-                  'Balance': '',
-                  'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
-                    0 * 1000,
-                  ).toString().split('.')[0],
-                  'UsedTraffic': "",
-                  'AllTraffic': "",
-                };
-                final u = Uri.parse(
-                  store.chatUrl,
-                ).replace(queryParameters: queryParameters);
-                await launchUrl(u, mode: LaunchMode.platformDefault);
+                await openCrispSupport(context);
               },
               child: const Icon(Icons.support_agent_outlined),
             )

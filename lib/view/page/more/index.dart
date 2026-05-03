@@ -5,6 +5,7 @@ import 'package:phantom/store/providers.dart';
 import 'package:phantom/view/page/more/features/apply_agent.dart';
 import 'package:phantom/view/page/my/order.dart';
 import 'package:phantom/view/page/my/ticket/index.dart';
+import 'package:phantom/view/page/support/crisp_chat_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _officialChannelUrl = 'https://t.me/+4lJv0rPdfJVjNzQ1';
@@ -211,20 +212,18 @@ class _MorePageState extends ConsumerState<MorePage> {
                 iconColor: Colors.red,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
-                  final queryParameters = {
-                    'email': store.userInfo?.email ?? '',
-                    'Plan': store.sub?.plan?.name ?? '',
-                    'Balance': store.userInfo?.balance.toString() ?? '',
-                    'ExpireTime': DateTime.fromMillisecondsSinceEpoch(
+                  await openCrispSupport(
+                    context,
+                    email: store.userInfo?.email ?? '',
+                    plan: store.sub?.plan?.name ?? '',
+                    balance: store.userInfo?.balance.toString() ?? '',
+                    expireTime: DateTime.fromMillisecondsSinceEpoch(
                             (store.sub?.expiredAt ?? 0) * 1000)
                         .toString()
                         .split('.')[0],
-                    'UsedTraffic': store.flowData['usedFlow'].toString(),
-                    'AllTraffic': store.flowData['totalFlow'].toString(),
-                  };
-                  final u = Uri.parse(store.chatUrl)
-                      .replace(queryParameters: queryParameters);
-                  await launchUrl(u, mode: LaunchMode.platformDefault);
+                    usedTraffic: store.flowData['usedFlow'].toString(),
+                    allTraffic: store.flowData['totalFlow'].toString(),
+                  );
                 },
               ),
               _buildSettingsTile(

@@ -46,8 +46,17 @@ Name: "{autodesktop}\Phantom"; Filename: "{app}\phantom.exe"; IconFilename: "{ap
 ; [Run]
 ; Filename: "{app}\phantom.exe"; Description: "{cm:LaunchProgram,Phantom}"; Flags: nowait postinstall skipifsilent
 
+[Dirs]
+; 为 WebView2 创建可写的用户数据目录，避免安装到 Program Files 后无写权限
+Name: "{userappdata}\Nano\WebView2Data"; Permissions: users-full
+
+[Registry]
+; 设置 WebView2 用户数据目录环境变量（当前用户），使 WebView2 不写入 Program Files
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "WEBVIEW2_USER_DATA_FOLDER"; ValueData: "{userappdata}\Nano\WebView2Data"; Flags: preservestringtype
+
 [UninstallDelete]
 Type: filesandordirs; Name: "{userappdata}\test.vpm.pha"
+Type: filesandordirs; Name: "{userappdata}\Nano\WebView2Data"
 
 [Code]
 // GetDriveType 返回值：
