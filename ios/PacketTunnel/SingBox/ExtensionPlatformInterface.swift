@@ -92,8 +92,8 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             let inet6RouteAddressIterator = options.getInet6RouteAddress()!
             if inet6RouteAddressIterator.hasNext() {
                 while inet6RouteAddressIterator.hasNext() {
-                    let ipv6RoutePrefix = inet4RouteAddressIterator.next()!
-                    ipv6Routes.append(NEIPv6Route(destinationAddress: ipv6RoutePrefix.description, networkPrefixLength: NSNumber(value: ipv6RoutePrefix.prefix())))
+                    let ipv6RoutePrefix = inet6RouteAddressIterator.next()!
+                    ipv6Routes.append(NEIPv6Route(destinationAddress: ipv6RoutePrefix.address(), networkPrefixLength: NSNumber(value: ipv6RoutePrefix.prefix())))
                 }
             } else {
                 ipv6Routes.append(NEIPv6Route.default())
@@ -136,32 +136,13 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         true
     }
 
-    public func autoDetectControl(_: Int32) throws {}
+    public func autoDetectControl(_ fd: Int32) throws {}
 
-    public func findConnectionOwner(_: Int32, sourceAddress _: String?, sourcePort _: Int32, destinationAddress _: String?, destinationPort _: Int32, ret0_ _: UnsafeMutablePointer<Int32>?) throws {
-        throw NSError(domain: "not implemented", code: 0)
-    }
-
-    public func packageName(byUid _: Int32, error _: NSErrorPointer) -> String {
-        ""
-    }
-
-    public func uid(byPackageName _: String?, ret0_ _: UnsafeMutablePointer<Int32>?) throws {
+    public func findConnectionOwner(_ ipProtocol: Int32, sourceAddress: String?, sourcePort: Int32, destinationAddress: String?, destinationPort: Int32) throws -> LibboxConnectionOwner {
         throw NSError(domain: "not implemented", code: 0)
     }
 
     public func useProcFS() -> Bool {
-        false
-    }
-
-    public func writeLog(_ message: String?) {
-        guard let message else {
-            return
-        }
-        tunnel.writeMessage(message)
-    }
-
-    public func usePlatformDefaultInterfaceMonitor() -> Bool {
         false
     }
 
@@ -199,7 +180,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         }
     }
 
-    public func getInterfaces() throws -> LibboxNetworkInterfaceIteratorProtocol {
+    public func getInterfaces() throws -> any LibboxNetworkInterfaceIteratorProtocol {
         guard let nwMonitor else {
             throw NSError(domain: "NWMonitor not started", code: 0)
         }
@@ -278,13 +259,17 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             await tunnel.reloadService()
         }
     }
-    
-    public func postServiceClose() {
-        reset()
-        tunnel.postServiceClose()
+
+    public func serviceStop() throws {
+        tunnel.cancelTunnelWithError(nil)
     }
 
-    public func getSystemProxyStatus() -> LibboxSystemProxyStatus? {
+    public func writeDebugMessage(_ message: String?) {
+        guard let message else { return }
+        tunnel.writeMessage(message)
+    }
+
+    public func getSystemProxyStatus() throws -> LibboxSystemProxyStatus {
         let status = LibboxSystemProxyStatus()
         guard let networkSettings else {
             return status

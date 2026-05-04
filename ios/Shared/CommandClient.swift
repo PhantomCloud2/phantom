@@ -60,7 +60,7 @@ public class CommandClient: ObservableObject {
     
     private nonisolated func configureClientOptions() -> LibboxCommandClientOptions {
         let options = LibboxCommandClientOptions()
-        options.command = commandForConnectionType()
+        options.addCommand(commandForConnectionType())
         options.statusInterval = Int64(2 * NSEC_PER_SEC)
         return options
     }
@@ -70,7 +70,7 @@ public class CommandClient: ObservableObject {
         case .status: return LibboxCommandStatus
         case .groups: return LibboxCommandGroup
         case .log: return LibboxCommandLog
-        case .groupsInfoOnly: return LibboxCommandGroupInfoOnly
+        case .groupsInfoOnly: return LibboxCommandGroup
         }
     }
     
@@ -119,7 +119,7 @@ extension CommandClient {
             }
         }
         
-        func writeLogs(_ messageList: (any LibboxStringIteratorProtocol)?) {
+        func writeLogs(_ messageList: (any LibboxLogIteratorProtocol)?) {
             guard let messageList else {
                 return
             }
@@ -127,7 +127,9 @@ extension CommandClient {
                 guard let client = self?.commandClient else { return }
                 var newLogList = client.logList
                 while messageList.hasNext() {
-                    newLogList.append(messageList.next())
+                    if let entry = messageList.next() {
+                        newLogList.append(entry.message)
+                    }
                 }
                 if newLogList.count >= client.logMaxLines {
                     newLogList.removeSubrange(0 ... newLogList.count - client.logMaxLines)
@@ -177,6 +179,8 @@ extension CommandClient {
         
         func updateClashMode(_ newMode: String?) {}
         
-        func write(_ message: LibboxConnections?) {}
+        func setDefaultLogLevel(_ level: Int32) {}
+        
+        func write(_ events: LibboxConnectionEvents?) {}
     }
 }
