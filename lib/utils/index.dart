@@ -9,7 +9,6 @@ import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/http_client.dart' as phantom_http;
 import 'package:phantom/types/plan.dart';
 
-
 List<Map<String, dynamic>> getFirstPrice(Plan item) {
   List<Map<String, dynamic>> result = [];
   for (var i in item.toJson().keys) {
@@ -38,6 +37,7 @@ Future<Map<String, dynamic>> getBaseConfig() async {
         serviceUrls[i],
         options: Options(
           headers: {'User-Agent': ua},
+          connectTimeout: const Duration(seconds: 4),
           sendTimeout: const Duration(seconds: 4),
           receiveTimeout: const Duration(seconds: 4),
         ),
