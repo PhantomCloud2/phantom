@@ -14,16 +14,17 @@ class HttpClient {
   }
 
   Map<String, String> get headers => {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        // 'Content-Language': _ctLang ?? 'zh-CN',
-        // 'User-Agent': 'Phantom/${_packageInfo?.version ?? '1.0.0'} '
-        //     '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})',
-      };
+    'Content-Type': 'application/x-www-form-urlencoded',
+    // 'Content-Language': _ctLang ?? 'zh-CN',
+    // 'User-Agent': 'Phantom/${_packageInfo?.version ?? '1.0.0'} '
+    //     '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})',
+  };
 
   HttpClient._internal() {
     dio = Dio(
       BaseOptions(
         headers: headers,
+        connectTimeout: const Duration(seconds: 4),
         sendTimeout: const Duration(seconds: 4),
         receiveTimeout: const Duration(seconds: 4),
       ),

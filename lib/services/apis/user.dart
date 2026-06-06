@@ -11,7 +11,7 @@ import '../http_client.dart';
 class UserService {
   final _http = HttpClient().dio;
 
-// 用户信息
+  // 用户信息
   Future<NyaResponse<UserInfo>> info() async {
     try {
       final response = await _http.get('/user/info');
@@ -84,6 +84,7 @@ class UserService {
         newSubUrl,
         options: Options(
           responseType: ResponseType.plain,
+          connectTimeout: const Duration(seconds: 4),
           sendTimeout: const Duration(seconds: 4),
           receiveTimeout: const Duration(seconds: 4),
         ),
@@ -126,16 +127,15 @@ class UserService {
 
   // 修改密码
   Future<NyaResponse<bool>> changePassword(
-      String oldPassword, String newPassword) async {
+    String oldPassword,
+    String newPassword,
+  ) async {
     try {
-      final response = await _http.post('/user/changePassword', data: {
-        'old_password': oldPassword,
-        'new_password': newPassword,
-      });
-      final data = NyaResponse<bool>.fromJson(
-        response.data,
-        (data) => (data),
+      final response = await _http.post(
+        '/user/changePassword',
+        data: {'old_password': oldPassword, 'new_password': newPassword},
       );
+      final data = NyaResponse<bool>.fromJson(response.data, (data) => (data));
       return data;
       // return NyaResponse<void>.fromJson(response.data, (data) => null);
     } on DioException catch (e) {
@@ -156,8 +156,10 @@ class UserService {
 
   // 客户端下载地址（旧）
   Future<NyaResponse<AppVersionOld>> getAppVersionOld(String token) async {
-    final response = await _http
-        .get('/client/app/getVersion', queryParameters: {'token': token});
+    final response = await _http.get(
+      '/client/app/getVersion',
+      queryParameters: {'token': token},
+    );
     final data = NyaResponse<AppVersionOld>.fromJson(
       response.data,
       (data) => AppVersionOld.fromJson(data),
@@ -169,7 +171,9 @@ class UserService {
   Future<NyaResponse<List<AppVersion>>> getAppVersion(String token) async {
     final originalUrl = HttpClient().dio.options.baseUrl;
     final filteredUrl = originalUrl.replaceAll(
-        '/api/v1', '/hoyoverse-api/hsr/player-crash/report');
+      '/api/v1',
+      '/hoyoverse-api/hsr/player-crash/report',
+    );
 
     final response = await _http.get(filteredUrl);
 
