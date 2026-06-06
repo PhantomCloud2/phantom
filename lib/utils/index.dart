@@ -41,9 +41,9 @@ Future<Map<String, dynamic>?> _validateBaseConfigCandidate(
       '/guest/comm/config',
       options: Options(
         headers: {'User-Agent': ua},
-        connectTimeout: const Duration(seconds: 4),
-        sendTimeout: const Duration(seconds: 4),
-        receiveTimeout: const Duration(seconds: 4),
+        connectTimeout: const Duration(seconds: 2),
+        sendTimeout: const Duration(seconds: 2),
+        receiveTimeout: const Duration(seconds: 2),
       ),
     );
     NyaResponse<CommonConfig>.fromJson(
@@ -75,9 +75,9 @@ Future<Map<String, dynamic>> getBaseConfig() async {
         serviceUrls[i],
         options: Options(
           headers: {'User-Agent': ua},
-          connectTimeout: const Duration(seconds: 4),
-          sendTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
+          connectTimeout: const Duration(seconds: 2),
+          sendTimeout: const Duration(seconds: 2),
+          receiveTimeout: const Duration(seconds: 2),
         ),
       );
       if (res.statusCode == 200) {
