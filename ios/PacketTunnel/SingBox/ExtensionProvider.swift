@@ -4,14 +4,12 @@ import NetworkExtension
 
 open class ExtensionProvider: NEPacketTunnelProvider {
     private var commandServer: LibboxCommandServer!
-    private var boxService: LibboxBoxService!
     private var systemProxyAvailable = false
     private var systemProxyEnabled = false
     private var platformInterface: ExtensionPlatformInterface!
     private var config: String!
     
     override open func startTunnel(options: [String: NSObject]?) async throws {
-        LibboxClearServiceError()
         
         let disableMemoryLimit = (options?["DisableMemoryLimit"] as? NSString as? String ?? "NO") == "YES"
         
@@ -51,7 +49,12 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         if platformInterface == nil {
             platformInterface = ExtensionPlatformInterface(self)
         }
-        commandServer = LibboxNewCommandServer(platformInterface, Int32(30))
+        var commandServerError: NSError?
+        commandServer = LibboxNewCommandServer(platformInterface, platformInterface, &commandServerError)
+        if let commandServerError {
+            writeFatalError("(packet-tunnel) error: create command server: \(commandServerError.localizedDescription)")
+            return
+        }
         do {
             try commandServer.start()
         } catch {
@@ -64,7 +67,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
 
     func writeMessage(_ message: String) {
         if let commandServer {
-            commandServer.writeMessage(message)
+            commandServer.writeMessage(1, message: message)
         } else {
             NSLog(message)
         }
@@ -75,45 +78,25 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             NSLog(message)
         #endif
         writeMessage(message)
-        var error: NSError?
-        LibboxWriteServiceError(message, &error)
+        commandServer?.setError(message)
         cancelTunnelWithError(nil)
     }
 
     private func startService() async {
-        let configContent = config
-        var error: NSError?
-        let service = LibboxNewService(configContent, platformInterface, &error)
-        if let error {
-            writeFatalError("(packet-tunnel) error: create service: \(error.localizedDescription)")
-            return
-        }
-        guard let service else {
-            return
-        }
         do {
-            try service.start()
+            try commandServer.startOrReloadService(config, options: LibboxOverrideOptions())
         } catch {
             writeFatalError("(packet-tunnel) error: start service: \(error.localizedDescription)")
-            return
         }
-        commandServer.setService(service)
-        boxService = service
     }
 
     private func stopService() {
-        if let service = boxService {
-            do {
-                try service.close()
-            } catch {
-                writeMessage("(packet-tunnel) error: stop service: \(error.localizedDescription)")
-            }
-            boxService = nil
-            commandServer.setService(nil)
+        do {
+            try commandServer?.closeService()
+        } catch {
+            writeMessage("(packet-tunnel) error: stop service: \(error.localizedDescription)")
         }
-        if let platformInterface {
-            platformInterface.reset()
-        }
+        platformInterface?.reset()
     }
 
     func reloadService() async {
@@ -122,13 +105,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         defer {
             reasserting = false
         }
-        stopService()
-        commandServer.resetLog()
         await startService()
-    }
-    
-    func postServiceClose() {
-        boxService = nil
     }
 
     override open func stopTunnel(with reason: NEProviderStopReason) async {
@@ -146,14 +123,10 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     }
 
     override open func sleep() async {
-        if let boxService {
-            boxService.pause()
-        }
+        commandServer?.pause()
     }
 
     override open func wake() {
-        if let boxService {
-            boxService.wake()
-        }
+        commandServer?.wake()
     }
 }

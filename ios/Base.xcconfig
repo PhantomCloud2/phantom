@@ -1,2 +1,2 @@
-BASE_BUNDLE_IDENTIFIER=com.phantom.nano
+BASE_BUNDLE_IDENTIFIER=com.phantom.nanotest
 SERVICE_IDENTIFIER=com.phantom.app

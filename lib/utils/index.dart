@@ -7,8 +7,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/const.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/http_client.dart' as phantom_http;
+import 'package:phantom/types/index.dart';
 import 'package:phantom/types/plan.dart';
-
 
 List<Map<String, dynamic>> getFirstPrice(Plan item) {
   List<Map<String, dynamic>> result = [];
@@ -20,6 +20,43 @@ List<Map<String, dynamic>> getFirstPrice(Plan item) {
     }
   }
   return result;
+}
+
+Future<Map<String, dynamic>?> _validateBaseConfigCandidate(
+  Dio dio,
+  Map<String, dynamic> candidate,
+  int index,
+  String ua,
+) async {
+  final url = candidate['url'];
+  if (url is! String || url.isEmpty) {
+    debugPrint('服务地址 ${index + 1}: 配置缺少有效 url');
+    return null;
+  }
+
+  final oldBaseUrl = dio.options.baseUrl;
+  dio.options.baseUrl = url;
+  try {
+    final response = await dio.get(
+      '/guest/comm/config',
+      options: Options(
+        headers: {'User-Agent': ua},
+        connectTimeout: const Duration(seconds: 4),
+        sendTimeout: const Duration(seconds: 4),
+        receiveTimeout: const Duration(seconds: 4),
+      ),
+    );
+    NyaResponse<CommonConfig>.fromJson(
+      response.data,
+      (data) => CommonConfig.fromJson(data),
+    );
+    return candidate;
+  } catch (e) {
+    debugPrint('服务地址 ${index + 1} 获取公共配置失败，尝试下一个: $e');
+    return null;
+  } finally {
+    dio.options.baseUrl = oldBaseUrl;
+  }
 }
 
 Future<Map<String, dynamic>> getBaseConfig() async {
@@ -38,19 +75,29 @@ Future<Map<String, dynamic>> getBaseConfig() async {
         serviceUrls[i],
         options: Options(
           headers: {'User-Agent': ua},
+          connectTimeout: const Duration(seconds: 4),
           sendTimeout: const Duration(seconds: 4),
           receiveTimeout: const Duration(seconds: 4),
         ),
       );
       if (res.statusCode == 200) {
         final data = res.data;
-        if (data is Map<String, dynamic>) {
-          return data;
+        final candidate = data is Map<String, dynamic>
+            ? data
+            : data is String
+            ? jsonDecode(data) as Map<String, dynamic>
+            : throw const FormatException('响应数据格式错误');
+
+        final verified = await _validateBaseConfigCandidate(
+          dio,
+          candidate,
+          i,
+          ua,
+        );
+        if (verified != null) {
+          return verified;
         }
-        if (data is String) {
-          return jsonDecode(data) as Map<String, dynamic>;
-        }
-        throw const FormatException('响应数据格式错误');
+        continue;
       } else {
         // errors.add('服务地址 ${i + 1}: HTTP ${res.statusCode}');
         debugPrint('服务地址 ${i + 1}: HTTP ${res.statusCode}');

@@ -4,8 +4,6 @@
 <dict>
 	<key>BASE_BUNDLE_IDENTIFIER</key>
 	<string>$(BASE_BUNDLE_IDENTIFIER)</string>
-	<key>SERVICE_IDENTIFIER</key>
-	<string>$(SERVICE_IDENTIFIER)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -30,6 +28,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>SERVICE_IDENTIFIER</key>
+	<string>$(SERVICE_IDENTIFIER)</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
