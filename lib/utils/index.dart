@@ -260,11 +260,7 @@ Future<bool> isPortInUse(int port) async {
     return false;
   }
   try {
-    final server = await ServerSocket.bind(
-      InternetAddress.loopbackIPv4,
-      port,
-      shared: false,
-    );
+    final server = await ServerSocket.bind('0.0.0.0', port, shared: false);
     await server.close();
     return false;
   } catch (_) {
