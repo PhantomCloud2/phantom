@@ -25,7 +25,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     _navigateToNextScreen();
   }
 
-  Future<void> _navigateToNextScreen() async {
+  Future<void> _navigateToNextScreen({bool useRetryUrls = false}) async {
     try {
       final isFirstLaunch = AppSettings.isFirstLaunch.value;
       final token = AppSettings.token.value;
@@ -37,7 +37,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       final i18n = ref.read(i18nManagerProvider);
 
       // 确保基本配置已加载
-      final u = (await getBaseConfig());
+      final u = await getBaseConfig(useRetryUrls: useRetryUrls);
       await store.initBackendUrl(u, token, i18n.currentLanguageCode);
       await store.fetchCommonConfig();
 
@@ -98,9 +98,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => const QuestionsPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const QuestionsPage()),
                     );
                   },
                   icon: const Icon(Icons.help_outline_outlined),
@@ -166,7 +164,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                   setState(() {
                     _errorMessage = null; // 清除错误信息
                   });
-                  _navigateToNextScreen(); // 重试
+                  _navigateToNextScreen(useRetryUrls: true); // 重试
                 },
                 icon: const Icon(Icons.refresh),
                 label: Text(t.general.retry),

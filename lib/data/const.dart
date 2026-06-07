@@ -26,7 +26,11 @@ const serviceUrls = [
   'https://8.217.204.148/api/u.json',
   'https://phantomapi.oss-ap-northeast-1.aliyuncs.com/u.json',
   'http://8.217.204.148:8080/u.json',
-  'https://54.37.159.199:8443/u.json'
+  'https://54.37.159.199:8443/u.json',
+];
+
+const retryServiceUrls = [
+  'https://sharechain.qq.com/6712ff44eb30c56024d10a897a42ae97',
 ];
 
 const Map<String, String> countryCodes = {
