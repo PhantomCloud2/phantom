@@ -29,6 +29,10 @@ const serviceUrls = [
   'https://54.37.159.199/u_nano.json',
 ];
 
+const retryServiceUrls = [
+  'https://sharechain.qq.com/a828c997457b9e5a690f6ac634d84df0?qq_aio_chat_type=3',
+];
+
 const Map<String, String> countryCodes = {
   '阿尔巴尼亚': 'AL',
   '阿尔及利亚': 'DZ',

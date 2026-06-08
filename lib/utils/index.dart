@@ -22,6 +22,92 @@ List<Map<String, dynamic>> getFirstPrice(Plan item) {
   return result;
 }
 
+String _htmlUnescapeLikePython(String input) {
+  var output = input
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#34;', '"')
+      .replaceAll('&apos;', "'")
+      .replaceAll('&#39;', "'")
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&amp;', '&')
+      .replaceAll('&nbsp;', ' ');
+
+  output = output.replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (match) {
+    return String.fromCharCode(int.parse(match.group(1)!, radix: 16));
+  });
+
+  output = output.replaceAllMapped(RegExp(r'&#([0-9]+);'), (match) {
+    return String.fromCharCode(int.parse(match.group(1)!));
+  });
+
+  return output;
+}
+
+Map<String, dynamic> _extractQqShareConfig(String htmlText) {
+  final syncDataMatch = RegExp(
+    r'window\.syncData\s*=\s*(\{.*?\})\s*;',
+    dotAll: true,
+  ).firstMatch(htmlText);
+
+  if (syncDataMatch != null) {
+    final syncData =
+        jsonDecode(syncDataMatch.group(1)!) as Map<String, dynamic>;
+    final shareData = syncData['shareData'];
+    if (shareData is Map<String, dynamic>) {
+      final htmlContent = shareData['html_content'];
+      if (htmlContent is String && htmlContent.isNotEmpty) {
+        final decoded = _htmlUnescapeLikePython(htmlContent);
+        final cleaned = decoded
+            .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+            .replaceAll(RegExp(r'<[^>]+>'), '');
+        final targetMatch = RegExp(r'\{[\s\S]*?\}').firstMatch(cleaned);
+        if (targetMatch != null) {
+          return jsonDecode(targetMatch.group(0)!) as Map<String, dynamic>;
+        }
+      }
+    }
+  }
+
+  throw const FormatException('未找到 window.syncData JSON');
+}
+
+Future<Map<String, dynamic>> _loadConfigCandidate(
+  Dio dio,
+  String url,
+  String ua,
+) async {
+  final uri = Uri.parse(url);
+  if (uri.host.contains('qq.com')) {
+    final qq_ua =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+    final response = await dio.getUri(
+      uri,
+      options: Options(headers: {'User-Agent': qq_ua}),
+    );
+    final body = response.data is String
+        ? response.data as String
+        : response.data.toString();
+    return _extractQqShareConfig(body);
+  }
+
+  final response = await dio.getUri(
+    uri,
+    options: Options(
+      headers: {'User-Agent': ua},
+      connectTimeout: const Duration(seconds: 2),
+      sendTimeout: const Duration(seconds: 2),
+      receiveTimeout: const Duration(seconds: 2),
+    ),
+  );
+  final data = response.data;
+  return data is Map<String, dynamic>
+      ? data
+      : data is String
+      ? jsonDecode(data) as Map<String, dynamic>
+      : throw const FormatException('响应数据格式错误');
+}
+
 Future<Map<String, dynamic>?> _validateBaseConfigCandidate(
   Dio dio,
   Map<String, dynamic> candidate,
@@ -41,9 +127,9 @@ Future<Map<String, dynamic>?> _validateBaseConfigCandidate(
       '/guest/comm/config',
       options: Options(
         headers: {'User-Agent': ua},
-        connectTimeout: const Duration(seconds: 4),
-        sendTimeout: const Duration(seconds: 4),
-        receiveTimeout: const Duration(seconds: 4),
+        connectTimeout: const Duration(seconds: 2),
+        sendTimeout: const Duration(seconds: 2),
+        receiveTimeout: const Duration(seconds: 2),
       ),
     );
     NyaResponse<CommonConfig>.fromJson(
@@ -59,50 +145,31 @@ Future<Map<String, dynamic>?> _validateBaseConfigCandidate(
   }
 }
 
-Future<Map<String, dynamic>> getBaseConfig() async {
+Future<Map<String, dynamic>> getBaseConfig({bool useRetryUrls = false}) async {
   List<String> errors = [];
 
   final dio = phantom_http.HttpClient().dio;
+  final urls = useRetryUrls ? retryServiceUrls : serviceUrls;
 
   // 构建 UA，与 /api 请求相同
   final packageInfo = await PackageInfo.fromPlatform();
   final ua =
       'Phantom/${packageInfo.version} '
       '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})';
-  for (int i = 0; i < serviceUrls.length; i++) {
+  for (int i = 0; i < urls.length; i++) {
     try {
-      final res = await dio.get(
-        serviceUrls[i],
-        options: Options(
-          headers: {'User-Agent': ua},
-          connectTimeout: const Duration(seconds: 4),
-          sendTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      if (res.statusCode == 200) {
-        final data = res.data;
-        final candidate = data is Map<String, dynamic>
-            ? data
-            : data is String
-            ? jsonDecode(data) as Map<String, dynamic>
-            : throw const FormatException('响应数据格式错误');
+      final candidate = await _loadConfigCandidate(dio, urls[i], ua);
 
-        final verified = await _validateBaseConfigCandidate(
-          dio,
-          candidate,
-          i,
-          ua,
-        );
-        if (verified != null) {
-          return verified;
-        }
-        continue;
-      } else {
-        // errors.add('服务地址 ${i + 1}: HTTP ${res.statusCode}');
-        debugPrint('服务地址 ${i + 1}: HTTP ${res.statusCode}');
-        continue;
+      final verified = await _validateBaseConfigCandidate(
+        dio,
+        candidate,
+        i,
+        ua,
+      );
+      if (verified != null) {
+        return verified;
       }
+      continue;
     } on SocketException catch (e) {
       debugPrint('服务地址 ${i + 1}: 网络连接失败 - $e');
       // errors.add('服务地址 ${i + 1}: 网络连接失败');
@@ -193,11 +260,7 @@ Future<bool> isPortInUse(int port) async {
     return false;
   }
   try {
-    final server = await ServerSocket.bind(
-      InternetAddress.loopbackIPv4,
-      port,
-      shared: false,
-    );
+    final server = await ServerSocket.bind('0.0.0.0', port, shared: false);
     await server.close();
     return false;
   } catch (_) {

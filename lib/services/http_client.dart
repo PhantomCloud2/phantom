@@ -24,9 +24,9 @@ class HttpClient {
     dio = Dio(
       BaseOptions(
         headers: headers,
-        connectTimeout: const Duration(seconds: 4),
-        sendTimeout: const Duration(seconds: 4),
-        receiveTimeout: const Duration(seconds: 4),
+        connectTimeout: const Duration(seconds: 2),
+        sendTimeout: const Duration(seconds: 2),
+        receiveTimeout: const Duration(seconds: 2),
       ),
     );
     dio.interceptors.add(AuthInterceptor(headers: headers));
