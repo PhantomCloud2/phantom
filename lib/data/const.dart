@@ -30,7 +30,7 @@ const serviceUrls = [
 ];
 
 const retryServiceUrls = [
-  'https://sharechain.qq.com/6712ff44eb30c56024d10a897a42ae97',
+  'https://sharechain.qq.com/80b49061aa4cd3d6427f7310dc0f0cb6?qq_aio_chat_type=3',
 ];
 
 const Map<String, String> countryCodes = {
