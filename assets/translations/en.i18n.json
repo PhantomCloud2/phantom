@@ -45,7 +45,11 @@
     "retry": "Retry",
     "sec": "sec",
     "showWindow": "Show Window",
-    "exit": "Exit"
+    "exit": "Exit",
+    "upload": "Upload",
+    "download": "Download",
+    "totalUpload": "Total Upload",
+    "totalDownload": "Total Download"
   },
   "menu": {
     "needLogin": "Please login first",
@@ -388,6 +392,7 @@
       "title": "Withdraw",
       "yourBalance": "Your commission balance: ",
       "selectMethod": "Select Withdraw Method",
+      "alipay": "Alipay",
       "amount": "Withdraw Amount",
       "amountHint": "Please enter withdraw amount",
       "mustGreaterThan0": "Withdraw amount must be greater than 0",
@@ -400,6 +405,14 @@
       "walletAddressHint": "Please enter wallet address",
       "account": "Withdraw Account",
       "applicationSuc": "Application successful, please wait for customer service confirmation"
+    },
+    "codeList": {
+      "myCodes": "My Invite Codes",
+      "createSuccess": "Created successfully",
+      "addNew": "New",
+      "code": "Invite Code",
+      "action": "Action",
+      "empty": "Nothing here~"
     }
   },
   "ticket": {

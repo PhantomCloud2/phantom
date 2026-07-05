@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/types/invite.dart';
 import 'package:phantom/view/widget/copy_btn.dart';
+import 'package:phantom/gen/translations.g.dart';
 
 final inviteService = InviteService();
 
@@ -32,8 +33,8 @@ class _CodeListState extends State<CodeList> {
       widget.onInviteCodeCreated();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('创建成功'),
+          SnackBar(
+            content: Text(t.invite.codeList.createSuccess),
           ),
         );
       }
@@ -69,7 +70,7 @@ class _CodeListState extends State<CodeList> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '我的邀请码',
+                    t.invite.codeList.myCodes,
                     style: TextStyle(
                       fontSize: theme.textTheme.titleMedium?.fontSize,
                       fontWeight: FontWeight.bold,
@@ -97,7 +98,7 @@ class _CodeListState extends State<CodeList> {
                             color: Theme.of(context).colorScheme.primary,
                           ),
                           label: Text(
-                            '新增',
+                            t.invite.codeList.addNew,
                             style: TextStyle(
                               fontSize: theme.textTheme.titleSmall?.fontSize,
                               color: Theme.of(context).colorScheme.primary,
@@ -113,15 +114,15 @@ class _CodeListState extends State<CodeList> {
             child: widget.inviteCode.isNotEmpty
                 ? DataTable(
                     columnSpacing: 0,
-                    columns: const [
+                    columns: [
                       DataColumn(
                         label: Expanded(
-                          child: Text('邀请码'),
+                          child: Text(t.invite.codeList.code),
                         ),
                       ),
                       DataColumn(
                         label: Expanded(
-                          child: Text('操作'),
+                          child: Text(t.invite.codeList.action),
                         ),
                       ),
                     ],
@@ -134,10 +135,10 @@ class _CodeListState extends State<CodeList> {
                       })
                     ],
                   )
-                : const Center(
+                : Center(
                     child: Padding(
-                      padding: EdgeInsets.all(16.0),
-                      child: Text('空空如也~'),
+                      padding: const EdgeInsets.all(16.0),
+                      child: Text(t.invite.codeList.empty),
                     ),
                   ),
           ),

@@ -45,7 +45,11 @@
     "retry": "重试",
     "sec": "秒",
     "showWindow": "显示窗口",
-    "exit": "退出"
+    "exit": "退出",
+    "upload": "上传",
+    "download": "下载",
+    "totalUpload": "总上传",
+    "totalDownload": "总下载"
   },
   "menu": {
     "needLogin": "请先登录 ~",
@@ -388,6 +392,7 @@
       "title": "提现",
       "yourBalance": "您的推广佣金余额：",
       "selectMethod": "选择提现方式",
+      "alipay": "支付宝",
       "amount": "提现金额",
       "amountHint": "请输入提现金额",
       "mustGreaterThan0": "提现金额必须大于0",
@@ -400,6 +405,14 @@
       "walletAddressHint": "请输入钱包地址",
       "account": "提现账号",
       "applicationSuc": "申请成功，请等待客服确认"
+    },
+    "codeList": {
+      "myCodes": "我的邀请码",
+      "createSuccess": "创建成功",
+      "addNew": "新增",
+      "code": "邀请码",
+      "action": "操作",
+      "empty": "空空如也~"
     }
   },
   "ticket": {
