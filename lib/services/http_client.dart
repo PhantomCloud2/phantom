@@ -2,6 +2,7 @@ import 'dart:io' as dart_io;
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/services.dart';
+import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/interceptors/auth.dart';
 
 class HttpClient {
@@ -59,3 +60,16 @@ class HttpClient {
     _initialized = true;
   }
 }
+
+extension DioExceptionExtension on DioException {
+  String get errorMessage {
+    final data = response?.data;
+    if (data is Map) {
+      return data['message']?.toString() ?? message ?? t.general.serverErr;
+    } else if (data is String && data.isNotEmpty) {
+      return data;
+    }
+    return message ?? t.general.serverErr;
+  }
+}
+

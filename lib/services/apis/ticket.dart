@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/index.dart';
 import 'package:phantom/types/ticket.dart';
 import '../http_client.dart';
@@ -19,7 +18,7 @@ class TicketService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -35,7 +34,7 @@ class TicketService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -50,7 +49,7 @@ class TicketService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -67,7 +66,7 @@ class TicketService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -83,7 +82,7 @@ class TicketService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
