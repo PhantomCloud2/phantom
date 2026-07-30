@@ -10,21 +10,21 @@ Widget buildStatsFrame(SingboxStats stats, BuildContext context) {
       Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         Expanded(
           child: buildStatCard(
-              context, Icons.upload, Colors.blue, '上传', stats.formattedUplink),
+              context, Icons.upload, Colors.blue, t.general.upload, stats.formattedUplink),
         ),
         Expanded(
-          child: buildStatCard(context, Icons.download, Colors.green, '下载',
+          child: buildStatCard(context, Icons.download, Colors.green, t.general.download,
               stats.formattedDownlink),
         ),
       ]),
       Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         Expanded(
           child: buildStatCard(context, Icons.arrow_upward, Colors.orange,
-              '总上传', stats.formattedUplinkTotal),
+              t.general.totalUpload, stats.formattedUplinkTotal),
         ),
         Expanded(
           child: buildStatCard(context, Icons.arrow_downward, Colors.purple,
-              '总下载', stats.formattedDownlinkTotal),
+              t.general.totalDownload, stats.formattedDownlinkTotal),
         ),
       ]),
     ],

@@ -21,7 +21,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
     // } on DioException catch (e) {
@@ -44,7 +44,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -59,7 +59,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -103,7 +103,7 @@ class UserService {
       if (data is Map<String, dynamic>) return data;
       throw t.general.serverErr;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -139,7 +139,7 @@ class UserService {
       return data;
       // return NyaResponse<void>.fromJson(response.data, (data) => null);
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }

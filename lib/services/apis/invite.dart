@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/types/index.dart';
 import 'package:phantom/types/invite.dart';
 import '../http_client.dart';
@@ -21,7 +20,7 @@ class InviteService {
 
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -39,7 +38,7 @@ class InviteService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -56,7 +55,7 @@ class InviteService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
@@ -76,7 +75,7 @@ class InviteService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.response?.data['message'] ?? t.general.serverErr;
+      final errMsg = e.errorMessage;
       throw errMsg;
     }
   }

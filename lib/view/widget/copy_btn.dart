@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:phantom/gen/translations.g.dart';
 
 class CopyButton extends StatefulWidget {
   final String text;
   final bool isFilled;
-  final String btnText;
+  final String? btnText;
 
   const CopyButton(
       {required this.text,
       this.isFilled = false,
-      this.btnText = '复制',
+      this.btnText,
       super.key});
 
   @override
@@ -22,16 +23,17 @@ class CopyButtonState extends State<CopyButton> {
 
   @override
   Widget build(BuildContext context) {
+    final buttonText = widget.btnText ?? t.general.copy.name;
     final button = widget.isFilled
         ? FilledButton.icon(
             icon: Icon(_isCopied ? Icons.check_outlined : Icons.copy),
             onPressed: _copyToClipboard,
-            label: Text(_isCopied ? _copyMessage : widget.btnText),
+            label: Text(_isCopied ? _copyMessage : buttonText),
           )
         : TextButton.icon(
             icon: Icon(_isCopied ? Icons.check_outlined : Icons.copy),
             onPressed: _copyToClipboard,
-            label: Text(_isCopied ? _copyMessage : widget.btnText),
+            label: Text(_isCopied ? _copyMessage : buttonText),
           );
 
     return button;
@@ -43,13 +45,15 @@ class CopyButtonState extends State<CopyButton> {
     // 更新状态为成功
     setState(() {
       _isCopied = true;
-      _copyMessage = '复制成功';
+      _copyMessage = t.general.copy.suc;
     });
     // 三秒后还原
     await Future.delayed(const Duration(seconds: 3));
-    setState(() {
-      _isCopied = false;
-      _copyMessage = '';
-    });
+    if (mounted) {
+      setState(() {
+        _isCopied = false;
+        _copyMessage = '';
+      });
+    }
   }
 }

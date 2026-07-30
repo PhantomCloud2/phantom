@@ -116,7 +116,6 @@ class _NodesPageState extends ConsumerState<NodesPage> {
                 Expanded(
                   child: Text(
                     removeFlagEmojis(item.tag),
-                    // item.tag,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       fontWeight: isSelected
                           ? FontWeight.w600

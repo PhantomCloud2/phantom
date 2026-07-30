@@ -142,7 +142,7 @@ class _WithdrawDialogState extends ConsumerState<WithdrawDialog> {
                 items: uC?.withdrawMethods.map((method) {
                   return DropdownMenuItem<String>(
                     value: method,
-                    child: Text(method),
+                    child: Text(method == '支付宝' ? t.invite.withdraw.alipay : method),
                   );
                 }).toList(),
                 onChanged: (value) {
