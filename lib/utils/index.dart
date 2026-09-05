@@ -83,7 +83,12 @@ Future<Map<String, dynamic>> _loadConfigCandidate(
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
     final response = await dio.getUri(
       uri,
-      options: Options(headers: {'User-Agent': qq_ua}),
+      options: Options(
+        headers: {'User-Agent': qq_ua},
+        connectTimeout: const Duration(seconds: 3),
+        sendTimeout: const Duration(seconds: 3),
+        receiveTimeout: const Duration(seconds: 3),
+      ),
     );
     final body = response.data is String
         ? response.data as String
@@ -95,9 +100,9 @@ Future<Map<String, dynamic>> _loadConfigCandidate(
     uri,
     options: Options(
       headers: {'User-Agent': ua},
-      connectTimeout: const Duration(seconds: 2),
-      sendTimeout: const Duration(seconds: 2),
-      receiveTimeout: const Duration(seconds: 2),
+      connectTimeout: const Duration(seconds: 3),
+      sendTimeout: const Duration(seconds: 3),
+      receiveTimeout: const Duration(seconds: 3),
     ),
   );
   final data = response.data;
@@ -127,9 +132,9 @@ Future<Map<String, dynamic>?> _validateBaseConfigCandidate(
       '/guest/comm/config',
       options: Options(
         headers: {'User-Agent': ua},
-        connectTimeout: const Duration(seconds: 2),
-        sendTimeout: const Duration(seconds: 2),
-        receiveTimeout: const Duration(seconds: 2),
+        connectTimeout: const Duration(seconds: 6),
+        sendTimeout: const Duration(seconds: 6),
+        receiveTimeout: const Duration(seconds: 6),
       ),
     );
     NyaResponse<CommonConfig>.fromJson(
