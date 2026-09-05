@@ -4,7 +4,6 @@ import 'package:phantom/services/tray.dart';
 import "package:phantom/utils/local_storage.dart";
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter_single_instance/flutter_single_instance.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
@@ -66,6 +65,7 @@ Future<void> main() async {
       backgroundColor: Colors.transparent,
       skipTaskbar: false,
       titleBarStyle: TitleBarStyle.hidden, // 隐藏系统标题栏
+      title: "Phantom",
     );
 
     // 设置窗口关闭时不退出应用
@@ -81,17 +81,4 @@ Future<void> main() async {
   }
 
   runApp(ProviderScope(child: TranslationProvider(child: const UwU())));
-
-  // 配置bitsdojo_window（仅在桌面平台）
-  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
-    doWhenWindowReady(() {
-      final win = appWindow;
-      const initialSize = launchSize;
-      win.minSize = minSize;
-      win.size = initialSize;
-      win.alignment = Alignment.center;
-      win.title = "Phantom";
-      win.show();
-    });
-  }
 }
