@@ -24,16 +24,14 @@
 ### 依赖包
 ```yaml
 dependencies:
-  window_manager: ^0.3.9  # 窗口管理
-  bitsdojo_window: ^0.1.6  # 自定义窗口控制
+  window_manager: ^0.5.1  # 窗口管理与控制（支持 SPM）
 ```
 
 ### 核心文件修改
 
 #### 1. 主入口文件 (`lib/main.dart`)
 - 添加了窗口管理器初始化
-- 配置窗口选项（大小、最小尺寸、标题栏样式）
-- 设置bitsdojo_window配置
+- 配置窗口选项（大小、最小尺寸、居中、标题栏样式）
 
 #### 2. 应用配置 (`lib/app.dart`)
 - 在MaterialApp.router的builder中添加自定义标题栏
@@ -117,7 +115,7 @@ CustomTitleBar(
 
 2. **窗口控制按钮不显示**
    - 检查是否在桌面平台运行
-   - 确认bitsdojo_window依赖正确安装
+   - 确认 window_manager 依赖已正确安装并初始化
 
 3. **标题栏样式异常**
    - 检查主题配置
