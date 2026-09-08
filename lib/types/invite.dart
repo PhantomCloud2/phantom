@@ -1,7 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 part 'invite.g.dart';
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class InviteCode {
   final int userId;
   final String code;
@@ -31,7 +31,7 @@ class InviteCode {
   Map<String, dynamic> toJson() => _$InviteCodeToJson(this);
 }
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class InviteCodeRes {
   final List<InviteCode> codes;
   final List<int> stat;
@@ -46,7 +46,7 @@ class InviteCodeRes {
   toJson() => _$InviteCodeResToJson(this);
 }
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class WithdrawForm {
   @JsonKey(name: 'withdraw_method')
   final String withdrawMethod;

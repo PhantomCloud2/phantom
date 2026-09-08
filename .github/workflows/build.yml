@@ -68,8 +68,8 @@ jobs:
       - name: Install dependencies & Code Generation
         run: |
           flutter pub get
-          dart run build_runner build --delete-conflicting-outputs
           dart run slang
+          dart run build_runner build
 
       - name: Setup Keystore (if secrets provided)
         env:
@@ -92,10 +92,10 @@ jobs:
           fi
 
       - name: Build Universal APK
-        run: flutter build apk --release
+        run: flutter build apk --release --obfuscate --split-debug-info=build/app/outputs/symbols
 
       - name: Build Split-per-ABI APKs
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols
 
       - name: Upload Android Artifacts
         uses: actions/upload-artifact@v4
@@ -134,11 +134,11 @@ jobs:
       - name: Install dependencies & Code Generation
         run: |
           flutter pub get
-          dart run build_runner build --delete-conflicting-outputs
           dart run slang
+          dart run build_runner build
 
       - name: Build Windows Application
-        run: flutter build windows --release
+        run: flutter build windows --release --obfuscate --split-debug-info=build/windows/symbols
 
       - name: Bundle Core into Release Directory
         shell: bash
@@ -150,20 +150,17 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup --no-progress
+          if (Test-Path "ChineseSimplified.isl") {
+            Copy-Item "ChineseSimplified.isl" "C:\Program Files (x86)\Inno Setup 6\Languages\" -Force -ErrorAction SilentlyContinue
+          }
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" make_exe.iss
-
-      - name: Create Portable Zip
-        shell: pwsh
-        run: |
-          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "build\phantom_windows_x64_portable.zip"
 
       - name: Upload Windows Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: phantom-windows
-          path: |
-            build/phantom_win_amd64_setup.exe
-            build/phantom_windows_x64_portable.zip
+          path: build/phantom_win_amd64_setup.exe
+          retention-days: 3
 
   # ============================================================================
   # macOS Build
@@ -194,16 +191,15 @@ jobs:
       - name: Install dependencies & Code Generation
         run: |
           flutter pub get
-          dart run build_runner build --delete-conflicting-outputs
           dart run slang
+          dart run build_runner build
 
       - name: Build macOS Application
-        run: flutter build macos --release
+        run: flutter build macos --release --obfuscate --split-debug-info=build/macos/symbols
 
-      - name: Package macOS App (DMG & Zip)
+      - name: Package macOS App (DMG)
         run: |
           cd build/macos/Build/Products/Release
-          zip -r phantom-macos-universal.zip phantom.app
           hdiutil create -volname "Phantom" -srcfolder "phantom.app" -ov -format UDZO "Phantom-macOS-universal.dmg"
           ls -la
 
@@ -211,9 +207,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: phantom-macos
-          path: |
-            build/macos/Build/Products/Release/Phantom-macOS-universal.dmg
-            build/macos/Build/Products/Release/phantom-macos-universal.zip
+          path: build/macos/Build/Products/Release/Phantom-macOS-universal.dmg
+          retention-days: 3
 
   # ============================================================================
   # GitHub Release Publishing (on Tag)
@@ -240,7 +235,5 @@ jobs:
           files: |
             dist/phantom-android-apk/*.apk
             dist/phantom-windows/phantom_win_amd64_setup.exe
-            dist/phantom-windows/phantom_windows_x64_portable.zip
             dist/phantom-macos/Phantom-macOS-universal.dmg
-            dist/phantom-macos/phantom-macos-universal.zip
           generate_release_notes: true

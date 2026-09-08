@@ -27,7 +27,7 @@ PrivilegesRequiredOverridesAllowed=commandline
 ;允许用户通过UAC对话框提升权限
 
 [Languages]
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "chinesesimplified"; MessagesFile: "compiler:Default.isl,ChineseSimplified.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]

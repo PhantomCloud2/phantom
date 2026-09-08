@@ -2,7 +2,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:phantom/types/plan.dart';
 part 'user.g.dart';
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class UserInfo {
   late String email;
   @JsonKey(name: 'transfer_enable')
@@ -40,7 +40,7 @@ class UserInfo {
   Map<String, dynamic> toJson() => _$UserInfoToJson(this);
 }
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class Subscribe {
   @JsonKey(name: 'plan_id')
   final int? planId;

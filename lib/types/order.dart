@@ -2,7 +2,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:phantom/types/plan.dart';
 part 'order.g.dart';
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class Order {
   @JsonKey(name: 'invite_user_id')
   final int? inviteUserId;
@@ -78,7 +78,7 @@ class Order {
   Map<String, dynamic> toJson() => _$OrderToJson(this);
 }
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class Payment {
   final int id;
   final String name;
