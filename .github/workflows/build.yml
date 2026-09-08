@@ -1,0 +1,246 @@
+name: Build & Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      core_version:
+        description: 'phantom-core version (e.g. v1.13.19-rebuild.1)'
+        required: false
+        default: 'v1.13.19-rebuild.1'
+      build_android:
+        description: 'Build Android'
+        type: boolean
+        default: true
+      build_windows:
+        description: 'Build Windows'
+        type: boolean
+        default: true
+      build_macos:
+        description: 'Build macOS'
+        type: boolean
+        default: true
+
+env:
+  FLUTTER_VERSION: '3.44.8'
+  CORE_VERSION: 'v1.13.19-rebuild.1'
+
+jobs:
+  # ============================================================================
+  # Android Build
+  # ============================================================================
+  build-android:
+    name: Build Android
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_android }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - name: Download Core Library (Android)
+        run: |
+          mkdir -p android/app/libs
+          CORE_VER="${{ inputs.core_version || env.CORE_VERSION }}"
+          echo "Fetching Android core from tag: ${CORE_VER}"
+          curl -fsSL "https://github.com/PhantomCloud2/phantom-core/releases/download/${CORE_VER}/tunnel-core-android.tar.gz" | tar xz -C android/app/libs/
+          ls -la android/app/libs/
+
+      - name: Install dependencies & Code Generation
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          dart run slang
+
+      - name: Setup Keystore (if secrets provided)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "Configuring release signing keystore..."
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+          else
+            echo "No keystore secrets found, falling back to debug signing configuration."
+          fi
+
+      - name: Build Universal APK
+        run: flutter build apk --release
+
+      - name: Build Split-per-ABI APKs
+        run: flutter build apk --release --split-per-abi
+
+      - name: Upload Android Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: phantom-android-apk
+          path: build/app/outputs/flutter-apk/*.apk
+
+  # ============================================================================
+  # Windows Build
+  # ============================================================================
+  build-windows:
+    name: Build Windows
+    runs-on: windows-latest
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_windows }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - name: Download Core Library (Windows)
+        shell: bash
+        run: |
+          mkdir -p libcore/bin
+          CORE_VER="${{ inputs.core_version || env.CORE_VERSION }}"
+          echo "Fetching Windows core from tag: ${CORE_VER}"
+          curl -fsSL "https://github.com/PhantomCloud2/phantom-core/releases/download/${CORE_VER}/tunnel-core-windows-amd64.tar.gz" | tar xz -C libcore/bin/
+          cp libcore/bin/libcore.dll .
+          ls -la libcore/bin/
+
+      - name: Install dependencies & Code Generation
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          dart run slang
+
+      - name: Build Windows Application
+        run: flutter build windows --release
+
+      - name: Bundle Core into Release Directory
+        shell: bash
+        run: |
+          cp libcore/bin/libcore.dll build/windows/x64/runner/Release/
+          ls -la build/windows/x64/runner/Release/
+
+      - name: Build Inno Setup Installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" make_exe.iss
+
+      - name: Create Portable Zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "build\phantom_windows_x64_portable.zip"
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: phantom-windows
+          path: |
+            build/phantom_win_amd64_setup.exe
+            build/phantom_windows_x64_portable.zip
+
+  # ============================================================================
+  # macOS Build
+  # ============================================================================
+  build-macos:
+    name: Build macOS
+    runs-on: macos-latest
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_macos }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - name: Download Core Library (macOS)
+        run: |
+          mkdir -p libcore/bin
+          CORE_VER="${{ inputs.core_version || env.CORE_VERSION }}"
+          echo "Fetching macOS core from tag: ${CORE_VER}"
+          curl -fsSL "https://github.com/PhantomCloud2/phantom-core/releases/download/${CORE_VER}/tunnel-core-macos-universal.tar.gz" | tar xz -C libcore/bin/
+          ls -la libcore/bin/
+
+      - name: Install dependencies & Code Generation
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          dart run slang
+
+      - name: Build macOS Application
+        run: flutter build macos --release
+
+      - name: Package macOS App (DMG & Zip)
+        run: |
+          cd build/macos/Build/Products/Release
+          zip -r phantom-macos-universal.zip phantom.app
+          hdiutil create -volname "Phantom" -srcfolder "phantom.app" -ov -format UDZO "Phantom-macOS-universal.dmg"
+          ls -la
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: phantom-macos
+          path: |
+            build/macos/Build/Products/Release/Phantom-macOS-universal.dmg
+            build/macos/Build/Products/Release/phantom-macos-universal.zip
+
+  # ============================================================================
+  # GitHub Release Publishing (on Tag)
+  # ============================================================================
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-android, build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Display structure of downloaded files
+        run: ls -R dist
+
+      - name: Create Release and Upload Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/phantom-android-apk/*.apk
+            dist/phantom-windows/phantom_win_amd64_setup.exe
+            dist/phantom-windows/phantom_windows_x64_portable.zip
+            dist/phantom-macos/Phantom-macOS-universal.dmg
+            dist/phantom-macos/phantom-macos-universal.zip
+          generate_release_notes: true
