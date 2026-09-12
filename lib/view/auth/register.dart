@@ -21,7 +21,7 @@ class RegisterPage extends ConsumerStatefulWidget {
 class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
-  final _emailDomainController = TextEditingController();
+  String? _selectedEmailDomain;
   final _emailVerificationCodeController = TextEditingController();
 
   final _passwordController = TextEditingController();
@@ -40,21 +40,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final store = ref.read(globalStoreProvider);
+    final store = ref.watch(globalStoreProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final w = MediaQuery.of(context).size.width;
 
-    List<String> allowedDomains = [];
+    final suffixConfig = store.config?.emailWhitelistSuffix;
+    final List<String> allowedDomains = suffixConfig is List
+        ? suffixConfig.map((e) => e.toString()).toList()
+        : const [];
 
-    if (store.config?.emailWhitelistSuffix is List) {
-      allowedDomains =
-          (store.config?.emailWhitelistSuffix as List<dynamic>?)
-              ?.cast<String>() ??
-          [];
-    } else {
-      allowedDomains = [];
-    }
+    final currentDomain = (_selectedEmailDomain != null &&
+            allowedDomains.contains(_selectedEmailDomain))
+        ? _selectedEmailDomain
+        : (allowedDomains.isNotEmpty ? allowedDomains.first : null);
 
     return Scaffold(
       body: Container(
@@ -127,7 +126,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                               ),
                               const SizedBox(height: 32),
                               // 邮箱输入框
-                              if (store.config?.emailWhitelistSuffix == 0)
+                              if (store.config?.emailWhitelistSuffix == 0 ||
+                                  allowedDomains.isEmpty)
                                 TextFormField(
                                   controller: _emailController,
                                   keyboardType: TextInputType.emailAddress,
@@ -174,6 +174,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                 )
                               else
                                 Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
                                       child: TextFormField(
@@ -232,6 +233,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                     ),
                                     const SizedBox(width: 8),
                                     Container(
+                                      height: 56,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
                                       decoration: BoxDecoration(
                                         border: Border.all(
                                           color: colorScheme.outline
@@ -240,37 +245,38 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                         borderRadius: BorderRadius.circular(12),
                                         color: colorScheme.surface,
                                       ),
-                                      child: DropdownMenu(
-                                        width: 100.0,
-                                        controller: _emailDomainController,
-                                        enableFilter: false,
-                                        enableSearch: false,
-                                        requestFocusOnTap: false,
-                                        initialSelection:
-                                            allowedDomains.isNotEmpty
-                                            ? allowedDomains.first
-                                            : '',
-                                        dropdownMenuEntries: allowedDomains.map(
-                                          (String domain) {
-                                            return DropdownMenuEntry(
-                                              value: domain,
-                                              label: domain,
-                                            );
+                                      child: DropdownButtonHideUnderline(
+                                        child: DropdownButton<String>(
+                                          value: currentDomain,
+                                          icon: Icon(
+                                            Icons.arrow_drop_down,
+                                            color: colorScheme.onSurface
+                                                .withOpacity(0.7),
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          dropdownColor: colorScheme.surface,
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                            color: colorScheme.onSurface,
+                                          ),
+                                          items: allowedDomains.map(
+                                            (String domain) {
+                                              return DropdownMenuItem<String>(
+                                                value: domain,
+                                                child: Text(domain),
+                                              );
+                                            },
+                                          ).toList(),
+                                          onChanged: (String? newValue) {
+                                            if (newValue != null) {
+                                              setState(() {
+                                                _selectedEmailDomain =
+                                                    newValue;
+                                              });
+                                            }
                                           },
-                                        ).toList(),
-                                        onSelected: (String? newValue) {
-                                          _emailDomainController.text =
-                                              newValue ?? '';
-                                        },
-                                        inputDecorationTheme:
-                                            const InputDecorationTheme(
-                                              border: InputBorder.none,
-                                              contentPadding:
-                                                  EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 14,
-                                                  ),
-                                            ),
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -739,12 +745,34 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     );
   }
 
+  String _getFinalEmail() {
+    final store = ref.read(globalStoreProvider);
+    final suffixConfig = store.config?.emailWhitelistSuffix;
+    final List<String> allowedDomains = suffixConfig is List
+        ? suffixConfig.map((e) => e.toString()).toList()
+        : const [];
+
+    final rawEmail = _emailController.text.trim();
+
+    if (store.config?.emailWhitelistSuffix == 0 || allowedDomains.isEmpty) {
+      return rawEmail;
+    }
+
+    final domain = (_selectedEmailDomain != null &&
+            allowedDomains.contains(_selectedEmailDomain))
+        ? _selectedEmailDomain!
+        : allowedDomains.first;
+
+    final prefix = rawEmail.contains('@')
+        ? rawEmail.split('@').first
+        : rawEmail;
+
+    return '$prefix@$domain';
+  }
+
   // 发送验证码
   Future<void> _sendEmailVerificationCode() async {
-    final store = ref.read(globalStoreProvider);
-    String finalEmail = store.config?.emailWhitelistSuffix is int
-        ? _emailController.text
-        : '${_emailController.text}@${_emailDomainController.text}';
+    String finalEmail = _getFinalEmail();
     // debugPrint('send - finalEmail: $finalEmail');
 
     try {
@@ -803,9 +831,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       try {
         // 模拟网络延迟
         // await Future.delayed(const Duration(seconds: 1));
-        String finalEmail = store.config?.emailWhitelistSuffix is int
-            ? _emailController.text
-            : '${_emailController.text}@${_emailDomainController.text}';
+        String finalEmail = _getFinalEmail();
 
         // debugPrint('reg - finalEmail: $finalEmail');
         final res = await authService.register(
@@ -878,7 +904,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   void dispose() {
     _verificationCodeTimer?.cancel(); // 取消倒计时
     _emailController.dispose();
-    _emailDomainController.dispose();
     _emailVerificationCodeController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();

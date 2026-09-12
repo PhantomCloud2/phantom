@@ -1,7 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 part 'plan.g.dart';
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class Plan {
   @JsonKey(name: 'id')
   final int id;
@@ -75,7 +75,7 @@ class Plan {
   Map<String, dynamic> toJson() => _$PlanToJson(this);
 }
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class Coupon {
   final int id;
   final String code;

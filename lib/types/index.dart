@@ -30,7 +30,7 @@ class NyaResponse<T> {
       _$NyaResponseToJson(this, toJsonT);
 }
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class CheckOrderResponse {
   final dynamic data;
   final int type;
@@ -48,7 +48,7 @@ class CheckOrderResponse {
   Map<String, dynamic> toJson() => _$CheckOrderResponseToJson(this);
 }
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class CommonConfig {
   @JsonKey(name: 'app_description')
   final String appDescription;
@@ -83,7 +83,7 @@ class CommonConfig {
   Map<String, dynamic> toJson() => _$CommonConfigToJson(this);
 }
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class AppVersionOld {
   @JsonKey(name: 'windows_version')
   final String? windowsVersion;

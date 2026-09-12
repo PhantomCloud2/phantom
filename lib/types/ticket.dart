@@ -1,7 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 part 'ticket.g.dart';
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class Ticket {
   final int id;
   final int level; // 0->low, 1->middle, 2->high
@@ -34,7 +34,7 @@ class Ticket {
   Map<String, dynamic> toJson() => _$TicketToJson(this);
 }
 
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable()
 class TicketMessage {
   final int id;
   @JsonKey(name: 'ticket_id')
