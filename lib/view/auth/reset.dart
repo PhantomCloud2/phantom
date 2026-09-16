@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
+import 'package:phantom/services/pow_service.dart';
 import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -629,11 +630,20 @@ class _ResetPageState extends ConsumerState<ResetPage> {
       });
 
       try {
+        final email = _emailController.text.trim();
+
+        String? powKey;
+        final store = ref.read(globalStoreProvider);
+        if (store.config?.isPow == 1) {
+          powKey = await PoWService.getPoWToken();
+        }
+
         await authService.resetPwd(
-          _emailController.text,
+          email,
           _passwordController.text,
-          _emailVerificationCodeController.text,
+          _emailVerificationCodeController.text.trim(),
           '',
+          powKey: powKey,
         );
 
         if (mounted) {

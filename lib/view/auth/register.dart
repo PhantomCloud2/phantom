@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
+import 'package:phantom/services/pow_service.dart';
 import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -833,13 +834,18 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         // await Future.delayed(const Duration(seconds: 1));
         String finalEmail = _getFinalEmail();
 
-        // debugPrint('reg - finalEmail: $finalEmail');
+        String? powKey;
+        if (store.config?.isPow == 1) {
+          powKey = await PoWService.getPoWToken();
+        }
+
         final res = await authService.register(
           finalEmail,
           _passwordController.text,
-          _emailVerificationCodeController.text,
-          _inviteCodeController.text,
+          _emailVerificationCodeController.text.trim(),
+          _inviteCodeController.text.trim(),
           '',
+          powKey: powKey,
         );
         // 保存登录信息到本地
         final prefs = await SharedPreferences.getInstance();

@@ -7,13 +7,17 @@ class AuthService {
   final _http = HttpClient().dio;
 
   Future<NyaResponse<LoginAndRegSuccess>> login(
-      String email, String password) async {
+    String email,
+    String password, {
+    String? powKey,
+  }) async {
     try {
       final response = await _http.post(
         '/passport/auth/login',
         data: {
           'email': email,
           'password': password,
+          'pow_key': powKey,
         },
       );
       final r = NyaResponse<LoginAndRegSuccess>.fromJson(
@@ -32,8 +36,9 @@ class AuthService {
     String password,
     String? emailCode,
     String? inviteCode,
-    String? key,
-  ) async {
+    String? key, {
+    String? powKey,
+  }) async {
     try {
       final response = await _http.post(
         '/passport/auth/register',
@@ -43,6 +48,7 @@ class AuthService {
           'email_code': emailCode,
           'invite_code': inviteCode,
           'key': key,
+          'pow_key': powKey,
         },
       );
       final r = NyaResponse<LoginAndRegSuccess>.fromJson(
@@ -58,7 +64,9 @@ class AuthService {
 
   // 发送邮箱验证码（间隔60s）
   Future<NyaResponse<SendEmailCode>> sendEmailCode(
-      String email, String? key) async {
+    String email,
+    String? key,
+  ) async {
     try {
       final response = await _http.post(
         '/passport/comm/sendEmailVerify',
@@ -83,8 +91,9 @@ class AuthService {
     String email,
     String password,
     String emailCode,
-    String? key,
-  ) async {
+    String? key, {
+    String? powKey,
+  }) async {
     try {
       final response = await _http.post(
         '/passport/auth/forget',
@@ -93,6 +102,7 @@ class AuthService {
           'password': password,
           'email_code': emailCode,
           'key': key,
+          'pow_key': powKey,
         },
       );
       final r = NyaResponse<bool>.fromJson(

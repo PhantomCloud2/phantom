@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/auth.dart';
 import 'package:phantom/services/http_client.dart';
+import 'package:phantom/services/pow_service.dart';
 import 'package:phantom/store/providers.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -416,15 +417,20 @@ class LoginPageState extends ConsumerState<LoginPage> {
       });
 
       try {
-        // 模拟网络延迟
-        // await Future.delayed(const Duration(seconds: 1));
+        final email = _emailController.text.trim();
+
+        String? powKey;
+        if (store.config?.isPow == 1) {
+          powKey = await PoWService.getPoWToken();
+        }
         final res = await authService.login(
-          _emailController.text,
+          email,
           _passwordController.text,
+          powKey: powKey,
         );
         // 保存登录信息到本地
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('email', _emailController.text);
+        await prefs.setString('email', email);
         await prefs.setString('token', res.data.authData);
         await prefs.setBool('isLogin', true);
         HttpClient().dio.options.headers['Authorization'] = res.data.authData;

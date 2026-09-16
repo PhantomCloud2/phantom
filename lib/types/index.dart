@@ -62,6 +62,10 @@ class CommonConfig {
   final int isInviteForce;
   @JsonKey(name: 'is_recaptcha')
   final int isRecaptcha;
+  @JsonKey(name: 'is_pow', defaultValue: 0)
+  final int isPow;
+  @JsonKey(name: 'pow_difficulty', defaultValue: 4)
+  final int powDifficulty;
   @JsonKey(name: 'logo')
   final String? logo;
   @JsonKey(name: 'tos_url')
@@ -74,6 +78,8 @@ class CommonConfig {
     required this.isEmailVerify,
     required this.isInviteForce,
     required this.isRecaptcha,
+    this.isPow = 0,
+    this.powDifficulty = 4,
     required this.logo,
     required this.tosUrl,
   });
