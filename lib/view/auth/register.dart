@@ -796,7 +796,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       });
 
       // 调用 AuthService 发送验证码
-      await authService.sendEmailCode(finalEmail, '');
+      await authService.sendEmailCode(finalEmail, '', scene: 'register');
 
       // 显示验证码发送成功的提示
       if (mounted) {

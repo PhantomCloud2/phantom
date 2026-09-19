@@ -597,7 +597,7 @@ class _ResetPageState extends ConsumerState<ResetPage> {
       });
 
       // 调用 AuthService 发送验证码
-      await authService.sendEmailCode(_emailController.text, '');
+      await authService.sendEmailCode(_emailController.text, '', scene: 'forget');
 
       // 显示验证码发送成功的提示
       if (mounted) {

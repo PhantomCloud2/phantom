@@ -65,15 +65,20 @@ class AuthService {
   // 发送邮箱验证码（间隔60s）
   Future<NyaResponse<SendEmailCode>> sendEmailCode(
     String email,
-    String? key,
-  ) async {
+    String? key, {
+    String? scene,
+  }) async {
     try {
+      final Map<String, dynamic> data = {
+        'email': email,
+        'key': key,
+      };
+      if (scene != null && scene.isNotEmpty) {
+        data['scene'] = scene;
+      }
       final response = await _http.post(
         '/passport/comm/sendEmailVerify',
-        data: {
-          'email': email,
-          'key': key,
-        },
+        data: data,
       );
       final r = NyaResponse<SendEmailCode>.fromJson(
         response.data,
