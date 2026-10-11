@@ -390,7 +390,6 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
           () async {
         final u = Uri.parse(store.owUrl);
         await launchUrl(u, mode: LaunchMode.platformDefault);
-        // store.showAlert(context, t.my.comingSoon);
       }),
       _MenuItem(t.menu.more.features.applyAgent, Icons.handshake, Colors.purple,
           () {

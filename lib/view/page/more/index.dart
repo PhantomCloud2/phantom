@@ -174,7 +174,6 @@ class _MorePageState extends ConsumerState<MorePage> {
               onTap: () async {
                 final u = Uri.parse(store.owUrl);
                 await launchUrl(u, mode: LaunchMode.platformDefault);
-                // store.showAlert(context, t.my.comingSoon);
               },
               isLast: true,
             )

@@ -3,27 +3,7 @@
     "appTitle": "Phantom",
     "back": "Back",
     "reset": "Reset",
-    "toggle": {
-      "enabled": "Enabled",
-      "disabled": "Disabled"
-    },
-    "state": {
-      "disable": "Disable"
-    },
-    "sort": "Sort",
-    "sortBy": "Sort by",
-    "addToClipboard": "Add To Clipboard",
     "notSet": "Not Set",
-    "agree": "Agree",
-    "decline": "Decline",
-    "unknown": "Unknown",
-    "hidden": "Hidden",
-    "timeout": "Timeout",
-    "clipboardExportSuccessMsg": "Added To Clipboard",
-    "showMore": "Show More",
-    "showLess": "Show Less",
-    "openAppSettings": "Open App Settings",
-    "grantPermission": "Grant Permission",
     "cancel": "Cancel",
     "close": "Close",
     "confirm": "Confirm",
@@ -40,7 +20,6 @@
       "name": "Copy",
       "suc": "Copy successful"
     },
-    "loading": "Loading...",
     "loadFailed": "Load failed: ${error}",
     "retry": "Retry",
     "sec": "sec",
@@ -83,7 +62,6 @@
   "onboarding": {
     "start": "Start",
     "next": "Next",
-    "done": "Done",
     "step": {
       "one": {
         "title": "Welcome to @:general.appTitle",
@@ -143,7 +121,6 @@
       "confirmNewPasswordLabel": "Confirm New Password",
       "confirmNewPasswordHint": "Please enter new password again",
       "button": "Reset Now",
-      "success": "Password reset successful!",
       "failed": "Reset failed",
       "backToLogin": "Back to Login",
       "successTitle": "Password Reset Successful!",
@@ -170,27 +147,11 @@
       "inviteCodeRequired": "Please enter invite code"
     }
   },
-  "intro": {
-    "termsAndPolicyCaution(rich)": "By Continuing You Agree With ${tap(@:terms.pageTitle)} and ${tap(@:privacy.pageTitle)}",
-    "start": "Start"
-  },
   "home": {
     "needLogin": "Please login first",
-    "upgrade": "Upgrade package",
     "offlineBanner": "Currently in offline mode, only cached nodes are available",
     "offlineRetry": "Retry Network",
     "offlinePlan": "Offline Plan",
-    "subCard": {
-      "title": "Subscription Info",
-      "noBuy": "No subscription",
-      "day": "days",
-      "expiredText": "${status} expire on ${date}",
-      "expired": "Already",
-      "willExpire": "Will",
-      "remainingTraffic": "Remaining Traffic",
-      "pleaseRecharge": "Please recharge in time",
-      "trafficResetText": "Used traffic will reset in ${days} days"
-    },
     "notify": "Notifications"
   },
   "questions": {
@@ -249,8 +210,7 @@
       "appSettings": "Settings",
       "login": "Login",
       "register": "Register"
-    },
-    "comingSoon": "Coming soon, stay tuned!"
+    }
   },
   "toggleMode": {
     "mixed": "Auto",
@@ -259,9 +219,7 @@
   },
   "stats": {
     "unpaid": "You still have unpaid orders",
-    "unpaidBtn": "Checkout",
-    "ticket": "${count} tickets are in process",
-    "ticketBtn": "Checkout"
+    "ticket": "${count} tickets are in process"
   },
   "proxies": {
     "unSelect": "Unselect",
@@ -278,9 +236,7 @@
   "connection": {
     "tapToConnect": "Tap To Connect",
     "connecting": "Connecting",
-    "disconnecting": "Disconnecting",
     "connected": "Connected",
-    "reconnect": "Reconnect",
     "noPlanOrExpired": "No plan purchased or plan has expired!",
     "flowUsedUp": "Flow used up! Please buy a traffic package or new plan!",
     "toStore": "To store"
@@ -382,7 +338,6 @@
     "successfulRecommendations": "Successful Recommendations",
     "people": "People",
     "totalCommission": "Total Commission Earned",
-    "commissionRatio": "Commission Ratio",
     "downloadLinkFailed": "Failed to get download link, please contact customer service",
     "transfer": {
       "title": "Transfer",
@@ -411,14 +366,6 @@
       "walletAddressHint": "Please enter wallet address",
       "account": "Withdraw Account",
       "applicationSuc": "Application successful, please wait for customer service confirmation"
-    },
-    "codeList": {
-      "myCodes": "My Invite Codes",
-      "createSuccess": "Created successfully",
-      "addNew": "New",
-      "code": "Invite Code",
-      "action": "Action",
-      "empty": "Nothing here~"
     }
   },
   "ticket": {
@@ -463,11 +410,9 @@
   "checkIn": {
     "checkIn": "Check In",
     "noCheckIn": "Not checked in today~",
-    "checkInSuccess": "Check-in successful",
     "checkInFailed": "Check-in failed",
     "checkInDesc": "Check in to get traffic rewards",
     "consecutiveDays": "Consecutive check-in",
-    "nextRewardTraffic": "Next reward traffic",
     "alreadyCheckedIn": "Already checked in today, come back tomorrow!"
   },
   "applyAgent": {
@@ -503,13 +448,6 @@
       "lang": {
         "title": "Language",
         "dialogTitle": "Select Language"
-      },
-      "themeMode": "Theme Mode",
-      "themeModes": {
-        "system": "Follow System Theme",
-        "dark": "Dark Mode",
-        "light": "Light Mode",
-        "black": "Black Mode"
       }
     },
     "connection": {
@@ -562,13 +500,7 @@
         "currentVersion": "Current Version",
         "latestVersion": "Latest Version",
         "download": "Download",
-        "later": "Later",
-        "latest": "Your ${appName} is up to date!",
-        "error": "Error checking for updates",
-        "errorMsg": "Error checking for updates: ${error}",
         "clickToDownload": "Click the download button to get the latest version.",
-        "goToAppStore": "The version you are currently using will soon be discontinued. To ensure normal use, please go to the App Store to download the latest version. Thank you for your understanding and support!",
-        "goToUpdate": "Go to Update",
         "gotIt": "Got it",
         "forceUpdateTitle": "Update Reminder",
         "forceUpdateContent": "Dear User:\nThe version you are currently using is no longer maintained. To ensure your data security and best user experience, please download and install the latest version immediately.",
@@ -588,15 +520,13 @@
         "oldPasswordRequired": "Please enter current password",
         "newPasswordRequired": "Please enter new password",
         "confirmPasswordRequired": "Please confirm new password",
-        "passwordMismatch": "Passwords do not match",
         "saveChanges": "Save Changes",
         "success": "Success!",
         "successMessage": "Password changed successfully, please log in again"
       },
       "logout": {
         "listTitle": "Logout",
-        "confirm": "Are you sure you want to logout?",
-        "warning": "After logging out, you will need to log in again to use the service."
+        "confirm": "Are you sure you want to logout?"
       }
     }
   },

@@ -105,6 +105,7 @@ class CopyILButtonState extends ConsumerState<CopyILButton> {
 
   @override
   void dispose() {
+    _timer?.cancel();
     super.dispose();
   }
 }

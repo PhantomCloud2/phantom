@@ -95,6 +95,7 @@ class CopyCodeButtonState extends State<CopyCodeButton> {
 
   @override
   void dispose() {
+    _timer?.cancel();
     super.dispose();
   }
 }

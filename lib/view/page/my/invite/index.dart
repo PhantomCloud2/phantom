@@ -130,10 +130,6 @@ class _InvitePageState extends State<InvitePage> {
               child: CopyDlLinkButton(),
             ),
 
-            // CodeList(
-            //   inviteCode: codes,
-            //   onInviteCodeCreated: fetchData,
-            // ),
             const SizedBox(height: 8),
             MyCB(stat: stat),
             const SizedBox(height: 8),

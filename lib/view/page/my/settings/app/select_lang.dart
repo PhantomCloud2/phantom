@@ -72,9 +72,7 @@ class SelectLanguageDialog {
     BuildContext context,
   ) {
     final container = ProviderScope.containerOf(context);
-    final store = container.read(globalStoreProvider);
     final i18n = container.read(i18nManagerProvider);
-    final w = MediaQuery.of(context).size.width;
     final isSelected = locale == i18n.currentLocale;
 
     return Container(
