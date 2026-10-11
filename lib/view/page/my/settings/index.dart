@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/data/settings.dart';
+import 'package:phantom/data/offline_sub.dart';
 import 'package:phantom/services/update_service.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/store/sb.dart';
@@ -723,6 +724,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 prefs.remove('email');
                 prefs.remove('token');
                 prefs.remove('isLogin');
+                OfflineSubStorage.clear();
                 store.toggleLogin();
                 store.userInfo = null;
                 store.sub = null;

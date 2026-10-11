@@ -12,6 +12,7 @@ import 'package:phantom/view/page/home/widget/stat.dart';
 import 'package:phantom/singbox/model/singbox_status.dart';
 import 'package:phantom/view/page/home/widget/connect_button.dart';
 import 'package:phantom/services/update_service.dart';
+import 'package:phantom/view/widget/disabled_when.dart';
 
 class HomeView extends ConsumerStatefulWidget {
   const HomeView({super.key});
@@ -117,16 +118,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
               child: buildDataItem(
                 context,
                 t.my.planLevel,
-                store.isLogin
-                    ? sub?.plan?.name != null
-                          ? '${sub?.plan?.name}'
-                          : t.my.notPurchased
-                    : t.my.notPurchased,
+                store.isOfflineMode
+                    ? t.home.offlinePlan
+                    : (store.isLogin
+                        ? (sub?.plan?.name != null
+                            ? '${sub?.plan?.name}'
+                            : t.my.notPurchased)
+                        : t.my.notPurchased),
                 Icons.cloud_outlined,
                 Colors.blue,
-                () {
-                  context.go('/store');
-                },
+                store.isOfflineMode
+                    ? null
+                    : () {
+                        context.go('/store');
+                      },
               ),
             ),
             Container(
@@ -139,39 +144,47 @@ class _HomeViewState extends ConsumerState<HomeView> {
               ),
             ),
             Expanded(
-              child: store.isLogin
-                  ? sub?.expiredAt == null
-                        ? buildDataItem(
-                            context,
-                            t.my.daysToExpire,
-                            t.my.permanentValid,
-                            Icons.diamond_outlined,
-                            const Color.fromARGB(255, 143, 24, 255),
-                          )
-                        : (sub?.plan != null && exp >= 0)
-                        ? buildDataItem(
-                            context,
-                            t.my.daysToExpire,
-                            '$exp ${t.my.days}',
-                            Icons.schedule_outlined,
-                            exp > 7 ? Colors.green : Colors.orange,
-                          )
-                        : buildDataItem(
-                            context,
-                            t.my.expired,
-                            sub?.expiredAt == 0
-                                ? '0 ${t.my.days}'
-                                : '${exp.abs()} ${t.my.days}',
-                            Icons.schedule_outlined,
-                            Colors.red,
-                          )
-                  : buildDataItem(
+              child: store.isOfflineMode
+                  ? buildDataItem(
                       context,
-                      t.my.expTime,
-                      t.my.expired,
+                      t.my.daysToExpire,
+                      '--',
                       Icons.schedule_outlined,
-                      Colors.red,
-                    ),
+                      Colors.grey,
+                    )
+                  : (store.isLogin
+                      ? sub?.expiredAt == null
+                          ? buildDataItem(
+                              context,
+                              t.my.daysToExpire,
+                              t.my.permanentValid,
+                              Icons.diamond_outlined,
+                              const Color.fromARGB(255, 143, 24, 255),
+                            )
+                          : (sub?.plan != null && exp >= 0)
+                          ? buildDataItem(
+                              context,
+                              t.my.daysToExpire,
+                              '$exp ${t.my.days}',
+                              Icons.schedule_outlined,
+                              exp > 7 ? Colors.green : Colors.orange,
+                            )
+                          : buildDataItem(
+                              context,
+                              t.my.expired,
+                              sub?.expiredAt == 0
+                                  ? '0 ${t.my.days}'
+                                  : '${exp.abs()} ${t.my.days}',
+                              Icons.schedule_outlined,
+                              Colors.red,
+                            )
+                      : buildDataItem(
+                          context,
+                          t.my.expTime,
+                          t.my.expired,
+                          Icons.schedule_outlined,
+                          Colors.red,
+                        )),
             ),
             Container(
               width: 1,
@@ -186,18 +199,68 @@ class _HomeViewState extends ConsumerState<HomeView> {
               child: buildDataItem(
                 context,
                 t.my.remainingTraffic,
-                '${store.flowData['remainFlow']} GB',
+                store.isOfflineMode
+                    ? '--'
+                    : '${store.flowData['remainFlow']} GB',
                 Icons.data_usage_outlined,
                 colorScheme.secondary,
-                () {
-                  store.fetchSubscription().then((_) {
-                    setState(() {});
-                  });
-                },
+                store.isOfflineMode
+                    ? null
+                    : () {
+                        store.fetchSubscription().then((_) {
+                          setState(() {});
+                        });
+                      },
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // 离线模式横幅：说明当前状态，并提供“重试联网”入口（退出离线模式并重新走启动流程）
+  Widget _buildOfflineBanner(ThemeData theme) {
+    return Container(
+      margin: const EdgeInsets.all(4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: theme.colorScheme.error.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 20,
+            color: theme.colorScheme.error,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              t.home.offlineBanner,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              ref.read(globalStoreProvider).exitOfflineMode();
+              context.go('/');
+            },
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              visualDensity: VisualDensity.compact,
+            ),
+            child: Text(t.home.offlineRetry),
+          ),
+        ],
       ),
     );
   }
@@ -250,16 +313,19 @@ class _HomeViewState extends ConsumerState<HomeView> {
               )
             : null,
         actions: [
-          IconButton(
-            tooltip: t.questions.pageTitle,
-            onPressed: () {
-              store.toggleBottomNav();
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const QuestionsPage()),
-              ).then((_) => store.toggleBottomNav());
-            },
-            icon: const Icon(Icons.help_outline_outlined),
+          DisabledWhen(
+            disabled: store.isOfflineMode,
+            child: IconButton(
+              tooltip: t.questions.pageTitle,
+              onPressed: () {
+                store.toggleBottomNav();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const QuestionsPage()),
+                ).then((_) => store.toggleBottomNav());
+              },
+              icon: const Icon(Icons.help_outline_outlined),
+            ),
           ),
         ],
       ),
@@ -268,8 +334,10 @@ class _HomeViewState extends ConsumerState<HomeView> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // 当屏幕高度小于400时启用滚动
-            final needsScroll = constraints.maxHeight < 400;
+            // 当屏幕高度小于520时启用滚动，防止小屏机型（如iPhone SE）在已连接状态下卡片溢出
+            // 离线模式顶部多一条横幅，阈值相应加高
+            final needsScroll =
+                constraints.maxHeight < (store.isOfflineMode ? 580 : 520);
             final isWideScreen = constraints.maxWidth >= 528;
             final isVeryWideScreen = constraints.maxWidth >= 768;
 
@@ -299,6 +367,10 @@ class _HomeViewState extends ConsumerState<HomeView> {
                           : MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
+                        if (store.isOfflineMode) ...[
+                          _buildOfflineBanner(theme),
+                          const SizedBox(height: 8),
+                        ],
                         // 检查更新
                         if (updateInfo?.hasUpdate == true) ...[
                           FilledButton.icon(
@@ -316,7 +388,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                           ),
                           const SizedBox(height: 16),
                         ],
-                        if (store.isLogin) ...[
+                        if (store.isLogin || store.isOfflineMode) ...[
                           if (!needsScroll)
                             const Spacer()
                           else
@@ -365,10 +437,19 @@ class _HomeViewState extends ConsumerState<HomeView> {
                           // sb.status == const SingboxStatus.started()
                           //     ? sb.buildStatsInfo(context)
                           //     : const SizedBox(),
+                          // 离线模式下节点卡片保持完全可点击；订阅卡片置灰
                           if (sb.status == const SingboxStatus.started())
                             sb.selectNodeCard(context),
                           const SizedBox(height: 8.0),
-                          _buildDataCard(context, store, store.userInfo, sub),
+                          DisabledWhen(
+                            disabled: store.isOfflineMode,
+                            child: _buildDataCard(
+                              context,
+                              store,
+                              store.userInfo,
+                              sub,
+                            ),
+                          ),
                           // const SizedBox(height: 6.0),
                         ] else ...[
                           if (!needsScroll) const Spacer(),

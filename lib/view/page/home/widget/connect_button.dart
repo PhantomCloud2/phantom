@@ -223,7 +223,8 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
                                 store.sub?.plan?.name.isNotEmpty == true &&
                                 (isPermanent || exp >= 0);
 
-                            if (!hasValidSubscription || isFlowUsedUp) {
+                            if (!store.isOfflineMode &&
+                                (!hasValidSubscription || isFlowUsedUp)) {
                               // 错误状态的动画
                               _scaleController.forward().then((_) {
                                 _scaleController.reverse();

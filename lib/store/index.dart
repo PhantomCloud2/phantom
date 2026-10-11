@@ -11,6 +11,18 @@ import 'package:phantom/services/http_client.dart';
 
 class GlobalStore extends ChangeNotifier {
   bool isLogin = false;
+  bool _isOfflineMode = false;
+  bool get isOfflineMode => _isOfflineMode;
+
+  void enterOfflineMode() {
+    _isOfflineMode = true;
+    notifyListeners();
+  }
+
+  void exitOfflineMode() {
+    _isOfflineMode = false;
+    notifyListeners();
+  }
   String backendUrl = '';
   String chatUrl = 'https://8.217.204.148/api/chat.html';
   String owUrl = '';

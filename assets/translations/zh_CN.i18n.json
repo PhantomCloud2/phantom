@@ -100,7 +100,8 @@
     }
   },
   "splash": {
-    "initErr": "初始化失败：${error}"
+    "initErr": "初始化失败：${error}",
+    "offlineMode": "离线模式"
   },
   "auth": {
     "emailLabel": "邮箱地址",
@@ -176,6 +177,9 @@
   "home": {
     "needLogin": "请先登录 ~，戳我！",
     "upgrade": "升级套餐",
+    "offlineBanner": "当前处于离线模式，仅支持连接已缓存的节点",
+    "offlineRetry": "重试联网",
+    "offlinePlan": "离线配置",
     "subCard": {
       "title": "套餐信息",
       "noBuy": "未购买",
@@ -263,6 +267,8 @@
     "unSelect": "未选择",
     "launchFailed": "启动失败",
     "fetchConfigFailed": "请更换您的网络连接后重试！",
+    "offlineConfigBroken": "离线配置已损坏，请联网重试",
+    "offlineConfigEmpty": "未找到本地离线订阅信息",
     "noPermit": "权限不足",
     "noPermitMsg": "应用缺少必要的系统权限，请检查 VPN 权限设置",
     "connectFailed": "连接服务失败",

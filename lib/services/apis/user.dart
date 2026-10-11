@@ -65,7 +65,13 @@ class UserService {
   }
 
   // 订阅配置文件
-  Future<Map<String, dynamic>> getSubConfig(String subUrl) async {
+  Future<Map<String, dynamic>> getSubConfig(String subUrl) async =>
+      (await getSubConfigWithRaw(subUrl)).config;
+
+  // 订阅配置文件 + 未解密的原始密文（连接成功后用于写入离线缓存）
+  Future<({String raw, Map<String, dynamic> config})> getSubConfigWithRaw(
+    String subUrl,
+  ) async {
     try {
       // 获取 baseUrl 的域名部分
       final originalUrl = HttpClient().dio.options.baseUrl;
@@ -91,25 +97,37 @@ class UserService {
       );
 
       final rawBody = (response.data ?? '').trim();
-      const key = AppCrypto.aesKey;
-      const iv = AppCrypto.aesIv;
 
       // 服务器直接返回 base64 密文
-      final decrypted = _tryDecryptAes128(rawBody, key, iv);
-
-      if (decrypted == null) throw t.general.serverErr;
-
-      final data = jsonDecode(decrypted);
-      if (data is Map<String, dynamic>) return data;
-      throw t.general.serverErr;
+      final data = decryptSubConfig(rawBody);
+      if (data == null) throw t.general.serverErr;
+      return (raw: rawBody, config: data);
     } on DioException catch (e) {
       final errMsg = e.errorMessage;
       throw errMsg;
     }
   }
 
+  // 订阅密文 -> 配置，解密或解析失败返回 null（在线 / 离线模式共用）
+  static Map<String, dynamic>? decryptSubConfig(String rawBody) {
+    final decrypted = _tryDecryptAes128(
+      rawBody,
+      AppCrypto.aesKey,
+      AppCrypto.aesIv,
+    );
+    if (decrypted == null) return null;
+
+    try {
+      final data = jsonDecode(decrypted);
+      if (data is Map<String, dynamic>) return data;
+    } catch (err) {
+      debugPrint('订阅配置 JSON 解析失败: $err');
+    }
+    return null;
+  }
+
   // AES-128-CBC base64 密文解密
-  String? _tryDecryptAes128(String input, String keyStr, String ivStr) {
+  static String? _tryDecryptAes128(String input, String keyStr, String ivStr) {
     try {
       final key = encrypt.Key.fromUtf8(keyStr);
       final iv = encrypt.IV.fromUtf8(ivStr);

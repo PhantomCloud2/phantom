@@ -100,7 +100,8 @@
     }
   },
   "splash": {
-    "initErr": "Initialization failed: ${error}"
+    "initErr": "Initialization failed: ${error}",
+    "offlineMode": "Offline Mode"
   },
   "auth": {
     "emailLabel": "Email Address",
@@ -176,6 +177,9 @@
   "home": {
     "needLogin": "Please login first",
     "upgrade": "Upgrade package",
+    "offlineBanner": "Currently in offline mode, only cached nodes are available",
+    "offlineRetry": "Retry Network",
+    "offlinePlan": "Offline Plan",
     "subCard": {
       "title": "Subscription Info",
       "noBuy": "No subscription",
@@ -263,6 +267,8 @@
     "unSelect": "Unselect",
     "launchFailed": "Launch Failed",
     "fetchConfigFailed": "Please check your network connection!",
+    "offlineConfigBroken": "Offline configuration is corrupted, please reconnect to network and retry",
+    "offlineConfigEmpty": "No local offline subscription configuration found",
     "noPermit": "No Permission",
     "noPermitMsg": "Application requires system VPN permission, please check VPN settings",
     "connectFailed": "Connection Failed",

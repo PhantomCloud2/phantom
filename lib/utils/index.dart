@@ -209,7 +209,15 @@ Future<Map<String, dynamic>> getBaseConfig({bool useRetryUrls = false}) async {
   }
 
   // 所有URL都失败了
-  throw '${t.general.backendUrlErr}\n${errors.join('\n')}';
+  throw BaseConfigException('${t.general.backendUrlErr}\n${errors.join('\n')}');
+}
+
+class BaseConfigException implements Exception {
+  final String message;
+  const BaseConfigException(this.message);
+
+  @override
+  String toString() => message;
 }
 
 const maxDelay = 5000;

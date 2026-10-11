@@ -14,6 +14,8 @@ class AppSettings {
   // static final fontSize = create<double>('fontSize', 14.0);
 
   static final language = create<String>('locale', 'zhCn');
+  // 离线模式使用的未解密订阅缓存，读写请通过 OfflineSubStorage
+  static final offlineEncryptedSub = create<String>('offline_encrypted_sub', '');
 
   AppSettings._();
   static AppSettings get instance {

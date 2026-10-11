@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:phantom/data/offline_sub.dart';
 import 'package:phantom/data/settings.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/http_client.dart';
@@ -18,6 +19,7 @@ class SplashPage extends ConsumerStatefulWidget {
 
 class _SplashPageState extends ConsumerState<SplashPage> {
   String? _errorMessage; // 新增状态变量用于存储错误信息
+  bool _canEnterOfflineMode = false;
 
   @override
   void initState() {
@@ -71,8 +73,10 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       // 处理初始化错误
       debugPrint('初始化错误: $e');
       if (mounted) {
+        final canOffline = e is BaseConfigException;
         setState(() {
           _errorMessage = t.splash.initErr(error: e.toString());
+          _canEnterOfflineMode = canOffline;
         });
       }
     }
@@ -159,15 +163,50 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _errorMessage = null; // 清除错误信息
-                  });
-                  _navigateToNextScreen(useRetryUrls: true); // 重试
-                },
-                icon: const Icon(Icons.refresh),
-                label: Text(t.general.retry),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _errorMessage = null; // 清除错误信息
+                        _canEnterOfflineMode = false;
+                      });
+                      _navigateToNextScreen(useRetryUrls: true); // 重试
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: Text(t.general.retry),
+                  ),
+                  if (_canEnterOfflineMode)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        final cached =
+                            OfflineSubStorage.read(AppSettings.token.value);
+                        if (cached == null) {
+                          showDialog(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: Text(t.general.tips),
+                              content: Text(t.proxies.offlineConfigEmpty),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  child: Text(t.general.confirm),
+                                ),
+                              ],
+                            ),
+                          );
+                          return;
+                        }
+                        ref.read(globalStoreProvider).enterOfflineMode();
+                        context.go('/home');
+                      },
+                      icon: const Icon(Icons.cloud_off_outlined),
+                      label: Text(t.splash.offlineMode),
+                    ),
+                ],
               ),
             ] else
               CircularProgressIndicator(color: color.primary),

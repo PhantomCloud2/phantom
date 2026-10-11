@@ -166,10 +166,17 @@ class _ResponsiveSidebarState extends ConsumerState<ResponsiveSidebar> {
             // 用户信息
             ListTile(
               leading: CircleAvatar(
-                backgroundImage: NetworkImage(avatar),
+                backgroundImage: (store.isOfflineMode || u == null)
+                    ? null
+                    : NetworkImage(avatar),
+                child: (store.isOfflineMode || u == null)
+                    ? const Icon(Icons.person_outline_rounded)
+                    : null,
               ),
               title: Text(
-                u?.email ?? t.auth.notLogin,
+                store.isOfflineMode
+                    ? t.splash.offlineMode
+                    : (u?.email ?? t.auth.notLogin),
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Align(
@@ -188,11 +195,13 @@ class _ResponsiveSidebarState extends ConsumerState<ResponsiveSidebar> {
                       ),
                     ),
                     child: Text(
-                      store.isLogin
-                          ? sub?.plan?.name != null
-                              ? '${sub?.plan?.name}'
-                              : t.my.noBuy
-                          : t.my.noBuy,
+                      store.isOfflineMode
+                          ? t.home.offlinePlan
+                          : (store.isLogin
+                              ? sub?.plan?.name != null
+                                  ? '${sub?.plan?.name}'
+                                  : t.my.noBuy
+                              : t.my.noBuy),
                       style: const TextStyle(
                         color: Colors.orange,
                         height: 1.2,

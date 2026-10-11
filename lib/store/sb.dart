@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:phantom/data/settings.dart';
+import 'package:phantom/data/offline_sub.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/singbox/model/singbox_outbound.dart';
@@ -72,7 +73,7 @@ class SingboxState extends ChangeNotifier {
       await directory.create(recursive: true);
     }
     final file = File('${directory.path}/log.txt');
-    await file.writeAsString('${message}\n', mode: FileMode.append);
+    await file.writeAsString('$message\n', mode: FileMode.append);
   }
 
   void _updateStatus(SingboxStatus s) {
@@ -259,28 +260,52 @@ class SingboxState extends ChangeNotifier {
     }
     try {
       await logToFile('Fetching configuration');
-      final data = await UserService().getSubConfig(
-        _store.sub?.subscribeUrl ?? '',
-      );
+      final Map<String, dynamic> data;
+      String? rawToPersist; // 仅在线获取的密文，连接成功后写入离线缓存
+      if (_store.isOfflineMode) {
+        data = _loadOfflineConfig();
+      } else {
+        final r = await UserService().getSubConfigWithRaw(
+          _store.sub?.subscribeUrl ?? '',
+        );
+        data = r.config;
+        rawToPersist = r.raw;
+      }
       await logToFile('Fetched, prepare to start');
       if (generation != _startGeneration) {
         _updateStatus(const SingboxStatus.stopped());
         return;
       }
-      await _startService(data, generation);
+      await _startService(data, generation, rawToPersist: rawToPersist);
     } catch (err) {
       if (generation != _startGeneration) return;
-      _handleError('获取配置文件失败', err.toString());
-      _showErrorDialog(t.proxies.launchFailed, t.proxies.fetchConfigFailed, () {
+      _handleError(t.proxies.fetchConfigFailed, err.toString());
+      final msg = _store.isOfflineMode
+          ? err.toString()
+          : t.proxies.fetchConfigFailed;
+      _showErrorDialog(t.proxies.launchFailed, msg, () {
         _updateStatus(const SingboxStatus.stopped());
       });
     }
   }
 
+  // 离线模式：读取本地缓存的未解密订阅，并在内存中解密
+  Map<String, dynamic> _loadOfflineConfig() {
+    final raw = OfflineSubStorage.read(AppSettings.token.value);
+    if (raw == null) throw t.proxies.offlineConfigEmpty;
+    final config = UserService.decryptSubConfig(raw);
+    if (config == null) {
+      OfflineSubStorage.clear();
+      throw t.proxies.offlineConfigBroken;
+    }
+    return config;
+  }
+
   Future<void> _startService(
     Map<String, dynamic> config,
-    int generation,
-  ) async {
+    int generation, {
+    String? rawToPersist,
+  }) async {
     if (generation != _startGeneration) {
       _updateStatus(const SingboxStatus.stopped());
       return;
@@ -330,6 +355,12 @@ class SingboxState extends ChangeNotifier {
       },
       (s) {
         _handleSuccess('Started successfully: $s');
+        if (!_store.isOfflineMode && rawToPersist != null) {
+          OfflineSubStorage.save(
+            rawConfig: rawToPersist,
+            token: AppSettings.token.value,
+          );
+        }
         _groupsSubscription = _singboxService.watchGroups().listen(
           _updateGroups,
         );

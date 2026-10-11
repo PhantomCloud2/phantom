@@ -109,6 +109,16 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
       navigatorKey: navigatorKey,
       // 将初始路由设置为启动页面
       initialLocation: '/',
+      redirect: (context, state) {
+        final store = ref.read(globalStoreProvider);
+        if (store.isOfflineMode) {
+          final loc = state.matchedLocation;
+          if (loc != '/' && loc != '/home') {
+            return '/home';
+          }
+        }
+        return null;
+      },
 
       routes: [
         // 启动页面路由
@@ -259,6 +269,7 @@ class _AppShell extends ConsumerWidget {
     return ResponsiveLayout(
       selectedIndex: selectedIndex,
       showBottomNav: store.showBottomNav,
+      disableNav: store.isOfflineMode,
       child: child,
     );
   }
