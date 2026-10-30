@@ -1,0 +1,182 @@
+import 'dart:io';
+import 'package:hooks_riverpod/legacy.dart' show ChangeNotifierProvider;
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:phantom/state/account.dart';
+import 'package:phantom/state/app_state.dart';
+import 'package:phantom/state/bootstrap.dart';
+import 'package:phantom/state/configuration.dart';
+import 'package:phantom/state/connection.dart';
+import 'package:phantom/state/preferences.dart';
+import 'package:phantom/state/session.dart';
+import 'package:phantom/state/settings.dart';
+import 'package:phantom/config/brand_config.dart';
+import 'package:phantom/services/apis/auth.dart';
+import 'package:phantom/services/apis/index.dart';
+import 'package:phantom/services/apis/invite.dart';
+import 'package:phantom/services/apis/order.dart';
+import 'package:phantom/services/apis/plan.dart';
+import 'package:phantom/services/apis/ticket.dart';
+import 'package:phantom/services/apis/user.dart';
+import 'package:phantom/services/base_config.dart';
+import 'package:phantom/services/device_info.dart';
+import 'package:phantom/services/http_client.dart';
+import 'package:phantom/services/pow_service.dart';
+import 'package:phantom/services/singbox/service/singbox_service.dart';
+import 'package:phantom/services/singbox/service/singbox_factory.dart';
+import 'package:phantom/utils/platform_utils.dart';
+import 'package:phantom/utils/index.dart' show isPortInUse;
+
+final preferencesProvider = Provider<Preferences>(
+  (ref) => throw StateError(
+    'Override preferencesProvider in the application entry point',
+  ),
+);
+final deviceInfoProvider = Provider<Future<AppDeviceInfo> Function()>((ref) {
+  Future<AppDeviceInfo>? cached;
+  return () => cached ??= loadDeviceInfo();
+});
+final operatingSystemProvider = Provider<String>(
+  (ref) => Platform.operatingSystem,
+);
+final tunSupportedProvider = Provider<bool>(
+  (ref) => !PlatformUtils.isMacOS26OrAbove,
+);
+final portProbeProvider = Provider<Future<bool> Function(int)>(
+  (ref) => isPortInUse,
+);
+final brandConfigProvider = Provider<AppBrandConfig>(
+  (ref) => BrandConfig.current,
+);
+final Provider<HttpClient> httpClientProvider = Provider<HttpClient>((ref) {
+  final client = HttpClient(
+    onSessionExpired: (error) =>
+        ref.read(sessionControllerProvider).expire(error),
+  );
+  ref.onDispose(() => client.dio.close());
+  return client;
+});
+final authServiceProvider = Provider(
+  (ref) => AuthService(ref.watch(httpClientProvider).dio),
+);
+final userServiceProvider = Provider(
+  (ref) => UserService(ref.watch(httpClientProvider).dio),
+);
+final commonServiceProvider = Provider(
+  (ref) => CommonService(ref.watch(httpClientProvider).dio),
+);
+final orderServiceProvider = Provider(
+  (ref) => OrderService(ref.watch(httpClientProvider).dio),
+);
+final planServiceProvider = Provider(
+  (ref) => PlanService(ref.watch(httpClientProvider).dio),
+);
+final inviteServiceProvider = Provider(
+  (ref) => InviteService(ref.watch(httpClientProvider).dio),
+);
+final ticketServiceProvider = Provider(
+  (ref) => TicketService(ref.watch(httpClientProvider).dio),
+);
+final powServiceProvider = Provider(
+  (ref) => PoWService(ref.watch(httpClientProvider).dio),
+);
+
+class SessionEpoch extends Notifier<int> {
+  @override
+  int build() => 0;
+  void advance() => state++;
+}
+
+final sessionEpochProvider = NotifierProvider<SessionEpoch, int>(
+  SessionEpoch.new,
+);
+final configurationControllerProvider =
+    ChangeNotifierProvider<ConfigurationController>(
+      (ref) => ConfigurationController(
+        ref.read(httpClientProvider),
+        ref.read(commonServiceProvider),
+        ref.read(deviceInfoProvider),
+      ),
+    );
+final accountControllerProvider = ChangeNotifierProvider<AccountController>(
+  (ref) => AccountController(ref.read(userServiceProvider)),
+);
+final ChangeNotifierProvider<SessionController> sessionControllerProvider =
+    ChangeNotifierProvider<SessionController>(
+      (ref) => SessionController(
+        preferences: ref.read(preferencesProvider),
+        http: ref.read(httpClientProvider),
+        auth: ref.read(authServiceProvider),
+        pow: ref.read(powServiceProvider),
+        configuration: ref.read(configurationControllerProvider),
+        account: ref.read(accountControllerProvider),
+        clearFeatureState: () =>
+            ref.read(sessionEpochProvider.notifier).advance(),
+        stopConnection: () async {
+          if (ref.exists(singboxStateProvider)) {
+            await ref.read(singboxStateProvider).stop();
+          }
+        },
+      ),
+    );
+final singboxServiceProvider = Provider<SingboxService>(
+  (ref) => createSingboxService(ref.watch(operatingSystemProvider)),
+);
+final singboxStateProvider = ChangeNotifierProvider<ConnectionController>((
+  ref,
+) {
+  final account = ref.read(accountControllerProvider);
+  final session = ref.read(sessionControllerProvider);
+  return ConnectionController(
+    service: ref.read(singboxServiceProvider),
+    subscriptions: ref.read(userServiceProvider),
+    preferences: ref.read(preferencesProvider),
+    os: ref.read(operatingSystemProvider),
+    portInUse: ref.read(portProbeProvider),
+    access: () => ConnectionAccess(
+      loggedIn: session.state.isLogin,
+      offline: session.state.isOfflineMode,
+      validSubscription: account.hasValidSubscription,
+      trafficExhausted: account.isFlowUsedUp,
+      subscriptionUrl: account.state.subscription?.subscribeUrl ?? '',
+    ),
+  );
+});
+final settingsControllerProvider = ChangeNotifierProvider<SettingsController>(
+  (ref) => SettingsController(
+    ref.read(preferencesProvider),
+    tunSupported: ref.read(tunSupportedProvider),
+    restart: () async {
+      if (ref.exists(singboxStateProvider)) {
+        await ref.read(singboxStateProvider).restartIfRunning();
+      }
+    },
+  ),
+);
+final globalStoreProvider = ChangeNotifierProvider<GlobalStore>(
+  (ref) => GlobalStore(
+    ref.read(configurationControllerProvider),
+    ref.read(accountControllerProvider),
+    ref.read(sessionControllerProvider),
+  ),
+);
+final baseConfigLoaderProvider =
+    Provider<Future<Map<String, dynamic>> Function(bool)>(
+      (ref) => (retry) async {
+        final device = await ref.read(deviceInfoProvider)();
+        final brand = ref.read(brandConfigProvider);
+        return getBaseConfig(
+          ref.read(httpClientProvider).dio,
+          '${brand.httpUserAgent}/${device.version} (${device.os}; ${device.osVersion})',
+          useRetryUrls: retry,
+          brand: brand,
+        );
+      },
+    );
+final bootstrapControllerProvider = ChangeNotifierProvider<BootstrapController>(
+  (ref) => BootstrapController(
+    ref.read(configurationControllerProvider),
+    ref.read(sessionControllerProvider),
+    ref.read(preferencesProvider),
+    ref.read(baseConfigLoaderProvider),
+  ),
+);

@@ -1,10 +1,11 @@
 import 'package:dio/dio.dart';
-import 'package:phantom/types/auth.dart';
-import 'package:phantom/types/index.dart';
+import 'package:phantom/models/auth.dart';
+import 'package:phantom/models/index.dart';
 import '../http_client.dart';
 
 class AuthService {
-  final _http = HttpClient().dio;
+  final Dio _http;
+  AuthService(this._http);
 
   Future<NyaResponse<LoginAndRegSuccess>> login(
     String email,
@@ -14,11 +15,7 @@ class AuthService {
     try {
       final response = await _http.post(
         '/passport/auth/login',
-        data: {
-          'email': email,
-          'password': password,
-          'pow_key': powKey,
-        },
+        data: {'email': email, 'password': password, 'pow_key': powKey},
       );
       final r = NyaResponse<LoginAndRegSuccess>.fromJson(
         response.data,
@@ -26,8 +23,7 @@ class AuthService {
       );
       return r;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
@@ -57,8 +53,7 @@ class AuthService {
       );
       return r;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
@@ -69,10 +64,7 @@ class AuthService {
     String? scene,
   }) async {
     try {
-      final Map<String, dynamic> data = {
-        'email': email,
-        'key': key,
-      };
+      final Map<String, dynamic> data = {'email': email, 'key': key};
       if (scene != null && scene.isNotEmpty) {
         data['scene'] = scene;
       }
@@ -86,8 +78,7 @@ class AuthService {
       );
       return r;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
@@ -110,14 +101,10 @@ class AuthService {
           'pow_key': powKey,
         },
       );
-      final r = NyaResponse<bool>.fromJson(
-        response.data,
-        (data) => (data),
-      );
+      final r = NyaResponse<bool>.fromJson(response.data, (data) => (data));
       return r;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 }

@@ -4,7 +4,14 @@ project(phantom LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "phantom")
+# Dynamic executable binary name based on brand (environment variable > brand.cmake > default)
+if(DEFINED ENV{BRAND} AND NOT "$ENV{BRAND}" STREQUAL "")
+  set(BINARY_NAME "$ENV{BRAND}")
+elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/brand.cmake")
+  include("${CMAKE_CURRENT_SOURCE_DIR}/brand.cmake")
+elseif(NOT DEFINED BINARY_NAME)
+  set(BINARY_NAME "phantom")
+endif()
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.

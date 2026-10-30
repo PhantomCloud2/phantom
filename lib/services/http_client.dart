@@ -2,35 +2,34 @@ import 'dart:io' as dart_io;
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/services.dart';
-import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/core/errors/app_exception.dart';
+
 import 'package:phantom/services/interceptors/auth.dart';
 
 class HttpClient {
-  static final HttpClient _instance = HttpClient._internal();
-  late Dio dio;
+  final Dio dio;
   bool _initialized = false;
-  // String? _ctLang;
-  factory HttpClient() {
-    return _instance;
-  }
-
-  Map<String, String> get headers => {
-    'Content-Type': 'application/x-www-form-urlencoded',
-    // 'Content-Language': _ctLang ?? 'zh-CN',
-    // 'User-Agent': 'Phantom/${_packageInfo?.version ?? '1.0.0'} '
-    //     '(${Platform.operatingSystem}; ${Platform.operatingSystemVersion})',
-  };
-
-  HttpClient._internal() {
-    dio = Dio(
-      BaseOptions(
-        headers: headers,
-        connectTimeout: const Duration(seconds: 6),
-        sendTimeout: const Duration(seconds: 6),
-        receiveTimeout: const Duration(seconds: 6),
+  HttpClient({
+    Dio? dio,
+    Future<void> Function(AuthExpiredException)? onSessionExpired,
+  }) : dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+               connectTimeout: const Duration(seconds: 6),
+               sendTimeout: const Duration(seconds: 6),
+               receiveTimeout: const Duration(seconds: 6),
+             ),
+           ) {
+    this.dio.interceptors.add(
+      AuthInterceptor(
+        onSessionExpired: onSessionExpired,
+        isCurrentSession: (request) =>
+            request.headers['Authorization'] ==
+            this.dio.options.headers['Authorization'],
       ),
     );
-    dio.interceptors.add(AuthInterceptor(headers: headers));
   }
 
   /// 补充内置根证书，app 启动时调用一次。
@@ -62,14 +61,26 @@ class HttpClient {
 }
 
 extension DioExceptionExtension on DioException {
-  String get errorMessage {
+  AppException toAppException() {
     final data = response?.data;
-    if (data is Map) {
-      return data['message']?.toString() ?? message ?? t.general.serverErr;
-    } else if (data is String && data.isNotEmpty) {
-      return data;
+    final message = data is Map
+        ? data['message']?.toString() ?? ''
+        : data is String
+        ? data
+        : '';
+    final status = response?.statusCode;
+    if ((status == 401 || status == 403) &&
+        !requestOptions.path.contains('/passport/')) {
+      return AuthExpiredException(message, code: status, originalError: this);
     }
-    return message ?? t.general.serverErr;
+    final kind = switch (type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout => FailureKind.timeout,
+      DioExceptionType.connectionError => FailureKind.network,
+      DioExceptionType.cancel => FailureKind.cancelled,
+      _ => FailureKind.request,
+    };
+    return OperationException(kind, message: message, originalError: this);
   }
 }
-

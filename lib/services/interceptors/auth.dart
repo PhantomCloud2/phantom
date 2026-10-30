@@ -1,75 +1,46 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
-import 'package:phantom/app.dart';
-import 'package:phantom/gen/translations.g.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter/foundation.dart';
+import 'package:phantom/core/errors/app_exception.dart';
 
 class AuthInterceptor extends Interceptor {
-  final Map<String, String> headers;
-  const AuthInterceptor({required this.headers});
+  final Future<void> Function(AuthExpiredException)? onSessionExpired;
+  final bool Function(RequestOptions)? isCurrentSession;
+  AuthInterceptor({this.onSessionExpired, this.isCurrentSession});
 
   @override
-  void onRequest(
-      RequestOptions options, RequestInterceptorHandler handler) async {
-    options.queryParameters['t_'] =
-        DateTime.now().millisecondsSinceEpoch.toString();
-
-    debugPrint('发起请求： ${options.uri}');
-    options.data != null
-        ? debugPrint('请求参数： ${options.data.toString()}')
-        : null;
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    options.queryParameters['t_'] = DateTime.now().millisecondsSinceEpoch
+        .toString();
     handler.next(options);
   }
 
   @override
-  void onResponse(response, handler) {
-    // 在响应返回后做一些处理
-    // debugPrint('收到响应: ${response.statusCode}');
-
-    return handler.next(response);
-  }
-
-  @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    String errMsg = '';
-    if (err.response?.data is Map) {
-      errMsg =
-          err.response?.data['message'] ?? err.message ?? t.general.reqFail;
-    } else {
-      errMsg = err.message ?? t.general.netErr;
-      debugPrint('[HTTP Interceptor] 其他错误: $err');
-    }
-
-    if (err.response?.statusCode == 403) {
-      // token过期处理逻辑
-      debugPrint('[HTTP Interceptor] 401 错误，准备跳转到登录页面');
-
-      // 清除本地存储的token
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('token');
-
-      // 使用WidgetsBinding确保在UI线程中执行跳转
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final context = navigatorKey.currentContext;
-        if (context != null && context.mounted) {
-          // 使用GoRouter的正确方法进行路由跳转
-          context.go('/auth/login');
-
-          // 显示错误消息
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errMsg.isNotEmpty ? errMsg : t.auth.loginExpired),
-              duration: const Duration(seconds: 3),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
+    final status = err.response?.statusCode;
+    if ((status == 401 || status == 403) &&
+        !err.requestOptions.path.contains('/passport/') &&
+        (isCurrentSession?.call(err.requestOptions) ?? true)) {
+      final data = err.response?.data;
+      final failure = AuthExpiredException(
+        data is Map ? data['message']?.toString() ?? '' : '',
+        code: status,
+        originalError: err,
+      );
+      // Invalidation starts synchronously. Release this response before waiting
+      // for native shutdown: shutdown may itself be awaiting this request.
+      try {
+        Future<void>? cleanup;
+        try {
+          cleanup = onSessionExpired?.call(failure);
+        } finally {
+          handler.next(err);
         }
-      });
+        await cleanup;
+      } catch (error) {
+        debugPrint('Session cleanup failed: $error');
+      }
+    } else {
+      handler.next(err);
     }
-
-    debugPrint(
-        '[HTTP Interceptor] 请求错误: $errMsg，代码：${err.response?.statusCode}');
-    handler.next(err);
   }
 }

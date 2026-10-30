@@ -81,10 +81,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/app-logo.png
-    - assets/images/app-logo.ico
-    - assets/images/logo-t.png
-    - assets/images/logo-n.png
+    - assets/images/phantom/
+    - assets/images/nano/
     - assets/certs/sectigo_root_r46.pem
     - assets/certs/usertrust_rsa_root.pem
     - assets/certs/isrg_root_x1.pem

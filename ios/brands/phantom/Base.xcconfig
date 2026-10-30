@@ -1,0 +1,3 @@
+BASE_BUNDLE_IDENTIFIER=com.phantom
+SERVICE_IDENTIFIER=com.phantom.app
+APP_DISPLAY_NAME=Phantom

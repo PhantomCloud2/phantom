@@ -1,0 +1,113 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_single_instance/flutter_single_instance.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:phantom/state/preferences.dart';
+import 'package:phantom/state/providers.dart';
+import 'package:phantom/config/brand_config.dart';
+import 'package:phantom/config/brand_ui_config.dart';
+import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/localization/i18n.dart';
+import 'package:phantom/utils/platform_utils.dart';
+import 'package:phantom/services/tray.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:window_manager/window_manager.dart';
+
+Future<void> runWithAdminPrivileges() async {
+  if (Platform.isMacOS && !PlatformUtils.isMacOS26OrAbove) {
+    try {
+      final result = await Process.run('id', ['-u']);
+      if (result.stdout.toString().trim() != '0') {
+        final script = '''
+    do shell script "${Platform.resolvedExecutable} > /dev/null 2>&1 &" with administrator privileges
+    ''';
+        await Process.run('osascript', ['-e', script]);
+        exit(0);
+      }
+    } catch (e) {
+      debugPrint('Error checking admin privileges: $e');
+    }
+  }
+}
+
+/// 跨品牌通用的应用启动初始化装配逻辑
+Future<void> bootstrapApplication({
+  required AppBrandConfig brand,
+  required AppBrandUiConfig uiConfig,
+  required Widget Function(SharedPreferences preferences) appBuilder,
+}) async {
+  // 设置当前全局品牌引用
+  BrandConfig.current = brand;
+  BrandUiConfig.current = uiConfig;
+
+  // 必须先初始化 Flutter 绑定
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // 全局异常兜底与错误日志，防止未捕获异常导致应用崩溃
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('[FlutterError] ${details.exceptionAsString()}');
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('[PlatformDispatcher] 未捕获异常: $error\n$stack');
+    return true; // 拦截阻止桌面端崩溃闪退
+  };
+
+  // 确保 cache 目录存在
+  if (PlatformUtils.isDesktop) {
+    final cacheDir = await getApplicationCacheDirectory();
+    await cacheDir.create(recursive: true);
+  }
+
+  // 桌面单例检查
+  if (!await FlutterSingleInstance().isFirstInstance()) {
+    exit(0);
+  }
+
+  await runWithAdminPrivileges();
+
+  // 初始化国际化
+  await I18nManager().initialize();
+
+  // 初始化窗口管理器（仅在桌面平台）
+  if (PlatformUtils.isDesktop) {
+    await windowManager.ensureInitialized();
+
+    final windowOptions = WindowOptions(
+      size: uiConfig.windowLaunchSize,
+      minimumSize: uiConfig.windowMinSize,
+      center: true,
+      backgroundColor: Colors.transparent,
+      skipTaskbar: false,
+      titleBarStyle: TitleBarStyle.hidden, // 隐藏系统标题栏
+      title: brand.appName,
+    );
+
+    await windowManager.setPreventClose(true);
+
+    windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.show();
+      await windowManager.focus();
+
+      // 初始化系统托盘
+      await TrayService().initSystemTray();
+    });
+  }
+
+  final preferences = await SharedPreferences.getInstance();
+  runApp(
+    ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWithValue(
+          SharedPreferencesAdapter(preferences),
+        ),
+        brandConfigProvider.overrideWithValue(brand),
+      ],
+      child: TranslationProvider(
+        child: appBuilder(preferences),
+      ),
+    ),
+  );
+}

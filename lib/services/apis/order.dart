@@ -1,25 +1,23 @@
 import 'package:dio/dio.dart';
-import 'package:phantom/types/index.dart';
-import 'package:phantom/types/order.dart';
+import 'package:phantom/models/index.dart';
+import 'package:phantom/models/order.dart';
 import '../http_client.dart';
 
 class OrderService {
-  final _http = HttpClient().dio;
+  final Dio _http;
+  OrderService(this._http);
 
   // 订单列表
   Future<NyaResponse<List<Order>>> getOrderList() async {
     try {
-      final response = await _http.get(
-        '/user/order/fetch',
-      );
+      final response = await _http.get('/user/order/fetch');
       final data = NyaResponse<List<Order>>.fromJson(
         response.data,
         (data) => (data as List).map((item) => Order.fromJson(item)).toList(),
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
@@ -28,9 +26,7 @@ class OrderService {
     try {
       final response = await _http.post(
         '/user/order/cancel',
-        data: {
-          'trade_no': tradeNo,
-        },
+        data: {'trade_no': tradeNo},
       );
       final data = NyaResponse<bool>.fromJson(
         response.data,
@@ -38,8 +34,7 @@ class OrderService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
@@ -48,9 +43,7 @@ class OrderService {
     try {
       final response = await _http.get(
         '/user/order/detail',
-        queryParameters: {
-          'trade_no': tradeNo,
-        },
+        queryParameters: {'trade_no': tradeNo},
       );
       final data = NyaResponse<Order>.fromJson(
         response.data,
@@ -58,8 +51,7 @@ class OrderService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
@@ -73,8 +65,7 @@ class OrderService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
@@ -85,13 +76,10 @@ class OrderService {
         '/user/order/checkout',
         data: {'trade_no': tradeNo, 'method': method},
       );
-      final data = CheckOrderResponse.fromJson(
-        response.data,
-      );
+      final data = CheckOrderResponse.fromJson(response.data);
       return data;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 }

@@ -1,14 +1,22 @@
 name: Build & Release
 
-on:
+'on':
   push:
     branches:
       - main
     tags:
       - 'v*'
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - '.gitignore'
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - '.gitignore'
   workflow_dispatch:
     inputs:
       core_version:
@@ -27,6 +35,10 @@ on:
         description: 'Build macOS'
         type: boolean
         default: true
+      build_nano:
+        description: 'Build Nano packages alongside Phantom'
+        type: boolean
+        default: true
 
 env:
   FLUTTER_VERSION: '3.44.8'
@@ -34,10 +46,37 @@ env:
 
 jobs:
   # ============================================================================
+  # Pre-flight Check (Analyze & Unit Tests)
+  # ============================================================================
+  check:
+    name: Lint & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies & Code Generation
+        run: |
+          flutter pub get
+          dart run slang
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Run Unit Tests
+        run: flutter test --no-pub
+
+  # ============================================================================
   # Android Build
   # ============================================================================
   build-android:
     name: Build Android
+    needs: [check]
     runs-on: ubuntu-latest
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_android }}
     steps:
@@ -69,7 +108,7 @@ jobs:
         run: |
           flutter pub get
           dart run slang
-          dart run build_runner build
+          dart run build_runner build --delete-conflicting-outputs
 
       - name: Setup Keystore (if secrets provided)
         env:
@@ -91,23 +130,41 @@ jobs:
             echo "No keystore secrets found, falling back to debug signing configuration."
           fi
 
-      - name: Build Universal APK
-        run: flutter build apk --release --obfuscate --split-debug-info=build/app/outputs/symbols
+      # --- Phantom APK ---
+      - name: Build Phantom Universal APK
+        run: flutter build apk --flavor phantom -t lib/main.dart --release --obfuscate --split-debug-info=build/app/outputs/symbols/phantom
 
-      - name: Build Split-per-ABI APKs
-        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols
+      - name: Build Phantom Split-per-ABI APKs
+        run: flutter build apk --flavor phantom -t lib/main.dart --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols/phantom
 
-      - name: Upload Android Artifacts
+      - name: Upload Phantom Android Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: phantom-android-apk
-          path: build/app/outputs/flutter-apk/*.apk
+          path: build/app/outputs/flutter-apk/*phantom*.apk
+
+      # --- Nano APK ---
+      - name: Build Nano Universal APK
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        run: flutter build apk --flavor nano -t lib/main_nano.dart --release --obfuscate --split-debug-info=build/app/outputs/symbols/nano
+
+      - name: Build Nano Split-per-ABI APKs
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        run: flutter build apk --flavor nano -t lib/main_nano.dart --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols/nano
+
+      - name: Upload Nano Android Artifacts
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nano-android-apk
+          path: build/app/outputs/flutter-apk/*nano*.apk
 
   # ============================================================================
   # Windows Build
   # ============================================================================
   build-windows:
     name: Build Windows
+    needs: [check]
     runs-on: windows-latest
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_windows }}
     steps:
@@ -135,31 +192,67 @@ jobs:
         run: |
           flutter pub get
           dart run slang
-          dart run build_runner build
+          dart run build_runner build --delete-conflicting-outputs
 
-      - name: Build Windows Application
-        run: flutter build windows --release --obfuscate --split-debug-info=build/windows/symbols
-
-      - name: Bundle Core into Release Directory
-        shell: bash
-        run: |
-          cp libcore/bin/libcore.dll build/windows/x64/runner/Release/
-          ls -la build/windows/x64/runner/Release/
-
-      - name: Build Inno Setup Installer
+      - name: Install Inno Setup
         shell: pwsh
         run: |
           choco install innosetup --no-progress
           if (Test-Path "ChineseSimplified.isl") {
             Copy-Item "ChineseSimplified.isl" "C:\Program Files (x86)\Inno Setup 6\Languages\" -Force -ErrorAction SilentlyContinue
           }
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" make_exe.iss
 
-      - name: Upload Windows Artifacts
+      # --- Phantom Windows ---
+      - name: Switch brand icons to Phantom
+        run: dart run tool/switch_brand.dart phantom
+
+      - name: Build Phantom Windows Application
+        run: flutter build windows --release -t lib/main.dart --obfuscate --split-debug-info=build/windows/symbols/phantom
+
+      - name: Bundle Core into Release Directory (Phantom)
+        shell: bash
+        run: |
+          cp libcore/bin/libcore.dll build/windows/x64/runner/Release/
+          ls -la build/windows/x64/runner/Release/
+
+      - name: Build Inno Setup Installer (Phantom)
+        shell: pwsh
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" make_exe.iss'
+
+      - name: Upload Phantom Windows Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: phantom-windows
           path: build/phantom_win_amd64_setup.exe
+          retention-days: 3
+
+      # --- Nano Windows ---
+      - name: Switch brand icons to Nano
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        run: dart run tool/switch_brand.dart nano
+
+      - name: Build Nano Windows Application
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        run: flutter build windows --release -t lib/main_nano.dart --obfuscate --split-debug-info=build/windows/symbols/nano
+
+      - name: Bundle Core into Release Directory (Nano)
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        shell: bash
+        run: |
+          cp libcore/bin/libcore.dll build/windows/x64/runner/Release/
+          ls -la build/windows/x64/runner/Release/
+
+      - name: Build Inno Setup Installer (Nano)
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        shell: pwsh
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppName=Nano /DAppId="{{EDF76BA5-A524-4A78-81DA-98138E2E59DD}}" /DExeName=nano.exe /DOutputBase=nano_win_amd64_setup /DIconFile=assets\images\nano\app-installer.ico /DTrayIconFile=assets\images\nano\app-logo.ico make_exe.iss'
+
+      - name: Upload Nano Windows Artifacts
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nano-windows
+          path: build/nano_win_amd64_setup.exe
           retention-days: 3
 
   # ============================================================================
@@ -167,6 +260,7 @@ jobs:
   # ============================================================================
   build-macos:
     name: Build macOS
+    needs: [check]
     runs-on: macos-latest
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_macos }}
     steps:
@@ -192,22 +286,56 @@ jobs:
         run: |
           flutter pub get
           dart run slang
-          dart run build_runner build
+          dart run build_runner build --delete-conflicting-outputs
 
-      - name: Build macOS Application
-        run: flutter build macos --release --obfuscate --split-debug-info=build/macos/symbols
+      # --- Phantom macOS ---
+      - name: Switch brand icons to Phantom
+        run: dart run tool/switch_brand.dart phantom
 
-      - name: Package macOS App (DMG)
+      - name: Build Phantom macOS Application
+        run: flutter build macos --release -t lib/main.dart --obfuscate --split-debug-info=build/macos/symbols/phantom
+
+      - name: Package Phantom macOS App (DMG)
         run: |
           cd build/macos/Build/Products/Release
-          hdiutil create -volname "Phantom" -srcfolder "phantom.app" -ov -format UDZO "Phantom-macOS-universal.dmg"
+          if [ -d "phantom.app" ] && [ ! -d "Phantom.app" ]; then
+            cp -R phantom.app Phantom.app
+          fi
+          hdiutil create -volname "Phantom" -srcfolder "Phantom.app" -ov -format UDZO "Phantom-macOS-universal.dmg"
           ls -la
 
-      - name: Upload macOS Artifacts
+      - name: Upload Phantom macOS Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: phantom-macos
           path: build/macos/Build/Products/Release/Phantom-macOS-universal.dmg
+          retention-days: 3
+
+      # --- Nano macOS ---
+      - name: Switch brand icons to Nano
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        run: dart run tool/switch_brand.dart nano
+
+      - name: Build Nano macOS Application
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        run: flutter build macos --release -t lib/main_nano.dart --obfuscate --split-debug-info=build/macos/symbols/nano
+
+      - name: Package Nano macOS App (DMG)
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        run: |
+          cd build/macos/Build/Products/Release
+          if [ -d "phantom.app" ] && [ ! -d "Nano.app" ]; then
+            cp -R phantom.app Nano.app
+          fi
+          hdiutil create -volname "Nano" -srcfolder "Nano.app" -ov -format UDZO "Nano-macOS-universal.dmg"
+          ls -la
+
+      - name: Upload Nano macOS Artifacts
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_nano }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nano-macos
+          path: build/macos/Build/Products/Release/Nano-macOS-universal.dmg
           retention-days: 3
 
   # ============================================================================
@@ -234,6 +362,9 @@ jobs:
         with:
           files: |
             dist/phantom-android-apk/*.apk
+            dist/nano-android-apk/*.apk
             dist/phantom-windows/phantom_win_amd64_setup.exe
+            dist/nano-windows/nano_win_amd64_setup.exe
             dist/phantom-macos/Phantom-macOS-universal.dmg
+            dist/nano-macos/Nano-macOS-universal.dmg
           generate_release_notes: true

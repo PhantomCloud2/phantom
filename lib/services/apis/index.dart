@@ -1,9 +1,10 @@
 import 'package:dio/dio.dart';
-import 'package:phantom/types/index.dart';
+import 'package:phantom/models/index.dart';
 import '../http_client.dart';
 
 class CommonService {
-  final _http = HttpClient().dio;
+  final Dio _http;
+  CommonService(this._http);
 
   // 公共设置
   Future<NyaResponse<CommonConfig>> getCommonConfig() async {
@@ -15,8 +16,7 @@ class CommonService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 }

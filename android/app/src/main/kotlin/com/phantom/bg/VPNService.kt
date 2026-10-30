@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Process
 import com.phantom.Application
+import com.phantom.R
 import com.phantom.ktx.toIpPrefix
 import com.phantom.ktx.toStringIterator
 import io.nekohasekai.libbox.ConnectionOwner
@@ -124,7 +125,7 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         if (!hasPermission) error("android: missing vpn permission")
 
         val builder = Builder()
-            .setSession("Phantom")
+            .setSession(getString(R.string.app_name))
             .setMtu(options.mtu)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

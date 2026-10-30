@@ -1,18 +1,20 @@
 import 'dart:io';
 
-import 'package:phantom/core/localization/translations.dart';
-import 'package:phantom/store/sb.dart';
+import 'package:phantom/config/brand_config.dart';
+import 'package:phantom/config/brand_ui_config.dart';
+import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/state/connection.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 class TrayService with TrayListener, WindowListener {
-  SingboxState? sb;
+  ConnectionController? sb;
 
   static final TrayService _instance = TrayService._internal();
   factory TrayService() => _instance;
   TrayService._internal();
 
-  setSb(SingboxState sb) {
+  void setSb(ConnectionController sb) {
     this.sb = sb;
   }
 
@@ -20,25 +22,19 @@ class TrayService with TrayListener, WindowListener {
     // 初始化系统托盘
     await trayManager.setIcon(
       Platform.isWindows
-          ? 'assets/images/app-logo.ico'
-          : 'assets/images/app-logo.png',
+          ? BrandUiConfig.windowsTrayIcon
+          : BrandUiConfig.trayIcon,
     );
 
     // 设置托盘提示文本
-    await trayManager.setToolTip('Phantom');
+    await trayManager.setToolTip(BrandConfig.appName);
 
     // 设置托盘菜单
     Menu menu = Menu(
       items: [
-        MenuItem(
-          key: 'show_window',
-          label: t.general.showWindow,
-        ),
+        MenuItem(key: 'show_window', label: t.general.showWindow),
         MenuItem.separator(),
-        MenuItem(
-          key: 'exit_app',
-          label: t.general.exit,
-        ),
+        MenuItem(key: 'exit_app', label: t.general.exit),
       ],
     );
     await trayManager.setContextMenu(menu);

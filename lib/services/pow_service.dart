@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:phantom/services/http_client.dart';
+import 'package:dio/dio.dart';
 
 class PoWService {
+  final Dio http;
+  PoWService(this.http);
+
   /// 请求服务端题目并在后台子线程计算，返回 "challenge:nonce"
-  static Future<String> getPoWToken() async {
-    final http = HttpClient().dio;
+  Future<String> getPoWToken() async {
     final response = await http.get('/passport/comm/powChallenge');
     final data = response.data['data'];
     final String challenge = data['challenge'] as String;
@@ -19,6 +21,14 @@ class PoWService {
     });
 
     return '$challenge:$nonce';
+  }
+
+  /// 若开启 PoW 验证（isPow == 1），则计算并返回 token，否则返回 null
+  Future<String?> getPoWTokenIfNeeded(int? isPow) async {
+    if (isPow == 1) {
+      return await getPoWToken();
+    }
+    return null;
   }
 
   static int _solvePoW(Map<String, dynamic> params) {

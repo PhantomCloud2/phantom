@@ -2,14 +2,15 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:phantom/core/crypto.dart';
-import 'package:flutter/material.dart';
-import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/types/index.dart';
-import 'package:phantom/types/user.dart';
+import 'package:flutter/foundation.dart';
+import 'package:phantom/core/errors/app_exception.dart';
+import 'package:phantom/models/index.dart';
+import 'package:phantom/models/user.dart';
 import '../http_client.dart';
 
 class UserService {
-  final _http = HttpClient().dio;
+  final Dio _http;
+  UserService(this._http);
 
   // 用户信息
   Future<NyaResponse<UserInfo>> info() async {
@@ -21,8 +22,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
     // } on DioException catch (e) {
     //   if (e.response != null) {
@@ -44,8 +44,7 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
@@ -59,14 +58,9 @@ class UserService {
       );
       return data;
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
-
-  // 订阅配置文件
-  Future<Map<String, dynamic>> getSubConfig(String subUrl) async =>
-      (await getSubConfigWithRaw(subUrl)).config;
 
   // 订阅配置文件 + 未解密的原始密文（连接成功后用于写入离线缓存）
   Future<({String raw, Map<String, dynamic> config})> getSubConfigWithRaw(
@@ -74,7 +68,7 @@ class UserService {
   ) async {
     try {
       // 获取 baseUrl 的域名部分
-      final originalUrl = HttpClient().dio.options.baseUrl;
+      final originalUrl = _http.options.baseUrl;
       final baseUri = Uri.parse(originalUrl);
       final baseDomain =
           '${baseUri.scheme}://${baseUri.host}${baseUri.hasPort ? ':${baseUri.port}' : ''}';
@@ -86,7 +80,7 @@ class UserService {
 
       debugPrint('开始获取配置请求：$newSubUrl');
 
-      final response = await HttpClient().dio.get<String>(
+      final response = await _http.get<String>(
         newSubUrl,
         options: Options(
           responseType: ResponseType.plain,
@@ -100,11 +94,12 @@ class UserService {
 
       // 服务器直接返回 base64 密文
       final data = decryptSubConfig(rawBody);
-      if (data == null) throw t.general.serverErr;
+      if (data == null) {
+        throw const OperationException(FailureKind.invalidConfig);
+      }
       return (raw: rawBody, config: data);
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
@@ -157,69 +152,71 @@ class UserService {
       return data;
       // return NyaResponse<void>.fromJson(response.data, (data) => null);
     } on DioException catch (e) {
-      final errMsg = e.errorMessage;
-      throw errMsg;
+      throw e.toAppException();
     }
   }
 
   // 未完成的工单、订单
   Future<NyaResponse<List<int>>> getStat() async {
-    final response = await _http.get('/user/getStat');
-    final data = NyaResponse<List<int>>.fromJson(
-      response.data,
-      (data) => List<int>.from(data),
-    );
-    return data;
-  }
-
-  // 客户端下载地址（旧）
-  Future<NyaResponse<AppVersionOld>> getAppVersionOld(String token) async {
-    final response = await _http.get(
-      '/client/app/getVersion',
-      queryParameters: {'token': token},
-    );
-    final data = NyaResponse<AppVersionOld>.fromJson(
-      response.data,
-      (data) => AppVersionOld.fromJson(data),
-    );
-    return data;
+    try {
+      final response = await _http.get('/user/getStat');
+      final data = NyaResponse<List<int>>.fromJson(
+        response.data,
+        (data) => List<int>.from(data),
+      );
+      return data;
+    } on DioException catch (error) {
+      throw error.toAppException();
+    }
   }
 
   // 客户端下载地址（新）
   Future<NyaResponse<List<AppVersion>>> getAppVersion(String token) async {
-    final originalUrl = HttpClient().dio.options.baseUrl;
-    final filteredUrl = originalUrl.replaceAll(
-      '/api/v1',
-      '/hoyoverse-api/hsr/player-crash/report',
-    );
+    try {
+      final originalUrl = _http.options.baseUrl;
+      final filteredUrl = originalUrl.replaceAll(
+        '/api/v1',
+        '/hoyoverse-api/hsr/player-crash/report',
+      );
 
-    final response = await _http.get(filteredUrl);
+      final response = await _http.get(filteredUrl);
 
-    final data = NyaResponse<List<AppVersion>>.fromJson(
-      response.data,
-      (data) =>
-          (data as List).map((item) => AppVersion.fromJson(item)).toList(),
-    );
-    return data;
+      final data = NyaResponse<List<AppVersion>>.fromJson(
+        response.data,
+        (data) =>
+            (data as List).map((item) => AppVersion.fromJson(item)).toList(),
+      );
+      return data;
+    } on DioException catch (error) {
+      throw error.toAppException();
+    }
   }
 
   // 检查签到状态
   Future<NyaResponse<CheckStatus>> checkInStatus() async {
-    final response = await _http.get('/user/checkinStatus');
-    final data = NyaResponse<CheckStatus>.fromJson(
-      response.data,
-      (data) => CheckStatus.fromJson(data),
-    );
-    return data;
+    try {
+      final response = await _http.get('/user/checkinStatus');
+      final data = NyaResponse<CheckStatus>.fromJson(
+        response.data,
+        (data) => CheckStatus.fromJson(data),
+      );
+      return data;
+    } on DioException catch (error) {
+      throw error.toAppException();
+    }
   }
 
   // 签到
   Future<NyaResponse<CheckIn>> checkIn() async {
-    final response = await _http.post('/user/checkin');
-    final data = NyaResponse<CheckIn>.fromJson(
-      response.data,
-      (data) => CheckIn.fromJson(data),
-    );
-    return data;
+    try {
+      final response = await _http.post('/user/checkin');
+      final data = NyaResponse<CheckIn>.fromJson(
+        response.data,
+        (data) => CheckIn.fromJson(data),
+      );
+      return data;
+    } on DioException catch (error) {
+      throw error.toAppException();
+    }
   }
 }
