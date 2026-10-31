@@ -54,9 +54,11 @@ Type: filesandordirs; Name: "{userappdata}\{#AppName}"
 Type: filesandordirs; Name: "{userappdata}\test.vpm.pha"
 
 [Code]
-// 自定义页面变量
-var
-  DataDirPage: TInputDirWizardPage;
+// GetDriveType 返回值：
+// 0 = 未知, 1 = 路径不存在, 2 = 可移动介质（软盘/U盘）,
+// 3 = 固定硬盘, 4 = 网络驱动器, 5 = 光驱, 6 = RAM 盘
+function GetDriveType(lpRootPathName: String): UINT;
+  external 'GetDriveTypeW@kernel32.dll stdcall';
 
 function GetDefaultDirName(Param: String): String;
 begin
