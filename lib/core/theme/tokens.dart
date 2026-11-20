@@ -14,6 +14,7 @@ class PhantomTokens extends ThemeExtension<PhantomTokens> {
     this.cardPadding = const EdgeInsets.all(16.0),
     this.breakpointCompact = 528.0,
     this.breakpointWide = 768.0,
+    this.isNano = false,
   });
 
   /// 卡片大圆角（用于主要卡片如节点卡片、数据卡片）
@@ -46,6 +47,9 @@ class PhantomTokens extends ThemeExtension<PhantomTokens> {
   /// 宽屏断点
   final double breakpointWide;
 
+  /// 是否启用 Nano 品牌视觉体系（供共享弹窗等跨套系组件识别）
+  final bool isNano;
+
   @override
   PhantomTokens copyWith({
     double? cardRadius,
@@ -58,6 +62,7 @@ class PhantomTokens extends ThemeExtension<PhantomTokens> {
     EdgeInsets? cardPadding,
     double? breakpointCompact,
     double? breakpointWide,
+    bool? isNano,
   }) {
     return PhantomTokens(
       cardRadius: cardRadius ?? this.cardRadius,
@@ -71,6 +76,7 @@ class PhantomTokens extends ThemeExtension<PhantomTokens> {
       cardPadding: cardPadding ?? this.cardPadding,
       breakpointCompact: breakpointCompact ?? this.breakpointCompact,
       breakpointWide: breakpointWide ?? this.breakpointWide,
+      isNano: isNano ?? this.isNano,
     );
   }
 
@@ -97,6 +103,7 @@ class PhantomTokens extends ThemeExtension<PhantomTokens> {
           (other.breakpointCompact - breakpointCompact) * t,
       breakpointWide: breakpointWide +
           (other.breakpointWide - breakpointWide) * t,
+      isNano: t < 0.5 ? isNano : other.isNano,
     );
   }
 

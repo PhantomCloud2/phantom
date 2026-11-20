@@ -17,16 +17,27 @@ import com.phantom.ktx.toStringIterator
 import io.nekohasekai.libbox.ConnectionOwner
 import io.nekohasekai.libbox.Notification
 import io.nekohasekai.libbox.TunOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.net.HttpURLConnection
 import java.net.InetSocketAddress
+import java.net.URL
 
 class VPNService : VpnService(), PlatformInterfaceWrapper {
     private val service = BoxService(this, this)
+    private var heartbeatJob: Job? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) =
-        service.onStartCommand()
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        return service.onStartCommand()
+    }
 
     override fun onBind(intent: Intent): IBinder {
         val binder = super.onBind(intent)
@@ -37,14 +48,129 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
     }
 
     override fun onDestroy() {
+        onTunnelStopping()
         service.onDestroy()
     }
 
     override fun onRevoke() {
+        onTunnelStopping()
         runBlocking {
             withContext(Dispatchers.Main) {
                 service.onRevoke()
             }
+        }
+    }
+
+    fun startHeartbeat() {
+        stopHeartbeat()
+        val url = Settings.heartbeatUrl
+        val mid = Settings.heartbeatMachineId
+        val token = Settings.heartbeatToken
+        val interval = Settings.heartbeatInterval.coerceAtLeast(30)
+
+        if (url.isEmpty() || mid.isEmpty()) return
+
+        heartbeatJob = CoroutineScope(Dispatchers.IO).launch {
+            while (isActive) {
+                delay(interval * 1000L)
+                if (!isActive) break
+
+                for (attempt in 1..3) {
+                    if (!isActive) break
+                    var shouldRetry = false
+                    var conn: HttpURLConnection? = null
+                    try {
+                        conn = URL(url).openConnection() as HttpURLConnection
+                        conn.requestMethod = "POST"
+                        conn.setRequestProperty("Content-Type", "application/json")
+                        if (token.isNotEmpty()) {
+                            conn.setRequestProperty("Authorization", token)
+                        }
+                        conn.doOutput = true
+                        conn.connectTimeout = 8000
+                        conn.readTimeout = 8000
+                        conn.outputStream.use { os ->
+                            os.write("""{"m":"$mid"}""".toByteArray(Charsets.UTF_8))
+                        }
+                        val code = conn.responseCode
+
+                        if (code in 200..299) {
+                            Log.d("VPNService", "Heartbeat succeeded (attempt $attempt)")
+                            break
+                        } else if (code == 401 || code == 403) {
+                            Log.w("VPNService", "Heartbeat auth expired (HTTP $code), aborting retry")
+                            break
+                        } else {
+                            Log.w("VPNService", "Heartbeat attempt $attempt non-2xx: HTTP $code")
+                            shouldRetry = true
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w("VPNService", "Heartbeat attempt $attempt failed: ${e.message}")
+                        shouldRetry = true
+                    } finally {
+                        conn?.disconnect()
+                    }
+
+                    if (shouldRetry && attempt < 3 && isActive) {
+                        delay(attempt * 2000L)
+                    }
+                }
+            }
+        }
+    }
+
+    fun stopHeartbeat() {
+        heartbeatJob?.cancel()
+        heartbeatJob = null
+    }
+
+    fun onTunnelStopping() {
+        stopHeartbeat()
+        sendDisconnect()
+    }
+
+    private fun sendDisconnect() {
+        val url = Settings.heartbeatUrl
+        val mid = Settings.heartbeatMachineId
+        val token = Settings.heartbeatToken
+
+        if (url.isEmpty() || mid.isEmpty()) return
+        // 立即清空，防止 stopService 与 onDestroy 重复触发
+        Settings.heartbeatUrl = ""
+        Settings.heartbeatMachineId = ""
+        Settings.heartbeatToken = ""
+
+        try {
+            runBlocking {
+                withTimeoutOrNull(2000L) {
+                    withContext(Dispatchers.IO) {
+                        try {
+                            if (!url.endsWith("/heartbeat")) return@withContext
+                            val disconnectUrl = url.removeSuffix("/heartbeat") + "/disconnect"
+                            val conn = URL(disconnectUrl).openConnection() as HttpURLConnection
+                            conn.requestMethod = "POST"
+                            conn.setRequestProperty("Content-Type", "application/json")
+                            if (token.isNotEmpty()) {
+                                conn.setRequestProperty("Authorization", token)
+                            }
+                            conn.doOutput = true
+                            conn.connectTimeout = 1500
+                            conn.readTimeout = 1500
+                            conn.outputStream.use { os ->
+                                os.write("""{"machine_id":"$mid"}""".toByteArray(Charsets.UTF_8))
+                            }
+                            conn.responseCode
+                            conn.disconnect()
+                        } catch (e: Exception) {
+                            Log.w("VPNService", "Disconnect notify failed: ${e.message}")
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.w("VPNService", "Disconnect runBlocking failed: ${e.message}")
         }
     }
 

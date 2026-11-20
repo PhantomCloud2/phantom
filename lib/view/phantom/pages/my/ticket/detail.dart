@@ -28,7 +28,7 @@ class _TicketDetailPageState extends ConsumerState<TicketDetailPage> {
   Ticket? get _ticket => _controller.state.data;
   String? get _errorMessage =>
       _controller.state.data == null && _controller.state.error != null
-      ? describeError(_controller.state.error)
+      ? formatActionError(t.general.loadFailed, _controller.state.error)
       : null;
 
   @override
@@ -86,7 +86,7 @@ class _TicketDetailPageState extends ConsumerState<TicketDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(t.ticket.detail.sendFailed(error: describeError(e))),
+            content: Text(formatActionError(t.ticket.detail.sendFailed, e)),
           ),
         );
       }
@@ -109,7 +109,7 @@ class _TicketDetailPageState extends ConsumerState<TicketDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(t.ticket.detail.closeFailed(error: describeError(e))),
+            content: Text(formatActionError(t.ticket.detail.closeFailed, e)),
           ),
         );
       }
@@ -146,7 +146,7 @@ class _TicketDetailPageState extends ConsumerState<TicketDetailPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              t.general.loadFailed(error: _errorMessage!),
+              _errorMessage!,
               style: const TextStyle(color: Colors.red),
             ),
             const SizedBox(height: 16),

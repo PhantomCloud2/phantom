@@ -70,7 +70,7 @@ class _StatState extends ConsumerState<Stat> {
   Widget _buildTicket(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final store = ref.watch(globalStoreProvider);
-    final stat = store.pendingTicketsCount;
+    final stat = store.repliedTicketsCount;
 
     return stat != 0
         ? Card(

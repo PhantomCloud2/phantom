@@ -42,6 +42,10 @@ class Plan {
   final int? resetTrafficMethod;
   @JsonKey(name: 'capacity_limit')
   final int? capacityLimit;
+  @JsonKey(name: 'ticket_limit')
+  final int? ticketLimit;
+  @JsonKey(name: 'device_limit')
+  final int? deviceLimit;
   @JsonKey(name: 'created_at')
   final int createdAt;
   @JsonKey(name: 'updated_at')
@@ -67,6 +71,8 @@ class Plan {
     this.resetPrice,
     required this.resetTrafficMethod,
     this.capacityLimit,
+    this.ticketLimit,
+    this.deviceLimit,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -124,6 +130,20 @@ class Plan {
   /// 获取首个可用的周期定价
   PlanPriceItem? get firstAvailablePrice =>
       availablePrices.isNotEmpty ? availablePrices.first : null;
+
+  /// 是否已达到人数上限/无剩余名额（Xboard 后端在容量达到或超载时，返回的 capacity_limit 为 <= 0）
+  bool get isCapacityFull => capacityLimit != null && capacityLimit! <= 0;
+
+  /// 对指定用户（传入其当前在用套餐ID）而言是否已售罄
+  /// 规则：若已满额，且用户未持有该套餐（或该套餐不支持续费），则为售罄；
+  /// 若用户当前正持有该套餐且该套餐允许续费，则不视为售罄，允许老用户续费。
+  bool isSoldOutFor({int? currentPlanId}) {
+    if (!isCapacityFull) return false;
+    if (currentPlanId != null && currentPlanId == id && renew == 1) {
+      return false;
+    }
+    return true;
+  }
 }
 
 /// 套餐周期价格项

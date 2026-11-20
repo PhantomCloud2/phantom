@@ -519,7 +519,13 @@ class _ResetPageState extends ConsumerState<ResetPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(describeError(error))));
+      ).showSnackBar(
+        SnackBar(
+          content: Text(
+            formatActionError(t.auth.verificationCodeSendFailed, error),
+          ),
+        ),
+      );
     }
   }
 
@@ -584,7 +590,7 @@ class _ResetPageState extends ConsumerState<ResetPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${t.auth.reset.failed}：${describeError(e)}'),
+              content: Text(formatActionError(t.auth.reset.failed, e)),
             ),
           );
         }

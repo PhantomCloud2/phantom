@@ -17,12 +17,15 @@ class AuthInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
     final status = err.response?.statusCode;
+    final path = err.requestOptions.path;
     if ((status == 401 || status == 403) &&
-        !err.requestOptions.path.contains('/passport/') &&
+        !path.contains('/passport/') &&
+        !path.contains('/user/device/heartbeat') &&
+        !path.contains('/user/device/disconnect') &&
         (isCurrentSession?.call(err.requestOptions) ?? true)) {
-      final data = err.response?.data;
+      final message = extractBackendMessage(err.response?.data);
       final failure = AuthExpiredException(
-        data is Map ? data['message']?.toString() ?? '' : '',
+        message,
         code: status,
         originalError: err,
       );

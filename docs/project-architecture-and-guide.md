@@ -1,236 +1,193 @@
-# Phantom / Nano 客户端项目架构与使用说明文档
+# Phantom / Nano 客户端项目架构与使用指南
 
-本文档全面梳理了客户端的整体架构设计、多品牌隔离规范、资产组织机制、本地运行命令以及打包发布流程。
-
----
-
-## 目录
-1. [项目概况](#1-项目概况)
-2. [分层架构设计](#2-分层架构设计)
-3. [多品牌与多 UI 架构](#3-多品牌与多-ui-架构)
-4. [平台原生资产与隔离机制](#4-平台原生资产与隔离机制)
-5. [本地开发与调试指南](#5-本地开发与调试指南)
-6. [打包与发布指南](#6-打包与发布指南)
-7. [GitHub Actions 自动化流水线](#7-github-actions-自动化流水线)
-8. [开发注意事项与核心规约](#8-开发注意事项与核心规约)
+本文档汇总了客户端的分层架构、多品牌与多 UI 隔离规范、原生资产组织机制、本地开发命令及自动化发布流程。
 
 ---
 
 ## 1. 项目概况
 
-本项目是一套基于 **Flutter** 与 **Go/C 原生网络隧道内核 (sing-box)** 的高性能跨平台代理客户端，覆盖 **macOS、Windows、Android、iOS** 四大主流平台。
+本项目是一套基于 **Flutter** 与 **Go/C 原生网络隧道内核 (sing-box)** 的高性能跨平台代理客户端，覆盖 **Android、iOS、macOS、Windows** 四大主流平台。
 
-- **单工程支持双品牌与多套独立 UI 并行**：一套纯净的核心业务状态中台（`lib/state`）同时支持 **Phantom** 与 **Nano** 两个品牌发行版，并支持极简插拔多套完全不同的 UI 结构（形态 B）。
-- **全平台原生完全隔离**：Windows 二进制名、安装目录及 `%APPDATA%` 数据目录彻底解耦；macOS 与 iOS 独立 Bundle ID 与显示名称；Android 基于 Flavor 隔离包名与动态服务名，支持两款应用在同机并发共存。
-- **纯净原生接入与 KISS 原则**：全平台采用零侵入式的静态资源与原生配置切换机制，无任何修改 macOS Dock 栏等系统级 Swift/MethodChannel 危险操作，拒绝过度设计。
+- **双品牌并行**：单一工程通过共享业务状态中台（`lib/state`）同时支持 **Phantom** 与 **Nano** 双发行版，并支持插拔多套完全独立的 UI 套系；
+- **全原生隔离**：Android 独立 Flavor 包名与动态服务名；iOS/macOS 独立 Bundle ID 与多图标 Catalog；Windows 独立二进制名、PE 元数据与 `%APPDATA%` 数据目录；
+- **零脏变更切换**：全平台原生配置采用无侵入式静态映射机制，切换品牌不产生大量二进制图片覆写。
 
 ---
 
 ## 2. 分层架构设计
 
-系统遵循单向依赖原则：视图层只订阅状态不可逆向依赖具体实现；业务逻辑与控制器完全独立于 BuildContext 和路由：
+系统严格遵循单向依赖原则：视图层订阅状态快照并触发 Commands，业务与控制器完全独立于 BuildContext 和路由：
 
 ```
 +-------------------------------------------------------------------+
-|                           应用启动装配入口                        |
-|   (lib/main.dart, lib/main_nano.dart, lib/bootstrap.dart)         |
+| 1. 应用装配入口 (lib/main.dart, lib/main_nano.dart, bootstrap.dart)|
 +-------------------------------------------------------------------+
-                                  │ 挂载对应品牌的根视图组件 / 驱动生命周期
+                                  │ 挂载根视图组件 / 驱动生命周期
                                   ▼
 +-------------------------------------------------------------------+
-|                           UI 表现与视图外壳                       |
-|   (lib/view/phantom/*, lib/view/nano/*, lib/view/shared/*)        |
+| 2. UI 表现层 (lib/view/phantom/*, lib/view/nano/*, shared/*)      |
 +-------------------------------------------------------------------+
                                   │ 订阅 StateSnapshot / 触发 Commands
                                   ▼
 +-------------------------------------------------------------------+
-|                        状态管理与业务编排层                       |
-|   (lib/state/*, Riverpod Providers, StateControllers)             |
+| 3. 状态与业务编排层 (lib/state/*, Riverpod Providers)             |
 +-------------------------------------------------------------------+
                                   │ 调用抽象接口
                                   ▼
 +-------------------------------------------------------------------+
-|                        基础服务与领域模型层                       |
-|   (lib/services/*, lib/models/*, lib/localization/*, lib/core/*)  |
+| 4. 服务与数据模型层 (lib/services/*, lib/models/*, i18n/*)         |
 +-------------------------------------------------------------------+
                                   │ FFI / PlatformChannel / HTTP
                                   ▼
 +-------------------------------------------------------------------+
-|                     原生底层适配与核心内核                        |
-|   (libcore.dylib/dll, singbox native, SharedPreferences, Dio)     |
+| 5. 原生内核与平台驱动 (sing-box C-FFI, libcore.aar/dylib/dll)     |
 +-------------------------------------------------------------------+
 ```
 
-### 核心分层模块职责：
-- **`lib/bootstrap.dart`**：全局生命周期初始化、单例防重入、窗口初态配置、系统托盘、全局异常兜底与 ProviderScope 装配。
-- **`lib/view/`**：纯 UI 表现层，按品牌套系物理独立隔离：
-  - `phantom/`：Phantom 专属套系（根视图 `app.dart`、路由 `routes.dart`、布局骨架 `layout/`、业务页面 `pages/`、工具 `utils/`）；
-  - `nano/`：Nano 专属套系（独立根视图 `app.dart`、专属路由表 `routes.dart`、预留独立页面 `pages/`）；
-  - `shared/`：跨 UI 纯展示积木库（通用组件 `widgets/`、弹窗 `dialogs/` 与数据格式化器 `presentation/`）。
-- **`lib/state/`**：核心业务状态中台（Session 鉴权、Account 资产、Connection 代理隧道、Commerce 支付结账、Support 客服等），基于 Riverpod，与 UI 100% 解耦。
-- **`lib/config/`**：品牌配置中心。分为纯业务数据抽象 `BrandConfig` 与视觉外观抽象 `BrandUiConfig`。
-- **`lib/models/`**：全局领域数据实体与 JSON 序列化模型（User, Order, Plan, Ticket 等）。
-- **`lib/services/`**：统一外部基础设施与系统平台服务（HTTP APIs、Singbox 原生代理 FFI、系统托盘 Tray、远程容灾配置等）。
-- **`lib/localization/`**：多语言国际化管理（`i18n.dart` 与 `translations.g.dart`）。
-- **`lib/core/`**：底层工具、异常规约（`errors/`）、设计令牌（`theme/`）与静态常量（`constants.dart`）。
+### 核心目录职责：
+- **`lib/bootstrap.dart`**：全局初始化入口（单例防重入、窗口初态、系统托盘、品牌文案注入、异常兜底）；
+- **`lib/view/`**：UI 表现层，套系物理隔离（`phantom/`、`nano/` 独立根视图与路由，`shared/` 通用组件库）；
+- **`lib/state/`**：核心状态中台（鉴权、资产、连接代理、支付结账、客服工单），基于 Riverpod，与 UI 解耦；
+- **`lib/config/`**：品牌配置中心（业务配置 `BrandConfig`、视觉外观 `BrandUiConfig`）；
+- **`lib/core/`**：基础设施层（全局常量、加解密、统一异常 `AppException`、Design Tokens）；
+- **`lib/models/`**：全局领域数据实体与 JSON 序列化模型；
+- **`lib/services/`**：外部系统与原生服务（HTTP APIs、Singbox 原生 FFI、远程容灾下发等）；
+- **`lib/localization/`**：多语言国际化管理（基于 Slang，生成物位于 `lib/gen/`）。
 
 ---
 
 ## 3. 多品牌与多 UI 架构
 
-### 品牌配置对照：
-```
-lib/config/
-├── brand_config.dart       # 品牌业务配置（名称、默认端口、远端配置下发地址、客服与TG外链等）
-└── brand_ui_config.dart    # 品牌视觉配置（窗口启动/最小尺寸、Logo 路径、托盘图标路径等）
-```
+### ① 核心业务属性对照
+两套品牌由 [`lib/config/brand_config.dart`](file:///Users/zheng/project/client/phantom/lib/config/brand_config.dart) 统一抽象：
 
-| 属性 | Phantom 品牌 (`PhantomBrandConfig`) | Nano 品牌 (`NanoBrandConfig`) | 说明 |
+| 属性 | Phantom (`PhantomBrandConfig`) | Nano (`NanoBrandConfig`) | 作用说明 |
 | :--- | :--- | :--- | :--- |
-| **应用名称 (`appName`)** | `Phantom` | `Nano` | 驱动窗口标题、托盘提示、设置关于页 |
-| **默认监听端口 (`defaultListenPort`)** | `65533` | `65532` | 内核本地监听混合端口（两品牌端口独立） |
-| **服务配置地址 (`serviceUrls`)** | 8.217.204.148 等四组容灾地址 | 47.76.194.59 等四组容灾地址 | 启动时动态下发后端 API 与节点 |
-| **备用分享链 (`retryServiceUrls`)** | Phantom 专属腾讯文档分享链 | Nano 专属腾讯文档分享链 | 主节点宕机时的备用容灾通道 |
-| **默认在线客服 (`defaultChatUrl`)** | `https://8.217.204.148/api/chat.html` | `http://47.86.33.31/chat/` | 启动异常时的“联系客服”外链 |
-| **官方 TG 频道 (`telegramChannelUrl`)** | `https://t.me/+4lJv0rPdfJVjNzQ1` | `https://t.me/+KkJpoRlvXbgzZDc1` | “我的”页面与“更多”页面社群链接 |
-| **HTTP 请求头 (`httpUserAgent`)** | `Phantom` | `Phantom` (防 WAF 统一白名单) | 严格与后端 WAF 安全校验对齐 |
+| **应用名称 (`appName`)** | `Phantom` | `Nano` | 驱动窗口标题、托盘提示、关于页 |
+| **本地混合端口 (`defaultListenPort`)** | `65533` | `65532` | 内核本地监听端口，两应用可并发共存 |
+| **容灾配置链 (`serviceUrls`)** | Phantom 专属容灾服务集群 | Nano 专属容灾服务集群 | 启动时动态下发后端 API 与节点 |
+| **备用容灾链 (`retryServiceUrls`)**| Phantom 备用容灾通道 | Nano 备用容灾通道 | 主节点不可用时的兜底容灾 |
+| **官方 TG / 在线客服** | Phantom 官方社群与客服 | Nano 官方社群与客服 | “我的”与异常提示外链 |
+| **HTTP User-Agent** | `Phantom` | `Phantom` (保持一致) | 严格与后端 WAF 安全白名单对齐 |
 
-### 多套独立 UI 架构（形态 B - 极简接入规范）：
-为了支持不同品牌呈现完全不同的页面交互（例如 Phantom 是经典的四标签侧边栏结构，而 Nano 可以是紧凑的单页浮窗结构），项目遵循 **KISS 原则（零过度设计）**，采用“多入口 + 独立根组件 + 共享业务中台”机制：
-1. **共享核心底座**：所有隧道连接、节点测速、登录认证、订单支付均由 `lib/state/` 统一管理，业务层 100% 复用。
-2. **插拔式 Root AppShell**：
-   - Phantom 在 [`lib/main.dart`](file:///Users/zheng/project/client/phantom/lib/main.dart) 中挂载 `appBuilder: (_) => const PhantomApp()`；
-   - Nano 在 [`lib/main_nano.dart`](file:///Users/zheng/project/client/phantom/lib/main_nano.dart) 中挂载 `appBuilder: (_) => const NanoApp()`（过渡期共用 `PhantomApp()`）；
-   - 两个 UI 拥有完全自主的路由与布局逻辑，互不侵入，编译期清晰隔离。
+### ② Slang 多语言品牌文案动态覆盖
+为了防止共享界面（登录页、条款说明、关于页等）写死特定品牌名，采用 **Slang 动态翻译覆盖机制**：
+1. **词条链接**：所有包含品牌名的词条统一使用 `@:general.appTitle`（如 `"welcomeBackDesc": "使用您的 @:general.appTitle 账号登录"`）；
+2. **全局注入**：在 App 启动入口 [`lib/bootstrap.dart`](file:///Users/zheng/project/client/phantom/lib/bootstrap.dart) 调用 `I18nManager().initialize(appName: brand.appName)`（内部触发 [`applyBrandOverrides`](file:///Users/zheng/project/client/phantom/lib/localization/i18n.dart)），直接在内存中将 `@:general.appTitle` 覆盖为当前激活品牌名，并级联刷新所有相关文案。
+
+### ③ 多套独立 UI 插拔机制
+遵循 **KISS 原则（零过度设计）**，采用“多入口 + 独立根组件 + 共享业务中台”：
+- Phantom 入口 [`lib/main.dart`](file:///Users/zheng/project/client/phantom/lib/main.dart) 挂载 `PhantomApp()`；
+- Nano 入口 [`lib/main_nano.dart`](file:///Users/zheng/project/client/phantom/lib/main_nano.dart) 挂载 `NanoApp()`；
+- 两个 UI 套系拥有完全独立的页面、路由与视觉风格，业务中台 100% 复用。
 
 ---
 
 ## 4. 平台原生资产与隔离机制
 
-### ① 资产目录与原生配置组织
-所有品牌资产在源码中完全对称收敛：
+### ① 资产目录组织
 ```
-assets/images/
-├── nano/       # 蜂巢黄蓝 Logo、app-logo.ico、app-installer.ico、logo-t.png
-└── phantom/    # 幽灵蓝紫 Logo、app-logo.ico、app-installer.ico、logo-t.png
+resources/icons/                 # 【构建期原始母图】不进运行时安装包，零包体冗余
+├── nano/                       # icon.png (母图), adaptive-background.png, adaptive-foreground.png
+└── phantom/                    # icon.png (母图)
 
-原生平台品牌资产库：
-├── macos/brands/{brand}/      # AppInfo.xcconfig (名称与 Bundle ID) + AppIcon.appiconset
-├── windows/brands/{brand}/    # Runner.rc (公司名与产品名，隔离 %APPDATA% 数据目录)
-├── android/brands/{brand}/    # res/ (mipmap 各分辨率启动图标与通知小图标)
-└── ios/brands/{brand}/        # Base.xcconfig (Bundle ID 与显示名) + AppIcon.appiconset
+assets/images/                   # 【运行时界面与托盘资产】受 Flutter Bundle 管理
+├── nano/                       # app-logo.png / app-logo.ico / app-installer.ico / logo-t.png 等
+└── phantom/                    # app-logo.png / app-logo.ico / app-installer.ico / logo-t.png 等
+
+原生平台工程组织：
+├── android/app/src/            # 官方标准同级源码集（src/main 公共基座，src/nano 与 src/phantom 专属 Flavor）
+├── ios/
+│   ├── Runner/Assets.xcassets/ # 同级收录 AppIcon-nano 与 AppIcon-phantom
+│   └── brands/{brand}/         # Base.xcconfig（动态配置 ASSETCATALOG_COMPILER_APPICON_NAME）
+├── macos/
+│   ├── Runner/Assets.xcassets/ # 同级收录 AppIcon-nano 与 AppIcon-phantom
+│   └── brands/{brand}/         # AppInfo.xcconfig（动态配置 ASSETCATALOG_COMPILER_APPICON_NAME）
+└── windows/
+    ├── brand.cmake             # 由 switch_brand / pack_windows 写入 BINARY_NAME
+    ├── CMakeLists.txt          # 读取环境变量或 brand.cmake 确定可执行文件名
+    └── runner/
+        ├── CMakeLists.txt      # 根据 BINARY_NAME 自动注入 -DBRAND_NANO 宏
+        ├── Runner.rc           # 条件编译宏动态绑定独立图标与公司/产品元数据
+        └── resources/          # 同级收录 app_icon_nano.ico 与 app_icon_phantom.ico
 ```
 
 ### ② 各平台原生隔离实现
-- **Windows**：
-  - `windows/CMakeLists.txt` 根据 `$ENV{BRAND}` 或 `windows/brand.cmake` 动态编译输出 `nano.exe` 或 `phantom.exe`；
-  - `windows/brands/{brand}/Runner.rc` 将 `CompanyName` 与 `ProductName` 分别定义为 `Nano` 或 `Phantom`，驱动 `path_provider_windows` 将数据和配置隔离存放在 `%APPDATA%\Nano\Nano` 与 `%APPDATA%\Phantom\Phantom`；
-  - `make_exe.iss` 安装包脚本在卸载时动态清理 `{userappdata}\{#AppName}` 并向下兼容历史老目录。
-- **macOS**：
-  - `macos/brands/{brand}/AppInfo.xcconfig` 动态定义 `PRODUCT_NAME`（Nano/Phantom）与 `PRODUCT_BUNDLE_IDENTIFIER`（`com.nanocloud` / `com.phantom`），支持两款 App 同时共存于 `/Applications`。
-- **Android**：
-  - `android/app/build.gradle` 声明 `flavorDimensions "brand"`，输出独立 `applicationId`；
-  - `ServiceNotification.kt` 常驻通知标题、渠道名及 `VPNService.kt` 系统 VPN 会话名消除写死，动态读取 `R.string.app_name`。
-- **iOS**：
-  - `ios/brands/{brand}/Base.xcconfig` 动态定义 `BASE_BUNDLE_IDENTIFIER` 与 `APP_DISPLAY_NAME`，`Info.plist` 与 App Group 动态绑定。
-
-### ③ 一键调度工具
-执行 `dart run tool/switch_brand.dart nano` 或 `phantom`，秒级将对应品牌的文件分发到各原生工程的目标目录。
+- **Android**：采用官方标准同级 Flavor。`src/phantom/res` 与 `src/nano/res` 独立存放启动图标与通知小图标，构建基于 `--flavor` 自动合并；`src/main/res` 仅保留公共主题样式与启动背景；
+- **iOS & macOS**：采用官方原生 Asset Catalog 多图标方案。在 `Assets.xcassets` 中同级存放 `AppIcon-nano` 与 `AppIcon-phantom`，通过 xcconfig 中的 `ASSETCATALOG_COMPILER_APPICON_NAME` 动态绑定；
+- **Windows**：同级存放 `app_icon_nano.ico` 与 `app_icon_phantom.ico`；`Runner.rc` 基于 `#if defined(BRAND_NANO)` 动态链接对应图标与公司/产品元数据（隔离 `%APPDATA%\Nano\Nano` 与 `%APPDATA%\Phantom\Phantom`）；
+- **调度工具**：执行 `dart run tool/switch_brand.dart nano|phantom`，秒级同步轻量文本配置，全平台无任何图片覆写。
 
 ---
 
-## 5. 本地开发与调试指南
+## 5. 本地开发与常用指令
 
-### ① 一键切换与运行
+所有日常操作均收敛至工程根目录的 `Makefile`：
+
 ```bash
-# 切换为 Nano 原生配置与图标并启动
-make switch BRAND=nano       # 或: dart run tool/switch_brand.dart nano
-flutter run -t lib/main_nano.dart
+# 1. 切换品牌原生配置并启动调试
+make switch BRAND=nano && flutter run -t lib/main_nano.dart    # Nano
+make switch BRAND=phantom && flutter run -t lib/main.dart      # Phantom
 
-# 切换为 Phantom 原生配置与图标并启动
-make switch BRAND=phantom    # 或: dart run tool/switch_brand.dart phantom
-flutter run -t lib/main.dart
-```
-> [!TIP]
-> 切换品牌后若本地原生编译缓存未更新，执行一次 `flutter clean` 即可强制重编原生资源。
+# 2. 图标生成（更换 resources/icons/{brand}/icon.png 母图后使用）
+make icons-nano              # 重新生成 Nano 各端图标
+make icons-phantom           # 重新生成 Phantom 各端图标
+make icons                   # 一键重新生成双品牌全平台图标
 
-### ② 图标重编与自动化测试
-```bash
-# 更换 assets/images/{brand}/app-logo.png 后，重新生成全平台多分辨率图标
-make icons-nano              # 重新生成 Nano 全平台图标
-make icons-phantom           # 重新生成 Phantom 全平台图标
-
-# 执行单元测试与静态分析
-make test                    # 或: flutter test --no-pub
-flutter analyze --no-pub lib/ test/ tool/
+# 3. 代码生成与静态校验
+make gen                     # 执行 build_runner 自动生成模型
+make translate               # 重新生成多语言代码 (dart run slang)
+make test                    # 运行全量单元测试 (flutter test --no-pub)
+make analyze                 # 执行静态代码分析 (flutter analyze lib/ test/ tool/)
 ```
 
 ---
 
-## 6. 打包与发布指南
+## 6. 打包发布与 CI/CD
 
-项目推荐使用统一的 `Makefile` 指令驱动多平台打包（底层自动衔接 `tool/pack_windows.dart`、`flutter build` 与打包工具）：
-
-### ① Windows 安装包打包（Inno Setup）
+### ① 本地全平台打包指令
 ```bash
-# 构建 Nano 安装包（生成 nano.exe 与 nano_win_amd64_setup.exe）
-make build-windows BRAND=nano
+# Windows 安装包 (Inno Setup)
+make build-windows BRAND=nano|phantom
 
-# 构建 Phantom 安装包（生成 phantom.exe 与 phantom_win_amd64_setup.exe）
-make build-windows BRAND=phantom
-```
-*(底层等价命令：`dart run tool/pack_windows.dart --brand=nano|phantom`)*
+# macOS DMG 镜像
+make build-macos-dmg BRAND=nano|phantom
 
-### ② macOS DMG 镜像打包
-```bash
-# 构建 Nano DMG（生成 Nano.app 并封装进 Nano-macOS-universal.dmg）
-make build-macos-dmg BRAND=nano
+# Android 分 ABI 安装包 (APK)
+make build-apk-split BRAND=nano|phantom
 
-# 构建 Phantom DMG（生成 Phantom.app 并封装进 Phantom-macOS-universal.dmg）
-make build-macos-dmg BRAND=phantom
+# iOS 归档打包
+make switch BRAND=nano|phantom && make ios-release BRAND=nano|phantom
 ```
 
-### ③ Android 安装包打包
-```bash
-# 构建 Universal APK（或使用 build-apk-split 分包 / build-aab 谷歌商店包）
-make build-apk BRAND=nano     # 构建 Nano APK
-make build-apk BRAND=phantom  # 构建 Phantom APK
-```
-
-### ④ iOS 应用打包
-```bash
-make switch BRAND=phantom
-flutter build ipa --release -t lib/main.dart
-```
+### ② GitHub Actions 自动化流水线
+工作流独立配置于 [`.github/workflows/build-phantom.yml`](file:///Users/zheng/project/client/phantom/.github/workflows/build-phantom.yml) 与 [`.github/workflows/build-nano.yml`](file:///Users/zheng/project/client/phantom/.github/workflows/build-nano.yml)，两套品牌完全解耦并行：
+1. **触发与发布机制**：
+   - **日常 `git push` / `pull_request`（到 main 分支）**：仅快速执行 `check` 任务（代码生成与全量单元测试校验），不打包安装包，极致节省构建额度；
+   - **网页端手动触发（`Run workflow`）**：
+     - 若 `Release Tag` 留空：仅编译所选平台（Android / Windows / macOS）生成测试安装包（存储于 Artifacts）；
+     - 若填写了 `Release Tag`（如 `nano-v1.0.12` 或 `phantom-v1.0.12`）：直接构建并将该品牌单独发布到 GitHub Releases；
+   - **Git Tag 独立发布**：
+     - 推送 `nano-v*`（如 `git tag nano-v1.0.11 && git push origin --tags`）：**仅触发 Nano 工作流并单独发布 Nano**；
+     - 推送 `phantom-v*`（如 `git tag phantom-v1.0.11 && git push origin --tags`）：**仅触发 Phantom 工作流并单独发布 Phantom**；
+     - 推送 `v*`（如 `git tag v1.0.11 && git push origin --tags`）：两套品牌同时触发并合并发布到同一 Release（兼容历史用法）；
+2. **多端并行构建**：
+   - **Android**：按 ABI 架构输出独立 APK（arm64-v8a、armeabi-v7a、x86_64），彻底去除臃肿的 universal 包；
+   - **Windows**：编译对应架构二进制并输出独立 Inno Setup 安装包；
+   - **macOS**：构建并封装对应品牌的独立 Universal DMG 镜像；
 
 ---
 
-## 7. GitHub Actions 自动化流水线
-
-工程配置了完整的 CI/CD 工作流 [`.github/workflows/build.yml`](file:///Users/zheng/project/client/phantom/.github/workflows/build.yml)。
-
-每次推送 Tag（如 `v1.0.10`）或在 Actions 中手动触发构建时，流水线会自动执行：
-1. **Pre-flight Check (`check` job)**：在 Ubuntu 镜像中运行代码生成、静态分析与单元测试（`flutter test --no-pub`），拦截基础质量问题。
-2. **Android CI**：通过 Gradle Flavor 并行输出 Phantom 与 Nano 的 Universal / 分架构 APK（`*phantom*.apk` 与 `*nano*.apk`）。
-3. **Windows CI**：先构建输出 `phantom.exe` 并打包 `phantom_win_amd64_setup.exe`；随后自动切换 Nano，编译 `nano.exe` 并生成带有 Nano 独立数据目录和图标的 `nano_win_amd64_setup.exe`。
-4. **macOS CI**：先构建 `Phantom.app` 封装 `Phantom-macOS-universal.dmg`；随后自动切换 Nano 构建 `Nano.app` 封装 `Nano-macOS-universal.dmg`。
-5. **GitHub Releases**：自动汇总并分发所有平台的安装包产物到 Release 页面。
-
----
-
-## 8. 开发注意事项与核心规约
+## 7. 核心开发守则
 
 > [!IMPORTANT]
-> **多语言代码生成规约**
-> `lib/gen/translations*.g.dart` 为 slang 自动化生成代码，**严禁手动直接修改**。如需新增或更改文案，请修改 `assets/translations/zh_CN.i18n.json` 或 `en.i18n.json`，并在根目录下执行命令重新生成：
-> ```bash
-> dart run slang
-> ```
+> **多语言生成规约**
+> `lib/gen/translations*.g.dart` 为 slang 自动化生成代码，严禁手动修改。如需新增文案，请修改 `assets/translations/zh_CN.i18n.json` 或 `en.i18n.json` 并执行 `make translate`。
 
 > [!WARNING]
-> **HTTP User-Agent 不可随意更改为 Nano**
-> 后端安全防护（WAF）针对 API 访问有严格的 UA 白名单规则。所有 API 请求头必须维持统一的 `Phantom` 标识（定义在 `BrandConfig.httpUserAgent`），不得将网络请求头的 UA 字段更改为 Nano，否则可能导致接口返回 0 字节并触发解析异常。
+> **HTTP User-Agent 严禁变更**
+> 后端安全防护（WAF）针对 API 访问配置了严格的 UA 白名单。两款应用的 API 请求头必须维持统一的 `Phantom` 标识（定义于 `BrandConfig.httpUserAgent`），否则接口会被 WAF 拦截返回空数据。
 
 > [!NOTE]
-> **视图层不硬编码品牌名称与图标路径**
-> 所有页面（登录、注册、设置、关于弹窗等）如果需要获取当前应用名或图标，必须通过 `BrandConfig.appName`、`BrandUiConfig.logoTitle` 或 `BrandUiConfig.appLogo` 动态获取，确保后续拓展新品牌或切换品牌时 100% 自动对齐。
+> **视图层禁止硬编码品牌信息**
+> 所有页面需要展示应用名、Logo 或图标时，必须统一通过 `BrandConfig.appName` 或 `BrandUiConfig` 动态读取，确保多品牌与主题切换自动对齐。

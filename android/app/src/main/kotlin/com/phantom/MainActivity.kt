@@ -1,14 +1,11 @@
 package com.phantom
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
@@ -27,7 +24,6 @@ import kotlinx.coroutines.withContext
 class MainActivity : FlutterFragmentActivity(), ServiceConnection.Callback {
     companion object {
         lateinit var instance: MainActivity
-        private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1010
         private const val MAX_LOG_SIZE = 300
     }
 
@@ -36,14 +32,22 @@ class MainActivity : FlutterFragmentActivity(), ServiceConnection.Callback {
     var logCallback: ((Boolean) -> Unit)? = null
     val serviceStatus = MutableLiveData(Status.Stopped)
     val serviceAlerts = MutableLiveData<ServiceEvent?>(null)
+    private var isRequestingNotificationPermission = false
 
     private val vpnActivityResultLauncher =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                 if (result.resultCode == AppCompatActivity.RESULT_OK) {
-                    startService()
+                    startVPN()
                 } else {
                     onServiceAlert(Alert.RequestVPNPermission, null)
                 }
+            }
+
+    private val notificationPermissionLauncher =
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+                isRequestingNotificationPermission = false
+                // 无论允许还是拒绝通知权限，都不阻断连接
+                startVPN()
             }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -68,10 +72,21 @@ class MainActivity : FlutterFragmentActivity(), ServiceConnection.Callback {
     fun reconnect() = connection.reconnect()
 
     fun startService() {
-        if (!ServiceNotification.checkPermission()) {
-            grantNotificationPermission()
+        if (isRequestingNotificationPermission) {
             return
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                !ServiceNotification.checkPermission() &&
+                !Settings.notificationPermissionRequested) {
+            isRequestingNotificationPermission = true
+            Settings.notificationPermissionRequested = true
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        startVPN()
+    }
+
+    private fun startVPN() {
         lifecycleScope.launch(Dispatchers.IO) {
             if (!prepare()) {
                 startVPNService()
@@ -127,31 +142,5 @@ class MainActivity : FlutterFragmentActivity(), ServiceConnection.Callback {
     override fun onDestroy() {
         connection.disconnect()
         super.onDestroy()
-    }
-
-    @SuppressLint("NewApi")
-    private fun grantNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    NOTIFICATION_PERMISSION_REQUEST_CODE
-            )
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-            requestCode: Int,
-            permissions: Array<out String>,
-            grantResults: IntArray
-    ) {
-        if (requestCode == NOTIFICATION_PERMISSION_REQUEST_CODE) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                startService()
-            } else {
-                onServiceAlert(Alert.RequestNotificationPermission, null)
-            }
-        }
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 }

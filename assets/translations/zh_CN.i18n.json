@@ -3,7 +3,6 @@
     "appTitle": "Phantom",
     "back": "返回",
     "reset": "重置",
-    "notSet": "未设置",
     "cancel": "取消",
     "close": "关闭",
     "confirm": "确认",
@@ -20,15 +19,12 @@
       "name": "复制",
       "suc": "复制成功"
     },
-    "loadFailed": "加载失败: ${error}",
+    "loadFailed": "加载失败",
     "retry": "重试",
     "sec": "秒",
     "showWindow": "显示窗口",
     "exit": "退出",
-    "upload": "上传",
-    "download": "下载",
-    "totalUpload": "总上传",
-    "totalDownload": "总下载"
+    "dateMonthDay": "${month}月${day}日"
   },
   "menu": {
     "needLogin": "请先登录 ~",
@@ -57,7 +53,8 @@
       }
     },
     "settings": "设置",
-    "version": "版本号"
+    "version": "版本号",
+    "inUse": "使用中"
   },
   "onboarding": {
     "start": "开始使用",
@@ -75,10 +72,11 @@
         "title": "安全保障",
         "description": "保护您的网络隐私和数据安全"
       }
-    }
+    },
+    "skip": "跳过"
   },
   "splash": {
-    "initErr": "初始化失败：${error}",
+    "initErr": "初始化失败:请检查您的网络",
     "offlineMode": "离线模式"
   },
   "auth": {
@@ -135,6 +133,8 @@
     "noAccountRegister": "还没有账号？立即注册",
     "forgotPasswordReset": "忘记密码？重置密码",
     "alreadyHaveAccount": "已有账号？立即登录",
+    "alreadyHaveAccountPrefix": "已有账号？ ",
+    "alreadyHaveAccountAction": "立即登录",
     "loginExpired": "登录过期，请重新登录",
     "validation": {
       "emailRequired": "请输入邮箱",
@@ -144,7 +144,15 @@
       "confirmPasswordRequired": "请输入确认密码",
       "passwordMismatch": "两次输入的密码不一致",
       "verificationCodeRequired": "请输入验证码",
-      "inviteCodeRequired": "请输入邀请码"
+      "inviteCodeRequired": "请输入邀请码",
+      "domainNotSupported": "不支持 @${domain} 邮箱，请从右侧下拉选择支持的后缀",
+      "domainNotSupportedShort": "不支持 @${domain} 邮箱，请从右侧下拉选择"
+    },
+    "agreement": {
+      "prefix": "登录即表示您同意 ",
+      "terms": "《用户协议》",
+      "and": " 和 ",
+      "privacy": "《隐私政策》"
     }
   },
   "home": {
@@ -158,40 +166,52 @@
     "pageTitle": "常见问题",
     "faqList": [
       {
-        "q": "节点全红怎么办？",
-        "a": "请将网络环境切换为移动蜂窝数据，执行断开并重连操作。注：部分运营商可能会存在瞬时阻断，如重连失败，请于 5-15 分钟后重试。"
+        "q": "用户付款后套餐一直不到账怎么办？",
+        "a": "如果付款成功后套餐没有及时到账，请先耐心等待约 10 分钟。由于网络延迟或支付回调异常，可能导致订单暂时无法正常到账。\n\n如果您急需使用，可以选择其他支付方式重新下单购买。\n\n如果等待 2 小时后仍未到账，请按照以下步骤处理：\n1. 打开「我的订单」，找到未到账的订单，查看订单状态是否显示为「已取消」。\n2. 如果订单状态为「已取消」，请提交工单联系客服申请核实及补单。\n3. 联系客服时，请提供以下信息：\n   - 网站订单号： 未到账的订单编号。\n   - 支付平台订单号： 支付宝或微信支付记录中的交易订单号。\n   - 支付方式： 请注明使用支付宝还是微信支付。\n\nUSDT 付款未到账怎么办？\n如果使用 USDT 付款后订单未到账，通常是因为付款时没有将区块链网络手续费（矿工费）计算在内，导致实际到账金额与订单金额不一致。\n\n例如：订单金额为 10 USDT，实际付款时还需要额外支付矿工费。如果只支付了 10 USDT，扣除矿工费后，后台实际收到的金额可能不足 10 USDT，从而导致订单无法自动到账。\n\n遇到此类情况，请提交工单联系客服，并提供：\n- 未到账的网站订单号。\n- USDT 付款交易记录或交易哈希（TxID）。\n\n客服核实后，会告知您需要补交的手续费金额，请按照客服指引完成补款。\n\n处理时效： 正常情况下，客服会在收到完整订单信息及付款凭证后 24 小时内完成审核，核实无误后为您补发套餐。\n\n注意： 请妥善保留付款记录及相关订单信息，以便客服快速核实处理。USDT 付款请务必确认订单金额及网络手续费，避免因实际到账金额不足导致订单异常。"
+      },
+      {
+        "q": "购买套餐后用不了？",
+        "a": "购买或变更套餐后，系统需要一定时间同步套餐信息，通常需要 5–10 分钟。请等待同步完成后再尝试使用。\n如果套餐已同步但仍无法连接，请先断开当前连接，然后重新点击连接，即可重新获取最新的套餐信息。"
       },
       {
         "q": "安卓点击按钮没反应？",
-        "a": "为了保证正常启动，请您先开启软件的通知权限。另外，请确认手机设置-VPN设置里有没有其他 VPN 开启了‘始终连接’如果有请关闭它，并手动退出校园网 VPN 软件，否则可能会因为冲突导致无法连接。"
+        "a": "请先确认是否已经给予 Nano 通知权限，以确保 VPN 服务能够正常启动。\n同时，请检查手机系统设置中的 VPN 选项：\n如果其他 VPN 应用开启了「始终开启 VPN」功能，请先将其关闭。\n如果手机安装并正在运行校园网 VPN 软件，请先手动退出该软件。\n由于 Android 系统通常不允许多个 VPN 服务同时运行，其他 VPN 应用可能会与 Nano 产生冲突，导致连接按钮无响应或无法正常建立连接。"
       },
       {
-        "q": "电脑端连接报错？",
-        "a": "•彻底退出杀毒软件和可能占用端口的其他工具，重启电脑后再重新连接。\n•如果看到‘IPv6’相关的报错，通常是因为网卡配置未开启，您可以咨询 AI 助手或搜索相关开启教程。\n注意：若有软件开机自启，请先手动退出再启动本客户端。\n•部分电脑系统不支持开启“虚拟网卡模式”请再设置里改成“普通模式”再尝试连接。"
+        "q": "电脑端连接报错或连接后无法上网？",
+        "a": "如果电脑端出现连接报错、无法连接或连接后无法正常上网，可以按照以下方法进行排查：\n\n1. 避免系统代理残留： 关闭或重启电脑前，请务必先手动退出 Nano 客户端或其他代理软件。如果直接关机或重启，可能导致系统代理设置未能正确还原，从而出现开机后无法上网的情况。\n   如果遇到开机后无法上网，请打开 Windows 系统设置，搜索「代理」，找到系统代理设置并手动关闭相关开关。也可以下载「火绒安全」，在「安全工具」中找到「断网修复」功能，尝试修复网络。\n\n2. 端口占用报错： 如果提示端口被其他程序占用，请进入客户端设置，修改为其他可用端口，然后重新连接。\n\n3. IPv6 相关报错： 如果出现 IPv6 相关错误，通常与电脑网卡未启用 IPv6 或相关配置异常有关。请检查网卡的 IPv6 设置，也可以咨询 AI 助手或搜索相关教程进行配置。\n\n4. 虚拟网卡模式无法使用： 部分电脑系统或网络环境可能不支持「虚拟网卡模式」，如果该模式下无法正常连接，请进入客户端设置，将连接模式切换为「普通模式」后重新尝试。"
       },
       {
-        "q": "电脑端初始化失败？",
-        "a": "•网络环境排查： 请尝试切换网络环境（如：由 Wi-Fi 切换至手机热点）以排除本地网络阻断问题。\n•版本更新异常： 若更新后出现此问题，请务必彻底卸载当前版本（确保无文件残留），随后前往官网下载最新客户端重新安装。\n•PC 端专属方案： 若电脑端提示初始化失败，请前往官网文档下载并安装系统证书。\n•终极方案： 若以上操作均无效，请清理所有残留文件后重新安装最新版。"
+        "q": "初始化失败,应用无法正常启动怎么办？",
+        "a": "如果打开客户端时提示「初始化失败」或应用无法正常启动，请按照以下步骤进行排查：\n\n1. 检查网络环境： 请尝试切换不同的网络环境，例如移动、联通、电信等运营商网络，也可以使用手机开启个人热点，让电脑连接热点进行测试，以排除当前网络环境存在限制或阻断的情况。\n\n2. 重启设备： 请先重启设备后重新打开客户端。如果问题仍然存在，请继续按照上述方法更换网络进行测试。\n\n3. 重新安装客户端： 如果是在更新客户端后出现初始化失败，请彻底卸载当前版本，清理残留文件，然后前往 Nano 官网下载并安装最新版本。\n\n4. 更换设备测试： 如果更换网络后仍然无法解决，请尝试在其他设备上安装并启动客户端，以判断是否为当前设备的系统环境或配置问题。\n\n注意： 如果以上方法均无法解决问题，建议彻底清理客户端残留文件后重新安装最新版。若仍然初始化失败，请联系官方客服并提供错误截图，以便进一步排查。"
       },
       {
         "q": "后缀名为(流量)的节点无法连接？",
-        "a": "•节点说明： 后缀为“(流量)”的节点仅支持 IPv6 环境。\n•连接失败： 若当前网络不支持 IPv6，请尝试关闭 Wi-Fi 并切换到手机流量。\n•兼容性： 目前约 80% 的移动蜂窝网络已支持 IPv6，切换后请断开并重新连接。"
+        "a": "• 节点说明： 后缀为“(流量)”的节点仅支持 IPv6 环境。\n• 连接失败： 若当前网络不支持 IPv6，请尝试关闭 Wi-Fi 并切换到手机流量。\n• 兼容性： 目前约 80% 的移动蜂窝网络已支持 IPv6，切换后请断开并重新连接。"
+      },
+      {
+        "q": "为什么只有部分节点可以连接？",
+        "a": "请等待 5–20 分钟后，断开当前连接并重新点击连接，检查节点是否恢复正常。\n\n如果仍然只有部分节点可以连接，可能是本地网络运营商存在网络限制或阻断，建议分别切换移动、联通、电信等不同运营商网络进行测试。严禁在校园网使用vpn工具。"
       },
       {
         "q": "电脑端启动出现 xxx.dll 错误？",
-        "a": "若启动提示缺失 .dll 文件，说明系统缺少必要的微软 VC++ 运行库（Redistributable）。请前往【使用文档】下载并安装运行库合集，重启软件即可解决。 (注: win7系统不支持)"
+        "a": "若启动提示缺失 .dll 文件，说明系统缺少必要的微软 VC++ 运行库（Redistributable）。请前往【使用文档】下载并安装运行库合集，重启软件即可解决。(注: win7系统不支持)"
+      },
+      {
+        "q": "节点速度慢、延迟高怎么办？",
+        "a": "节点速度和延迟可能受到本地网络运营商影响，建议尝试更换网络，优先使用联通网络进行连接测试。\n\n如果没有联通网络，可以前往电商平台购买联通不限速流量卡，以获得更稳定的网络体验。"
       },
       {
         "q": "Mac系统出现软件闪退？",
         "a": "首次打开请在‘隐私与安全性’中授予信任。软件启动后图标位于屏幕顶部导航栏。如遇闪退，请尝试重启电脑或重新安装客户端。"
       },
       {
-        "q": "关于电脑端虚拟网卡模式",
-        "a": "默认模式仅代理浏览器。若要加速 Telegram 或 Codex 等第三方软件，请开启‘虚拟网卡模式’以接管全流量。注：部分校园网环境可能存在限制，请视实际情况测试使用。"
+        "q": "电脑端虚拟网卡模式有什么区别？",
+        "a": "Nano 电脑端提供「默认模式」和「虚拟网卡模式」两种连接方式，两者的流量代理范围不同：\n\n1. 默认模式（普通代理）\n默认仅代理电脑端浏览器流量，不会自动接管其他应用的网络流量。例如 Codex、Steam、Telegram 等第三方软件，需要单独配置代理才能使用 Nano 节点。\n\n2. 虚拟网卡模式\n开启后，客户端会创建虚拟网卡，通过虚拟网卡接管电脑的网络流量，实现全局代理。此模式需要管理员权限。\n如果您希望 Codex、Steam、Telegram 等第三方应用无需单独配置代理即可使用 Nano 节点，建议开启此模式。\n\n3. 关于 macOS 最新系统的说明\n由于新版 macOS 系统的权限及兼容性限制，目前可能无法正常使用虚拟网卡模式，建议优先使用 Windows 11 系统。\n如果您使用的是 Mac，且第三方软件支持 SOCKS5 或 HTTP 代理，可以使用以下替代方案：\n1. 打开 Nano 客户端设置。\n2. 找到「局域网共享」功能并开启。\n3. 在第三方软件的代理设置中，选择 SOCKS5 或 HTTP 代理。\n4. 服务器地址填写 \"127.0.0.1\"，端口填写 Nano 客户端显示的本地代理端口。\n配置完成后，即可通过本地代理端口，让 Codex、Telegram 等支持代理配置的第三方软件使用 Nano 节点。"
       },
       {
         "q": "关于路由模式介绍",
-        "a": "•自动模式（推荐）： 系统默认选项。仅代理海外流量，国内网站通过本地网络直连。由于依赖规则匹配，若遇到部分海外站点无法访问，请尝试切换模式。\n•全局模式： 所有网络请求均通过代理服务器。\n注意： 开启后，国内应用（如抖音、小红书）的 IP 属地将显示为代理节点所在地，且国内网络的响应延迟可能会有所增加。"
+        "a": "- 自动模式（推荐）： 仅代理海外流量，国内网站和应用直接连接本地网络。\n- 全局模式： 所有网络流量均通过代理节点转发。\n\n注意： 全局模式下，抖音、小红书等国内应用的 IP 属地可能显示为代理节点所在地，国内网站的访问延迟也可能增加。"
       }
     ]
   },
@@ -205,6 +225,13 @@
     "remainingTraffic": "剩余流量",
     "permanentValid": "永久有效",
     "days": "天",
+    "deviceCount": "设备数 ${count}",
+    "trafficReset": "流量重置",
+    "daysLater": "${days}天后",
+    "today": "今日",
+    "dailyCheckinSubtitle": "领取免费流量",
+    "inviteSubtitle": "好友购买得返佣",
+    "recruitingTag": "招募中",
     "menu": {
       "changePassword": "修改密码",
       "appSettings": "应用设置",
@@ -212,40 +239,67 @@
       "register": "注册"
     }
   },
-  "toggleMode": {
-    "mixed": "智能",
-    "global": "全局",
-    "msg": "已切换至${mode}模式"
-  },
   "stats": {
     "unpaid": "你有未支付的订单",
-    "ticket": "有 ${count} 条工单正在处理"
+    "ticket": "有 ${count} 条工单客服已回复",
+    "pendingCount": "${count} 项待处理",
+    "unpaidDesc": "完成支付即可开通套餐",
+    "ticketDesc": "点击查看客服回复",
+    "goPay": "去支付",
+    "goView": "去查看",
+    "allDone": "暂无待处理事项"
   },
   "proxies": {
     "unSelect": "未选择",
-    "launchFailed": "启动失败",
     "fetchConfigFailed": "请更换您的网络连接后重试！",
     "offlineConfigBroken": "离线配置已损坏，请联网重试",
     "offlineConfigEmpty": "未找到本地离线订阅信息",
-    "noPermit": "权限不足",
     "noPermitMsg": "应用缺少必要的系统权限，请检查 VPN 权限设置",
     "connectFailed": "连接服务失败",
-    "flowStatsLoading": "流量信息加载中",
     "portInUse": "连接端口 ${port} 被其他程序占用，请关闭其他程序并重启电脑后重新连接！ "
   },
   "connection": {
     "tapToConnect": "点击连接",
     "connecting": "正在连接",
     "connected": "已连接",
+    "notConnected": "未连接",
+    "tapToConnectDesc": "点击按钮开始连接",
+    "connectingDesc": "正在建立安全连接…",
+    "connectedDesc": "网络已加密保护",
+    "disconnecting": "断开中",
+    "disconnectingDesc": "正在安全断开连接…",
+    "connectionDuration": "连接时长",
+    "uploadSpeed": "上传速度",
+    "downloadSpeed": "下载速度",
+    "smartSelect": "智能首选",
+    "smartSelectDesc": "自动匹配最优线路",
+    "smartSelectAuto": "自动优选",
+    "smartSelectDetail": "自动检测并连接当前最优线路",
+    "availableNodes": "可用节点",
+    "linesCount": "${count} 条线路",
+    "remainingTraffic": "剩余流量",
+    "usedTraffic": "已用流量",
+    "totalTraffic": "总流量",
+    "todayReset": "今日重置",
+    "currentPlan": "当前套餐",
+    "subscriptionActive": "订阅正常",
+    "subscriptionExpired": "订阅到期",
+    "trafficLow": "流量不足",
+    "gbRemaining": "GB 剩余",
+    "usedPrefix": "已用 ",
+    "availableDevices": "可连设备",
+    "devicesUnit": "${count} 台",
+    "resetInDays": "${days} 天后",
+    "faqTitle": "常见问题",
+    "faqSubtitle": "帮助中心 · 使用指南",
+    "faqTip": "遇到问题？这里有你需要的答案",
+    "faqFooter": "为你提供稳定的连接体验",
     "noPlanOrExpired": "未购买套餐或套餐已过期！",
-    "flowUsedUp": "流量已用完！请购买“流量包”或新套餐！",
-    "toStore": "前往商城"
+    "flowUsedUp": "流量已用完！请购买“流量包”或新套餐！"
   },
   "nodes": {
     "pageTitle": "节点选择",
-    "unLaunch": "未启动",
     "plsLaunch": "请先启动",
-    "curDelay": "当前延迟",
     "timeout": "超时",
     "count": "共找到 ${count} 个节点",
     "selected": "已选择",
@@ -257,14 +311,212 @@
     "speed": "连接速率",
     "unlimited": "无限制",
     "features": "套餐特性",
-    "buyNow": "立即购买"
+    "buyNow": "立即购买",
+    "soldOut": "已售罄",
+    "nanoServiceCenter": "Nano 服务订购中心",
+    "rules": "规则说明",
+    "steps": {
+      "step1": "1. 选择付费方式",
+      "step2": "2. 选择套餐",
+      "step3": "第 3 步 / 共 3 步"
+    },
+    "billing": {
+      "month": "按月付",
+      "year": "按年付",
+      "monthDesc": "灵活付费，每月续期，随时可换",
+      "yearDesc": "按年订阅，一次付费畅享全年",
+      "savePerMonth": "折合每月 ${price}，比月付立省 ${save}",
+      "yearOnceSave": "一次付 ${price}，折合每月 ${monthPrice}，立省 ${save}",
+      "yearOnceNoSave": "一次付 ${price}，折合每月 ${monthPrice}",
+      "monthOnly": "该套餐仅支持月付，按月计费",
+      "monthFlexible": "每月付一次，随时可换",
+      "perMonth": "/月",
+      "perYear": "/年",
+      "yearDiscountChip": "${chip} · 省 ${save}",
+      "saveChip": "省 ${save}"
+    },
+    "currentPlan": {
+      "detailTitle": "${name} · 套餐详情",
+      "defaultName": "当前套餐",
+      "using": "当前在用：",
+      "remaining": "，剩余 ",
+      "resetTraffic": "重置流量"
+    },
+    "card": {
+      "trafficMonthly": "每月流量",
+      "onlineDevices": "同时在线",
+      "maxSpeed": "最高速度",
+      "unlimitedSpeed": "不限速",
+      "devicesCount": "${n}台",
+      "soldOutNotice": "该套餐已达最大容纳人数，当前已售罄",
+      "renewBtn": "续费 ${amount}",
+      "checkoutBtn": "去结算 ${amount}"
+    },
+    "orderConfirm": {
+      "backToEdit": "‹ 返回修改",
+      "pageTitle": "确认订单",
+      "itemTitle": "付款项目",
+      "planSuffix": "${name}套餐",
+      "summaryDesc": "${traffic}GB/月 · ${devices}台设备 · ${speed}${tip}",
+      "noWarranty": " · 无售后保障",
+      "yearAvgPerMonth": "折合 ${price}/月",
+      "renewable": "到期后可续费",
+      "resetPack": "重置当前套餐流量包",
+      "resetPill": "一键清零已用",
+      "resetPackDesc": "重置已用流量并恢复 ${traffic}GB · 不延长时间",
+      "resetNotAllowed": "🔒不可重置",
+      "resetOnlyCurrent": "仅支持重置您正在使用的原套餐",
+      "resetOnlyCurrentToast": "仅支持重置您当前正在使用的套餐流量",
+      "resetModalTitle": "重置流量包重要说明",
+      "resetModalContent": "重置当月有效期内已使用的流量，恢复可用流量额度。此操作不延长订阅有效期，剩余流量不结转至下个月。",
+      "resetModalCancel": "不重置，改买月付套餐"
+    },
+    "coupon": {
+      "title": "优惠券",
+      "optional": "选填，没有可直接跳过",
+      "hint": "有券码可在此输入",
+      "apply": "使用",
+      "applied": "已使用优惠券，减 ${amount}",
+      "noCouponToast": "未填写优惠券，将按原价支付",
+      "appliedToast": "优惠券使用成功！"
+    },
+    "bill": {
+      "originalPriceYear": "原价（12 个月）",
+      "yearDiscount": "年付折扣",
+      "discountPrice": "优惠价",
+      "goodsAmount": "商品金额",
+      "couponDeduct": "优惠券",
+      "planDeduct": "原套餐抵扣",
+      "actualPay": "实付",
+      "createOrder": "创建订单 ${amount}",
+      "soldOutBlocked": "该套餐已售罄，无法创建订单"
+    },
+    "cashier": {
+      "backToOrder": "‹ 返回订单",
+      "title": "收银台",
+      "payWithinPrefix": "请在 ",
+      "payWithinSuffix": " 内完成支付",
+      "expired": "已超时",
+      "tradeNo": "订单号 ${tradeNo}",
+      "statusPending": "待支付",
+      "statusProcessing": "开通中",
+      "statusCompleted": "已完成",
+      "statusCancelled": "已取消",
+      "statusHandling": "处理中",
+      "feeDetails": "费用明细",
+      "payFee": "支付手续费（${percent}）",
+      "payFeeFree": "支付手续费（免手续费）",
+      "feeNotice": "支付手续费由第三方支付机构收取。",
+      "selectPayMethod": "选择支付方式",
+      "recommended": "推荐",
+      "freeFee": "免手续费",
+      "submitPay": "提交支付 ${amount}",
+      "submittingRedirect": "已提交，正在跳转收银台…",
+      "paySuccess": "支付成功",
+      "orderNoLabel": "订单号：${tradeNo}",
+      "orderedPlan": "订购：${name}（${cycle}）",
+      "payMethodLabel": "支付方式：${method}",
+      "actualPaidLabel": "实付金额：",
+      "backToStore": "返回商城",
+      "alipay": "支付宝",
+      "wechat": "微信支付",
+      "union": "银联卡支付"
+    },
+    "rulesSheet": {
+      "title": "套餐续费与流量包使用说明",
+      "sec1Header": "一、同套餐续费",
+      "sec1Para": "续费时，系统将根据用户当前剩余流量，自动判断是否重置已使用流量，并相应处理套餐有效期。",
+      "sec1B1Label": "剩余流量较多：",
+      "sec1B1Desc": "续费后，套餐有效期在原到期时间基础上顺延，已使用流量不重置，待原套餐到期、新套餐生效时，由系统自动重置流量。",
+      "sec1B2Label": "剩余流量较少或已用完：",
+      "sec1B2Desc": "续费后，系统将重置已使用流量，套餐有效期从续费当天重新计算。",
+      "sec1Example": "示例：小明于 10 月 1 日购买白羊座套餐，有效期 31 天。10 月 25 日，小明再次续费一个月白羊座套餐。\n\n• 情况一：小明已使用 200GB，剩余 100GB。系统判断剩余流量较多，续费后套餐到期时间顺延 31 天，已使用流量不重置，待新套餐生效时自动重置。\n\n• 情况二：小明已使用 280GB 或已用完全部流量。系统判断剩余流量较少，续费后立即重置已使用流量，套餐有效期从 10 月 25 日重新计算 31 天，预计于 11 月 25 日到期。",
+      "sec2Header": "二、变更套餐续费",
+      "sec2Para": "用户切换至其他套餐时，系统将根据原套餐剩余有效期及流量使用情况，自动计算可抵扣金额。",
+      "sec2B1Label": "已使用流量低于 10%：",
+      "sec2B1Desc": "按 30 天为一个月计算剩余价值。",
+      "sec2B2Label": "已使用流量达到或超过 10%：",
+      "sec2B2Desc": "按 31 天为一个月计算剩余价值。",
+      "sec2B3Label": "手续费说明：",
+      "sec2B3Desc": "抵扣金额将统一收取 15% 的手续费。",
+      "sec2B4Label": "整月限制：",
+      "sec2B4Desc": "剩余有效期不足 30 天，或折算后不足整月的部分，不参与抵扣。",
+      "sec2FormulaTitle": "抵扣计算公式",
+      "sec2Formula": "可抵扣金额 = 可抵扣整月数 × 原套餐月价值 × 85%",
+      "sec2Example": "示例：小明购买猎户座一年套餐，支付 12 元。使用过程中发现白羊座套餐更适合自己，于是决定变更为白羊座套餐。此时，原套餐剩余有效期 364 天，已使用流量未达到 10%。\n\n计算过程：\n1. 剩余有效期折算：364 ÷ 30 = 12 个月（取整数）\n2. 原套餐剩余价值：12 个月 × 1 元/月 = 12 元\n3. 扣除 15% 手续费后：12 × 85% = 10.2 元\n4. 新套餐白羊座价格为：10 元。\n最终，小明可获得 0.2 元余额退款。\n\n注意：仅完整的 30 天周期参与抵扣，剩余不足 30 天的有效期不计入抵扣金额。",
+      "sec3Header": "三、流量包",
+      "sec3Para": "购买流量包后，系统将重置当前套餐已使用流量，恢复可用流量额度。",
+      "sec3B1Label": "有效期：",
+      "sec3B1Desc": "流量包有效期为当前套餐剩余有效期。",
+      "sec3B2Label": "时长限制：",
+      "sec3B2Desc": "流量包不增加套餐订阅时长。",
+      "sec3B3Label": "结转限制：",
+      "sec3B3Desc": "流量包剩余流量不结转至下个月。",
+      "sec3B4Label": "失效说明：",
+      "sec3B4Desc": "套餐到期后，流量包同时失效。",
+      "understood": "我知道了"
+    },
+    "taglines": {
+      "trafficPack": "加油包 · 永不过期",
+      "orion": "基础款 · 无售后保障",
+      "orionTip": "基础款：不保证可用，不提供售后。",
+      "aries": "性价比最高 · 稳定好用",
+      "pisces": "进阶版 · 更多设备流量",
+      "sagittarius": "旗舰版 · AI首选 · 不限速",
+      "taurus": "平稳大容量 · 坚如磐石",
+      "gemini": "多线并发 · 极速分流",
+      "cancer": "家庭共享 · 安全防护",
+      "leo": "澎湃动力 · 尊享特权",
+      "virgo": "精选专线 · 低延迟",
+      "libra": "均衡高性比 · 办公首选",
+      "scorpio": "强力破障 · 隐秘穿透",
+      "capricorn": "稳健持久 · 商务之选",
+      "aquarius": "前沿极客 · 自由穿梭",
+      "defaultTagline": "高速稳定 · 畅享互联",
+      "bestValue": "最超值",
+      "hot": "热推",
+      "discount": "${n}折"
+    },
+    "billingPeriods": {
+      "monthDays": "月付(${days}天)",
+      "quarter90": "季付 90 天",
+      "halfYear180": "半年付 180 天",
+      "year365": "年付 365 天",
+      "twoYear730": "两年付 730 天",
+      "threeYear1095": "三年付 1095 天",
+      "onetime": "一次性购买",
+      "reset": "重置当前套餐流量包",
+      "month": "月付",
+      "quarter": "季付",
+      "halfYear": "半年付",
+      "year": "年付",
+      "twoYear": "两年付",
+      "threeYear": "三年付",
+      "onetimeShort": "一次性",
+      "resetShort": "重置流量包",
+      "validMonth": "月付 · 有效期 ${days} 天",
+      "validQuarter": "季付 · 有效期 90 天",
+      "validHalfYear": "半年付 · 有效期 180 天",
+      "validYear": "年付 · 有效期 365 天",
+      "validTwoYear": "两年付 · 有效期 730 天",
+      "validThreeYear": "三年付 · 有效期 1095 天",
+      "validOnetime": "一次性购买 · 不限时",
+      "validReset": "重置流量包 · 沿用当前套餐有效期",
+      "keepExpiry": "沿用当前套餐有效期"
+    }
   },
   "order": {
     "pageTitle": "我的订单",
     "checkout": "查看订单",
+    "viewOrders": "查看订单",
+    "directOrder": "直接下单",
+    "unpaidNotice": "未完成订单提示",
+    "unpaidPrompt": "您有未付款或开通中的订单，您可以查看旧订单或者直接下单",
+    "processingCannotAutoCancel": "您有正在开通中的订单，无法自动取消，请稍后再试或查看订单",
     "getOrderFailed": "获取订单失败",
     "searchHint": "请输入订单号",
     "noOrders": "暂无订单",
+    "searchEmpty": "未找到相关订单",
     "cancelOrder": "取消订单",
     "pay": "支付",
     "status": "状态",
@@ -293,7 +545,6 @@
     "payment": {
       "pageTitle": "支付订单",
       "payment": "支付方式",
-      "getPaymentFailed": "获取支付方式失败",
       "pay": "支付"
     },
     "callback": {
@@ -306,8 +557,7 @@
       "name": "优惠券代码",
       "placeholder": "请输入优惠券代码",
       "verify": "验证",
-      "ok": "该优惠码有效",
-      "noCycles": "该优惠券不支持当前套餐"
+      "ok": "该优惠码有效"
     },
     "periodText": {
       "month_price": "月付",
@@ -325,15 +575,46 @@
       "s2": "已取消",
       "s3": "已完成",
       "s4": "已折抵"
-    }
+    },
+    "filterAll": "全部",
+    "filterMonth": "月付",
+    "filterYear": "年付",
+    "filterTraffic": "流量包",
+    "orderNoCopied": "订单号已复制",
+    "noOrdersFound": "没有找到相关订单"
   },
   "invite": {
     "pageTitle": "邀请好友",
+    "rulesTitle": "推广规则说明",
     "description": "当您的好友安装 @:general.appTitle 后，注册时填写您的邀请码即算邀请成功，您将会获得您邀请好友充值金额",
     "commissionRate": " 的返利，返利余额系统确认后会自动打入到您的佣金余额。",
+    "heroTitle": "好友充值，您得返利",
+    "heroSubtitle": "充值金额的 ${rate}% 经系统确认后，自动计入您的佣金余额。",
+    "rebate": "返利",
+    "tabWeb": "网页邀请",
+    "tabWebSub": "链接直达注册",
+    "tabApp": "App 邀请",
+    "tabAppSub": "填邀请码注册",
+    "myInviteLink": "我的邀请链接",
+    "myInviteCode": "我的邀请码",
+    "copy": "复制",
     "copyInviteCode": "复制邀请码",
     "copyInviteLink": "复制邀请链接",
-    "copyDownloadLink": "复制软件下载链接（当前系统）",
+    "copyDownloadLink": "复制软件下载链接",
+    "inviteLinkCopied": "邀请链接已复制",
+    "inviteCodeCopied": "邀请码已复制",
+    "downloadLinkCopied": "下载链接已复制",
+    "loading": "加载中...",
+    "stepWeb1Title": "发送邀请链接",
+    "stepWeb1Desc": "把链接分享给好友。",
+    "stepWeb2Title": "好友在网页注册",
+    "stepWeb2Desc": "打开链接直接完成注册，邀请关系自动绑定。",
+    "stepApp1Title": "发送下载链接和邀请码",
+    "stepApp1Desc": "让好友下载适合其系统的 App。",
+    "stepApp2Title": "好友在 App 注册",
+    "stepApp2Desc": "注册时填写您的邀请码即邀请成功。",
+    "step3Title": "充值后返利到账",
+    "step3Desc": "好友充值金额的 ${rate}% 计入您的佣金余额。",
     "myCommission": "我的佣金",
     "successfulRecommendations": "成功推荐",
     "people": "人",
@@ -341,36 +622,70 @@
     "downloadLinkFailed": "获取下载链接失败，请联系客服",
     "transfer": {
       "title": "划转",
-      "balanceLabel": "您的推广佣金余额：",
       "notice": "划转后的余额仅用于本平台消费使用",
       "amountLabel": "划转金额",
       "amountHint": "请输入划转金额",
       "invalidAmount": "请输入有效数字",
+      "mustGreaterThan0": "请输入大于 0 的金额",
       "amountExceeded": "金额超过可用余额",
+      "amountExceededNotice": "划转金额不能超过佣金余额",
+      "all": "全部",
       "success": "划转成功"
     },
     "withdraw": {
       "title": "提现",
+      "monthlyCountLabel": "本月提现次数",
+      "monthlyLimitReached": "本月提现次数已达上限（每月限 1 次）",
+      "closed": "提现功能暂未开放",
       "yourBalance": "您的推广佣金余额：",
+      "yourBalanceWithoutColon": "您的推广佣金余额",
       "selectMethod": "选择提现方式",
+      "usdtWithdraw": "USDT 提现",
+      "alipayWithdraw": "支付宝提现",
       "alipay": "支付宝",
-      "amount": "提现金额",
-      "amountHint": "请输入提现金额",
-      "mustGreaterThan0": "提现金额必须大于0",
-      "mustLessThanBalance": "提现金额不能超过可用余额",
+      "networkProtocol": "Tron(TRC20)",
+      "trc20Hint": "请输入 TRC20 钱包地址",
+      "trc20Error": "请输入正确的 TRC20 地址（T 开头，共 34 位）",
       "alipayAccount": "支付宝账号",
       "alipayAccountHint": "请输入支付宝账号",
+      "alipayAccountPlaceholder": "邮箱或 11 位手机号",
+      "alipayAccountError": "请输入正确的邮箱或 11 位手机号",
+      "alipaySurname": "支付宝姓",
+      "alipaySurnameHint": "请输入支付宝姓，如：赵",
       "recipientName": "收款人姓名",
       "recipientNameHint": "请输入收款人姓名",
       "walletAddress": "钱包地址 Tron(TRC20)",
       "walletAddressHint": "请输入钱包地址",
+      "walletAddressOnly": "钱包地址",
       "account": "提现账号",
+      "submit": "提交",
       "applicationSuc": "申请成功，请等待客服确认"
     }
   },
   "ticket": {
     "pageTitle": "我的工单",
-    "noTickets": "暂无工单记录",
+    "noTickets": "暂无工单",
+    "create": "创建工单",
+    "subject": "工单主题",
+    "subjectHint": "一句话描述你的问题",
+    "priority": "工单等级",
+    "description": "问题描述",
+    "descriptionHint": "补充问题发生的时间、现象等(选填)",
+    "descriptionOptional": "问题描述（选填）",
+    "submit": "提交工单",
+    "submitted": "工单已提交",
+    "monthlyQuotaTitle": "我的每月工单次数",
+    "quotaExhausted": "本月次数已用完",
+    "quotaExhaustedToast": "本月工单次数已用完",
+    "remaining": "剩余",
+    "infinitySymbol": "∞",
+    "timesUnit": "次",
+    "filterAll": "全部",
+    "filterPending": "未完成",
+    "filterCompleted": "已完成",
+    "levelPrefix": "等级",
+    "createRemaining": "本月还可创建 ${count} 次",
+    "createUnlimited": "本月工单次数无限制",
     "level": {
       "label": "级别",
       "low": "低",
@@ -382,8 +697,9 @@
     "status": {
       "label": "状态",
       "replied": "已回复",
-      "notReplied": "未回复",
+      "waitingReply": "待回复",
       "closed": "已关闭",
+      "completed": "已完成",
       "processing": "处理中"
     },
     "createdAt": "创建时间",
@@ -393,37 +709,84 @@
     "detail": {
       "pageTitle": "工单详情",
       "notFound": "工单不存在",
-      "refreshFailed": "刷新数据失败: ${error}",
       "replyHistory": "回复记录",
       "closeConfirmContent": "确定要关闭此工单吗？关闭后将无法继续回复。",
       "ticketClosed": "工单已关闭",
-      "closeFailed": "关闭失败: ${error}",
+      "closeFailed": "关闭失败",
       "replyEmpty": "回复内容不能为空",
-      "sendFailed": "发送失败: ${error}",
+      "sendFailed": "发送失败",
       "customerService": "客服",
-      "you": "您",
-      "replyPlaceholder": "输入回复内容...",
+      "you": "我",
+      "replyPlaceholder": "回复工单",
       "send": "发送",
-      "closeTooltip": "关闭工单"
+      "sent": "已发送",
+      "closeTooltip": "关闭工单",
+      "waitingCsPrompt": "已提交，等待客服回复",
+      "ticketClosedDock": "工单已完成，无法继续回复",
+      "noMessages": "暂无交流记录",
+      "createdAtPrefix": "创建于"
     }
   },
   "checkIn": {
     "checkIn": "签到",
     "noCheckIn": "您今天还未签到哦~",
-    "checkInFailed": "签到失败",
     "checkInDesc": "签到即可获得流量奖励",
     "consecutiveDays": "已连续签到",
-    "alreadyCheckedIn": "今日已签到，明天再来吧！"
+    "alreadyCheckedIn": "今日已签到，明天再来吧！",
+    "alreadyCheckedInToast": "今天已经签到过了",
+    "claimedTraffic": "已领取流量",
+    "nextCheckInCountdown": "距离下次签到 ",
+    "checkInRemainingCountdown": "今日签到剩余 ",
+    "signed": "已签到",
+    "comeBackTomorrow": "明天再来",
+    "claimReward": "领 ${reward} 流量",
+    "streakRewards": "连续签到奖励",
+    "roundProgress": "本轮 ${current}/7",
+    "dayIndex": "第${day}天",
+    "today": "今天",
+    "day7Gift": "第7天 · 大礼包",
+    "streakTitle": "连续签到",
+    "totalTitle": "累计签到",
+    "rules": "每天可签到一次，每日 24:00 刷新。每 7 天为一轮（第 7 天可领 10GB），连续签到循环累加，30 天全勤累计可领 98.5GB；中断后将从第 1 天重新计算。",
+    "checkInSuccess": "签到成功，获得 ${traffic} 流量",
+    "headerDate": "${month}月${day}日 周${weekday}",
+    "weekdays": [
+      "日",
+      "一",
+      "二",
+      "三",
+      "四",
+      "五",
+      "六"
+    ],
+    "months": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+    ]
   },
   "applyAgent": {
-    "pageTitle": "成为代理商",
+    "pageTitle": "代理合作申请",
     "desc": "申请成为 @:general.appTitle 代理商，即可获得套餐奖励和佣金",
+    "heroSubtitle": "邀请 ${count} 位有效用户，成为代理伙伴",
     "alreadyAgent": "您已经是代理商了",
     "becomeAgent": "您已成为代理商",
-    "applyButton": "申请代理",
-    "notMeetCondition": "未满足条件",
+    "commissionTypeNotEligible": "当前账户返利类型不支持申请代理",
+    "applyButton": "申请代理商",
+    "renewButton": "续费代理商",
+    "agentActive": "✓ 代理特权生效中",
+    "notMeetCondition": "你还未达到申请条件",
     "applicationSubmitted": "代理申请已提交，请等待审核",
-    "applicationFailed": "申请失败：${error}",
+    "renewSubmitted": "代理商续费申请已提交，请等待审核",
     "requirements": {
       "title": "加盟代理条件",
       "content": "邀请有效用户：≥ ${minInviteCount} 人，且没有过被禁封记录。",
@@ -439,6 +802,77 @@
     "note": {
       "title": "注意",
       "content": "1. 您可以点击上面按钮申请代理权限，如果审核通过您将获得以上特权。 \n2. ${month}个月后如果您邀请的有效用户还保持至少 ${minInviteCount} 名以上，以上特权将继续延续一年，以此类推。 \n3. 保持有效用户数可享受永久免费的 @:general.appTitle 年付周期套餐，相反的当有效人数低于 ${minInviteCount} 名，那么您所拥有的特权将会消失。"
+    },
+    "progress": {
+      "title": "申请进度",
+      "invitedLabel": "已邀请有效用户",
+      "needMore": "还需邀请",
+      "people": "人",
+      "req1": "邀请有效用户人数不少于 ${count} 人",
+      "req2": "所邀请用户均为有效用户，且无封禁记录",
+      "inReview": "✓ 申请已提交，审核中",
+      "renewInReview": "✓ 续费已提交，审核中",
+      "readyTag": "已达标 ✓",
+      "notMetToast": "再邀请 ${remaining} 人即可申请代理，继续加油",
+      "notMetRenewToast": "再邀请 ${remaining} 人即可续费代理，继续加油",
+      "submittedToast": "申请已提交，我们将尽快审核",
+      "renewSubmittedToast": "续费申请已提交，我们将尽快审核"
+    },
+    "exclusiveBenefits": {
+      "title": "代理专属权益",
+      "recurringCommission": "循环佣金",
+      "recurringDesc": "订单返佣比例，长期持续",
+      "freePlan": "免费套餐",
+      "freePlanDesc": "赠送 @:general.appTitle 年付订阅套餐",
+      "botNotification": "实时订单推送",
+      "botNotificationDesc": "通过 Bot 实时接收订单通知",
+      "reviewPeriod": "权益审核周期",
+      "reviewPeriodDesc": "每 ${month} 个月进行一次资格审核"
+    },
+    "trafficReset": {
+      "title": "流量重置",
+      "desc": "按邀请有效总人数，每月可重置套餐流量，人数越多次数越多。",
+      "unlockNeed": "还差 ${need} 人解锁流量重置",
+      "unlockNeedSub": "邀请有效用户达到 200 人，每月可重置 1 次",
+      "upgradeNeed": "再邀请 ${need} 人，升至每月 ${next} 次",
+      "upgradeCurrent": "当前已解锁每月 ${current} 次",
+      "maxUnlocked": "已解锁最高档位",
+      "maxUnlockedSub": "每月可重置 3 次",
+      "tier1": "200 人",
+      "tier2": "500 人",
+      "tier3": "1000 人",
+      "agentOnly": "仅限代理商专享",
+      "renewRequired": "请先续费代理商",
+      "timesUnit": "次",
+      "currentTier": "当前档位",
+      "unlocked": "已解锁",
+      "needMorePeople": "还差 ${need} 人",
+      "remainingThisMonth": "本月剩余次数",
+      "quotaSub": "每月共 ${total} 次，已使用 ${used} 次",
+      "resetButton": "立即重置套餐流量",
+      "resetButtonLocked": "再邀请 ${need} 人解锁重置",
+      "resetButtonExhausted": "本月次数已用完",
+      "resetSuccess": "✓ 重置成功",
+      "resetSuccessToast": "流量已重置，本月还剩 ${left} 次",
+      "needMoreToast": "再邀请 ${need} 人即可解锁流量重置",
+      "renewRequiredToast": "当前套餐已到期，请先续费代理商后再重置流量",
+      "noUsedTrafficToast": "当前暂无已用流量，无需重置",
+      "exhaustedToast": "本月重置次数已用完，下月自动刷新",
+      "note": "重置次数按邀请有效总人数计算，每月刷新。"
+    },
+    "instructions": {
+      "title": "代理权益说明",
+      "step1Title": "代理权限申请",
+      "step1Desc": "达到邀请人数要求后，点击页面上方的申请按钮提交申请，审核通过后即可获得代理资格及对应权益。",
+      "step2Title": "代理资格续费",
+      "step2Desc": "每 ${month} 个月审核一次，有效用户人数持续保持在 ${count} 人及以上，即可续费。",
+      "step3Title": "代理权益调整",
+      "rule1Tag": "≥ ${count} 人",
+      "rule1Desc": "持续享受 ${ratio}% 循环佣金及免费年付订阅套餐等全部权益",
+      "rule2Tag": "< ${count} 人",
+      "rule2Desc": "取消循环佣金返利资格，已赠送的 @:general.appTitle 年付订阅套餐仍可继续使用",
+      "warmTip": "温馨提示：",
+      "warmTipContent": "请持续维护所邀请用户的有效状态，以确保代理资格及相关权益正常续费。"
     }
   },
   "settings": {
@@ -486,8 +920,49 @@
         "title": "安全模式",
         "desc": "使用私密DNS服务"
       },
+      "lanShare": {
+        "title": "局域网共享",
+        "defaultEnabled": "已默认开启",
+        "lead": "${appName} 支持 HTTP 和 SOCKS5 代理协议，可将节点连接共享给本机或局域网内的其他设备及第三方客户端。",
+        "featMultiDeviceTitle": "多设备共用",
+        "featMultiDeviceDesc": "手机、平板、其他电脑都能连接",
+        "featNoTunTitle": "无需虚拟网卡",
+        "featNoTunDesc": "不改动系统网络，使用更灵活",
+        "featCompatibleTitle": "兼容各类客户端",
+        "featCompatibleDesc": "支持任何支持 HTTP 或 SOCKS5 的第三方客户端",
+        "connInfoTitle": "连接信息",
+        "connInfoSubtitle": "点击复制，粘贴到客户端的代理设置",
+        "localUse": "本机使用",
+        "lanUse": "局域网其他设备使用",
+        "copy": "复制",
+        "copied": "已复制",
+        "copyFailed": "复制失败，请长按地址手动复制",
+        "copiedToast": "已复制到剪贴板",
+        "fetchingIp": "正在获取局域网IP...",
+        "ipRefreshed": "局域网IP已更新",
+        "interfaceWifi": "Wi-Fi",
+        "interfaceEthernet": "以太网",
+        "interfaceHotspot": "热点",
+        "interfaceOther": "局域网",
+        "applicableApps": "适用的客户端",
+        "applicableAppsSubtitle": "任何支持 HTTP 或 SOCKS5 代理的第三方客户端都可以使用",
+        "moreApps": "更多 HTTP / SOCKS5 客户端",
+        "usageTitle": "使用方法",
+        "usageSubtitle": "复制地址，在第三方客户端中配置代理即可",
+        "step1Title": "复制代理地址",
+        "step1Desc": "在上方连接信息中选择 HTTP 或 SOCKS5，点击本机或局域网地址旁的“复制”。",
+        "step2Title": "填入客户端代理设置",
+        "step2Desc": "打开第三方客户端的代理设置，选择相同的类型，填入地址和端口。本机用 127.0.0.1，其他设备用局域网地址。",
+        "egType": "类型",
+        "egLocal": "本机",
+        "egPort": "端口",
+        "step3Title": "保存并开始使用",
+        "step3Desc": "保存设置后，客户端的流量会通过 ${appName} 节点访问网络。",
+        "note": "其他设备需与本机处于同一局域网。如果无法连接，请检查系统防火墙是否放行该端口。"
+      },
       "enterPort": "请输入端口号",
-      "invalidPort": "端口号无效"
+      "invalidPort": "端口号无效",
+      "recommended": "推荐"
     },
     "support": {
       "sectionTitle": "更新与支持",
@@ -509,7 +984,11 @@
       "about": {
         "listTitle": "关于",
         "dialogTitle": "关于应用",
-        "thanks": "感谢您使用 @:general.appTitle！我们致力于为您提供安全稳定的网络代理服务。"
+        "thanks": "感谢您使用 @:general.appTitle！我们致力于为您提供安全稳定的网络代理服务。",
+        "featureFast": "极速连接",
+        "featureSmartRoute": "智能路由",
+        "featurePrivateDns": "私密 DNS",
+        "copyright": "© 2026 ${appName}. 保留所有权利。"
       }
     },
     "account": {
@@ -520,10 +999,20 @@
       },
       "resetPwd": {
         "listTitle": "重置密码",
+        "securityNoteTitle": "为了账户安全",
+        "securityNoteDesc": "请定期更换密码，避免使用过于简单的密码",
         "oldPassword": "原密码",
+        "oldPasswordHint": "请输入原密码",
         "oldPasswordRequired": "请输入原密码",
         "newPasswordRequired": "请输入新密码",
+        "newPasswordSameAsOld": "新密码不能与原密码相同",
         "confirmPasswordRequired": "请确认新密码",
+        "strengthWeak": "弱",
+        "strengthFair": "中",
+        "strengthStrong": "强",
+        "ruleMinLength": "至少 8 位",
+        "ruleAlphaNum": "字母与数字",
+        "ruleSymbol": "含特殊符号",
         "saveChanges": "保存更改",
         "success": "成功！",
         "successMessage": "密码修改成功，请重新登录"
@@ -533,6 +1022,7 @@
   "location": "阿尔巴尼亚",
   "terms": {
     "pageTitle": "服务条款",
+    "headerSummary": "请在使用前仔细阅读以下条款",
     "intro1": "${appName} 有权在任何时间及不需事先通知的情况下修改、取消、增加、替代任何在此列明的条款，而此条款均对本平台的使用者及注册会员有效力及约束力。因此，您应定期浏览本页。如在本条款作出修订后仍继续使用本平台，即被视为接受这些修订。",
     "intro2": "当您使用 ${appName} 或注册成为本平台用户的同时，您将会被视作接受本条款之所有规则约束。请您在使用本平台前仔细阅读所有有关条款。",
     "service": {
@@ -599,6 +1089,7 @@
   },
   "privacy": {
     "pageTitle": "隐私政策",
+    "headerSummary": "我们重视并保护你的隐私",
     "intro": "${appName} 尊重并全力保护用户隐私。我们希望您了解我们收集的信息，不收集的信息以及我们如何收集、使用和存储信息。我们不收集您的活动日志，包括不记录浏览历史记录、流量数据、数据内容或 DNS 查询。我们也从不存储连接日志，这意味着您的 IP 地址、连接时间或会话持续时间都不会记录日志。",
     "consent": {
       "title": "同意",

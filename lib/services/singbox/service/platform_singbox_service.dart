@@ -52,8 +52,17 @@ class PlatformSingboxService implements SingboxService {
 
   @override
   TaskEither<String, Unit> start(
-      String config, String name, bool disableMemoryLimit) {
-    return _invokeMethodTask("start", {"config": config, "name": name});
+    String config,
+    String name,
+    bool disableMemoryLimit, [
+    Map<String, dynamic>? options,
+  ]) {
+    final args = <String, dynamic>{
+      "config": config,
+      "name": name,
+      ...?options,
+    };
+    return _invokeMethodTask("start", args);
   }
 
   @override

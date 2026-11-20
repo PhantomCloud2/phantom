@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/legacy.dart' show ChangeNotifierProvider;
+import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,7 +22,7 @@ class I18nManager extends ChangeNotifier {
   String get currentLanguageCode => _currentLocale.languageCode;
 
   /// 当前语言显示名称
-  languageName(String a) => switch (a) {
+  String languageName(String a) => switch (a) {
         'en' => 'English',
         'zh' || 'zh_CN' || 'zhCn' => '中文 (中国)',
         _ => a,
@@ -35,7 +36,7 @@ class I18nManager extends ChangeNotifier {
   String get currentLanguageName => languageName(currentLanguageCode);
 
   /// 初始化语言设置
-  Future<void> initialize() async {
+  Future<void> initialize({String? appName}) async {
     final prefs = await SharedPreferences.getInstance();
     final savedLocale = prefs.getString('locale');
 
@@ -57,8 +58,30 @@ class I18nManager extends ChangeNotifier {
     }
 
     // 设置全局语言
-    LocaleSettings.setLocale(_currentLocale);
+    await LocaleSettings.setLocale(_currentLocale);
+
+    // 动态注入品牌名称
+    final targetAppName = appName ?? BrandConfig.appName;
+    if (targetAppName.isNotEmpty) {
+      await applyBrandOverrides(targetAppName);
+    }
+
     notifyListeners();
+  }
+
+  /// 动态覆盖所有支持语言的全局品牌名称（如 Nano、Phantom）
+  Future<void> applyBrandOverrides(String appName) async {
+    for (final locale in AppLocale.values) {
+      await LocaleSettings.overrideTranslationsFromMap(
+        locale: locale,
+        isFlatMap: false,
+        map: {
+          'general': {
+            'appTitle': appName,
+          },
+        },
+      );
+    }
   }
 
   /// 切换语言
@@ -72,7 +95,7 @@ class I18nManager extends ChangeNotifier {
     await prefs.setString('locale', locale.name);
 
     // 更新全局语言设置
-    LocaleSettings.setLocale(locale);
+    await LocaleSettings.setLocale(locale);
 
     notifyListeners();
   }

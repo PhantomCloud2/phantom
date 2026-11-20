@@ -25,9 +25,12 @@ class HttpClient {
     this.dio.interceptors.add(
       AuthInterceptor(
         onSessionExpired: onSessionExpired,
-        isCurrentSession: (request) =>
-            request.headers['Authorization'] ==
-            this.dio.options.headers['Authorization'],
+        isCurrentSession: (request) {
+          final currentAuth = this.dio.options.headers['Authorization'];
+          return currentAuth != null &&
+              currentAuth.toString().isNotEmpty &&
+              request.headers['Authorization'] == currentAuth;
+        },
       ),
     );
   }
@@ -62,12 +65,7 @@ class HttpClient {
 
 extension DioExceptionExtension on DioException {
   AppException toAppException() {
-    final data = response?.data;
-    final message = data is Map
-        ? data['message']?.toString() ?? ''
-        : data is String
-        ? data
-        : '';
+    final message = extractBackendMessage(response?.data);
     final status = response?.statusCode;
     if ((status == 401 || status == 403) &&
         !requestOptions.path.contains('/passport/')) {

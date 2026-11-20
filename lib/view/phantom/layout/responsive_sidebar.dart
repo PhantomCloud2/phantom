@@ -161,6 +161,7 @@ class _ResponsiveSidebarState extends ConsumerState<ResponsiveSidebar> {
             ListTile(
               leading: UserAvatar(
                 avatarUrl: avatar,
+                seed: u?.email,
                 radius: 20,
               ),
               title: Text(

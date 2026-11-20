@@ -87,6 +87,7 @@ class NanoBrandConfig extends AppBrandConfig {
 
   @override
   List<String> get serviceUrls => const [
+        // 'http://amaoe.52edu.men/u.json',
         'https://47.76.194.59/u.json',
         'https://nanoapi.oss-ap-northeast-1.aliyuncs.com/u.json',
         'http://47.76.194.59:8080/u.json',

@@ -4,7 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/singbox/model/singbox_outbound.dart';
 import 'package:phantom/services/singbox/model/singbox_proxy_type.dart';
-import 'package:phantom/state/connection.dart';
+import 'package:phantom/services/singbox/model/singbox_status.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/shared/widgets/country_flag_icon.dart';
@@ -198,25 +198,35 @@ class _NodesPageState extends ConsumerState<NodesPage> {
           // 节点列表
           Expanded(
             child: items.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.search_off,
-                          size: 64,
-                          color: theme.colorScheme.onSurfaceVariant,
+                ? (sb.status == const SingboxStatus.started() ||
+                        sb.status == const SingboxStatus.starting()
+                    ? const Center(child: CircularProgressIndicator())
+                    : Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.search_off,
+                              size: 64,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              t.nodes.empty,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              t.nodes.plsLaunch,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          t.nodes.empty,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
+                      ))
                 : ListView.builder(
                     itemCount: items.length,
                     itemBuilder: (context, index) {

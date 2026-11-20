@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 /// 设置页/更多页的分组标题组件
 class SettingsSectionHeader extends StatelessWidget {
   final String title;
+  final Color? color;
 
-  const SettingsSectionHeader({super.key, required this.title});
+  const SettingsSectionHeader({super.key, required this.title, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +14,7 @@ class SettingsSectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
+              color: color ?? Theme.of(context).colorScheme.primary,
               fontWeight: FontWeight.w600,
             ),
       ),

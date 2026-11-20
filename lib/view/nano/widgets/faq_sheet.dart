@@ -1,0 +1,498 @@
+import 'package:flutter/material.dart';
+import 'package:phantom/config/brand_config.dart';
+import 'package:phantom/gen/translations.g.dart';
+
+/// Exact SVG Question Mark Icon Painter matching .faq-btn svg in 连接页面V20.html
+class FaqIconPainter extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+
+  const FaqIconPainter({
+    this.color = const Color(0xFF7658E8),
+    this.strokeWidth = 1.7,
+  });
+
+  static final Paint _paint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  static final Paint _dotPaint = Paint()..style = PaintingStyle.fill;
+  static final Path _hook = Path();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 24.0;
+    final sy = size.height / 24.0;
+
+    _paint.color = color;
+    _paint.strokeWidth = strokeWidth * sx;
+
+    // Outer circle: cx=12, cy=12, r=9
+    canvas.drawCircle(Offset(12 * sx, 12 * sy), 9 * sx, _paint);
+
+    // Question mark curve: M9.6 9a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7
+    _hook.reset();
+    _hook.moveTo(9.6 * sx, 9.0 * sy);
+    _hook.cubicTo(9.6 * sx, 7.62 * sy, 10.67 * sx, 6.5 * sy, 12.0 * sx, 6.5 * sy);
+    _hook.cubicTo(13.38 * sx, 6.5 * sy, 14.4 * sx, 7.52 * sy, 14.4 * sx, 8.9 * sy);
+    _hook.cubicTo(14.4 * sx, 10.6 * sy, 12.0 * sx, 11.0 * sy, 12.0 * sx, 13.6 * sy);
+    canvas.drawPath(_hook, _paint);
+
+    // Dot at M12 17.2
+    _dotPaint.color = color;
+    canvas.drawCircle(Offset(12 * sx, 17.2 * sy), (strokeWidth * sx) / 2.0, _dotPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant FaqIconPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
+}
+
+/// FAQ Bottom Sheet matching `.sheet#faq` in 连接页面V20.html
+class NanoFaqSheet extends StatefulWidget {
+  final bool isDialog;
+  const NanoFaqSheet({super.key, this.isDialog = false});
+
+  @override
+  State<NanoFaqSheet> createState() => _NanoFaqSheetState();
+}
+
+class _NanoFaqSheetState extends State<NanoFaqSheet> {
+  final Set<int> _openIndexes = {};
+
+  void _toggleIndex(int index) {
+    setState(() {
+      if (_openIndexes.contains(index)) {
+        _openIndexes.remove(index);
+      } else {
+        _openIndexes.add(index);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final faqList = t.questions.faqList;
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * (widget.isDialog ? 0.85 : 0.82),
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: widget.isDialog
+            ? BorderRadius.circular(24)
+            : const BorderRadius.vertical(top: Radius.circular(28)),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFFAF8FF),
+            Colors.white,
+          ],
+          stops: [0.0, 0.4],
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x29342569),
+            blurRadius: 40,
+            offset: Offset(0, -12),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!widget.isDialog) ...[
+              const SizedBox(height: 10),
+              // Grab handle
+              Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFFDED5F6),
+                      Color(0xFFAA93EC),
+                      Color(0xFFDED5F6),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ] else
+              const SizedBox(height: 18),
+
+            // Header Row
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 43,
+                        height: 43,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFFEEE8FF), Color(0xFFE1D7FF)],
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xE5D5C7F8),
+                            width: 1,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x1A6542FF),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.help_outline_rounded,
+                          size: 23,
+                          color: Color(0xFF7958E8),
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.connection.faqTitle,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF292044),
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            t.connection.faqSubtitle,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: Color(0xFFA09AB1),
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.85),
+                        border: Border.all(
+                          color: const Color(0xFFE9E3F3),
+                          width: 1,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: Color(0xFF9389AA),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Tip Banner
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF1EDFF), Color(0xFFFAF8FF)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE9E2FB), width: 1),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE7DFFF),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        '✦',
+                        style: TextStyle(
+                          color: Color(0xFF7958E8),
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        t.connection.faqTip,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF80739F),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Accordion List
+            Flexible(
+              child: ListView.builder(
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  0,
+                  18,
+                  bottomPadding + 16,
+                ),
+                shrinkWrap: true,
+                itemCount: faqList.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == faqList.length) {
+                    return _buildFooter();
+                  }
+
+                  final faq = faqList[index];
+                  final isOpen = _openIndexes.contains(index);
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: isOpen ? const Color(0xFFFAF7FF) : Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: isOpen
+                            ? const Color(0xFFD4C7F4)
+                            : const Color(0xFFEBE6F3),
+                        width: 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: isOpen
+                              ? const Color(0x136542FF)
+                              : const Color(0x0944317D),
+                          blurRadius: isOpen ? 15 : 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: () => _toggleIndex(index),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                // Q Badge
+                                Container(
+                                  width: 21,
+                                  height: 21,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFFF1ECFF),
+                                        Color(0xFFE8E0FF),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(7),
+                                    border: Border.all(
+                                      color: const Color(0xFFE4DAFB),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Text(
+                                    'Q',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF896EE0),
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                // Question Text
+                                Expanded(
+                                  child: Text(
+                                    faq.q,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: isOpen
+                                          ? const Color(0xFF6542C5)
+                                          : const Color(0xFF39314F),
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                // + / - toggle button
+                                Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    gradient: isOpen
+                                        ? const LinearGradient(
+                                            colors: [
+                                              Color(0xFFA38AFF),
+                                              Color(0xFF7656DF),
+                                            ],
+                                          )
+                                        : const LinearGradient(
+                                            colors: [
+                                              Color(0xFFF2EDFF),
+                                              Color(0xFFEAE3FF),
+                                            ],
+                                          ),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: isOpen
+                                        ? null
+                                        : Border.all(
+                                            color: const Color(0xCCD8CFFA),
+                                            width: 1,
+                                          ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    isOpen ? '−' : '+',
+                                    style: TextStyle(
+                                      fontSize: isOpen ? 16 : 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: isOpen
+                                          ? Colors.white
+                                          : const Color(0xFF8065D9),
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Answer collapsible
+                        AnimatedCrossFade(
+                          firstChild: const SizedBox(width: double.infinity),
+                          secondChild: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 0, 15, 14),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // A Badge
+                                Container(
+                                  width: 19,
+                                  height: 19,
+                                  margin: const EdgeInsets.only(top: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEEE8FF),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Text(
+                                    'A',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF7958DF),
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    faq.a,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF827B98),
+                                      height: 1.7,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          crossFadeState: isOpen
+                              ? CrossFadeState.showSecond
+                              : CrossFadeState.showFirst,
+                          duration: const Duration(milliseconds: 250),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooter() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 5,
+            height: 5,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0xFF9B82EB),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x1F9B82EB),
+                  spreadRadius: 3,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(
+            '${BrandConfig.appName} · ${t.connection.faqFooter}',
+            style: const TextStyle(
+              fontSize: 10,
+              color: Color(0xFFAAA3B9),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

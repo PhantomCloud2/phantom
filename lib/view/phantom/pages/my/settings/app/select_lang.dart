@@ -91,26 +91,30 @@ class SelectLanguageDialog {
               : Theme.of(context).colorScheme.outlineVariant,
           width: isSelected ? 2 : 1,
         ),
-        color: isSelected
-            ? Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3)
-            : Colors.transparent,
       ),
-      child: RadioListTile<AppLocale>(
-        title: Text(
-          i18n.languageName(locale.languageCode),
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+      child: Material(
+        color: isSelected
+            ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: RadioListTile<AppLocale>(
+          title: Text(
+            i18n.languageName(locale.languageCode),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+          ),
+          value: locale,
+          groupValue: i18n.currentLocale,
+          activeColor: Theme.of(context).colorScheme.primary,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          onChanged: (AppLocale? newLanguage) async {
+            if (newLanguage != null) {
+              i18n.changeLanguage(newLanguage);
+            }
+          },
         ),
-        value: locale,
-        groupValue: i18n.currentLocale,
-        activeColor: Theme.of(context).colorScheme.primary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        onChanged: (AppLocale? newLanguage) async {
-          if (newLanguage != null) {
-            i18n.changeLanguage(newLanguage);
-          }
-        },
       ),
     );
   }

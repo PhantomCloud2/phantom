@@ -1,18 +1,20 @@
 # dart run flutter_launcher_icons -f flutter_launcher_icons-nano.yaml
 flutter_launcher_icons:
-  image_path: "assets/images/nano/app-logo.png"
+  image_path: "resources/icons/nano/icon.png"
 
   android: "launcher_icon"
   min_sdk_android: 21
+  adaptive_icon_background: "resources/icons/nano/adaptive-background.png"
+  adaptive_icon_foreground: "resources/icons/nano/adaptive-foreground.png"
 
   ios: true
   remove_alpha_channel_ios: true
 
   windows:
     generate: true
-    image_path: "assets/images/nano/app-logo.png"
+    image_path: "resources/icons/nano/icon.png"
     icon_size: 256
 
   macos:
     generate: true
-    image_path: "assets/images/nano/app-logo.png"
+    image_path: "resources/icons/nano/icon.png"

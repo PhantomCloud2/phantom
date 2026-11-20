@@ -22,7 +22,7 @@ class _TicketListPageState extends ConsumerState<TicketListPage> {
   List<Ticket> get _tickets => _controller.state.data ?? [];
   String? get _errorMessage => _controller.state.error == null
       ? null
-      : describeError(_controller.state.error);
+      : formatActionError(t.general.loadFailed, _controller.state.error);
 
   @override
   void initState() {
@@ -73,7 +73,7 @@ class _TicketListPageState extends ConsumerState<TicketListPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              t.general.loadFailed(error: _errorMessage!),
+              _errorMessage!,
               style: const TextStyle(color: Colors.red),
             ),
             const SizedBox(height: 16),
@@ -194,7 +194,7 @@ class _TicketListPageState extends ConsumerState<TicketListPage> {
                             ticket.isOpen
                                 ? (ticket.isReplied
                                       ? t.ticket.status.replied
-                                      : t.ticket.status.notReplied)
+                                      : t.ticket.status.waitingReply)
                                 : t.ticket.status.closed,
                             style: TextStyle(
                               color: ticket.isOpen

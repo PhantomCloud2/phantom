@@ -1,6 +1,5 @@
 import 'package:phantom/state/bootstrap.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
-import 'package:phantom/view/shared/presentation/errors.dart';
 import 'package:phantom/view/shared/presentation/links.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -46,10 +45,10 @@ class _SplashPageState extends ConsumerState<SplashPage> {
             ? '/onboarding'
             : '/home',
       );
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = t.splash.initErr(error: describeError(error));
+        _errorMessage = t.splash.initErr;
         _canEnterOfflineMode = bootstrap.state.canEnterOffline;
       });
     }
@@ -104,7 +103,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                 color: Colors.black,
                 shadows: [
                   Shadow(
-                    color: color.primary.withOpacity(0.2),
+                    color: color.primary.withValues(alpha: 0.2),
                     blurRadius: 5.0,
                   ),
                 ],

@@ -70,4 +70,18 @@ class InviteService {
       throw e.toAppException();
     }
   }
+
+  // 代理流量重置
+  Future<NyaResponse<Map<String, dynamic>>> resetTraffic() async {
+    try {
+      final response = await _http.post('/user/agent/resetTraffic');
+      final data = NyaResponse<Map<String, dynamic>>.fromJson(
+        response.data,
+        (data) => (data as Map<String, dynamic>),
+      );
+      return data;
+    } on DioException catch (e) {
+      throw e.toAppException();
+    }
+  }
 }

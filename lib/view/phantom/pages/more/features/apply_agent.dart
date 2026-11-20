@@ -3,6 +3,7 @@ import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/models/user.dart';
 import 'package:phantom/state/invites.dart';
 import 'package:phantom/state/providers.dart';
 
@@ -23,6 +24,8 @@ class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
   final int _count = AgentPolicy.requiredReferrals;
   final int _ratio = AgentPolicy.commissionPercent;
   final int _month = AgentPolicy.requiredMonths;
+  bool _isPendingReview = false;
+  bool _isPendingRenew = false;
 
   @override
   void initState() {
@@ -40,6 +43,22 @@ class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
     } catch (_) {
       /* Rendered from state. */
     }
+
+    try {
+      final list = await ref.read(ticketServiceProvider).getTicketList();
+      final hasPendingApply = list.data.any(
+        (t) => t.subject.contains('代理申请') && t.isOpen,
+      );
+      final hasPendingRenew = list.data.any(
+        (t) => t.subject.contains('代理续费') && t.isOpen,
+      );
+      if (mounted) {
+        setState(() {
+          _isPendingReview = hasPendingApply;
+          _isPendingRenew = hasPendingRenew;
+        });
+      }
+    } catch (_) {}
   }
 
   int get validInviteCount => _controller.validInviteCount;
@@ -68,7 +87,7 @@ class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
+                    color: color.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(icon, color: color, size: 20),
@@ -97,6 +116,7 @@ class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
     try {
       await _controller.applyForAgent();
       if (mounted) {
+        setState(() => _isPendingReview = true);
         showErrorDialog(
           context,
           message: t.applyAgent.applicationSubmitted,
@@ -108,12 +128,123 @@ class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
     }
   }
 
+  Future<void> _renewAgent() async {
+    try {
+      await _controller.renewAgent();
+      if (mounted) {
+        setState(() => _isPendingRenew = true);
+        showErrorDialog(
+          context,
+          message: t.applyAgent.renewSubmitted,
+          title: t.general.tips,
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorDialog(context, error: error);
+    }
+  }
+
+  Widget _buildActionButton(BuildContext context) {
+    final store = ref.watch(globalStoreProvider);
+    final user = store.userInfo;
+    final bool isAgent = user?.isAgent ?? false;
+    final bool canApplyCommissionType = user?.canApplyCommissionType ?? false;
+    final bool isExpired = user?.isExpiredAt() ?? false;
+
+    final bool canRenew = isMeet && isAgent && isExpired;
+    final bool canApply = isMeet && canApplyCommissionType;
+    final bool isAgentActive = isAgent && !isExpired;
+
+    if (canRenew) {
+      if (_isPendingRenew) {
+        return FilledButton.icon(
+          onPressed: null,
+          icon: const Icon(Icons.hourglass_top_rounded),
+          label: Text(t.applyAgent.progress.renewInReview),
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+          ),
+        );
+      }
+      return FilledButton.icon(
+        onPressed: !_isApplying ? _renewAgent : null,
+        icon: _isApplying
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.autorenew),
+        label: Text(t.applyAgent.renewButton),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+        ),
+      );
+    } else if (canApply) {
+      if (_isPendingReview) {
+        return FilledButton.icon(
+          onPressed: null,
+          icon: const Icon(Icons.hourglass_top_rounded),
+          label: Text(t.applyAgent.progress.inReview),
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+          ),
+        );
+      }
+      return FilledButton.icon(
+        onPressed: !_isApplying ? _applyAgent : null,
+        icon: _isApplying
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.business_center),
+        label: Text(t.applyAgent.applyButton),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+        ),
+      );
+    } else if (isAgentActive) {
+      return FilledButton.icon(
+        onPressed: null,
+        icon: const Icon(Icons.check_circle),
+        label: Text(t.applyAgent.agentActive),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+        ),
+      );
+    } else if (user != null && !isAgent && !canApplyCommissionType) {
+      return FilledButton.icon(
+        onPressed: null,
+        icon: const Icon(Icons.block),
+        label: Text(t.applyAgent.commissionTypeNotEligible),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+        ),
+      );
+    } else {
+      return FilledButton.icon(
+        onPressed: null,
+        icon: const Icon(Icons.report_gmailerrorred),
+        label: Text(t.applyAgent.notMeetCondition),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(inviteControllerProvider);
     final theme = Theme.of(context);
     final store = ref.watch(globalStoreProvider);
     final colorScheme = theme.colorScheme;
+    final user = store.userInfo;
+    final isAgent = user?.isAgent ?? false;
+    final canApplyCommissionType = user?.canApplyCommissionType ?? false;
+    final isExpired = user?.isExpiredAt() ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -160,7 +291,7 @@ class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
                           borderRadius: BorderRadius.circular(50),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.green.withOpacity(0.15), // 阴影颜色
+                              color: Colors.green.withValues(alpha: 0.15), // 阴影颜色
                               spreadRadius: 0.3, // 扩散半径
                               blurRadius: 20, // 模糊半径
                             ),
@@ -177,7 +308,7 @@ class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
                       ),
                       const SizedBox(height: 32),
                       Text(
-                        store.isAgent
+                        isAgent
                             ? t.applyAgent.becomeAgent
                             : t.applyAgent.pageTitle,
                         style: theme.textTheme.headlineMedium?.copyWith(
@@ -194,38 +325,7 @@ class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 14),
-                      if (!store.isAgent)
-                        isMeet
-                            ? FilledButton.icon(
-                                onPressed: !_isApplying ? _applyAgent : null,
-                                icon: _isApplying
-                                    ? const SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(Icons.business_center),
-                                label: Text(t.applyAgent.applyButton),
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 32,
-                                    vertical: 16,
-                                  ),
-                                ),
-                              )
-                            : FilledButton.icon(
-                                onPressed: null,
-                                icon: const Icon(Icons.report_gmailerrorred),
-                                label: Text(t.applyAgent.notMeetCondition),
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 32,
-                                    vertical: 16,
-                                  ),
-                                ),
-                              ),
+                      _buildActionButton(context),
                       const SizedBox(height: 14),
                       // 条件卡片
                       _buildCard(
@@ -253,26 +353,49 @@ class _ApplyAgentPageState extends ConsumerState<ApplyAgentPage> {
                                 ),
                               ],
                             ),
-                            if (isMeet || store.isAgent)
-                              const SizedBox()
-                            else
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.block,
-                                    size: 16,
-                                    color: Colors.red,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      t.applyAgent.requirements.condition(
-                                        validInviteCount: validInviteCount,
-                                        x: _count - validInviteCount,
+                            if (user != null &&
+                                !isAgent &&
+                                !canApplyCommissionType)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.block,
+                                      size: 16,
+                                      color: Colors.red,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        t.applyAgent.commissionTypeNotEligible,
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
+                              )
+                            else if (!isMeet && (!isAgent || isExpired))
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.block,
+                                      size: 16,
+                                      color: Colors.red,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        t.applyAgent.requirements.condition(
+                                          validInviteCount: validInviteCount,
+                                          x: (_count - validInviteCount)
+                                              .clamp(0, _count),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                           ],
                         ),

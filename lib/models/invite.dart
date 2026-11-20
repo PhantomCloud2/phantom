@@ -52,6 +52,9 @@ class InviteCodeRes {
   /// 有效推荐人数 (stat[5]，带安全边界守卫)
   int get validReferralCount => stat.validReferralCount;
 
+  /// 本月提现次数 (stat[6]，带安全边界守卫)
+  int get monthlyWithdrawCount => stat.monthlyWithdrawCount;
+
   factory InviteCodeRes.fromJson(Map<String, dynamic> json) =>
       _$InviteCodeResFromJson(json);
 
@@ -71,6 +74,9 @@ extension InviteStatExtension on List<int> {
 
   /// 有效推荐人数（已消费人数，stat[5]，带安全边界守卫）
   int get validReferralCount => length > 5 ? this[5] : 0;
+
+  /// 本月提现次数 (stat[6]，带安全边界守卫)
+  int get monthlyWithdrawCount => length > 6 ? this[6] : 0;
 }
 
 @JsonSerializable()

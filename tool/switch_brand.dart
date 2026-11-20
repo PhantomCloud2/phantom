@@ -31,13 +31,7 @@ void main(List<String> args) async {
   final brandTitle = isNano ? 'Nano' : 'Phantom';
   stdout.writeln('正在切换原生平台配置与资产至: $brandTitle ...');
 
-  // 1. 同步 macOS AppIcon 图标集与应用信息 (包名与应用名)
-  final macosSrc = Directory('macos/brands/$targetBrand/AppIcon.appiconset');
-  final macosDst = Directory('macos/Runner/Assets.xcassets/AppIcon.appiconset');
-  if (await macosSrc.exists()) {
-    await _copyDirectory(macosSrc, macosDst);
-    stdout.writeln('  [macOS] 已同步 AppIcon.appiconset -> ${macosDst.path}');
-  }
+  // 1. 同步 macOS 应用信息与图标选择 (AppInfo.xcconfig 动态指向 AppIcon-$targetBrand)
   final macosAppInfoSrc = File('macos/brands/$targetBrand/AppInfo.xcconfig');
   final macosAppInfoDst = File('macos/Runner/Configs/AppInfo.xcconfig');
   if (await macosAppInfoSrc.exists() && await macosAppInfoDst.parent.exists()) {
@@ -45,7 +39,7 @@ void main(List<String> args) async {
     try {
       await copied.setLastModified(DateTime.now());
     } catch (_) {}
-    stdout.writeln('  [macOS] 已同步 AppInfo.xcconfig -> ${macosAppInfoDst.path}');
+    stdout.writeln('  [macOS] 已同步 AppInfo.xcconfig (动态指向 AppIcon-$targetBrand) -> ${macosAppInfoDst.path}');
   }
 
   // 同步更新 macOS ephemeral/.app_filename 防止 flutter run 读取到旧品牌包名
@@ -65,40 +59,18 @@ void main(List<String> args) async {
     }
   }
 
-  // 2. 同步 Windows 可执行程序 exe 图标、CMake 程序名与 Runner.rc 元数据
-  final winIcoSrc = File('assets/images/$targetBrand/app-logo.ico');
-  final winIcoDst = File('windows/runner/resources/app_icon.ico');
-  if (await winIcoSrc.exists() && await winIcoDst.parent.exists()) {
-    final copied = await winIcoSrc.copy(winIcoDst.path);
-    try {
-      await copied.setLastModified(DateTime.now());
-    } catch (_) {}
-    stdout.writeln('  [Windows] 已同步 app_icon.ico -> ${winIcoDst.path}');
-  }
+  // 2. 设置 Windows 目标程序名与品牌宏 (Runner.rc 自动动态绑定独立图标 app_icon_$targetBrand.ico 与产品元数据)
   final winBrandCmake = File('windows/brand.cmake');
   if (await winBrandCmake.parent.exists()) {
     await winBrandCmake.writeAsString('set(BINARY_NAME "$targetBrand")\n');
-    stdout.writeln('  [Windows] 已设置可执行程序名为: $targetBrand.exe');
-  }
-  final winRcSrc = File('windows/brands/$targetBrand/Runner.rc');
-  final winRcDst = File('windows/runner/Runner.rc');
-  if (await winRcSrc.exists() && await winRcDst.parent.exists()) {
-    final copied = await winRcSrc.copy(winRcDst.path);
-    try {
-      await copied.setLastModified(DateTime.now());
-    } catch (_) {}
-    stdout.writeln('  [Windows] 已同步 Runner.rc -> ${winRcDst.path}');
+    stdout.writeln('  [Windows] 已设置程序名: $targetBrand.exe (Runner.rc 自动映射 app_icon_$targetBrand.ico，零文件覆盖)');
   }
 
-  // 3. 同步 Android 启动器图标与系统通知栏图标
-  final androidSrc = Directory('android/brands/$targetBrand/res');
-  final androidDst = Directory('android/app/src/main/res');
-  if (await androidSrc.exists() && await androidDst.exists()) {
-    await _copyDirectory(androidSrc, androidDst);
-    stdout.writeln('  [Android] 已同步 mipmap/drawable 图标 -> ${androidDst.path}');
-  }
+  // 3. Android 原生完全采用官方同级 Flavor 机制 (src/nano 与 src/phantom)
+  // 编译时由 Gradle 自动基于 --flavor 合并，无需暴力覆写 src/main/res
+  stdout.writeln('  [Android] 原生 Flavor (src/$targetBrand) 天然生效，无需覆写 main/res');
 
-  // 4. 同步 iOS 基础配置 (Bundle ID / 显示名) 与 AppIcon
+  // 4. 同步 iOS 基础配置 (Bundle ID / 显示名 / 动态指向 AppIcon-$targetBrand)
   final iosConfigSrc = File('ios/brands/$targetBrand/Base.xcconfig');
   final iosConfigDst = File('ios/Base.xcconfig');
   if (await iosConfigSrc.exists() && await iosConfigDst.parent.exists()) {
@@ -106,13 +78,7 @@ void main(List<String> args) async {
     try {
       await copied.setLastModified(DateTime.now());
     } catch (_) {}
-    stdout.writeln('  [iOS] 已同步 Base.xcconfig -> ${iosConfigDst.path}');
-  }
-  final iosIconSrc = Directory('ios/brands/$targetBrand/AppIcon.appiconset');
-  final iosIconDst = Directory('ios/Runner/Assets.xcassets/AppIcon.appiconset');
-  if (await iosIconSrc.exists()) {
-    await _copyDirectory(iosIconSrc, iosIconDst);
-    stdout.writeln('  [iOS] 已同步 AppIcon.appiconset -> ${iosIconDst.path}');
+    stdout.writeln('  [iOS] 已同步 Base.xcconfig (动态指向 AppIcon-$targetBrand) -> ${iosConfigDst.path}');
   }
 
   stdout.writeln('''
@@ -124,19 +90,3 @@ void main(List<String> args) async {
 ''');
 }
 
-Future<void> _copyDirectory(Directory source, Directory destination) async {
-  if (!await destination.exists()) {
-    await destination.create(recursive: true);
-  }
-  await for (final entity in source.list(recursive: false)) {
-    final destPath = '${destination.path}/${entity.uri.pathSegments.where((s) => s.isNotEmpty).last}';
-    if (entity is Directory) {
-      await _copyDirectory(entity, Directory(destPath));
-    } else if (entity is File) {
-      final copied = await entity.copy(destPath);
-      try {
-        await copied.setLastModified(DateTime.now());
-      } catch (_) {}
-    }
-  }
-}

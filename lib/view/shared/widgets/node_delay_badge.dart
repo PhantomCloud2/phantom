@@ -12,9 +12,14 @@ class NodeDelayBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = getDelayColor(delay);
-    final isTimeout = delay > maxDelay || delay == 0;
-    final displayDelay = fakeDelay(delay);
+    final info = resolveDelay(delay);
+    final color = getDelayColorForLevel(info.level);
+    final iconData = switch (info.level) {
+      DelayLevel.timeout => Icons.signal_wifi_off,
+      DelayLevel.slow => Icons.network_wifi_2_bar,
+      DelayLevel.medium => Icons.network_wifi_3_bar,
+      DelayLevel.good => Icons.signal_wifi_4_bar,
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -27,17 +32,13 @@ class NodeDelayBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isTimeout
-                ? Icons.signal_wifi_off
-                : displayDelay > 120
-                ? Icons.network_wifi_3_bar
-                : Icons.signal_wifi_4_bar,
+            iconData,
             size: 14,
             color: color,
           ),
           const SizedBox(width: 4),
           Text(
-            getDelayText(delay),
+            formatDelayText(info),
             style: theme.textTheme.bodySmall?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,

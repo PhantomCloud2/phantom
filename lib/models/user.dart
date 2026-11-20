@@ -28,6 +28,8 @@ class UserInfo {
   final int? commissionRate;
   @JsonKey(name: 'commission_type')
   final int? commissionType;
+  @JsonKey(name: 'reset_traffic_times')
+  final int? resetTrafficTimes;
   @JsonKey(name: 'telegram_id')
   final int? telegramId;
   final String uuid;
@@ -49,6 +51,7 @@ class UserInfo {
     this.discount,
     this.commissionRate,
     this.commissionType,
+    this.resetTrafficTimes,
     this.telegramId,
     required this.uuid,
     required this.avatarUrl,
@@ -56,6 +59,21 @@ class UserInfo {
 
   factory UserInfo.fromJson(dynamic json) => _$UserInfoFromJson(json);
   Map<String, dynamic> toJson() => _$UserInfoToJson(this);
+}
+
+extension UserAgentStatusExtension on UserInfo {
+  bool get isAgent => commissionType == 1;
+
+  /// 仅默认系统返利规则 (`commission_type == 0`) 允许申请代理
+  bool get canApplyCommissionType => (commissionType ?? 0) == 0;
+
+  /// `expired_at == null` 代表一次性永久套餐；`expired_at <= 0` 或早于当前时间视为已过期
+  bool isExpiredAt([DateTime? now]) {
+    final exp = expiredAt;
+    if (exp == null) return false;
+    final nowMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    return exp <= 0 || exp * 1000 <= nowMs;
+  }
 }
 
 @JsonSerializable()
@@ -157,9 +175,13 @@ class CheckStatus {
   @JsonKey(name: 'last_checkin_at')
   final int lastCheckinAt;
   @JsonKey(name: 'next_reward_gb')
-  final int nextRewardGb;
+  final double nextRewardGb;
   @JsonKey(name: 'next_reward_traffic')
   final String nextRewardTraffic;
+  @JsonKey(name: 'total_traffic')
+  final String? totalTraffic;
+  @JsonKey(name: 'checkin_traffic')
+  final String? checkinTraffic;
 
   CheckStatus({
     required this.canCheckin,
@@ -167,6 +189,8 @@ class CheckStatus {
     required this.lastCheckinAt,
     required this.nextRewardGb,
     required this.nextRewardTraffic,
+    this.totalTraffic,
+    this.checkinTraffic,
   });
 
   factory CheckStatus.fromJson(Map<String, dynamic> json) =>
@@ -183,12 +207,15 @@ class CheckIn {
   final String rewardTraffic; // 奖励流量
   @JsonKey(name: 'total_traffic')
   final String totalTraffic; // 总流量
+  @JsonKey(name: 'checkin_traffic')
+  final String? checkinTraffic; // 签到累计流量
   final String message; // 签到消息
 
   CheckIn({
     required this.checkinDays,
     required this.rewardTraffic,
     required this.totalTraffic,
+    this.checkinTraffic,
     required this.message,
   });
 

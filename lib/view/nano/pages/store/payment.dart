@@ -1,0 +1,1133 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/models/order.dart';
+import 'package:phantom/models/plan.dart';
+import 'package:phantom/state/commerce.dart';
+import 'package:phantom/state/providers.dart';
+import 'package:phantom/utils/platform_utils.dart';
+import 'package:phantom/view/nano/pages/store/widget/store_split_layout.dart';
+import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
+import 'package:phantom/view/shared/presentation/errors.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// Nano 订购中心收银台（第三步：支付与提交）
+/// 高性能局部刷新倒计时，深度自适应桌面端与移动端，动态计算真实折扣
+class NanoPaymentPage extends ConsumerStatefulWidget {
+  final String tradeNo;
+  final Plan? plan;
+  final String? cycleLabel;
+  final double? basePrice;
+  final double? dedAmount;
+  final double? couponDiscount;
+  final double? feeAmount;
+  final double? totalAmount;
+
+  const NanoPaymentPage({
+    super.key,
+    required this.tradeNo,
+    this.plan,
+    this.cycleLabel,
+    this.basePrice,
+    this.dedAmount,
+    this.couponDiscount,
+    this.feeAmount,
+    this.totalAmount,
+  });
+
+  @override
+  ConsumerState<NanoPaymentPage> createState() => _NanoPaymentPageState();
+}
+
+class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
+  PaymentController get _controller =>
+      ref.read(paymentControllerProvider(widget.tradeNo));
+  PaymentState get _payment => _controller.state;
+  bool get _isLoading => _payment.loading || _payment.submitting;
+
+  // 使用 ValueNotifier 实现倒计时高性能局部刷新，防止每秒触发整页重构
+  late final ValueNotifier<int> _countdownNotifier;
+  Timer? _countdownTimer;
+  String _selectedMethodId = 'alipay';
+  bool _showFeeTip = false;
+
+  ProviderSubscription<PaymentState>? _subscription;
+  bool _navigated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _countdownNotifier = ValueNotifier<int>(900); // 15:00
+
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_countdownNotifier.value > 0) {
+        _countdownNotifier.value--;
+      } else {
+        timer.cancel();
+      }
+    });
+
+    _subscription = ref.listenManual(
+      paymentControllerProvider(widget.tradeNo)
+          .select((controller) => controller.state),
+      (previous, next) {
+        if (!mounted || _navigated || next.order == null || next.order!.isPending) {
+          return;
+        }
+        _navigated = true;
+        _showSuccessSheet();
+      },
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _controller.initialize();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    _countdownNotifier.dispose();
+    _subscription?.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(paymentControllerProvider(widget.tradeNo));
+
+    final currencySymbol = ref.watch(
+      globalStoreProvider.select((s) => s.uC?.currencySymbol),
+    );
+    final cs = (currencySymbol != null && currencySymbol.isNotEmpty) ? currencySymbol : '¥';
+
+    final currentOrder = _payment.order;
+    final plan = widget.plan ?? currentOrder?.plan ?? NanoPlanMeta.mockPlans[1];
+    final meta = NanoPlanMeta.fromPlan(plan);
+    final String cycle = widget.cycleLabel ??
+        (currentOrder != null
+            ? NanoPeriodHelper.getLabel(currentOrder.period)
+            : t.store.billingPeriods.year);
+    final isYear = cycle == t.store.billingPeriods.year ||
+        cycle == '年付' ||
+        cycle == 'year' ||
+        (currentOrder != null && currentOrder.period == 'year_price');
+
+    // 动态计算手续费与费率显示（100% 依据选中的支付渠道实时联动）
+    final feePercentStr = _payment.selected?.handlingFeePercent;
+    final double? parsedPercent = (feePercentStr != null && double.tryParse(feePercentStr) != null)
+        ? double.parse(feePercentStr)
+        : null;
+    final double feePercentVal = parsedPercent ?? (NanoPlanMeta.isMockPlan(meta.id) ? 3.0 : 0.0);
+    final String feePercentText = feePercentVal > 0
+        ? (feePercentVal.truncateToDouble() == feePercentVal
+            ? '${feePercentVal.toInt()}%'
+            : '${feePercentVal.toStringAsFixed(1)}%')
+        : '0%';
+
+    // 基础订单金额：优先使用服务端真实订单金额，其次按规格与折扣计算
+    final double orderBase = currentOrder != null
+        ? currentOrder.amountInYuan
+        : (((widget.basePrice ?? (widget.totalAmount ?? (isYear ? meta.yearPrice : meta.monthPrice))) -
+            (widget.dedAmount ?? 0.0) -
+            (widget.couponDiscount ?? 0.0)).clamp(0.0, double.infinity));
+
+    final double fixedFeeInYuan = ((_payment.selected?.handlingFeeFixed ?? 0.0) / 100.0);
+
+    // 真实手续费：依据已选渠道的 feeInCents 实时动态联动
+    final double fee = _payment.feeInCents > 0
+        ? (_payment.feeInCents / 100.0)
+        : (currentOrder?.handlingAmount != null && currentOrder!.handlingAmount! > 0
+            ? (currentOrder.handlingAmount! / 100.0)
+            : (((orderBase * (feePercentVal / 100.0) * 100).round() / 100.0) + fixedFeeInYuan));
+
+    final double total = orderBase + fee;
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: NanoStoreTheme.pageBackground,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leading: TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.only(left: 12),
+              alignment: Alignment.centerLeft,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              t.store.cashier.backToOrder,
+              maxLines: 1,
+              softWrap: false,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: NanoStoreTheme.primaryDeep,
+              ),
+            ),
+          ),
+          leadingWidth: 105,
+          title: NanoGradientText(
+            t.store.cashier.title,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          actions: [
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Text(
+                  t.store.steps.step3,
+                  style: const TextStyle(fontSize: 12, color: NanoStoreTheme.textSub),
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final isDesktop = PlatformUtils.isDesktop || constraints.maxWidth >= 540;
+            final payButton = _buildPayButton(meta, cycle, total, cs);
+
+            // PC 宽屏（内容区 ≥ 640px）：横跨双栏的顶部倒计时通知，
+            // 左侧订单摘要 / 支付方式，右侧费用明细，支付按钮固定在右栏底部
+            if (nanoStoreUseSplit(constraints.maxWidth)) {
+              return NanoStoreSplitLayout(
+                availableWidth: constraints.maxWidth,
+                bottomPadding: 36,
+                header: _buildCountdownBanner(isSplit: true),
+                left: [
+                  _buildOrderSummaryCard(meta, cycle),
+                  _buildPaymentMethodsCard(),
+                ],
+                right: [_buildFeeCard(meta, cycle, total, fee, feePercentText, cs)],
+                footer: payButton,
+              );
+            }
+
+            // 移动端 / 窄窗口：竖排单列
+            return Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth >= 500 ? 460.0 : 440.0,
+                ),
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, isDesktop ? 36 : 28),
+                  children: [
+                    _buildCountdownBanner(),
+                    _buildOrderSummaryCard(meta, cycle),
+                    _buildPaymentMethodsCard(),
+                    _buildFeeCard(meta, cycle, total, fee, feePercentText, cs),
+                    const SizedBox(height: 18),
+                    payButton,
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// 倒计时与订单号横幅（采用局部刷新机制，不重绘页面其他组件）
+  Widget _buildCountdownBanner({bool isSplit = false}) {
+    return Container(
+      margin: isSplit ? const EdgeInsets.only(bottom: 4) : const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            NanoStoreTheme.primarySoft,
+            Color(0x298E65F7), // rgba(142,101,247, 0.16)
+          ],
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.access_time_rounded,
+                size: 15,
+                color: NanoStoreTheme.primaryDeep,
+              ),
+              const SizedBox(width: 6),
+              ValueListenableBuilder<int>(
+                valueListenable: _countdownNotifier,
+                builder: (context, seconds, _) {
+                  final text = seconds <= 0
+                      ? t.store.cashier.expired
+                      : '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+                  return RichText(
+                    text: TextSpan(
+                      style: const TextStyle(fontSize: 13, color: NanoStoreTheme.text),
+                      children: [
+                        TextSpan(text: t.store.cashier.payWithinPrefix),
+                        TextSpan(
+                          text: text,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: NanoStoreTheme.primaryDeep,
+                          ),
+                        ),
+                        TextSpan(text: t.store.cashier.payWithinSuffix),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              t.store.cashier.tradeNo(tradeNo: widget.tradeNo),
+              textAlign: TextAlign.end,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                color: NanoStoreTheme.textSub,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 订单摘要
+  Widget _buildOrderSummaryCard(NanoPlanMeta meta, String cycle) {
+    final currentOrder = _payment.order;
+    final itemDesc = NanoPeriodHelper.getOrderDescription(currentOrder?.period ?? cycle);
+    final title = meta.name.endsWith('套餐') || meta.name.toLowerCase().endsWith('plan')
+        ? meta.name
+        : t.store.orderConfirm.planSuffix(name: meta.name);
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: NanoStoreTheme.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    NanoPlanIconCard(
+                      iconChar: meta.iconChar,
+                      size: 28,
+                      iconSize: 14,
+                      borderRadius: 9,
+                      isSelected: true,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: NanoStoreTheme.text,
+                            ),
+                          ),
+                          Text(
+                            itemDesc,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: NanoStoreTheme.textSub,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildOrderStatusChip(currentOrder),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: NanoStoreTheme.primaryLine),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildParamBox('${meta.trafficGB}GB', t.store.card.trafficMonthly),
+              ),
+              Expanded(
+                child: _buildParamBox(t.store.card.devicesCount(n: meta.devices), t.store.card.onlineDevices),
+              ),
+              Expanded(
+                child: _buildParamBox(meta.speedText, t.store.card.maxSpeed),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOrderStatusChip(Order? order) {
+    if (order == null || order.isPending) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: NanoStoreTheme.redBg,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          t.store.cashier.statusPending,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: NanoStoreTheme.red,
+          ),
+        ),
+      );
+    } else if (order.isProcessing) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: NanoStoreTheme.primarySoft,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          t.store.cashier.statusProcessing,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: NanoStoreTheme.primaryDeep,
+          ),
+        ),
+      );
+    } else if (order.isCompleted) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE8F7F0),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          t.store.cashier.statusCompleted,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: NanoStoreTheme.green,
+          ),
+        ),
+      );
+    } else {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          order.isCancelled ? t.store.cashier.statusCancelled : t.store.cashier.statusHandling,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: NanoStoreTheme.textSub,
+          ),
+        ),
+      );
+    }
+  }
+
+  Widget _buildParamBox(String val, String label) {
+    return Column(
+      children: [
+        Text(
+          val,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: NanoStoreTheme.text,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: NanoStoreTheme.textSub),
+        ),
+      ],
+    );
+  }
+
+  /// 费用明细卡片（真实反映年付折扣与实付金额）
+  Widget _buildFeeCard(
+    NanoPlanMeta meta,
+    String cycle,
+    double total,
+    double fee,
+    String feePercentText,
+    String cs,
+  ) {
+    final currentOrder = _payment.order;
+    final isYear = cycle == t.store.billingPeriods.year ||
+        cycle == '年付' ||
+        cycle == 'year' ||
+        (currentOrder != null && currentOrder.period == 'year_price');
+    final double base = currentOrder != null
+        ? currentOrder.amountInYuan
+        : (widget.basePrice ?? (isYear ? meta.yearPrice : meta.monthPrice));
+    final double ded = currentOrder?.surplusAmount != null
+        ? ((double.tryParse(currentOrder!.surplusAmount.toString()) ?? 0.0) / 100.0)
+        : (widget.dedAmount ?? 0.0);
+    final double cp = currentOrder?.discountAmount != null
+        ? ((currentOrder!.discountAmount ?? 0) / 100.0)
+        : (widget.couponDiscount ?? 0.0);
+
+    final save = meta.yearlySavings;
+    final discountChip = meta.discountChipLabel;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: NanoStoreTheme.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t.store.cashier.feeDetails,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: NanoStoreTheme.text,
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          if (isYear) ...[
+            _buildBillRow(
+              t.store.bill.originalPriceYear,
+              '$cs${(meta.monthPrice * 12).toStringAsFixed(2)}',
+              isStrikethrough: save > 0,
+            ),
+            if (save > 0 && discountChip != null)
+              _buildBillRow(
+                t.store.bill.yearDiscount,
+                '-$cs${save.toStringAsFixed(2)}',
+                prefixChip: discountChip,
+              ),
+            _buildBillRow(
+              t.store.bill.discountPrice,
+              '$cs${meta.yearPrice.toStringAsFixed(2)}',
+              isHighlight: true,
+            ),
+          ] else ...[
+            _buildBillRow(t.store.bill.goodsAmount, '$cs${base.toStringAsFixed(2)}'),
+          ],
+
+          if (ded > 0)
+            _buildBillRow(t.store.bill.planDeduct, '-$cs${ded.toStringAsFixed(2)}', isGreen: true),
+
+          if (cp > 0)
+            _buildBillRow(t.store.bill.couponDeduct, '-$cs${cp.toStringAsFixed(2)}', isGreen: true),
+
+          // 支付手续费行（带解释问号）
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      fee > 0
+                          ? t.store.cashier.payFee(percent: feePercentText)
+                          : t.store.cashier.payFeeFree,
+                      style: const TextStyle(fontSize: 13, color: NanoStoreTheme.textSub),
+                    ),
+                    const SizedBox(width: 4),
+                    InkWell(
+                      onTap: () => setState(() => _showFeeTip = !_showFeeTip),
+                      child: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: NanoStoreTheme.textMute, width: 1),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          '?',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: NanoStoreTheme.textMute,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  '$cs${fee.toStringAsFixed(2)}',
+                  style: const TextStyle(fontSize: 13, color: NanoStoreTheme.textSub),
+                ),
+              ],
+            ),
+          ),
+
+          if (_showFeeTip)
+            Container(
+              margin: const EdgeInsets.only(top: 2, bottom: 4),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: NanoStoreTheme.primarySoft,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                t.store.cashier.feeNotice,
+                style: const TextStyle(fontSize: 12, color: NanoStoreTheme.textSub),
+              ),
+            ),
+
+          const Divider(height: 16, color: NanoStoreTheme.primaryLine),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                t.store.bill.actualPay,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: NanoStoreTheme.text,
+                ),
+              ),
+              Text(
+                '$cs${total.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: NanoStoreTheme.primaryDeep,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBillRow(
+    String label,
+    String value, {
+    bool isStrikethrough = false,
+    bool isHighlight = false,
+    bool isGreen = false,
+    String? prefixChip,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: NanoStoreTheme.textSub),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (prefixChip != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: NanoStoreTheme.redBg,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    prefixChip,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: NanoStoreTheme.red,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isHighlight ? FontWeight.w600 : FontWeight.normal,
+                  color: isGreen
+                      ? NanoStoreTheme.green
+                      : (isHighlight ? NanoStoreTheme.text : NanoStoreTheme.textSub),
+                  decoration: isStrikethrough ? TextDecoration.lineThrough : null,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 选择支付方式
+  Widget _buildPaymentMethodsCard() {
+    final mockMethods = [
+      {'id': 'alipay', 'name': t.store.cashier.alipay, 'color': const Color(0xFF1677FF), 'char': '支', 'note': t.store.cashier.recommended},
+      {'id': 'wechat', 'name': t.store.cashier.wechat, 'color': const Color(0xFF07C160), 'char': '微', 'note': ''},
+      {'id': 'union', 'name': t.store.cashier.union, 'color': const Color(0xFFD6403F), 'char': '银', 'note': ''},
+    ];
+
+    final apiMethods = _payment.methods;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: NanoStoreTheme.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t.store.cashier.selectPayMethod,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: NanoStoreTheme.text,
+            ),
+          ),
+          const SizedBox(height: 4),
+
+          if (apiMethods.isNotEmpty)
+            ...apiMethods.map((m) {
+              final isSel = _payment.selected?.id == m.id;
+              final name = m.name;
+              final paymentType = m.payment.toLowerCase();
+
+              Color color;
+              String char;
+              if (name.contains('支付宝') || paymentType.contains('alipay')) {
+                color = const Color(0xFF1677FF);
+                char = '支';
+              } else if (name.contains('微信') || paymentType.contains('wechat') || paymentType.contains('wxpay')) {
+                color = const Color(0xFF07C160);
+                char = '微';
+              } else if (name.contains('银联') || name.contains('银行') || paymentType.contains('union')) {
+                color = const Color(0xFFD6403F);
+                char = '银';
+              } else if (name.contains('余额') || paymentType.contains('balance')) {
+                color = const Color(0xFF722ED1);
+                char = '余';
+              } else if (name.contains('USDT') || name.contains('币') || paymentType.contains('crypto')) {
+                color = const Color(0xFF13C2C2);
+                char = '币';
+              } else if (name.contains('卡') || paymentType.contains('stripe')) {
+                color = const Color(0xFF2F54EB);
+                char = '卡';
+              } else {
+                color = const Color(0xFF8A5AF6);
+                char = name.isNotEmpty ? name.characters.first : '付';
+              }
+
+              String note = '';
+              if (name.contains('支付宝') || paymentType.contains('alipay')) {
+                note = t.store.cashier.recommended;
+              } else {
+                final feeVal = double.tryParse(m.handlingFeePercent ?? '');
+                if (feeVal != null && feeVal == 0 && (m.handlingFeeFixed == null || m.handlingFeeFixed == 0)) {
+                  note = t.store.cashier.freeFee;
+                }
+              }
+
+              return _buildPaymentOptionItem(
+                name: m.name,
+                char: char,
+                color: color,
+                note: note,
+                isSelected: isSel,
+                onTap: () => _controller.selectMethod(m),
+              );
+            })
+          else
+            ...mockMethods.map((m) {
+              final isSel = _selectedMethodId == m['id'];
+              return _buildPaymentOptionItem(
+                name: m['name'] as String,
+                char: m['char'] as String,
+                color: m['color'] as Color,
+                note: m['note'] as String,
+                isSelected: isSel,
+                onTap: () => setState(() => _selectedMethodId = m['id'] as String),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentOptionItem({
+    required String name,
+    required String char,
+    required Color color,
+    required String note,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      decoration: BoxDecoration(
+        color: isSelected ? NanoStoreTheme.primarySoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isSelected ? NanoStoreTheme.primary : NanoStoreTheme.primaryLine,
+          width: 1.5,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSelected
+                              ? NanoStoreTheme.primary
+                              : NanoStoreTheme.primaryLine,
+                          width: isSelected ? 5 : 2,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        char,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: NanoStoreTheme.text,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (note.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Text(
+                  note,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: NanoStoreTheme.textSub,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 底部提交支付按钮
+  Widget _buildPayButton(NanoPlanMeta meta, String cycle, double total, String cs) {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: NanoStoreTheme.btnGradient,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [
+            BoxShadow(
+              color: NanoStoreTheme.primary.withValues(alpha: 0.28),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          onPressed: _isLoading ? null : () => _submitPayment(meta, cycle, total, cs),
+          child: _isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                )
+              : Text(
+                  t.store.cashier.submitPay(
+                    amount: '$cs${total.toStringAsFixed(2)}',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submitPayment(NanoPlanMeta meta, String cycle, double total, String cs) async {
+    showNanoSnackBar(context, t.store.cashier.submittingRedirect);
+
+    try {
+      if (_payment.methods.isNotEmpty && _payment.canPay) {
+        final uri = await _controller.checkout();
+        if (uri != null) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+          return;
+        }
+      }
+
+      if (NanoPlanMeta.isMockPlan(meta.id)) {
+        await Future.delayed(const Duration(milliseconds: 600));
+        if (!mounted) return;
+        _showSuccessSheet(meta, cycle, total, cs);
+      }
+    } catch (e) {
+      if (mounted) {
+        if (NanoPlanMeta.isMockPlan(meta.id)) {
+          _showSuccessSheet(meta, cycle, total, cs);
+        } else {
+          showNanoSnackBar(context, describeError(e), isError: true);
+        }
+      }
+    }
+  }
+
+  /// 支付成功弹层（对齐原型 #ok）
+  void _showSuccessSheet([NanoPlanMeta? meta, String? cycle, double? total, String? cs]) {
+    _countdownTimer?.cancel();
+
+    final activePlan = meta ?? NanoPlanMeta.fromPlan(widget.plan ?? NanoPlanMeta.mockPlans[1]);
+    final cycleText = cycle ?? widget.cycleLabel ?? t.store.billingPeriods.year;
+    final payTotal = total ?? widget.totalAmount ?? activePlan.yearPrice;
+    final sign = cs ?? '¥';
+
+    showModalBottomSheet(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        String methodName = t.store.cashier.alipay;
+        if (_payment.selected != null) {
+          methodName = _payment.selected!.name;
+        } else if (_selectedMethodId == 'wechat') {
+          methodName = t.store.cashier.wechat;
+        } else if (_selectedMethodId == 'union') {
+          methodName = t.store.cashier.union;
+        }
+
+        return Container(
+          constraints: const BoxConstraints(maxWidth: 440),
+          decoration: const BoxDecoration(
+            color: NanoStoreTheme.card,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: const BoxDecoration(
+                  gradient: NanoStoreTheme.btnGradient,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const Text(
+                  '✓',
+                  style: TextStyle(
+                    fontSize: 28,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                t.store.cashier.paySuccess,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: NanoStoreTheme.text,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: NanoStoreTheme.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.store.cashier.orderNoLabel(tradeNo: widget.tradeNo),
+                      style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      t.store.cashier.orderedPlan(name: activePlan.name, cycle: cycleText),
+                      style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      t.store.cashier.payMethodLabel(method: methodName),
+                      style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                    ),
+                    const SizedBox(height: 4),
+                    RichText(
+                      text: TextSpan(
+                        style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                        children: [
+                          TextSpan(text: t.store.cashier.actualPaidLabel),
+                          TextSpan(
+                            text: '$sign${payTotal.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: NanoStoreTheme.text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: NanoStoreTheme.btnGradient,
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: [
+                      BoxShadow(
+                        color: NanoStoreTheme.primary.withValues(alpha: 0.25),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      context.go('/store');
+                    },
+                    child: Text(
+                      t.store.cashier.backToStore,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

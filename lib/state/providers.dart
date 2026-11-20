@@ -11,6 +11,7 @@ import 'package:phantom/state/session.dart';
 import 'package:phantom/state/settings.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/services/apis/auth.dart';
+import 'package:phantom/services/apis/device.dart';
 import 'package:phantom/services/apis/index.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/services/apis/order.dart';
@@ -79,6 +80,9 @@ final ticketServiceProvider = Provider(
 final powServiceProvider = Provider(
   (ref) => PoWService(ref.watch(httpClientProvider).dio),
 );
+final deviceServiceProvider = Provider(
+  (ref) => DeviceService(ref.watch(httpClientProvider).dio),
+);
 
 class SessionEpoch extends Notifier<int> {
   @override
@@ -98,7 +102,10 @@ final configurationControllerProvider =
       ),
     );
 final accountControllerProvider = ChangeNotifierProvider<AccountController>(
-  (ref) => AccountController(ref.read(userServiceProvider)),
+  (ref) => AccountController(
+    ref.read(userServiceProvider),
+    ticketApi: ref.read(ticketServiceProvider),
+  ),
 );
 final ChangeNotifierProvider<SessionController> sessionControllerProvider =
     ChangeNotifierProvider<SessionController>(
@@ -132,6 +139,11 @@ final singboxStateProvider = ChangeNotifierProvider<ConnectionController>((
     preferences: ref.read(preferencesProvider),
     os: ref.read(operatingSystemProvider),
     portInUse: ref.read(portProbeProvider),
+    deviceService: ref.read(deviceServiceProvider),
+    getCommonConfig: () =>
+        ref.read(configurationControllerProvider).state.common,
+    getBackendUrl: () =>
+        ref.read(configurationControllerProvider).state.backendUrl,
     access: () => ConnectionAccess(
       loggedIn: session.state.isLogin,
       offline: session.state.isOfflineMode,

@@ -63,9 +63,21 @@ public class MethodHandler: NSObject, FlutterPlugin {
             return
         }
         
+        let heartbeatUrl = args["heartbeat_url"] as? String
+        let heartbeatToken = args["heartbeat_token"] as? String
+        let heartbeatMachineId = args["heartbeat_machine_id"] as? String
+        let heartbeatInterval = args["heartbeat_interval"] as? Int
+
         do {
             try await VPNManager.shared.setup()
-            try await VPNManager.shared.connect(with: config, disableMemoryLimit: VPNConfig.shared.disableMemoryLimit)
+            try await VPNManager.shared.connect(
+                with: config,
+                disableMemoryLimit: VPNConfig.shared.disableMemoryLimit,
+                heartbeatUrl: heartbeatUrl,
+                heartbeatToken: heartbeatToken,
+                heartbeatMachineId: heartbeatMachineId,
+                heartbeatInterval: heartbeatInterval
+            )
             await MainActor.run { result(true) }
         } catch {
             await MainActor.run {
@@ -86,9 +98,21 @@ public class MethodHandler: NSObject, FlutterPlugin {
         VPNManager.shared.disconnect()
         await waitForStop().value
         
+        let heartbeatUrl = args["heartbeat_url"] as? String
+        let heartbeatToken = args["heartbeat_token"] as? String
+        let heartbeatMachineId = args["heartbeat_machine_id"] as? String
+        let heartbeatInterval = args["heartbeat_interval"] as? Int
+
         do {
             try await VPNManager.shared.setup()
-            try await VPNManager.shared.connect(with: config, disableMemoryLimit: VPNConfig.shared.disableMemoryLimit)
+            try await VPNManager.shared.connect(
+                with: config,
+                disableMemoryLimit: VPNConfig.shared.disableMemoryLimit,
+                heartbeatUrl: heartbeatUrl,
+                heartbeatToken: heartbeatToken,
+                heartbeatMachineId: heartbeatMachineId,
+                heartbeatInterval: heartbeatInterval
+            )
             await MainActor.run { result(true) }
         } catch {
             await MainActor.run {

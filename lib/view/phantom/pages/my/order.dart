@@ -242,7 +242,7 @@ class _MyOrderPageState extends ConsumerState<MyOrder> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(err.toString())));
+        ).showSnackBar(SnackBar(content: Text(describeError(err))));
       }
     }
   }

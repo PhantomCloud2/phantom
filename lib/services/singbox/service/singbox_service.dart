@@ -16,8 +16,9 @@ abstract interface class SingboxService {
   TaskEither<String, Unit> start(
     String config,
     String name,
-    bool disableMemoryLimit,
-  );
+    bool disableMemoryLimit, [
+    Map<String, dynamic>? options,
+  ]);
 
   TaskEither<String, Unit> stop();
 

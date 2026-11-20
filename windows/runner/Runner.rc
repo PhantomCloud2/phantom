@@ -47,12 +47,33 @@ END
 
 /////////////////////////////////////////////////////////////////////////////
 //
+// Brand Definitions
+//
+
+#if defined(BRAND_NANO)
+#define BRAND_COMPANY_NAME "Nano"
+#define BRAND_APP_TITLE "Nano"
+#define BRAND_INTERNAL_NAME "nano"
+#define BRAND_COPYRIGHT "Copyright (C) 2026 Nano. All rights reserved."
+#define BRAND_ORIGINAL_FILENAME "nano.exe"
+#define BRAND_ICON_PATH "resources\\app_icon_nano.ico"
+#else
+#define BRAND_COMPANY_NAME "Phantom"
+#define BRAND_APP_TITLE "Phantom"
+#define BRAND_INTERNAL_NAME "phantom"
+#define BRAND_COPYRIGHT "Copyright (C) 2026 Phantom. All rights reserved."
+#define BRAND_ORIGINAL_FILENAME "phantom.exe"
+#define BRAND_ICON_PATH "resources\\app_icon_phantom.ico"
+#endif
+
+/////////////////////////////////////////////////////////////////////////////
+//
 // Icon
 //
 
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
-IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
+IDI_APP_ICON            ICON                    BRAND_ICON_PATH
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -89,13 +110,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "Nano" "\0"
-            VALUE "FileDescription", "Nano" "\0"
+            VALUE "CompanyName", BRAND_COMPANY_NAME "\0"
+            VALUE "FileDescription", BRAND_APP_TITLE "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "nano" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 Nano. All rights reserved." "\0"
-            VALUE "OriginalFilename", "nano.exe" "\0"
-            VALUE "ProductName", "Nano" "\0"
+            VALUE "InternalName", BRAND_INTERNAL_NAME "\0"
+            VALUE "LegalCopyright", BRAND_COPYRIGHT "\0"
+            VALUE "OriginalFilename", BRAND_ORIGINAL_FILENAME "\0"
+            VALUE "ProductName", BRAND_APP_TITLE "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

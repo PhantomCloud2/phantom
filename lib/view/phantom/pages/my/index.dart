@@ -163,6 +163,7 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
                         ),
                         child: UserAvatar(
                           avatarUrl: avatar,
+                          seed: u?.email,
                           radius: 35,
                           backgroundColor: Colors.white.withOpacity(0.2),
                           fallback: const Icon(

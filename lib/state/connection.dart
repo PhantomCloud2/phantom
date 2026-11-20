@@ -1,15 +1,20 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:phantom/state/lifecycle.dart';
 import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/connection_config.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/core/errors/app_exception.dart';
+import 'package:phantom/models/index.dart';
+import 'package:phantom/services/apis/device.dart';
 import 'package:phantom/services/apis/user.dart';
+import 'package:phantom/services/device_info.dart';
 import 'package:phantom/services/singbox/model/singbox_outbound.dart';
 import 'package:phantom/services/singbox/model/singbox_proxy_type.dart';
 import 'package:phantom/services/singbox/model/singbox_stats.dart';
 import 'package:phantom/services/singbox/model/singbox_status.dart';
 import 'package:phantom/services/singbox/service/singbox_service.dart';
+import 'package:phantom/utils/index.dart';
 
 class ConnectionAccess {
   final bool loggedIn, offline, validSubscription, trafficExhausted;
@@ -49,11 +54,18 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   final ConnectionAccess Function() access;
   final String os;
   final Future<bool> Function(int) portInUse;
+  final DeviceService? deviceService;
+  final CommonConfig? Function()? getCommonConfig;
+  final String Function()? getBackendUrl;
   StreamSubscription<SingboxStatus>? _statusSubscription;
   StreamSubscription<List<SingboxOutboundGroup>>? _groupsSubscription;
   Future<void>? _initialization, _starting, _stopping;
   int _generation = 0;
   bool _nativeStarted = false;
+  Timer? _heartbeatTimer;
+  CancelToken? _heartbeatCancelToken;
+  String? _currentMachineId;
+  String? _currentDeviceToken;
   ConnectionController({
     required this.service,
     required this.subscriptions,
@@ -61,6 +73,9 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     required this.access,
     required this.os,
     required this.portInUse,
+    this.deviceService,
+    this.getCommonConfig,
+    this.getBackendUrl,
   }) : super(ConnectionSnapshot());
 
   SingboxStatus get status => state.status;
@@ -84,8 +99,8 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         .toList();
     items.sort((a, b) {
       if (a.isAutoSelect != b.isAutoSelect) return a.isAutoSelect ? -1 : 1;
-      final aTimeout = a.urlTestDelay == 0 || a.urlTestDelay > 5000;
-      final bTimeout = b.urlTestDelay == 0 || b.urlTestDelay > 5000;
+      final aTimeout = isDelayTimeout(a.urlTestDelay);
+      final bTimeout = isDelayTimeout(b.urlTestDelay);
       if (aTimeout != bTimeout) return aTimeout ? 1 : -1;
       return a.urlTestDelay.compareTo(b.urlTestDelay);
     });
@@ -94,6 +109,25 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
 
   Stream<SingboxStats> get statsStream => service.watchStats();
   Stream<SingboxStats> watchStats() => statsStream;
+
+  void _startGroupsSubscription() {
+    if (_groupsSubscription != null) return;
+    _groupsSubscription = service.watchGroups().listen(
+      (value) {
+        if (value.isNotEmpty) _set(groups: value);
+      },
+      onError: (Object error) {
+        _stopGroupsSubscription();
+      },
+      onDone: () => _stopGroupsSubscription(),
+    );
+  }
+
+  void _stopGroupsSubscription() {
+    _groupsSubscription?.cancel();
+    _groupsSubscription = null;
+  }
+
   Future<void> initService() =>
       _initialization ??= _initialize().catchError((Object error) {
         _initialization = null;
@@ -115,10 +149,30 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
           value.alert == null) {
         return;
       }
-      if (value is SingboxStarted) _nativeStarted = true;
-      if (value is SingboxStopped) _nativeStarted = false;
+      if (value is SingboxStarted) {
+        _nativeStarted = true;
+        _startGroupsSubscription();
+      }
+      // 仅当此前处于运行/过渡态时才清空节点（通知栏/快捷开关停止）；
+      // 冷启动时 IPC 重连前的瞬时 Stopped 不应影响已有数据。
+      final wasStopped = status == const SingboxStatus.stopped();
+      if (value is SingboxStopped) {
+        _nativeStarted = false;
+        _stopGroupsSubscription();
+        _cancelHeartbeat();
+        if (!wasStopped && _stopping == null && _currentMachineId != null) {
+          final mid = _currentMachineId!;
+          final token = _currentDeviceToken;
+          _currentMachineId = null;
+          _currentDeviceToken = null;
+          if (os != 'ios' && os != 'android') {
+            deviceService?.disconnect(mid, token: token);
+          }
+        }
+      }
       _set(
         status: value,
+        groups: value is SingboxStopped && !wasStopped ? const [] : null,
         failure: value is SingboxStopped && value.alert != null
             ? OperationException(
                 FailureKind.connectionFailed,
@@ -146,6 +200,19 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   }
 
   bool _current(int generation) => !isDisposed && generation == _generation;
+
+  /// 检查启动任务是否已被中止；若已被中止且无并发 _stop 负责清理，则主动释放可能已占用的设备租约
+  bool _aborted(int generation) {
+    if (_current(generation)) return false;
+    if (_stopping == null && _currentMachineId != null && deviceService != null) {
+      final leasedId = _currentMachineId!;
+      final leasedToken = _currentDeviceToken;
+      _currentMachineId = null;
+      _currentDeviceToken = null;
+      deviceService!.disconnect(leasedId, token: leasedToken);
+    }
+    return true;
+  }
 
   Future<void> toggleService() async {
     if (status == const SingboxStatus.stopping() || isRestarting) return;
@@ -184,6 +251,23 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     try {
       final context = access();
       _checkAccess(context);
+
+      final commonConfig = getCommonConfig?.call();
+      final isDeviceLimitEnabled = (commonConfig?.deviceLimitEnable ?? 0) == 1;
+      // 下限 30 秒，与服务端 min:30 一致，防止异常配置导致高频心跳
+      final heartbeatInterval = (commonConfig?.deviceHeartbeatInterval ?? 900)
+          .clamp(30, 86400);
+
+      if (isDeviceLimitEnabled && deviceService != null && !context.offline) {
+        final reqToken = preferences.read('token', '');
+        final machineId = await getOrGenerateMachineId();
+        await deviceService!.connect(machineId);
+        // 仅在服务端登记成功后才记录，失败（含超额）时无租约可释放
+        _currentMachineId = machineId;
+        _currentDeviceToken = reqToken;
+        if (_aborted(generation)) return;
+      }
+
       final settings = ConnectionSettings.read(preferences);
       if (os != 'android' &&
           os != 'ios' &&
@@ -193,9 +277,9 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
           parameters: {'port': settings.listenPort},
         );
       }
-      if (!_current(generation)) return;
+      if (_aborted(generation)) return;
       await initService();
-      if (!_current(generation)) return;
+      if (_aborted(generation)) return;
       final setup = await service.setup(true).run();
       setup.fold(
         (error) => throw OperationException(
@@ -204,7 +288,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         ),
         (_) {},
       );
-      if (!_current(generation)) return;
+      if (_aborted(generation)) return;
       final token = preferences.read('token', '');
       final cache = OfflineSubscriptionCache(preferences);
       final Map<String, dynamic> config;
@@ -227,12 +311,31 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         raw = result.raw;
         config = result.config;
       }
-      if (!_current(generation)) return;
+      if (_aborted(generation)) return;
+
+      final Map<String, dynamic>? nativeOptions;
+      if (isDeviceLimitEnabled && _currentMachineId != null && !context.offline) {
+        // backendUrl 本身已包含 /api/v1（与 Dio baseUrl 一致），此处不能重复拼接
+        final backendUrl = (getBackendUrl?.call() ?? '').replaceAll(
+          RegExp(r'/+$'),
+          '',
+        );
+        nativeOptions = {
+          'heartbeat_url': '$backendUrl/user/device/heartbeat',
+          'heartbeat_token': preferences.read('token', ''),
+          'heartbeat_machine_id': _currentMachineId,
+          'heartbeat_interval': heartbeatInterval,
+        };
+      } else {
+        nativeOptions = null;
+      }
+
       final result = await service
           .start(
             patchConnectionConfig(config, settings, os),
             BrandConfig.appName,
             false,
+            nativeOptions,
           )
           .run();
       result.fold(
@@ -248,7 +351,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
           _nativeStarted = true;
         },
       );
-      if (!_current(generation)) {
+      if (_aborted(generation)) {
         // A concurrent stop owns cleanup after this start settles.
         if (_stopping == null) {
           await service.stop().run();
@@ -257,18 +360,30 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         return;
       }
       _set(status: const SingboxStatus.started());
-      await _groupsSubscription?.cancel();
-      if (!_current(generation)) return;
-      _groupsSubscription = service.watchGroups().listen(
-        (value) => _set(groups: value),
-      );
+      if (_aborted(generation)) return;
+      _startGroupsSubscription();
       if (!context.offline) {
         await cache.save(raw, token);
-        if (!_current(generation) || preferences.read('token', '') != token) {
+        if (_aborted(generation) || preferences.read('token', '') != token) {
           await cache.clear();
         }
       }
+      if (isDeviceLimitEnabled && deviceService != null && _currentMachineId != null) {
+        // 移动端（iOS / Android）已由底层原生 VPN 守护进程接管心跳，Flutter 端屏蔽定时器；桌面端由 Flutter 托盘定时器负责
+        if (os != 'ios' && os != 'android') {
+          _startHeartbeatTimer(heartbeatInterval, _currentMachineId!);
+        }
+      }
     } catch (error) {
+      _cancelHeartbeat();
+      // 启动中途失败（如订阅拉取失败）时释放已占用的设备租约
+      final leasedId = _currentMachineId;
+      final leasedToken = _currentDeviceToken;
+      _currentMachineId = null;
+      _currentDeviceToken = null;
+      if (leasedId != null) {
+        deviceService?.disconnect(leasedId, token: leasedToken);
+      }
       if (!_current(generation)) return;
       if (_nativeStarted) {
         final stopped = await service.stop().run();
@@ -298,8 +413,8 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
 
   Future<void> _stop(Future<void>? starting) async {
     try {
-      await _groupsSubscription?.cancel();
-      _groupsSubscription = null;
+      _stopGroupsSubscription();
+      _cancelHeartbeat();
       // Wait for any in-flight start to observe cancellation before final stop.
       await starting;
       await _initialization;
@@ -312,6 +427,17 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
           ),
           (_) => _nativeStarted = false,
         );
+      }
+      if (_currentMachineId != null && deviceService != null) {
+        final mid = _currentMachineId!;
+        final token = _currentDeviceToken;
+        _currentMachineId = null;
+        _currentDeviceToken = null;
+        // 移动端（iOS / Android）在本地隧道关闭时已由底层原生守护进程负责发送释放请求；
+        // 桌面端或原生尚未启动时，由 Flutter 负责保证托盘退出 exit(0) 及重连不丢失/不竞态
+        if (os != 'ios' && os != 'android' || !_nativeStarted) {
+          await deviceService!.disconnect(mid, token: token);
+        }
       }
       _set(
         status: const SingboxStatus.stopped(),
@@ -381,11 +507,34 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     throw const OperationException(FailureKind.invalidInput);
   }
 
+  void _cancelHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+    _heartbeatCancelToken?.cancel();
+    _heartbeatCancelToken = null;
+  }
+
+  void _startHeartbeatTimer(int intervalSeconds, String machineId) {
+    _cancelHeartbeat();
+    _heartbeatTimer = Timer.periodic(
+      Duration(seconds: intervalSeconds),
+      (_) {
+        if (status == const SingboxStatus.started() && deviceService != null) {
+          _heartbeatCancelToken?.cancel();
+          final token = CancelToken();
+          _heartbeatCancelToken = token;
+          deviceService!.heartbeat(machineId, cancelToken: token);
+        }
+      },
+    );
+  }
+
   @override
   void dispose() {
     ++_generation;
+    _cancelHeartbeat();
     _statusSubscription?.cancel();
-    _groupsSubscription?.cancel();
+    _stopGroupsSubscription();
     super.dispose();
   }
 }

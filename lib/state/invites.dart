@@ -7,6 +7,7 @@ import 'package:phantom/core/errors/app_exception.dart';
 import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/services/apis/ticket.dart';
 import 'package:phantom/models/invite.dart';
+import 'package:phantom/models/user.dart';
 
 class AgentPolicy {
   static const requiredReferrals = 50;
@@ -60,7 +61,11 @@ class InviteController extends ResourceController<InviteCodeRes> {
 
   Future<String?> downloadLink() async => (await updateInfo()).downloadUrl;
   Future<void> refreshEligibility() async {
-    await Future.wait([refresh(), account.fetchUserInfo()]);
+    await Future.wait([
+      refresh(),
+      account.fetchUserInfo(),
+      account.fetchSubscription().catchError((_) {}),
+    ]);
   }
 
   Future<void> applyForAgent() => perform(() async {
@@ -69,8 +74,15 @@ class InviteController extends ResourceController<InviteCodeRes> {
       if (account.state.user == null) account.fetchUserInfo(),
     ]);
     if (isDisposed) throw const OperationException(FailureKind.cancelled);
-    if (account.state.user?.commissionType == 1) {
+    final user = account.state.user;
+    if (user == null) {
+      throw const OperationException(FailureKind.loginRequired);
+    }
+    if (user.isAgent) {
       throw const OperationException(FailureKind.alreadyAgent);
+    }
+    if (!user.canApplyCommissionType) {
+      throw const OperationException(FailureKind.commissionTypeNotEligible);
     }
     if (!eligibleForAgent) {
       throw OperationException(
@@ -87,6 +99,57 @@ class InviteController extends ResourceController<InviteCodeRes> {
       2,
       '代理申请，当前有效邀请用户数：$validInviteCount',
     );
+  });
+
+  /// 代理商续费（发送工单申请）
+  Future<void> renewAgent() => perform(() async {
+    await Future.wait([
+      if (state.data == null) refresh(),
+      if (account.state.user == null) account.fetchUserInfo(),
+    ]);
+    if (isDisposed) throw const OperationException(FailureKind.cancelled);
+    final user = account.state.user;
+    if (user == null) {
+      throw const OperationException(FailureKind.loginRequired);
+    }
+    if (!user.isAgent) {
+      throw const OperationException(FailureKind.invalidInput);
+    }
+    if (!user.isExpiredAt()) {
+      throw const OperationException(FailureKind.agentNotExpired);
+    }
+    if (!eligibleForAgent) {
+      throw OperationException(
+        FailureKind.agentRequirements,
+        parameters: {
+          'count': validInviteCount,
+          'remaining': AgentPolicy.requiredReferrals - validInviteCount,
+        },
+      );
+    }
+    await tickets.createTicket(
+      '[代理续费] 本工单由系统发出',
+      2,
+      '代理商续费申请，当前有效邀请用户数：$validInviteCount',
+    );
+  });
+
+  /// 代理商流量重置（调用后端真实重置接口）
+  Future<int?> resetTraffic() => perform(() async {
+    final res = await api.resetTraffic();
+    final usedTimes = (res.data['reset_traffic_times'] as num?)?.toInt();
+    final remaining = (res.data['remaining'] as num?)?.toInt();
+    if (isDisposed) return remaining;
+    if (usedTimes != null) {
+      account.recordTrafficReset(resetTrafficTimes: usedTimes);
+    }
+    try {
+      await Future.wait([
+        account.fetchUserInfo(),
+        account.fetchSubscription(),
+      ]);
+    } catch (_) {}
+    return remaining;
   });
   int _amount(String input) {
     final value = double.tryParse(input.trim());
@@ -141,6 +204,13 @@ class InviteController extends ResourceController<InviteCodeRes> {
         ? '$destination，收款人姓：$surname'
         : destination;
     await api.withdrawCommission(method, details);
+    if (isDisposed) return;
+    try {
+      await Future.wait([
+        refresh(),
+        account.fetchUserInfo(),
+      ]);
+    } catch (_) {}
   });
 }
 

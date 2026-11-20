@@ -64,6 +64,11 @@ class MethodHandler(private val scope: CoroutineScope) :
                 val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
                 Settings.activeConfig = args["config"] as? String ?: ""
                 Settings.activeProfileName = args["name"] as? String ?: ""
+                // 未传入时必须清空，避免沿用上一次（可能是其他账号）的残留心跳参数
+                Settings.heartbeatUrl = args["heartbeat_url"] as? String ?: ""
+                Settings.heartbeatToken = args["heartbeat_token"] as? String ?: ""
+                Settings.heartbeatMachineId = args["heartbeat_machine_id"] as? String ?: ""
+                Settings.heartbeatInterval = (args["heartbeat_interval"] as? Number)?.toInt() ?: 900
                 val mainActivity = MainActivity.instance
                 if (mainActivity.serviceStatus.value != Status.Started) {
                     mainActivity.startService()
@@ -95,6 +100,11 @@ class MethodHandler(private val scope: CoroutineScope) :
                 val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
                 Settings.activeConfig = args["config"] as? String ?: ""
                 Settings.activeProfileName = args["name"] as? String ?: ""
+                // 未传入时必须清空，避免沿用上一次（可能是其他账号）的残留心跳参数
+                Settings.heartbeatUrl = args["heartbeat_url"] as? String ?: ""
+                Settings.heartbeatToken = args["heartbeat_token"] as? String ?: ""
+                Settings.heartbeatMachineId = args["heartbeat_machine_id"] as? String ?: ""
+                Settings.heartbeatInterval = (args["heartbeat_interval"] as? Number)?.toInt() ?: 900
                 val mainActivity = MainActivity.instance
                 if (mainActivity.serviceStatus.value == Status.Started) {
                     withContext(Dispatchers.IO) {

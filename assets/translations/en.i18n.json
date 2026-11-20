@@ -3,7 +3,6 @@
     "appTitle": "Phantom",
     "back": "Back",
     "reset": "Reset",
-    "notSet": "Not Set",
     "cancel": "Cancel",
     "close": "Close",
     "confirm": "Confirm",
@@ -20,15 +19,12 @@
       "name": "Copy",
       "suc": "Copy successful"
     },
-    "loadFailed": "Load failed: ${error}",
+    "loadFailed": "Load failed",
     "retry": "Retry",
     "sec": "sec",
     "showWindow": "Show Window",
     "exit": "Exit",
-    "upload": "Upload",
-    "download": "Download",
-    "totalUpload": "Total Upload",
-    "totalDownload": "Total Download"
+    "dateMonthDay": "${month}/${day}"
   },
   "menu": {
     "needLogin": "Please login first",
@@ -57,7 +53,8 @@
       }
     },
     "settings": "Settings",
-    "version": "Version"
+    "version": "Version",
+    "inUse": "Active"
   },
   "onboarding": {
     "start": "Start",
@@ -75,10 +72,11 @@
         "title": "Security Protection",
         "description": "Protect your network privacy and data security"
       }
-    }
+    },
+    "skip": "Skip"
   },
   "splash": {
-    "initErr": "Initialization failed: ${error}",
+    "initErr": "Initialization failed: Please check your network",
     "offlineMode": "Offline Mode"
   },
   "auth": {
@@ -135,6 +133,8 @@
     "noAccountRegister": "Don't have an account? Register now",
     "forgotPasswordReset": "Forgot password? Reset password",
     "alreadyHaveAccount": "Already have an account? Login now",
+    "alreadyHaveAccountPrefix": "Already have an account? ",
+    "alreadyHaveAccountAction": "Log in",
     "loginExpired": "Login Expired, Please Login Again",
     "validation": {
       "emailRequired": "Please enter email",
@@ -144,7 +144,15 @@
       "confirmPasswordRequired": "Please enter confirm password",
       "passwordMismatch": "Passwords do not match",
       "verificationCodeRequired": "Please enter verification code",
-      "inviteCodeRequired": "Please enter invite code"
+      "inviteCodeRequired": "Please enter invite code",
+      "domainNotSupported": "@${domain} email is not supported. Please select from the dropdown.",
+      "domainNotSupportedShort": "@${domain} email not supported, please select from dropdown"
+    },
+    "agreement": {
+      "prefix": "By signing in, you agree to our ",
+      "terms": "Terms of Service",
+      "and": " and ",
+      "privacy": "Privacy Policy"
     }
   },
   "home": {
@@ -158,40 +166,52 @@
     "pageTitle": "Q&A",
     "faqList": [
       {
-        "q": "What should I do if all nodes show red?",
-        "a": "Please switch your network to mobile data, then disconnect and reconnect. Note: some carriers may apply temporary blocking. If reconnection fails, please try again in 5 to 15 minutes."
+        "q": "What if the plan is not credited after payment?",
+        "a": "If the plan is not credited immediately after payment, please wait patiently for about 10 minutes. Due to network latency or payment callback issues, order crediting may be temporarily delayed.\n\nIf you need it urgently, you can purchase again using another payment method.\n\nIf it still has not arrived after 2 hours, please follow these steps:\n1. Open \"My Orders\", find the uncredited order, and check if the order status is \"Cancelled\".\n2. If the order status is \"Cancelled\", please submit a support ticket to request verification and manual fulfillment.\n3. When contacting support, please provide:\n   - Website Order ID: The order number that was not credited.\n   - Payment Platform Order ID: The transaction ID from Alipay or WeChat Pay records.\n   - Payment Method: Please specify Alipay or WeChat Pay.\n\nWhat if USDT payment is not credited?\nIf your order is not credited after paying with USDT, it is usually because the blockchain network fee (miner fee) was not accounted for, causing the actual received amount to be less than the order amount.\n\nFor example: If the order is 10 USDT, an additional miner fee is required. If only 10 USDT was sent, deducting the fee may result in the platform receiving less than 10 USDT, preventing automatic crediting.\n\nIn this case, submit a support ticket with:\n- Uncredited website order ID.\n- USDT payment transaction record or transaction hash (TxID).\n\nSupport will verify and notify you of the amount needed to complete payment. Please follow the instructions to settle the difference.\n\nProcessing Time: Support usually completes review and fulfills the plan within 24 hours after receiving complete order details and payment proof.\n\nNote: Please retain payment records and order details. For USDT payments, always confirm the order amount and network fee to avoid payment discrepancies."
+      },
+      {
+        "q": "Why can't I connect after purchasing a plan?",
+        "a": "After purchasing or modifying a plan, the system needs 5–10 minutes to synchronize plan details. Please wait for the sync to finish before trying again.\nIf the plan has synced but you still cannot connect, disconnect the current session and tap Connect again to retrieve the latest plan configuration."
       },
       {
         "q": "Why does nothing happen when tapping the button on Android?",
-        "a": "To ensure normal startup, please enable notification permission for the app first. Also check your phone's VPN settings to see whether another VPN has Always-on VPN enabled. If so, turn it off and manually exit any campus VPN app, otherwise conflicts may prevent connection."
+        "a": "Please ensure notification permissions are granted to Nano so the VPN service can start properly.\nAlso check your phone's VPN settings:\nIf another VPN app has \"Always-on VPN\" enabled, please disable it.\nIf a campus VPN app is running, exit it manually.\nAndroid does not allow multiple VPN services to run simultaneously, so conflicts with other VPN apps may prevent the connect button from responding or connecting."
       },
       {
-        "q": "What if I get a connection error on PC?",
-        "a": "• Fully exit antivirus software and any other tools that may occupy the port, then restart the computer and reconnect.\n• If you see an error related to 'IPv6', it is usually because IPv6 is not enabled on the network adapter. You can ask an AI assistant or search for a tutorial on how to enable it.\nNote: if any software starts automatically on boot, please exit it manually before launching this client.\n• Some computer systems do not support Virtual Network Adapter Mode. Please switch to Normal Mode in Settings and try again."
+        "q": "What if there is a connection error or no Internet on PC?",
+        "a": "If you encounter connection errors or cannot browse the Internet after connecting on PC, please troubleshoot with the following steps:\n\n1. Avoid leftover system proxies: Always manually exit Nano or other proxy tools before shutting down or restarting your computer. Direct shutdowns may prevent proxy settings from resetting properly, resulting in no network access after reboot.\n   If this occurs, open Windows Settings, search for \"Proxy\", and turn off system proxy switches. You can also use network repair tools in security software like Huorong.\n\n2. Port conflict error: If prompted that the port is occupied, go to app Settings, switch to an available port, and reconnect.\n\n3. IPv6 errors: IPv6 errors usually indicate IPv6 is disabled or misconfigured on your network adapter. Check adapter settings or search for a guide to enable IPv6.\n\n4. Virtual adapter mode unsupported: Some systems or networks do not support Virtual Network Adapter Mode. Switch to \"Normal Mode\" in Settings and try again."
       },
       {
-        "q": "What if initialization fails on PC?",
-        "a": "• Network check: please try switching network environments, for example from Wi-Fi to a mobile hotspot, to rule out local network blocking.\n• Update issue: if this happens after an update, make sure to completely uninstall the current version with no leftover files, then download and install the latest client from the official website.\n• PC-specific fix: if the desktop client shows initialization failure, please download and install the system certificate from the official documentation.\n• Final option: if none of the above works, remove all remaining files and reinstall the latest version."
+        "q": "What if initialization fails and the app cannot start?",
+        "a": "If the client shows \"Initialization failed\" or cannot launch, follow these steps:\n\n1. Check network environment: Try switching networks (e.g. cellular data hotspot) to rule out local network restrictions.\n\n2. Restart device: Restart your device and reopen the client. If the issue persists, test with an alternate network.\n\n3. Reinstall the client: If this occurred after an update, cleanly uninstall the app, remove residual files, and download the latest version from the official website.\n\n4. Test on another device: Try launching on another device to check if it is related to your device's system environment.\n\nNote: If none of these work, reinstall cleanly. If it still fails, contact customer support with screenshots."
       },
       {
         "q": "Why can't nodes with the suffix '(Traffic)' connect?",
-        "a": "• Node note: nodes with the suffix '(Traffic)' only support IPv6 environments.\n• Connection failure: if your current network does not support IPv6, try turning off Wi-Fi and switching to mobile data.\n• Compatibility: about 80% of mobile data networks already support IPv6. After switching, disconnect and reconnect again."
+        "a": "• Node note: Nodes with the suffix \"(Traffic)\" only support IPv6 environments.\n• Connection failure: If your current network does not support IPv6, disable Wi-Fi and switch to cellular data.\n• Compatibility: About 80% of mobile cellular networks support IPv6. After switching, disconnect and reconnect."
+      },
+      {
+        "q": "Why can only some nodes connect?",
+        "a": "Please wait 5–20 minutes, disconnect and tap Connect again to check if nodes recover.\n\nIf only some nodes remain connectable, local network carriers may be imposing restrictions. Try testing across different carriers (Mobile, Unicom, Telecom). Note: Using VPN tools on campus networks is strictly prohibited."
       },
       {
         "q": "What if xxx.dll error appears when starting on PC?",
-        "a": "If startup reports a missing .dll file, your system is missing the required Microsoft Visual C++ Redistributable runtime. Please go to the Usage Guide to download and install the runtime package collection, then restart the app. (Note: Windows 7 is not supported.)"
+        "a": "If startup reports a missing .dll file, the system is missing Microsoft Visual C++ Redistributable libraries. Please visit the usage documentation to download and install the runtime package, then restart the software. (Note: Windows 7 is not supported.)"
       },
       {
-        "q": "What if the app crashes on MacOS?",
-        "a": "When opening it for the first time, grant trust in Privacy & Security. After launch, the app icon will appear in the top menu bar. If it crashes, try restarting your computer or reinstalling the client."
+        "q": "What should I do if node speed is slow or latency is high?",
+        "a": "Node speed and latency are affected by local ISPs. We recommend testing with a China Unicom network for optimal performance.\n\nIf Unicom is unavailable, you may consider an unlimited-speed Unicom SIM card from e-commerce platforms for better stability."
       },
       {
-        "q": "About virtual network adapter mode on PC",
-        "a": "The default mode only proxies browser traffic. To accelerate third-party apps such as Telegram or Codex, enable Virtual Network Adapter Mode to take over all traffic. Note: some campus networks may impose restrictions, so please test based on your actual environment."
+        "q": "What if the app crashes on macOS?",
+        "a": "Grant trust under Privacy & Security on first launch. After starting, the app icon resides in the top menu bar. If it crashes, try restarting your computer or reinstalling the client."
+      },
+      {
+        "q": "What is the difference in PC Virtual Network Adapter Mode?",
+        "a": "Nano on PC provides two connection modes with different proxy scopes:\n\n1. Default Mode (Normal Proxy)\nProxies browser traffic by default without taking over other applications. Third-party apps like Codex, Steam, or Telegram must configure proxy settings individually to use Nano nodes.\n\n2. Virtual Network Adapter Mode\nCreates a virtual adapter to route all computer network traffic through proxy, enabling system-wide routing. Requires administrator privileges.\nRecommended if you want third-party apps like Codex, Steam, or Telegram to use Nano nodes without individual proxy configuration.\n\n3. Note on latest macOS systems\nDue to macOS permission and compatibility restrictions, Virtual Adapter Mode may not work normally; Windows 11 is recommended.\nIf you are on Mac and third-party software supports SOCKS5 or HTTP proxies, use this workaround:\n1. Open Nano Settings.\n2. Enable \"LAN Share\".\n3. In your third-party software, choose SOCKS5 or HTTP proxy.\n4. Set host to \"127.0.0.1\" and port to the local proxy port shown in Nano.\nOnce configured, traffic from apps like Codex or Telegram will route through Nano nodes."
       },
       {
         "q": "Introduction to Routing Modes",
-        "a": "• Automatic mode (recommended): the system default. Only overseas traffic is proxied, while domestic websites connect directly through the local network. Because this depends on rule matching, if some overseas sites cannot be accessed, try switching modes.\n• Global mode: all network requests go through the proxy server.\nNote: after enabling it, domestic apps such as Douyin and Xiaohongshu may show the proxy node location as the IP region, and response latency for domestic traffic may increase."
+        "a": "- Automatic Mode (Recommended): Only proxies overseas traffic; domestic sites connect directly via local network.\n- Global Mode: All network traffic is routed through proxy nodes.\n\nNote: In Global Mode, domestic apps (e.g. Douyin, Xiaohongshu) may display your IP location as the proxy node region, and domestic browsing latency may increase."
       }
     ]
   },
@@ -205,6 +225,13 @@
     "remainingTraffic": "Remaining Traffic",
     "permanentValid": "Permanent Valid",
     "days": "days",
+    "deviceCount": "Devices ${count}",
+    "trafficReset": "Traffic Reset",
+    "daysLater": "In ${days} days",
+    "today": "Today",
+    "dailyCheckinSubtitle": "Claim Free Data",
+    "inviteSubtitle": "Earn Commission",
+    "recruitingTag": "Hiring",
     "menu": {
       "changePassword": "Change Password",
       "appSettings": "Settings",
@@ -212,40 +239,67 @@
       "register": "Register"
     }
   },
-  "toggleMode": {
-    "mixed": "Auto",
-    "global": "Global",
-    "msg": "Switched to ${mode} mode"
-  },
   "stats": {
     "unpaid": "You still have unpaid orders",
-    "ticket": "${count} tickets are in process"
+    "ticket": "${count} ticket(s) have been replied by support",
+    "pendingCount": "${count} pending",
+    "unpaidDesc": "Complete payment to activate your plan",
+    "ticketDesc": "Tap to read the support reply",
+    "goPay": "Pay now",
+    "goView": "View",
+    "allDone": "All caught up"
   },
   "proxies": {
     "unSelect": "Unselect",
-    "launchFailed": "Launch Failed",
     "fetchConfigFailed": "Please check your network connection!",
     "offlineConfigBroken": "Offline configuration is corrupted, please reconnect to network and retry",
     "offlineConfigEmpty": "No local offline subscription configuration found",
-    "noPermit": "No Permission",
     "noPermitMsg": "Application requires system VPN permission, please check VPN settings",
     "connectFailed": "Connection Failed",
-    "flowStatsLoading": "Flow Stats Loading",
     "portInUse": "The connection port ${port} is being used by another program. Please close the other program and restart your computer before reconnecting"
   },
   "connection": {
     "tapToConnect": "Tap To Connect",
     "connecting": "Connecting",
     "connected": "Connected",
+    "notConnected": "Not Connected",
+    "tapToConnectDesc": "Tap button to start connection",
+    "connectingDesc": "Establishing secure connection…",
+    "connectedDesc": "Network encrypted and protected",
+    "disconnecting": "Disconnecting",
+    "disconnectingDesc": "Disconnecting safely…",
+    "connectionDuration": "Duration",
+    "uploadSpeed": "Upload",
+    "downloadSpeed": "Download",
+    "smartSelect": "Smart Choice",
+    "smartSelectDesc": "Auto match best route",
+    "smartSelectAuto": "Auto Optimal",
+    "smartSelectDetail": "Auto detect and connect to the best line",
+    "availableNodes": "Available Nodes",
+    "linesCount": "${count} Lines",
+    "remainingTraffic": "Remaining",
+    "usedTraffic": "Used",
+    "totalTraffic": "Total",
+    "todayReset": "Resets today",
+    "currentPlan": "Current Plan",
+    "subscriptionActive": "Active",
+    "subscriptionExpired": "Expired",
+    "trafficLow": "Low Data",
+    "gbRemaining": "GB left",
+    "usedPrefix": "Used ",
+    "availableDevices": "Devices",
+    "devicesUnit": "${count}",
+    "resetInDays": "In ${days}d",
+    "faqTitle": "FAQ",
+    "faqSubtitle": "Help Center · User Guide",
+    "faqTip": "Having issues? Here are the answers you need",
+    "faqFooter": "Providing you with a stable connection experience",
     "noPlanOrExpired": "No plan purchased or plan has expired!",
-    "flowUsedUp": "Flow used up! Please buy a traffic package or new plan!",
-    "toStore": "To store"
+    "flowUsedUp": "Flow used up! Please buy a traffic package or new plan!"
   },
   "nodes": {
     "pageTitle": "Nodes",
-    "unLaunch": "UnLaunch",
     "plsLaunch": "Please launch first",
-    "curDelay": "Current delay",
     "timeout": "Timeout",
     "count": "Found ${count} nodes",
     "selected": "Selected",
@@ -257,14 +311,212 @@
     "speed": "Bandwidth",
     "unlimited": "Unlimited",
     "features": "Features",
-    "buyNow": "Buy Now"
+    "buyNow": "Buy Now",
+    "soldOut": "Sold Out",
+    "nanoServiceCenter": "Nano Service Store",
+    "rules": "Rules & Terms",
+    "steps": {
+      "step1": "1. Select Payment Cycle",
+      "step2": "2. Choose Plan",
+      "step3": "Step 3 of 3"
+    },
+    "billing": {
+      "month": "Pay Monthly",
+      "year": "Pay Annually",
+      "monthDesc": "Flexible billing, renewed monthly, switch anytime",
+      "yearDesc": "Subscribe annually, enjoy full year benefits",
+      "savePerMonth": "Equivalent to ${price}/mo, save ${save} vs monthly",
+      "yearOnceSave": "Pay ${price} once, approx ${monthPrice}/mo, save ${save}",
+      "yearOnceNoSave": "Pay ${price} once, approx ${monthPrice}/mo",
+      "monthOnly": "This plan only supports monthly billing",
+      "monthFlexible": "Pay monthly, switch anytime",
+      "perMonth": "/mo",
+      "perYear": "/yr",
+      "yearDiscountChip": "${chip} · Save ${save}",
+      "saveChip": "Save ${save}"
+    },
+    "currentPlan": {
+      "detailTitle": "${name} · Plan Details",
+      "defaultName": "Current Plan",
+      "using": "Current: ",
+      "remaining": ", Remaining ",
+      "resetTraffic": "Reset Traffic"
+    },
+    "card": {
+      "trafficMonthly": "Monthly Traffic",
+      "onlineDevices": "Simultaneous Devices",
+      "maxSpeed": "Max Speed",
+      "unlimitedSpeed": "Unlimited",
+      "devicesCount": "${n} Devices",
+      "soldOutNotice": "This plan has reached maximum capacity and is currently sold out",
+      "renewBtn": "Renew ${amount}",
+      "checkoutBtn": "Checkout ${amount}"
+    },
+    "orderConfirm": {
+      "backToEdit": "‹ Modify",
+      "pageTitle": "Confirm Order",
+      "itemTitle": "Payment Item",
+      "planSuffix": "${name} Plan",
+      "summaryDesc": "${traffic}GB/mo · ${devices} Devices · ${speed}${tip}",
+      "noWarranty": " · No warranty",
+      "yearAvgPerMonth": "Approx ${price}/mo",
+      "renewable": "Renewable upon expiration",
+      "resetPack": "Reset Current Plan Traffic Pack",
+      "resetPill": "Zero Out Used",
+      "resetPackDesc": "Reset used traffic and restore ${traffic}GB · Does not extend expiration",
+      "resetNotAllowed": "🔒Cannot Reset",
+      "resetOnlyCurrent": "Only supports resetting your current active plan",
+      "resetOnlyCurrentToast": "Only supports resetting traffic for your active plan",
+      "resetModalTitle": "Important Notice for Reset Pack",
+      "resetModalContent": "Resets the traffic used in the current billing cycle and restores your traffic allowance. This operation does not extend your subscription period, and remaining traffic is not carried over to the next month.",
+      "resetModalCancel": "Don't reset, buy monthly plan instead"
+    },
+    "coupon": {
+      "title": "Coupon",
+      "optional": "Optional, skip if none",
+      "hint": "Enter coupon code here",
+      "apply": "Apply",
+      "applied": "Coupon applied, -${amount}",
+      "noCouponToast": "No coupon entered, paying full price",
+      "appliedToast": "Coupon applied successfully!"
+    },
+    "bill": {
+      "originalPriceYear": "Original Price (12 mos)",
+      "yearDiscount": "Annual Discount",
+      "discountPrice": "Discounted Price",
+      "goodsAmount": "Item Amount",
+      "couponDeduct": "Coupon",
+      "planDeduct": "Current Plan Deduction",
+      "actualPay": "Total Due",
+      "createOrder": "Create Order ${amount}",
+      "soldOutBlocked": "This plan is sold out, unable to create order"
+    },
+    "cashier": {
+      "backToOrder": "‹ Back to Order",
+      "title": "Cashier",
+      "payWithinPrefix": "Please complete payment within ",
+      "payWithinSuffix": "",
+      "expired": "Timed out",
+      "tradeNo": "Order No. ${tradeNo}",
+      "statusPending": "Unpaid",
+      "statusProcessing": "Processing",
+      "statusCompleted": "Completed",
+      "statusCancelled": "Cancelled",
+      "statusHandling": "Processing",
+      "feeDetails": "Fee Breakdown",
+      "payFee": "Payment Processing Fee (${percent})",
+      "payFeeFree": "Payment Processing Fee (Waived)",
+      "feeNotice": "Processing fees are charged by third-party payment gateways.",
+      "selectPayMethod": "Select Payment Method",
+      "recommended": "Recommended",
+      "freeFee": "No Fee",
+      "submitPay": "Submit Payment ${amount}",
+      "submittingRedirect": "Submitted, redirecting to payment gateway…",
+      "paySuccess": "Payment Successful",
+      "orderNoLabel": "Order No: ${tradeNo}",
+      "orderedPlan": "Plan: ${name} (${cycle})",
+      "payMethodLabel": "Payment Method: ${method}",
+      "actualPaidLabel": "Amount Paid: ",
+      "backToStore": "Back to Store",
+      "alipay": "Alipay",
+      "wechat": "WeChat Pay",
+      "union": "UnionPay"
+    },
+    "rulesSheet": {
+      "title": "Plan Renewal & Traffic Pack Rules",
+      "sec1Header": "1. Same Plan Renewal",
+      "sec1Para": "When renewing, the system automatically checks your remaining traffic to decide whether to reset used traffic and adjust the validity period.",
+      "sec1B1Label": "Substantial traffic remaining: ",
+      "sec1B1Desc": "Validity is extended from original expiration date; used traffic is not reset until the old plan expires and the new cycle starts.",
+      "sec1B2Label": "Low or exhausted traffic: ",
+      "sec1B2Desc": "Used traffic is immediately reset, and validity starts fresh from the renewal date.",
+      "sec1Example": "Example: User buys Aries plan (31 days) on Oct 1. On Oct 25, user renews for another month.\n\n• Case 1: 100GB remaining out of 300GB. System considers remaining traffic high; expiration is extended by 31 days without resetting used traffic until the new cycle.\n\n• Case 2: Only 20GB remaining or exhausted. System resets used traffic immediately, and validity runs for 31 days starting Oct 25 (expiring Nov 25).",
+      "sec2Header": "2. Cross-Plan Upgrade & Change",
+      "sec2Para": "When switching to a different plan, the system calculates credit based on remaining validity and traffic usage of the current plan.",
+      "sec2B1Label": "Traffic used < 10%: ",
+      "sec2B1Desc": "Calculated as 30 days per month.",
+      "sec2B2Label": "Traffic used >= 10%: ",
+      "sec2B2Desc": "Calculated as 31 days per month.",
+      "sec2B3Label": "Processing Fee: ",
+      "sec2B3Desc": "A 15% handling fee is applied to the credited amount.",
+      "sec2B4Label": "Full Month Rule: ",
+      "sec2B4Desc": "Partial months or less than 30 days remaining are not eligible for credit.",
+      "sec2FormulaTitle": "Credit Formula",
+      "sec2Formula": "Credited Amount = Eligible Full Months × Plan Monthly Value × 85%",
+      "sec2Example": "Example: User purchased Orion annual plan for \\$12. Later decided to switch to Aries plan. At that time, 364 days remained and less than 10% traffic was used.\n\nCalculation:\n1. Eligible months: 364 ÷ 30 = 12 months (rounded down)\n2. Remaining value: 12 × \\$1/mo = \\$12\n3. After 15% fee: 12 × 85% = \\$10.2\n4. New Aries plan price: \\$10.\nUser receives a \\$0.20 balance refund.\n\nNote: Only full 30-day periods are eligible for deduction.",
+      "sec3Header": "3. Traffic Reset Packs",
+      "sec3Para": "Purchasing a traffic pack resets the traffic used in the current plan and restores full traffic allowance.",
+      "sec3B1Label": "Validity: ",
+      "sec3B1Desc": "Shares the remaining validity period of your current plan.",
+      "sec3B2Label": "Duration Limit: ",
+      "sec3B2Desc": "Does not extend the subscription expiration date.",
+      "sec3B3Label": "Rollover Limit: ",
+      "sec3B3Desc": "Unused traffic does not roll over to the next month.",
+      "sec3B4Label": "Expiration: ",
+      "sec3B4Desc": "The traffic pack expires when your base plan expires.",
+      "understood": "Got it"
+    },
+    "taglines": {
+      "trafficPack": "Add-on · Never Expires",
+      "orion": "Basic · No Warranty",
+      "orionTip": "Basic tier: Availability not guaranteed, no customer support.",
+      "aries": "Best Value · Stable & Reliable",
+      "pisces": "Plus · More Devices & Traffic",
+      "sagittarius": "Flagship · AI Choice · High Speed",
+      "taurus": "Stable High Capacity · Rock Solid",
+      "gemini": "Multi-concurrent · Fast Shunting",
+      "cancer": "Family Sharing · Safe & Secure",
+      "leo": "Powerful Performance · Premium Perks",
+      "virgo": "Dedicated Lines · Low Latency",
+      "libra": "Balanced Value · Office Choice",
+      "scorpio": "Powerful Penetration · Ultra Stealth",
+      "capricorn": "Steady & Durable · Business Choice",
+      "aquarius": "Cutting-edge Geek · Free Flow",
+      "defaultTagline": "High Speed & Stable Connection",
+      "bestValue": "Best Value",
+      "hot": "Hot",
+      "discount": "${n}% OFF"
+    },
+    "billingPeriods": {
+      "monthDays": "Monthly (${days} Days)",
+      "quarter90": "Quarterly 90 Days",
+      "halfYear180": "Half-Year 180 Days",
+      "year365": "Annual 365 Days",
+      "twoYear730": "2 Years 730 Days",
+      "threeYear1095": "3 Years 1095 Days",
+      "onetime": "One-time Purchase",
+      "reset": "Reset Current Plan Traffic",
+      "month": "Monthly",
+      "quarter": "Quarterly",
+      "halfYear": "Half-Year",
+      "year": "Annual",
+      "twoYear": "2-Year",
+      "threeYear": "3-Year",
+      "onetimeShort": "One-time",
+      "resetShort": "Reset Pack",
+      "validMonth": "Monthly · Valid for ${days} days",
+      "validQuarter": "Quarterly · Valid for 90 days",
+      "validHalfYear": "Half-Year · Valid for 180 days",
+      "validYear": "Annual · Valid for 365 days",
+      "validTwoYear": "2-Year · Valid for 730 days",
+      "validThreeYear": "3-Year · Valid for 1095 days",
+      "validOnetime": "One-time · Unlimited Time",
+      "validReset": "Reset Pack · Follows Current Plan Validity",
+      "keepExpiry": "Follows current plan validity"
+    }
   },
   "order": {
     "pageTitle": "My Orders",
     "checkout": "Checkout",
+    "viewOrders": "View Orders",
+    "directOrder": "Order Directly",
+    "unpaidNotice": "Unpaid Order Notice",
+    "unpaidPrompt": "You have an unpaid or processing order. You can view your existing orders or place this order directly.",
+    "processingCannotAutoCancel": "You have an order currently being processed and cannot be auto-cancelled. Please try again later or view your orders.",
     "getOrderFailed": "Failed to get orders",
     "searchHint": "Enter order number",
     "noOrders": "No orders",
+    "searchEmpty": "No matching orders found",
     "cancelOrder": "Cancel Order",
     "pay": "Pay",
     "status": "Status",
@@ -293,7 +545,6 @@
     "payment": {
       "pageTitle": "Pay Order",
       "payment": "Payment Method",
-      "getPaymentFailed": "Failed to get payment methods",
       "pay": "Pay now"
     },
     "callback": {
@@ -306,8 +557,7 @@
       "name": "Coupon Code",
       "placeholder": "Enter coupon code",
       "verify": "Verify",
-      "ok": "Coupon Code is Valid",
-      "noCycles": "This coupon is not valid for the current plan"
+      "ok": "Coupon Code is Valid"
     },
     "periodText": {
       "month_price": "Month",
@@ -325,15 +575,46 @@
       "s2": "Cancelled",
       "s3": "Completed",
       "s4": "Converted"
-    }
+    },
+    "filterAll": "All",
+    "filterMonth": "Monthly",
+    "filterYear": "Yearly",
+    "filterTraffic": "Data Pack",
+    "orderNoCopied": "Order number copied",
+    "noOrdersFound": "No matching orders found"
   },
   "invite": {
     "pageTitle": "Invite Friends",
+    "rulesTitle": "Invitation Rules",
     "description": "When your friends install @:general.appTitle and fill in your invitation code during registration, the invitation is successful. You will receive",
     "commissionRate": " commission from your friends' recharge amount. The commission balance will be automatically credited to your commission balance after system confirmation.",
+    "heroTitle": "Friend Recharges, You Earn Rebate",
+    "heroSubtitle": "${rate}% of recharge amount will be credited to commission balance after confirmation.",
+    "rebate": "Rebate",
+    "tabWeb": "Web Invite",
+    "tabWebSub": "Direct link registration",
+    "tabApp": "App Invite",
+    "tabAppSub": "Enter code to register",
+    "myInviteLink": "My Invite Link",
+    "myInviteCode": "My Invite Code",
+    "copy": "Copy",
     "copyInviteCode": "Copy Invite Code",
     "copyInviteLink": "Copy Invite Link",
-    "copyDownloadLink": "Copy Download Link (Current OS)",
+    "copyDownloadLink": "Copy App Download Link",
+    "inviteLinkCopied": "Invite link copied",
+    "inviteCodeCopied": "Invite code copied",
+    "downloadLinkCopied": "Download link copied",
+    "loading": "Loading...",
+    "stepWeb1Title": "Send Invite Link",
+    "stepWeb1Desc": "Share the link with your friends.",
+    "stepWeb2Title": "Friend Registers on Web",
+    "stepWeb2Desc": "Directly register via link, invitation is automatically bound.",
+    "stepApp1Title": "Send Download Link & Code",
+    "stepApp1Desc": "Have your friend download the App for their OS.",
+    "stepApp2Title": "Friend Registers in App",
+    "stepApp2Desc": "Enter your invite code during registration.",
+    "step3Title": "Rebate Credited After Recharge",
+    "step3Desc": "${rate}% of friend's recharge will be credited to your commission balance.",
     "myCommission": "My Commission",
     "successfulRecommendations": "Successful Recommendations",
     "people": "People",
@@ -341,36 +622,70 @@
     "downloadLinkFailed": "Failed to get download link, please contact customer service",
     "transfer": {
       "title": "Transfer",
-      "balanceLabel": "Your commission balance: ",
       "notice": "The transferred balance can only be used for consumption on this platform",
       "amountLabel": "Transfer Amount",
       "amountHint": "Please enter transfer amount",
       "invalidAmount": "Please enter a valid number",
+      "mustGreaterThan0": "Please enter an amount greater than 0",
       "amountExceeded": "Amount exceeds available balance",
+      "amountExceededNotice": "Transfer amount cannot exceed commission balance",
+      "all": "All",
       "success": "Transfer successful"
     },
     "withdraw": {
       "title": "Withdraw",
+      "monthlyCountLabel": "Monthly Withdrawals",
+      "monthlyLimitReached": "Monthly withdrawal limit reached (1 time per month)",
+      "closed": "Withdrawal is temporarily unavailable",
       "yourBalance": "Your commission balance: ",
+      "yourBalanceWithoutColon": "Your commission balance",
       "selectMethod": "Select Withdraw Method",
+      "usdtWithdraw": "USDT Withdrawal",
+      "alipayWithdraw": "Alipay Withdrawal",
       "alipay": "Alipay",
-      "amount": "Withdraw Amount",
-      "amountHint": "Please enter withdraw amount",
-      "mustGreaterThan0": "Withdraw amount must be greater than 0",
-      "mustLessThanBalance": "Withdraw amount must be less than your commission balance",
+      "networkProtocol": "Tron(TRC20)",
+      "trc20Hint": "Please enter TRC20 wallet address",
+      "trc20Error": "Please enter a valid TRC20 address (starts with T, 34 chars)",
       "alipayAccount": "Alipay Account",
       "alipayAccountHint": "Please enter Alipay account",
+      "alipayAccountPlaceholder": "Email or 11-digit phone number",
+      "alipayAccountError": "Please enter a valid email or 11-digit phone number",
+      "alipaySurname": "Alipay Surname",
+      "alipaySurnameHint": "Please enter Alipay surname, e.g.: Zhao",
       "recipientName": "Recipient Name",
       "recipientNameHint": "Please enter recipient name",
       "walletAddress": "Wallet Address Tron(TRC20)",
       "walletAddressHint": "Please enter wallet address",
+      "walletAddressOnly": "Wallet Address",
       "account": "Withdraw Account",
+      "submit": "Submit",
       "applicationSuc": "Application successful, please wait for customer service confirmation"
     }
   },
   "ticket": {
     "pageTitle": "My Tickets",
-    "noTickets": "No ticket records",
+    "noTickets": "No tickets",
+    "create": "New Ticket",
+    "subject": "Subject",
+    "subjectHint": "Briefly describe your issue",
+    "priority": "Level",
+    "description": "Description",
+    "descriptionHint": "Describe when and how the issue occurred (optional)",
+    "descriptionOptional": "Description (optional)",
+    "submit": "Submit Ticket",
+    "submitted": "Ticket submitted successfully",
+    "monthlyQuotaTitle": "Monthly Ticket Quota",
+    "quotaExhausted": "Monthly quota exhausted",
+    "quotaExhaustedToast": "Monthly ticket quota exhausted",
+    "remaining": "Remaining",
+    "infinitySymbol": "∞",
+    "timesUnit": "tickets",
+    "filterAll": "All",
+    "filterPending": "Pending",
+    "filterCompleted": "Completed",
+    "levelPrefix": "Level",
+    "createRemaining": "${count} tickets remaining this month",
+    "createUnlimited": "Unlimited tickets this month",
     "level": {
       "label": "Level",
       "low": "Low",
@@ -382,8 +697,9 @@
     "status": {
       "label": "Status",
       "replied": "Replied",
-      "notReplied": "Not Replied",
+      "waitingReply": "Waiting Reply",
       "closed": "Closed",
+      "completed": "Completed",
       "processing": "Processing"
     },
     "createdAt": "Created",
@@ -393,37 +709,84 @@
     "detail": {
       "pageTitle": "Ticket Details",
       "notFound": "Ticket not found",
-      "refreshFailed": "Refresh data failed: ${error}",
       "replyHistory": "Reply History",
       "closeConfirmContent": "Are you sure you want to close this ticket? You will not be able to reply after closing.",
       "ticketClosed": "Ticket closed",
-      "closeFailed": "Close failed: ${error}",
+      "closeFailed": "Close failed",
       "replyEmpty": "Reply content cannot be empty",
-      "sendFailed": "Send failed: ${error}",
-      "customerService": "Customer Service",
-      "you": "You",
-      "replyPlaceholder": "Enter reply content...",
+      "sendFailed": "Send failed",
+      "customerService": "Support",
+      "you": "Me",
+      "replyPlaceholder": "Reply to ticket",
       "send": "Send",
-      "closeTooltip": "Close Ticket"
+      "sent": "Sent",
+      "closeTooltip": "Close Ticket",
+      "waitingCsPrompt": "Submitted, waiting for customer service",
+      "ticketClosedDock": "Ticket is closed, cannot reply",
+      "noMessages": "No messages yet",
+      "createdAtPrefix": "Created at"
     }
   },
   "checkIn": {
     "checkIn": "Check In",
     "noCheckIn": "Not checked in today~",
-    "checkInFailed": "Check-in failed",
     "checkInDesc": "Check in to get traffic rewards",
     "consecutiveDays": "Consecutive check-in",
-    "alreadyCheckedIn": "Already checked in today, come back tomorrow!"
+    "alreadyCheckedIn": "Already checked in today, come back tomorrow!",
+    "alreadyCheckedInToast": "Already checked in today",
+    "claimedTraffic": "Traffic Claimed",
+    "nextCheckInCountdown": "Next check-in in ",
+    "checkInRemainingCountdown": "Time left today ",
+    "signed": "Checked In",
+    "comeBackTomorrow": "Come Back Tomorrow",
+    "claimReward": "Claim ${reward} Traffic",
+    "streakRewards": "Streak Rewards",
+    "roundProgress": "Round ${current}/7",
+    "dayIndex": "Day ${day}",
+    "today": "Today",
+    "day7Gift": "Day 7 · Gift Pack",
+    "streakTitle": "Streak",
+    "totalTitle": "Total Check-ins",
+    "rules": "You can check in once a day, refreshed daily at 24:00. Every 7 days forms a round (claim 10GB on Day 7). Consecutive check-ins cycle and accumulate; full attendance for 30 days grants 98.5GB in total. If missed, it restarts from Day 1.",
+    "checkInSuccess": "Check-in successful! Received ${traffic} traffic",
+    "headerDate": "${weekday}, ${month} ${day}",
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
   },
   "applyAgent": {
-    "pageTitle": "Apply Agent",
+    "pageTitle": "Agent Partnership Application",
     "desc": "Apply to become a @:general.appTitle agent, and you can get package rewards and commissions",
+    "heroSubtitle": "Invite ${count} active users to become a partner",
     "alreadyAgent": "You are already an agent",
     "becomeAgent": "You have become an agent",
-    "applyButton": "Apply Agent",
-    "notMeetCondition": "Requirements not met",
+    "commissionTypeNotEligible": "Current commission type is not eligible for agent application",
+    "applyButton": "Apply for Agent",
+    "renewButton": "Renew Agent",
+    "agentActive": "✓ Agent Privileges Active",
+    "notMeetCondition": "Requirements Not Yet Met",
     "applicationSubmitted": "Agent application submitted, please wait for review",
-    "applicationFailed": "Application failed: ${error}",
+    "renewSubmitted": "Agent renewal application submitted, please wait for review",
     "requirements": {
       "title": "Agent Requirements",
       "content": "Users must invite at least ${minInviteCount} valid users and have no history of being banned.",
@@ -439,6 +802,77 @@
     "note": {
       "title": "Note",
       "content": "1. You can apply for agent privileges through the button. If approved, you will receive the above benefits. \n2. ${month} months after your invitation, if your invited valid users remain at least ${minInviteCount} or more, the above benefits will continue for another year, and so on. \n3. Maintaining valid user count allows you to enjoy permanent free @:general.appTitle year subscription privileges. Conversely, when the number of valid users falls below ${minInviteCount}, your benefits will disappear."
+    },
+    "progress": {
+      "title": "Application Progress",
+      "invitedLabel": "Invited Active Users",
+      "needMore": "Still Need",
+      "people": "people",
+      "req1": "At least ${count} active invited users",
+      "req2": "All invited users must be active with no bans",
+      "inReview": "✓ Application Submitted, In Review",
+      "renewInReview": "✓ Renewal Submitted, In Review",
+      "readyTag": "Qualified ✓",
+      "notMetToast": "Invite ${remaining} more users to apply, keep going!",
+      "notMetRenewToast": "Invite ${remaining} more users to renew agent status, keep going!",
+      "submittedToast": "Application submitted, we will review it shortly",
+      "renewSubmittedToast": "Renewal application submitted, we will review it shortly"
+    },
+    "exclusiveBenefits": {
+      "title": "Exclusive Agent Benefits",
+      "recurringCommission": "Recurring Commission",
+      "recurringDesc": "Long-term sustained order commission",
+      "freePlan": "Free Subscription",
+      "freePlanDesc": "Free annual subscription for @:general.appTitle",
+      "botNotification": "Real-time Order Alerts",
+      "botNotificationDesc": "Receive order notifications via Telegram Bot",
+      "reviewPeriod": "Review Cycle",
+      "reviewPeriodDesc": "Eligibility review every ${month} months"
+    },
+    "trafficReset": {
+      "title": "Traffic Reset",
+      "desc": "Reset plan traffic each month based on total valid referrals; more referrals grant more resets.",
+      "unlockNeed": "${need} more users needed to unlock traffic reset",
+      "unlockNeedSub": "Reach 200 valid referrals to reset 1 time/month",
+      "upgradeNeed": "Invite ${need} more to upgrade to ${next} times/month",
+      "upgradeCurrent": "Currently unlocked ${current} times/month",
+      "maxUnlocked": "Highest tier unlocked",
+      "maxUnlockedSub": "3 resets available per month",
+      "tier1": "200 users",
+      "tier2": "500 users",
+      "tier3": "1000 users",
+      "agentOnly": "Exclusive for Agents",
+      "renewRequired": "Please renew agent first",
+      "timesUnit": "times",
+      "currentTier": "Current Tier",
+      "unlocked": "Unlocked",
+      "needMorePeople": "${need} more needed",
+      "remainingThisMonth": "Remaining this month",
+      "quotaSub": "${total} total per month, ${used} used",
+      "resetButton": "Reset Plan Traffic Now",
+      "resetButtonLocked": "Invite ${need} more to unlock reset",
+      "resetButtonExhausted": "Monthly quota exhausted",
+      "resetSuccess": "✓ Reset Successful",
+      "resetSuccessToast": "Traffic reset, ${left} resets left this month",
+      "needMoreToast": "Invite ${need} more users to unlock traffic reset",
+      "renewRequiredToast": "Subscription expired, please renew your agent privileges before resetting traffic",
+      "noUsedTrafficToast": "No used traffic yet, no need to reset",
+      "exhaustedToast": "Monthly quota exhausted, refreshes next month",
+      "note": "Reset count is based on total active referrals and refreshes monthly."
+    },
+    "instructions": {
+      "title": "Agent Terms & Rules",
+      "step1Title": "Apply for Agent Status",
+      "step1Desc": "Once requirements are met, click the button above to submit an application. You will receive agent perks once approved.",
+      "step2Title": "Renewal of Status",
+      "step2Desc": "Audited every ${month} months. As long as you maintain at least ${count} active users, status renews automatically.",
+      "step3Title": "Perk Adjustments",
+      "rule1Tag": "≥ ${count} users",
+      "rule1Desc": "Maintain full perks: ${ratio}% recurring commission and free annual subscription",
+      "rule2Tag": "< ${count} users",
+      "rule2Desc": "Commission eligibility suspended; existing @:general.appTitle annual subscription remains usable",
+      "warmTip": "Notice: ",
+      "warmTipContent": "Please continuously maintain your invited users' active status to ensure smooth perk renewals."
     }
   },
   "settings": {
@@ -486,8 +920,49 @@
         "title": "Safe Mode",
         "desc": "Use private DNS service"
       },
+      "lanShare": {
+        "title": "LAN Sharing",
+        "defaultEnabled": "Enabled by default",
+        "lead": "${appName} supports HTTP and SOCKS5 proxy protocols, allowing connection sharing with local or LAN devices and third-party clients.",
+        "featMultiDeviceTitle": "Multi-device Sharing",
+        "featMultiDeviceDesc": "Phones, tablets, and computers can all connect",
+        "featNoTunTitle": "No Virtual NIC Required",
+        "featNoTunDesc": "Does not alter system network settings for greater flexibility",
+        "featCompatibleTitle": "Broad Client Compatibility",
+        "featCompatibleDesc": "Supports any third-party client with HTTP or SOCKS5 proxy support",
+        "connInfoTitle": "Connection Info",
+        "connInfoSubtitle": "Click to copy and paste into client proxy settings",
+        "localUse": "Local Device",
+        "lanUse": "Other LAN Devices",
+        "copy": "Copy",
+        "copied": "Copied",
+        "copyFailed": "Copy failed, please long press address to copy manually",
+        "copiedToast": "Copied to clipboard",
+        "fetchingIp": "Fetching LAN IP...",
+        "ipRefreshed": "LAN IP updated",
+        "interfaceWifi": "Wi-Fi",
+        "interfaceEthernet": "Ethernet",
+        "interfaceHotspot": "Hotspot",
+        "interfaceOther": "LAN",
+        "applicableApps": "Supported Clients",
+        "applicableAppsSubtitle": "Any third-party client supporting HTTP or SOCKS5 proxy can be used",
+        "moreApps": "More HTTP / SOCKS5 Clients",
+        "usageTitle": "How to Use",
+        "usageSubtitle": "Copy address and configure proxy in third-party clients",
+        "step1Title": "Copy Proxy Address",
+        "step1Desc": "Select HTTP or SOCKS5 in Connection Info above, and click 'Copy' next to Local or LAN address.",
+        "step2Title": "Configure Client Proxy",
+        "step2Desc": "Open client proxy settings, choose the same type, and enter address and port. Use 127.0.0.1 for local, and LAN address for other devices.",
+        "egType": "Type",
+        "egLocal": "Local",
+        "egPort": "Port",
+        "step3Title": "Save and Connect",
+        "step3Desc": "After saving, client traffic will route through ${appName} nodes.",
+        "note": "Other devices must be on the same local network. If connection fails, check whether your firewall allows this port."
+      },
       "enterPort": "Enter Port Number",
-      "invalidPort": "Invalid Port Number"
+      "invalidPort": "Invalid Port Number",
+      "recommended": "Best"
     },
     "support": {
       "sectionTitle": "Updates & Support",
@@ -509,17 +984,31 @@
       "about": {
         "listTitle": "About",
         "dialogTitle": "About app",
-        "thanks": "Thank you for using our app. If you have any questions or suggestions, please contact customer service."
+        "thanks": "Thank you for using our app. If you have any questions or suggestions, please contact customer service.",
+        "featureFast": "Fast",
+        "featureSmartRoute": "Smart Routing",
+        "featurePrivateDns": "Private DNS",
+        "copyright": "© 2026 ${appName}. All rights reserved."
       }
     },
     "account": {
       "sectionTitle": "Account",
       "resetPwd": {
         "listTitle": "Reset Password",
+        "securityNoteTitle": "Keep your account safe",
+        "securityNoteDesc": "Change your password regularly and avoid simple ones",
         "oldPassword": "Current Password",
+        "oldPasswordHint": "Enter current password",
         "oldPasswordRequired": "Please enter current password",
         "newPasswordRequired": "Please enter new password",
+        "newPasswordSameAsOld": "New password must differ from the current one",
         "confirmPasswordRequired": "Please confirm new password",
+        "strengthWeak": "Weak",
+        "strengthFair": "Fair",
+        "strengthStrong": "Strong",
+        "ruleMinLength": "8+ characters",
+        "ruleAlphaNum": "Letters & numbers",
+        "ruleSymbol": "A symbol",
         "saveChanges": "Save Changes",
         "success": "Success!",
         "successMessage": "Password changed successfully, please log in again"
@@ -533,6 +1022,7 @@
   "location": "Albania",
   "terms": {
     "pageTitle": "Terms of Service",
+    "headerSummary": "Please read these terms carefully before use",
     "intro1": "${appName} reserves the right to modify, cancel, add, or replace any of the terms listed herein at any time without prior notice, and these terms are effective and binding on users and registered members of this platform. Therefore, you should browse this page regularly. If you continue to use this platform after these terms are revised, you will be deemed to accept these revisions.",
     "intro2": "When you use ${appName} or register as a user of this platform, you will be deemed to accept all the rules and constraints of these terms. Please read all relevant terms carefully before using this platform.",
     "service": {
@@ -599,6 +1089,7 @@
   },
   "privacy": {
     "pageTitle": "Privacy Policy",
+    "headerSummary": "We value and protect your privacy",
     "intro": "${appName} respects and fully protects user privacy. We want you to understand what information we collect, what we don't collect, and how we collect, use, and store information. We do not collect your activity logs, including not recording browsing history, traffic data, data content, or DNS queries. We also never store connection logs, which means your IP address, connection time, or session duration are not logged.",
     "consent": {
       "title": "Consent",

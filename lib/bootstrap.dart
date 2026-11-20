@@ -57,8 +57,12 @@ Future<void> bootstrapApplication({
 
   // 确保 cache 目录存在
   if (PlatformUtils.isDesktop) {
-    final cacheDir = await getApplicationCacheDirectory();
-    await cacheDir.create(recursive: true);
+    try {
+      final cacheDir = await getApplicationCacheDirectory();
+      await cacheDir.create(recursive: true);
+    } catch (e) {
+      debugPrint('[bootstrap] 缓存目录初始化跳过: $e');
+    }
   }
 
   // 桌面单例检查
@@ -66,10 +70,10 @@ Future<void> bootstrapApplication({
     exit(0);
   }
 
-  await runWithAdminPrivileges();
+  // await runWithAdminPrivileges();
 
-  // 初始化国际化
-  await I18nManager().initialize();
+  // 初始化国际化并注入当前品牌名称
+  await I18nManager().initialize(appName: brand.appName);
 
   // 初始化窗口管理器（仅在桌面平台）
   if (PlatformUtils.isDesktop) {

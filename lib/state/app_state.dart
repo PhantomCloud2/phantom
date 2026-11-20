@@ -39,9 +39,11 @@ class GlobalStore extends ChangeNotifier {
   bool get isSubPermanent => account.isSubPermanent;
   bool get isFlowUsedUp => account.isFlowUsedUp;
   int get unpaidOrdersCount => stat.isNotEmpty ? stat[0] : 0;
-  int get pendingTicketsCount => stat.length > 1 ? stat[1] : 0;
+  /// 客服已回复待处理的工单数量 (结合后端 getStat 与 ticket 列表精准计算)
+  int get repliedTicketsCount => account.state.repliedTicketsCount;
+  int get pendingTicketsCount => repliedTicketsCount;
   bool get hasPendingNotifications =>
-      unpaidOrdersCount > 0 || pendingTicketsCount > 0;
+      unpaidOrdersCount > 0 || repliedTicketsCount > 0;
   Uri? get customerServiceUri => links.customerServiceUri(
     configuration.state,
     account.state,

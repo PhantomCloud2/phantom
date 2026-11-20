@@ -107,11 +107,31 @@ run: switch
 clean:
 	flutter clean
 
+icons: icons-phantom icons-nano
+
 icons-phantom:
-	dart run flutter_launcher_icons -f flutter_launcher_icons.yaml
+	@mkdir -p macos/Runner/Assets.xcassets/AppIcon.appiconset
+	@cp -f macos/Runner/Assets.xcassets/AppIcon-phantom.appiconset/Contents.json macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json 2>/dev/null || true
+	dart run flutter_launcher_icons -f flutter_launcher_icons-phantom.yaml
+	@if [ -d macos/Runner/Assets.xcassets/AppIcon.appiconset ]; then \
+		cp -R macos/Runner/Assets.xcassets/AppIcon.appiconset/ macos/Runner/Assets.xcassets/AppIcon-phantom.appiconset/ && \
+		rm -rf macos/Runner/Assets.xcassets/AppIcon.appiconset; \
+	fi
+	@if [ -f windows/runner/resources/app_icon.ico ]; then \
+		mv windows/runner/resources/app_icon.ico windows/runner/resources/app_icon_phantom.ico; \
+	fi
 
 icons-nano:
+	@mkdir -p macos/Runner/Assets.xcassets/AppIcon.appiconset
+	@cp -f macos/Runner/Assets.xcassets/AppIcon-nano.appiconset/Contents.json macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json 2>/dev/null || true
 	dart run flutter_launcher_icons -f flutter_launcher_icons-nano.yaml
+	@if [ -d macos/Runner/Assets.xcassets/AppIcon.appiconset ]; then \
+		cp -R macos/Runner/Assets.xcassets/AppIcon.appiconset/ macos/Runner/Assets.xcassets/AppIcon-nano.appiconset/ && \
+		rm -rf macos/Runner/Assets.xcassets/AppIcon.appiconset; \
+	fi
+	@if [ -f windows/runner/resources/app_icon.ico ]; then \
+		mv windows/runner/resources/app_icon.ico windows/runner/resources/app_icon_nano.ico; \
+	fi
 
 prepare: get gen translate
 

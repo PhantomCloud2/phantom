@@ -73,11 +73,25 @@ class VPNManager: ObservableObject {
         resetManager()
     }
     
-    func connect(with config: String, disableMemoryLimit: Bool = false) async throws {
+    func connect(
+        with config: String,
+        disableMemoryLimit: Bool = false,
+        heartbeatUrl: String? = nil,
+        heartbeatToken: String? = nil,
+        heartbeatMachineId: String? = nil,
+        heartbeatInterval: Int? = nil
+    ) async throws {
         guard state == .disconnected else { return }
         await resetStats()
         try await enableVPNManager()
-        try startVPNTunnel(config: config, disableMemoryLimit: disableMemoryLimit)
+        try startVPNTunnel(
+            config: config,
+            disableMemoryLimit: disableMemoryLimit,
+            heartbeatUrl: heartbeatUrl,
+            heartbeatToken: heartbeatToken,
+            heartbeatMachineId: heartbeatMachineId,
+            heartbeatInterval: heartbeatInterval
+        )
         connectTime = .now
     }
     
@@ -91,6 +105,24 @@ class VPNManager: ObservableObject {
         observer = NotificationCenter.default.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: nil) { [weak self] notification in
             guard let connection = notification.object as? NEVPNConnection else { return }
             self?.state = connection.status
+        }
+
+        // 冷启动时主动加载已存在的 VPN 配置并同步真实状态。
+        // 否则在用户点击连接触发 setup() 之前，state 会一直停留在 .invalid，
+        // 导致 App 被划掉后重新进入时 UI 误判为"未连接"（隧道进程实际仍在运行）。
+        Task { [weak self] in
+            guard let self = self else { return }
+            do {
+                let managers = try await NETunnelProviderManager.loadAllFromPreferences()
+                if let first = managers.first {
+                    await MainActor.run {
+                        self.manager = first
+                        self.state = first.connection.status
+                    }
+                }
+            } catch {
+                NSLog("[VPNManager] initial load preferences failed: \(error)")
+            }
         }
     }
     
@@ -113,6 +145,7 @@ class VPNManager: ObservableObject {
         let managers = try await NETunnelProviderManager.loadAllFromPreferences()
         if let manager = managers.first {
             self.manager = manager
+            await MainActor.run { self.state = manager.connection.status }
         } else {
             try await createNewManager()
         }
@@ -128,6 +161,7 @@ class VPNManager: ObservableObject {
         try await newManager.saveToPreferences()
         try await newManager.loadFromPreferences()
         self.manager = newManager
+        await MainActor.run { self.state = newManager.connection.status }
     }
     
     private func enableVPNManager() async throws {
@@ -206,10 +240,30 @@ class VPNManager: ObservableObject {
         }
     }
     
-    private func startVPNTunnel(config: String, disableMemoryLimit: Bool) throws {
-        try manager.connection.startVPNTunnel(options: [
+    private func startVPNTunnel(
+        config: String,
+        disableMemoryLimit: Bool,
+        heartbeatUrl: String? = nil,
+        heartbeatToken: String? = nil,
+        heartbeatMachineId: String? = nil,
+        heartbeatInterval: Int? = nil
+    ) throws {
+        var options: [String: NSObject] = [
             "Config": config as NSString,
             "DisableMemoryLimit": (disableMemoryLimit ? "YES" : "NO") as NSString,
-        ])
+        ]
+        if let heartbeatUrl = heartbeatUrl, !heartbeatUrl.isEmpty {
+            options["HeartbeatUrl"] = heartbeatUrl as NSString
+        }
+        if let heartbeatToken = heartbeatToken, !heartbeatToken.isEmpty {
+            options["HeartbeatToken"] = heartbeatToken as NSString
+        }
+        if let heartbeatMachineId = heartbeatMachineId, !heartbeatMachineId.isEmpty {
+            options["HeartbeatMachineId"] = heartbeatMachineId as NSString
+        }
+        if let heartbeatInterval = heartbeatInterval {
+            options["HeartbeatInterval"] = NSNumber(value: heartbeatInterval)
+        }
+        try manager.connection.startVPNTunnel(options: options)
     }
 }

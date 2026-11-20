@@ -43,7 +43,7 @@ class _TransferDialogState extends ConsumerState<TransferDialog> {
             // 推广佣金余额
             Row(
               children: [
-                Text(t.invite.transfer.balanceLabel),
+                Text(t.invite.withdraw.yourBalance),
                 Text(
                   widget.availableBalance.toStringAsFixed(2),
                   style: TextStyle(color: theme.colorScheme.primary),

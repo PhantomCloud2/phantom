@@ -1,11 +1,26 @@
 import 'package:dio/dio.dart';
 import 'package:phantom/models/index.dart';
 import 'package:phantom/models/ticket.dart';
+import 'package:phantom/models/ticket_quota.dart';
 import '../http_client.dart';
 
 class TicketService {
   final Dio _http;
   TicketService(this._http);
+
+  // 工单配额
+  Future<NyaResponse<TicketQuota>> getTicketQuota() async {
+    try {
+      final response = await _http.get('/user/ticket/quota');
+      final data = NyaResponse<TicketQuota>.fromJson(
+        response.data,
+        (data) => TicketQuota.fromJson(data as Map<String, dynamic>),
+      );
+      return data;
+    } on DioException catch (e) {
+      throw e.toAppException();
+    }
+  }
 
   // 工单列表
   Future<NyaResponse<List<Ticket>>> getTicketList() async {

@@ -63,6 +63,10 @@ class CommonConfig {
   final String? logo;
   @JsonKey(name: 'tos_url')
   final String? tosUrl;
+  @JsonKey(name: 'device_limit_enable', defaultValue: 0)
+  final int deviceLimitEnable;
+  @JsonKey(name: 'device_heartbeat_interval', defaultValue: 900)
+  final int deviceHeartbeatInterval;
 
   CommonConfig({
     required this.appDescription,
@@ -75,6 +79,8 @@ class CommonConfig {
     this.powDifficulty = 4,
     required this.logo,
     required this.tosUrl,
+    this.deviceLimitEnable = 0,
+    this.deviceHeartbeatInterval = 900,
   }) : emailWhitelistSuffix = immutableJson(emailWhitelistSuffix);
 
   /// 解析后的邮箱白名单域名后缀列表（后端关闭时返回 0，此时返回空列表）

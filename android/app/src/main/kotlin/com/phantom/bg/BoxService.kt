@@ -177,6 +177,9 @@ class BoxService(
 
             binder.broadcast { it.onServiceResetLogs(mutableListOf()) }
             status.postValue(Status.Started)
+            if (service is VPNService) {
+                service.startHeartbeat()
+            }
 
             withContext(Dispatchers.Main) {
                 notification.show(activeProfileName, R.string.status_started)
@@ -236,6 +239,9 @@ class BoxService(
     private fun stopService(serviceAlreadyStopped: Boolean = false) {
         if (status.value == Status.Stopped) return
         status.value = Status.Stopping  // synchronous; visible to reload double-check before lock
+        if (service is VPNService) {
+            service.onTunnelStopping()
+        }
         if (receiverRegistered) {
             service.unregisterReceiver(receiver)
             receiverRegistered = false
@@ -276,6 +282,9 @@ class BoxService(
 
     private suspend fun stopAndAlert(type: Alert, message: String? = null) {
         Settings.startedByUser = false
+        if (service is VPNService) {
+            service.stopHeartbeat()
+        }
         commandServer?.apply {
             runCatching { close() }
             Seq.destroyRef(refnum)

@@ -3,9 +3,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/config/brand_ui_config.dart';
+import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/services/base_config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('Brand Configuration & UI Tests', () {
     test('Nano and Phantom brand configs provide independent attributes', () {
       const nano = NanoBrandConfig();
@@ -133,6 +138,56 @@ void main() {
       );
 
       expect(result['url'], 'https://valid-api.com');
+    });
+  });
+
+  group('Brand Translation Dynamic Overrides', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({'locale': 'zhCn'});
+    });
+
+    test('Translation locales configuration provides supported languages', () {
+      expect(AppLocale.values, contains(AppLocale.en));
+      expect(AppLocale.values, contains(AppLocale.zhCn));
+      expect(AppLocale.en.languageCode, 'en');
+      expect(AppLocale.zhCn.languageCode, 'zh');
+      expect(AppLocale.zhCn.countryCode, 'CN');
+    });
+
+    test('Nano brand injection dynamically updates all linked translations in Chinese and English', () async {
+      final i18n = I18nManager();
+      await i18n.initialize(appName: BrandConfig.nano.appName);
+
+      expect(t.general.appTitle, equals('Nano'));
+      expect(t.auth.login.nextLine, equals('使用您的 Nano 账号'));
+      expect(t.onboarding.step.one.title, equals('欢迎使用 Nano'));
+      expect(t.invite.description, contains('Nano'));
+      expect(t.applyAgent.desc, contains('Nano'));
+      expect(
+        t.applyAgent.note.content(month: 1, minInviteCount: 3),
+        contains('Nano'),
+      );
+      expect(t.settings.support.about.thanks, contains('Nano'));
+
+      await i18n.changeLanguage(AppLocale.en);
+      expect(t.general.appTitle, equals('Nano'));
+      expect(t.auth.login.nextLine, equals('Using your Nano account'));
+      expect(t.onboarding.step.one.title, equals('Welcome to Nano'));
+      expect(t.invite.description, contains('Nano'));
+      expect(t.applyAgent.desc, contains('Nano'));
+    });
+
+    test('Phantom brand injection dynamically updates all linked translations', () async {
+      final i18n = I18nManager();
+      await i18n.initialize(appName: BrandConfig.phantom.appName);
+
+      expect(t.general.appTitle, equals('Phantom'));
+      expect(t.auth.login.nextLine, equals('使用您的 Phantom 账号'));
+      expect(t.onboarding.step.one.title, equals('欢迎使用 Phantom'));
+
+      await i18n.changeLanguage(AppLocale.en);
+      expect(t.auth.login.nextLine, equals('Using your Phantom account'));
+      expect(t.onboarding.step.one.title, equals('Welcome to Phantom'));
     });
   });
 }

@@ -87,8 +87,9 @@ class FFISingboxService implements SingboxService {
   TaskEither<String, Unit> start(
     String config,
     String name,
-    bool disableMemoryLimit,
-  ) {
+    bool disableMemoryLimit, [
+    Map<String, dynamic>? options,
+  ]) {
     return TaskEither(() async {
       final err = _box
           .start(config.toNativeUtf8().cast(), disableMemoryLimit ? 1 : 0)

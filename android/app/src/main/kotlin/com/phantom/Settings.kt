@@ -35,4 +35,13 @@ object Settings {
     var startedByUser: Boolean
         get() = preferences.getBoolean(SettingsKey.STARTED_BY_USER, false)
         set(value) = preferences.edit().putBoolean(SettingsKey.STARTED_BY_USER, value).apply()
+
+    var notificationPermissionRequested: Boolean
+        get() = preferences.getBoolean(SettingsKey.NOTIFICATION_PERMISSION_REQUESTED, false)
+        set(value) = preferences.edit().putBoolean(SettingsKey.NOTIFICATION_PERMISSION_REQUESTED, value).apply()
+
+    var heartbeatUrl: String = ""
+    var heartbeatToken: String = ""
+    var heartbeatMachineId: String = ""
+    var heartbeatInterval: Int = 900
 }

@@ -696,7 +696,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(describeError(error))));
+      ).showSnackBar(
+        SnackBar(
+          content: Text(
+            formatActionError(t.auth.verificationCodeSendFailed, error),
+          ),
+        ),
+      );
     }
   }
 
@@ -732,7 +738,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '${t.auth.register.registerFailed}：${describeError(e)}',
+                formatActionError(t.auth.register.registerFailed, e),
               ),
             ),
           );

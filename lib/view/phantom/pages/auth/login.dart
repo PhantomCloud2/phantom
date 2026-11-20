@@ -363,7 +363,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${t.auth.login.loginFailed}：${describeError(e)}'),
+              content: Text(formatActionError(t.auth.login.loginFailed, e)),
             ),
           );
         }

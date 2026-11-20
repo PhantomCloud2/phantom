@@ -26,6 +26,7 @@ import 'package:phantom/view/phantom/pages/home/index.dart';
 import 'package:phantom/view/phantom/pages/store/index.dart';
 import 'package:phantom/view/phantom/pages/my/index.dart';
 import 'package:phantom/view/phantom/layout/responsive_layout.dart';
+import 'package:phantom/view/shared/widgets/app_scroll_behavior.dart';
 import 'package:phantom/view/shared/widgets/custom_title_bar.dart';
 import 'package:phantom/view/phantom/routes.dart';
 import 'package:phantom/view/shared/widgets/fade_transition_page.dart';
@@ -117,6 +118,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
       notifier: i18nManager,
       child: MaterialApp.router(
         title: BrandConfig.appName,
+        scrollBehavior: const AppScrollBehavior(),
         locale: i18nManager.flutterLocale,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: AppLocaleUtils.supportedLocales,
