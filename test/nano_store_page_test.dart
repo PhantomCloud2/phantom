@@ -378,5 +378,46 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('Mobile plan cards use compact spacing without stretched vertical gaps', (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            planServiceProvider.overrideWithValue(_FakePlanService(NanoPlanMeta.mockPlans)),
+            globalStoreProvider.overrideWith((ref) => _FakeGlobalStore(sub: null)),
+          ],
+          child: const MaterialApp(home: NanoStorePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 同行两张卡片高度一致且保持紧凑（不被 AspectRatio 撑出多余空隙）
+      final card1 = find.ancestor(
+        of: find.text('猎户座').first,
+        matching: find.byType(AnimatedContainer),
+      ).first;
+      final card2 = find.ancestor(
+        of: find.text('白羊座').first,
+        matching: find.byType(AnimatedContainer),
+      ).first;
+
+      final rect1 = tester.getRect(card1);
+      final rect2 = tester.getRect(card2);
+      expect(rect1.height, closeTo(rect2.height, 0.5));
+      expect(rect1.height, lessThan(130.0));
+
+      // 标题、简介、价格之间为紧凑间距，无大段空白
+      final titleRect = tester.getRect(find.text('白羊座').first);
+      final taglineRect = tester.getRect(find.text('性价比最高 · 稳定好用'));
+      final priceRect = tester.getRect(
+        find.descendant(of: card2, matching: find.byType(FittedBox)),
+      );
+      expect(taglineRect.top - titleRect.bottom, lessThanOrEqualTo(20.0));
+      expect(priceRect.top - taglineRect.bottom, lessThanOrEqualTo(16.0));
+    });
   });
 }

@@ -542,26 +542,28 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
     );
   }
 
-  /// 套餐 2x2 方卡网格（采用无损 Column + Row 弹性布局，彻底根除 GridView 内部计算导致的过大空白）
+  /// 套餐 2x2 方卡网格（采用无损 Column + Row 弹性布局，按内容紧凑排布）
   Widget _buildPlansGrid(List<Plan> plans, bool isYear, String cs, {int? currentPlanId}) {
     final rows = <Widget>[];
     for (int i = 0; i < plans.length; i += 2) {
       if (i > 0) rows.add(const SizedBox(height: 10));
       final hasSecond = i + 1 < plans.length;
       rows.add(
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _buildPlanCardItem(plans[i], i, isYear, cs, currentPlanId: currentPlanId),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: hasSecond
-                  ? _buildPlanCardItem(plans[i + 1], i + 1, isYear, cs, currentPlanId: currentPlanId)
-                  : const SizedBox.shrink(),
-            ),
-          ],
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _buildPlanCardItem(plans[i], i, isYear, cs, currentPlanId: currentPlanId),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: hasSecond
+                    ? _buildPlanCardItem(plans[i + 1], i + 1, isYear, cs, currentPlanId: currentPlanId)
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -583,180 +585,179 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
     final isSelected = index == _selectedIndex;
     final isSoldOut = plan.isSoldOutFor(currentPlanId: currentPlanId);
 
-    return AspectRatio(
-      aspectRatio: 1.34,
-      child: RepaintBoundary(
-        child: InkWell(
-          onTap: () => setState(() => _selectedIndex = index),
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: isSelected ? null : NanoStoreTheme.card,
-              gradient: isSelected ? NanoStoreTheme.selectedPlanGradient : null,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isSelected ? NanoStoreTheme.primary : NanoStoreTheme.primaryLine,
-                width: 1.5,
-              ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: NanoStoreTheme.primary.withValues(alpha: 0.18),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : null,
+    return RepaintBoundary(
+      child: InkWell(
+        onTap: () => setState(() => _selectedIndex = index),
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: isSelected ? null : NanoStoreTheme.card,
+            gradient: isSelected ? NanoStoreTheme.selectedPlanGradient : null,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? NanoStoreTheme.primary : NanoStoreTheme.primaryLine,
+              width: 1.5,
             ),
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(11, 10, 11, 9),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          NanoPlanIconCard(
-                            iconChar: meta.iconChar,
-                            size: 28,
-                            iconSize: 14,
-                            borderRadius: 9,
-                            isSelected: isSelected,
-                          ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.only(
-                                right: (isSoldOut || meta.hotTag != null) ? 24.0 : 0.0,
-                              ),
-                              child: Text(
-                                meta.name,
-                                style: const TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: NanoStoreTheme.text,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        meta.tagline,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: NanoStoreTheme.textSub,
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: NanoStoreTheme.primary.withValues(alpha: 0.18),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        NanoPlanIconCard(
+                          iconChar: meta.iconChar,
+                          size: 32,
+                          iconSize: 16,
+                          borderRadius: 10,
+                          isSelected: isSelected,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Padding(
-                        padding: EdgeInsets.only(right: isSelected ? 20.0 : 0.0),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: RichText(
-                            text: TextSpan(
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              right: (isSoldOut || meta.hotTag != null) ? 24.0 : 0.0,
+                            ),
+                            child: Text(
+                              meta.name,
                               style: const TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: NanoStoreTheme.primaryDeep,
+                                color: NanoStoreTheme.text,
                               ),
-                              children: [
-                                TextSpan(text: cs),
-                                TextSpan(
-                                  text: (isYear && meta.hasYearPrice)
-                                      ? (meta.yearPrice / 12).toStringAsFixed(2)
-                                      : meta.monthPrice.toStringAsFixed(2),
-                                  style: const TextStyle(fontSize: 17),
-                                ),
-                                TextSpan(
-                                  text: t.store.billing.perMonth,
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.normal,
-                                  ),
-                                ),
-                              ],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      meta.tagline,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: NanoStoreTheme.textSub,
                       ),
-                    ],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: EdgeInsets.only(right: isSelected ? 20.0 : 0.0),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: RichText(
+                          text: TextSpan(
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: NanoStoreTheme.primaryDeep,
+                            ),
+                            children: [
+                              TextSpan(text: cs),
+                              TextSpan(
+                                text: (isYear && meta.hasYearPrice)
+                                    ? (meta.yearPrice / 12).toStringAsFixed(2)
+                                    : meta.monthPrice.toStringAsFixed(2),
+                                style: const TextStyle(fontSize: 17),
+                              ),
+                              TextSpan(
+                                text: t.store.billing.perMonth,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.normal,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 右上角售罄或推荐角标
+              if (isSoldOut)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
+                    decoration: const BoxDecoration(
+                      color: NanoStoreTheme.soldOutTagBg,
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(10),
+                        topRight: Radius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      t.store.soldOut,
+                      style: const TextStyle(
+                        color: NanoStoreTheme.soldOutTagText,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                )
+              else if (meta.hotTag != null)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
+                    decoration: const BoxDecoration(
+                      color: NanoStoreTheme.red,
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(10),
+                        topRight: Radius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      meta.hotTag!,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
 
-                // 右上角售罄或推荐角标
-                if (isSoldOut)
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
-                      decoration: const BoxDecoration(
-                        color: NanoStoreTheme.soldOutTagBg,
-                        borderRadius: BorderRadius.only(
-                          bottomLeft: Radius.circular(10),
-                          topRight: Radius.circular(14),
-                        ),
-                      ),
-                      child: Text(
-                        t.store.soldOut,
-                        style: const TextStyle(
-                          color: NanoStoreTheme.soldOutTagText,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+              // 右下角选中对勾标
+              if (isSelected)
+                Positioned(
+                  bottom: 10,
+                  right: 10,
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: const BoxDecoration(
+                      color: NanoStoreTheme.primary,
+                      shape: BoxShape.circle,
                     ),
-                  )
-                else if (meta.hotTag != null)
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
-                      decoration: const BoxDecoration(
-                        color: NanoStoreTheme.red,
-                        borderRadius: BorderRadius.only(
-                          bottomLeft: Radius.circular(10),
-                          topRight: Radius.circular(14),
-                        ),
-                      ),
-                      child: Text(
-                        meta.hotTag!,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                    child: const Icon(Icons.check, size: 11, color: Colors.white),
                   ),
-
-                // 右下角选中对勾标
-                if (isSelected)
-                  Positioned(
-                    bottom: 10,
-                    right: 10,
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: const BoxDecoration(
-                        color: NanoStoreTheme.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.check, size: 11, color: Colors.white),
-                    ),
-                  ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),
