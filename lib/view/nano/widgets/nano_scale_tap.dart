@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 轻量级交互点击微缩放组件（按压时平滑缩小，抬起或取消时回弹）。
 class NanoScaleTap extends StatefulWidget {

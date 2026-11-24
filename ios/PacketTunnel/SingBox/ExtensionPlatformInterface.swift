@@ -7,11 +7,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         nil
     }
     
-    public func systemCertificates() -> (any LibboxStringIteratorProtocol)? {
-        nil
-    }
-    
-    private let tunnel: ExtensionProvider
+    private weak var tunnel: ExtensionProvider?
     private var networkSettings: NEPacketTunnelNetworkSettings?
 
     init(_ tunnel: ExtensionProvider) {
@@ -36,11 +32,20 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         if options.getAutoRoute() {
             settings.mtu = NSNumber(value: options.getMTU())
 
-            let dnsServer = try options.getDNSServerAddress()
-            let dnsSettings = NEDNSSettings(servers: [dnsServer.value])
-            dnsSettings.matchDomains = [""]
-            dnsSettings.matchDomainsNoSearch = true
-            settings.dnsSettings = dnsSettings
+            let dnsServerIterator = try options.getDNSServerAddress()
+            var dnsServers: [String] = []
+            while dnsServerIterator.hasNext() {
+                let addr = dnsServerIterator.next()
+                if !addr.isEmpty {
+                    dnsServers.append(addr)
+                }
+            }
+            if !dnsServers.isEmpty {
+                let dnsSettings = NEDNSSettings(servers: dnsServers)
+                dnsSettings.matchDomains = [""]
+                dnsSettings.matchDomainsNoSearch = true
+                settings.dnsSettings = dnsSettings
+            }
 
             var ipv4Address: [String] = []
             var ipv4Mask: [String] = []
@@ -116,6 +121,9 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             settings.proxySettings = proxySettings
         }
 
+        guard let tunnel else {
+            throw NSError(domain: "tunnel deallocated", code: 0)
+        }
         networkSettings = settings
         try await tunnel.setTunnelNetworkSettings(settings)
 
@@ -142,10 +150,6 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         throw NSError(domain: "not implemented", code: 0)
     }
 
-    public func useProcFS() -> Bool {
-        false
-    }
-
     private var nwMonitor: NWPathMonitor? = nil
 
     public func closeDefaultInterfaceMonitor(_: LibboxInterfaceUpdateListenerProtocol?) throws {
@@ -160,11 +164,11 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         let monitor = NWPathMonitor()
         nwMonitor = monitor
         let semaphore = DispatchSemaphore(value: 0)
-        monitor.pathUpdateHandler = { path in
-            self.onUpdateDefaultInterface(listener, path)
+        monitor.pathUpdateHandler = { [weak self] path in
+            self?.onUpdateDefaultInterface(listener, path)
             semaphore.signal()
-            monitor.pathUpdateHandler = { path in
-                self.onUpdateDefaultInterface(listener, path)
+            monitor.pathUpdateHandler = { [weak self] path in
+                self?.onUpdateDefaultInterface(listener, path)
             }
         }
         monitor.start(queue: DispatchQueue.global())
@@ -172,11 +176,10 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
     }
 
     private func onUpdateDefaultInterface(_ listener: LibboxInterfaceUpdateListenerProtocol, _ path: Network.NWPath) {
-        if path.status == .unsatisfied {
-            listener.updateDefaultInterface("", interfaceIndex: -1, isExpensive: false, isConstrained: false)
-        } else {
-            let defaultInterface = path.availableInterfaces.first!
+        if path.status != .unsatisfied, let defaultInterface = path.availableInterfaces.first {
             listener.updateDefaultInterface(defaultInterface.name, interfaceIndex: Int32(defaultInterface.index), isExpensive: path.isExpensive, isConstrained: path.isConstrained)
+        } else {
+            listener.updateDefaultInterface("", interfaceIndex: -1, isExpensive: false, isConstrained: false)
         }
     }
 
@@ -233,15 +236,22 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         return false
     }
     public func clearDNSCache() {
-        guard let networkSettings else {
+        guard let networkSettings, let tunnel else {
             return
         }
-        tunnel.reasserting = true
-        tunnel.setTunnelNetworkSettings(nil) { _ in
+        Task { [weak self, weak tunnel] in
+            guard let tunnel, self?.networkSettings != nil else {
+                return
+            }
+            tunnel.reasserting = true
+            defer {
+                tunnel.reasserting = false
+            }
+            try? await tunnel.setTunnelNetworkSettings(nil)
+            if self?.networkSettings != nil {
+                try? await tunnel.setTunnelNetworkSettings(networkSettings)
+            }
         }
-        tunnel.setTunnelNetworkSettings(networkSettings) { _ in
-        }
-        tunnel.reasserting = false
     }
     
     public func readWIFIState() -> LibboxWIFIState? {
@@ -255,18 +265,19 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
     }
 
     public func serviceReload() throws {
-        runBlocking { [self] in
-            await tunnel.reloadService()
+        guard let tunnel else { return }
+        runBlocking { [weak tunnel] in
+            await tunnel?.reloadService()
         }
     }
 
     public func serviceStop() throws {
-        tunnel.cancelTunnelWithError(nil)
+        tunnel?.cancelTunnelWithError(nil)
     }
 
     public func writeDebugMessage(_ message: String?) {
         guard let message else { return }
-        tunnel.writeMessage(message)
+        tunnel?.writeMessage(message)
     }
 
     public func getSystemProxyStatus() throws -> LibboxSystemProxyStatus {
@@ -286,7 +297,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
     }
 
     public func setSystemProxyEnabled(_ isEnabled: Bool) throws {
-        guard let networkSettings else {
+        guard let networkSettings, let tunnel else {
             return
         }
         guard let proxySettings = networkSettings.proxySettings else {
@@ -302,7 +313,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         proxySettings.httpsEnabled = isEnabled
         networkSettings.proxySettings = proxySettings
         try runBlocking {
-            try await self.tunnel.setTunnelNetworkSettings(networkSettings)
+            try await tunnel.setTunnelNetworkSettings(networkSettings)
         }
     }
 
@@ -311,6 +322,60 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
     }
     
     public func send(_ notification: LibboxNotification?) throws {
+    }
+
+    public func cancelNotification(_ identifier: String?, typeID: Int32) throws {}
+
+    public func startNeighborMonitor(_ listener: (any LibboxNeighborUpdateListenerProtocol)?) throws {}
+
+    public func closeNeighborMonitor(_ listener: (any LibboxNeighborUpdateListenerProtocol)?) throws {}
+
+    public func registerMyInterface(_ name: String?) {}
+
+    public func usePlatformShell() -> Bool {
+        false
+    }
+
+    public func checkPlatformShell() throws {
+        throw NSError(domain: "not implemented", code: 0)
+    }
+
+    public func openShellSession(_ user: LibboxPlatformUser?, command: String?, environ: (any LibboxStringIteratorProtocol)?, term: String?, rows: Int32, cols: Int32) throws -> any LibboxShellSessionProtocol {
+        throw NSError(domain: "not implemented", code: 0)
+    }
+
+    public func lookupUser(_ username: String?) throws -> LibboxPlatformUser {
+        throw NSError(domain: "not implemented", code: 0)
+    }
+
+    public func lookupSFTPServer(_ error: NSErrorPointer) -> String {
+        error?.pointee = NSError(domain: "not implemented", code: 0)
+        return ""
+    }
+
+    public func readSystemSSHHostKey(_ error: NSErrorPointer) -> String {
+        error?.pointee = NSError(domain: "not implemented", code: 0)
+        return ""
+    }
+
+    public func tailscaleHostname() -> String {
+        ""
+    }
+
+    public func usePlatformBridge() -> Bool {
+        false
+    }
+
+    public func createBridge(_ options: LibboxBridgeOptions?) throws -> any LibboxBridgeSessionProtocol {
+        throw NSError(domain: "not implemented", code: 0)
+    }
+
+    public func triggerNativeCrash() throws {
+        throw NSError(domain: "not implemented", code: 0)
+    }
+
+    public func connectSSHAgent(_ ret0_: UnsafeMutablePointer<Int32>?) throws {
+        throw NSError(domain: "not implemented", code: 0)
     }
 
 }

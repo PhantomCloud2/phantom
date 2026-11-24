@@ -1,5 +1,5 @@
 import 'package:phantom/view/shared/presentation/errors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/invites.dart';
@@ -64,7 +64,7 @@ class _InvitePageState extends ConsumerState<InvitePage> {
                 borderRadius: BorderRadius.circular(50),
                 boxShadow: [
                   BoxShadow(
-                    color: color.primary.withOpacity(0.15), // 阴影颜色
+                    color: color.primary.withValues(alpha: 0.15), // 阴影颜色
                     spreadRadius: 0.3, // 扩散半径
                     blurRadius: 20, // 模糊半径
                   ),
@@ -86,8 +86,8 @@ class _InvitePageState extends ConsumerState<InvitePage> {
                 RichText(
                   text: TextSpan(
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.textTheme.bodyMedium?.color?.withOpacity(
-                        0.7,
+                      color: theme.textTheme.bodyMedium?.color?.withValues(
+                        alpha: 0.7,
                       ),
                     ), // 设置字透明度
                     children: [

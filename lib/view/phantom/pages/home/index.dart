@@ -1,11 +1,10 @@
 import 'package:phantom/state/updates.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/core/theme/tokens.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/singbox/model/singbox_status.dart';
-import 'package:phantom/state/connection.dart';
 import 'package:phantom/state/home.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/phantom/pages/home/widget/connect_button.dart';

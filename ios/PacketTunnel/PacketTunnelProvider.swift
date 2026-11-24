@@ -3,8 +3,6 @@ import Foundation
 
 class PacketTunnelProvider: ExtensionProvider {
 
-    private var upload: Int64 = 0
-    private var download: Int64 = 0
     private var heartbeatTimer: DispatchSourceTimer?
     private var heartbeatTask: Task<Void, Never>?
     private var heartbeatUrl: URL?
@@ -113,15 +111,5 @@ class PacketTunnelProvider: ExtensionProvider {
         let json: [String: String] = ["machine_id": mid]
         request.httpBody = try? JSONSerialization.data(withJSONObject: json)
         _ = try? await URLSession.shared.data(for: request)
-    }
-
-    override func handleAppMessage(_ messageData: Data) async -> Data? {
-        let message = String(data: messageData, encoding: .utf8)
-        switch message {
-        case "stats":
-            return "\(upload),\(download)".data(using: .utf8)!
-        default:
-            return nil
-        }
     }
 }

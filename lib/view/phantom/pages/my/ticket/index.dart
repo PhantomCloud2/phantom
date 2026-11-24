@@ -1,6 +1,6 @@
 import 'package:phantom/view/shared/presentation/formatters.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/tickets.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -122,7 +122,7 @@ class _TicketListPageState extends ConsumerState<TicketListPage> {
             elevation: 0.0,
             color: ticket.isClosed
                 ? null
-                : ticket.ticketLevel.color.withOpacity(0.05),
+                : ticket.ticketLevel.color.withValues(alpha: 0.05),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -133,7 +133,7 @@ class _TicketListPageState extends ConsumerState<TicketListPage> {
                   child: Container(
                     color: ticket.isClosed
                         ? theme.colorScheme.surfaceContainer
-                        : ticket.ticketLevel.color.withOpacity(0.3),
+                        : ticket.ticketLevel.color.withValues(alpha: 0.3),
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -161,7 +161,7 @@ class _TicketListPageState extends ConsumerState<TicketListPage> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: ticket.ticketLevel.color.withOpacity(0.2),
+                            color: ticket.ticketLevel.color.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -186,8 +186,8 @@ class _TicketListPageState extends ConsumerState<TicketListPage> {
                                 ? ((ticket.isReplied
                                           ? Colors.green
                                           : Colors.orange)
-                                      .withOpacity(0.2))
-                                : Colors.grey.withOpacity(0.2),
+                                      .withValues(alpha: 0.2))
+                                : Colors.grey.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -250,7 +250,7 @@ class _TicketListPageState extends ConsumerState<TicketListPage> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: ticket.isClosed
                                   ? theme.colorScheme.secondary
-                                  : ticket.ticketLevel.color.withOpacity(0.9),
+                                  : ticket.ticketLevel.color.withValues(alpha: 0.9),
                             ),
                             child: Text(t.ticket.viewDetails),
                           ),

@@ -47,7 +47,8 @@ class BoxService(
             if (initializeOnce) return
             val baseDir = Application.application.filesDir
             baseDir.mkdirs()
-            workingDir = Application.application.getExternalFilesDir(null) ?: return
+            workingDir = Application.application.getExternalFilesDir(null)
+                ?: error("external files dir unavailable")
             workingDir.mkdirs()
             val tempDir = Application.application.cacheDir
             tempDir.mkdirs()
@@ -57,9 +58,9 @@ class BoxService(
                 tempPath = tempDir.path
                 fixAndroidStack = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1 ||
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                crashReportSource = "Service"
             }
             Libbox.setup(setupOptions)
-            Libbox.redirectStderr(File(workingDir, "stderr.log").path)
             initializeOnce = true
         }
 
@@ -149,7 +150,6 @@ class BoxService(
             }
 
             DefaultNetworkMonitor.start()
-            Libbox.setMemoryLimit(!Settings.disableMemoryLimit)
 
             // Capture commandServer once; it could be nulled by a concurrent stopService()
             // (e.g. user taps stop while a reload is in progress). If null, stopService() is
@@ -279,6 +279,10 @@ class BoxService(
     }
 
     override fun writeDebugMessage(message: String) {}
+
+    override fun triggerNativeCrash() {}
+
+    override fun connectSSHAgent(): Int = error("unsupported")
 
     private suspend fun stopAndAlert(type: Alert, message: String? = null) {
         Settings.startedByUser = false

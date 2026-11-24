@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 
 /// Live connection statistics bar matching `.stats` in 连接页面V20.html

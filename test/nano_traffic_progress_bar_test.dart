@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phantom/view/nano/widgets/home_subscription_effects.dart';
 import 'package:phantom/view/nano/widgets/nano_sparkler_effect.dart';

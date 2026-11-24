@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // =============================================================================
 // 「我的」页动效绘制器（对齐 用户中心.html 的 @keyframes：rot / tw2 / gl / edge /

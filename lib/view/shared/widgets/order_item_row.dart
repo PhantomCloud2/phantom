@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 订单及支付详情通用键值信息展示行
 class OrderItemRow extends StatelessWidget {

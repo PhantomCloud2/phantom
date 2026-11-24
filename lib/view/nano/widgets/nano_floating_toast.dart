@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 页面内悬浮胶囊 Toast 控制器（基于 ValueNotifier 局部刷新，不触发父页重建）。
 class NanoFloatingToastController {

@@ -19,6 +19,7 @@
 		622681182CA57E38009CA2F3 /* StatsEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622681172CA57E37009CA2F3 /* StatsEventHandler.swift */; };
 		6226811A2CA57E42009CA2F3 /* StatusEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622681192CA57E42009CA2F3 /* StatusEventHandler.swift */; };
 		629D19112CAAFED9006EC774 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 62C9DD902CA46DDF00C911CE /* NetworkExtension.framework */; };
+		629D19122CAAFED9006EC774 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 62C9DD912CA46DDF00C911CE /* UIKit.framework */; };
 		62C9DD992CA46DDF00C911CE /* PacketTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 62C9DD8E2CA46DDF00C911CE /* PacketTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		62E260772CA5540800B13C3E /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E260742CA5540800B13C3E /* PacketTunnelProvider.swift */; };
 		62E2607A2CA5541C00B13C3E /* ExtensionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E260792CA5541B00B13C3E /* ExtensionProvider.swift */; };
@@ -105,6 +106,7 @@
 		62C9DD892CA46DC500C911CE /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		62C9DD8E2CA46DDF00C911CE /* PacketTunnel.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		62C9DD902CA46DDF00C911CE /* NetworkExtension.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = NetworkExtension.framework; path = System/Library/Frameworks/NetworkExtension.framework; sourceTree = SDKROOT; };
+		62C9DD912CA46DDF00C911CE /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		62E2606E2CA54A7D00B13C3E /* Local Package */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = "Local Package"; sourceTree = "<group>"; };
 		62E260722CA5540800B13C3E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		62E260732CA5540800B13C3E /* PacketTunnel.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PacketTunnel.entitlements; sourceTree = "<group>"; };
@@ -152,6 +154,7 @@
 				7CEC66932DFDD68700B8F856 /* Libcore in Frameworks */,
 				62E260932CA5556300B13C3E /* libresolv.tbd in Frameworks */,
 				629D19112CAAFED9006EC774 /* NetworkExtension.framework in Frameworks */,
+				629D19122CAAFED9006EC774 /* UIKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -195,6 +198,7 @@
 			children = (
 				62E260902CA5552E00B13C3E /* libresolv.tbd */,
 				62C9DD902CA46DDF00C911CE /* NetworkExtension.framework */,
+				62C9DD912CA46DDF00C911CE /* UIKit.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -620,7 +624,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;
@@ -874,7 +878,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -926,7 +930,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;

@@ -2,7 +2,7 @@ import 'package:phantom/view/shared/presentation/formatters.dart';
 import 'package:phantom/view/shared/presentation/links.dart';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/app_state.dart';
@@ -101,7 +101,7 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
           fit: BoxFit.cover,
           onError: (exception, stackTrace) {},
         ),
-        color: colorScheme.primary.withOpacity(0.1),
+        color: colorScheme.primary.withValues(alpha: 0.1),
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
       child: Stack(
@@ -128,8 +128,8 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Colors.black.withOpacity(0.4),
-                  Colors.black.withOpacity(0.2),
+                  Colors.black.withValues(alpha: 0.4),
+                  Colors.black.withValues(alpha: 0.2),
                   Colors.transparent,
                 ],
                 begin: Alignment.topCenter,
@@ -155,7 +155,7 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
                           border: Border.all(color: Colors.white, width: 3),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.3),
+                              color: Colors.black.withValues(alpha: 0.3),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -165,7 +165,7 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
                           avatarUrl: avatar,
                           seed: u?.email,
                           radius: 35,
-                          backgroundColor: Colors.white.withOpacity(0.2),
+                          backgroundColor: Colors.white.withValues(alpha: 0.2),
                           fallback: const Icon(
                             Icons.person_outline_rounded,
                             size: 38,
@@ -185,10 +185,10 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.2),
+                                  color: Colors.white.withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: Colors.white.withOpacity(0.3),
+                                    color: Colors.white.withValues(alpha: 0.3),
                                   ),
                                 ),
                                 child: Text(
@@ -220,10 +220,10 @@ class _MyInfoPageState extends ConsumerState<MyInfoPage> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.2),
+                                  color: Colors.white.withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: Colors.white.withOpacity(0.3),
+                                    color: Colors.white.withValues(alpha: 0.3),
                                   ),
                                 ),
                                 child: Text(

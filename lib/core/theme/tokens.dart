@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 统一 Design Tokens（通过 Material 3 ThemeExtension 支持多套 UI / 主题的自适应）
 @immutable

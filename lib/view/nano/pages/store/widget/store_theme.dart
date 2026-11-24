@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/plan.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';

@@ -1,7 +1,7 @@
 import 'package:phantom/state/bootstrap.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'package:phantom/view/shared/presentation/links.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/config/brand_config.dart';

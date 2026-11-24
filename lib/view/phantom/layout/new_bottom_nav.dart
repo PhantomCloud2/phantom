@@ -1,7 +1,7 @@
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -97,8 +97,8 @@ class _BottomNav extends ConsumerState<BottomNav> {
           //   bottomRight: Radius.circular(24),
           //   bottomLeft: Radius.circular(24),
           // ),
-          shadowColor: color.shadow.withOpacity(0.2),
-          circleShadowColor: color.primary.withOpacity(0.3),
+          shadowColor: color.shadow.withValues(alpha: 0.2),
+          circleShadowColor: color.primary.withValues(alpha: 0.3),
           elevation: 5,
           // gradient: const LinearGradient(
           //   begin: Alignment.topRight,
@@ -108,7 +108,7 @@ class _BottomNav extends ConsumerState<BottomNav> {
           circleGradient: LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
-            colors: [color.primary, color.primary.withOpacity(0.5)],
+            colors: [color.primary, color.primary.withValues(alpha: 0.5)],
           ),
           activeIndex: selectedIndex,
           onTap: (index) {

@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 当头像获取失败或 302 目标丢失时自动轮换的美团备用高清头像列表
 const List<String> fallbackAvatarUrls = [

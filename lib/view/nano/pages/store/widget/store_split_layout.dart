@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 商城三步流程（选购 / 确认订单 / 收银台）进入 PC 双栏的内容区最小宽度。
 /// 默认 900×630 窗口扣除 240px 侧栏后内容区为 660px，因此默认窗口即走双栏。

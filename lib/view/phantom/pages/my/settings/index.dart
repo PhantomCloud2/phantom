@@ -1,5 +1,5 @@
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/config/brand_config.dart';
@@ -63,6 +63,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final isRestarting = sb.isRestarting || settings.state.applying;
     final colorScheme = Theme.of(context).colorScheme;
     final isDesktop = PlatformUtils.isDesktop;
+    final isMacOS = ref.watch(operatingSystemProvider) == 'macos';
     final i18n = ref.watch(i18nManagerProvider);
     final t = context.t;
 
@@ -95,7 +96,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsSectionHeader(title: t.settings.connection.sectionTitle),
           SettingsCard(
             children: [
-              if (isDesktop)
+              if (isDesktop && !isMacOS)
                 SettingsTile(
                   title: t.settings.connection.proxyMode.listTitle,
                   subtitle: ProxyMode.fromString(connection.proxyMode).title,
@@ -415,7 +416,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 decoration: BoxDecoration(
                   color: Theme.of(
                     context,
-                  ).colorScheme.primaryContainer.withOpacity(0.3),
+                  ).colorScheme.primaryContainer.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -484,7 +485,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 decoration: BoxDecoration(
                   color: Theme.of(
                     context,
-                  ).colorScheme.errorContainer.withOpacity(0.3),
+                  ).colorScheme.errorContainer.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(

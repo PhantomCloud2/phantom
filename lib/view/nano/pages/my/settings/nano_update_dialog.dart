@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/view/nano/pages/my/settings/settings_dialogs.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';

@@ -3,8 +3,6 @@ import Combine
 import Libcore
 
 public class MethodHandler: NSObject, FlutterPlugin {
-    private var cancelBag: Set<AnyCancellable> = []
-    
     public static let name = "com.phantom.app/method"
     
     public static func register(with registrar: FlutterPluginRegistrar) {
@@ -96,7 +94,7 @@ public class MethodHandler: NSObject, FlutterPlugin {
         }
         
         VPNManager.shared.disconnect()
-        await waitForStop().value
+        await waitForStop()
         
         let heartbeatUrl = args["heartbeat_url"] as? String
         let heartbeatToken = args["heartbeat_token"] as? String
@@ -174,16 +172,19 @@ public class MethodHandler: NSObject, FlutterPlugin {
         }
     }
     
-    private func waitForStop() -> Future<Void, Never> {
-        Future { promise in
-            let cancellable = VPNManager.shared.$state
+    private func waitForStop() async {
+        await withCheckedContinuation { continuation in
+            var cancellable: AnyCancellable?
+            cancellable = VPNManager.shared.$state
                 .filter { $0 == .disconnected }
                 .first()
-                .delay(for: 0.5, scheduler: RunLoop.current)
+                .delay(for: 0.5, scheduler: DispatchQueue.main)
                 .sink { _ in
-                    promise(.success(()))
+                    withExtendedLifetime(cancellable) {
+                        cancellable = nil
+                        continuation.resume()
+                    }
                 }
-            self.cancelBag.insert(cancellable)
         }
     }
 }

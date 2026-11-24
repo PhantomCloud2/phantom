@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/view/nano/pages/my/invite/widget/invite_theme.dart';
 
 /// 步骤条节点组件，严格对齐 .steps 视觉

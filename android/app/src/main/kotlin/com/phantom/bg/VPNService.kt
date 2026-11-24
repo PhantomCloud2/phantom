@@ -235,9 +235,8 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
     }
 
     override fun openTun(options: TunOptions): Int {
-        // Do NOT close the previous PFD here - Go already closed the underlying fd
-        // on the Go side before calling openTun() again. Calling close() here
-        // would double-close the fd and crash the process.
+        // libbox dups the returned fd (libbox/service.go) and never closes Android's ParcelFileDescriptor.
+        // Close any stale PFD right before replacing it so service reload does not leak file descriptors.
         // Retry loop for VPN permission: on some devices prepare() from a Go native
         // thread can transiently fail; mirror hiddify-app behavior.
         var hasPermission = false
@@ -273,8 +272,18 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         if (options.autoRoute) {
             // 修复：获取 DNS 服务器地址
             try {
-                val dnsAddress = options.dnsServerAddress
-                builder.addDnsServer(dnsAddress.value)
+                val dnsServers = options.dnsServerAddress
+                var hasDns = false
+                while (dnsServers.hasNext()) {
+                    val addr = dnsServers.next()
+                    if (addr.isNotEmpty()) {
+                        builder.addDnsServer(addr)
+                        hasDns = true
+                    }
+                }
+                if (!hasDns) {
+                    builder.addDnsServer("8.8.8.8")
+                }
             } catch (e: Exception) {
                 // 如果无法获取 DNS 地址，使用默认值
                 builder.addDnsServer("8.8.8.8")
@@ -355,6 +364,7 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
 
         val pfd =
             builder.establish() ?: error("android: the application is not prepared or is revoked")
+        runCatching { service.fileDescriptor?.close() }
         service.fileDescriptor = pfd
         return pfd.fd
     }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:phantom/state/lifecycle.dart';
 import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/connection_config.dart';
@@ -268,7 +269,10 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         if (_aborted(generation)) return;
       }
 
-      final settings = ConnectionSettings.read(preferences);
+      final settings = ConnectionSettings.read(
+        preferences,
+        tunSupported: os != 'macos',
+      );
       if (os != 'android' &&
           os != 'ios' &&
           await portInUse(settings.listenPort)) {
@@ -280,7 +284,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
       if (_aborted(generation)) return;
       await initService();
       if (_aborted(generation)) return;
-      final setup = await service.setup(true).run();
+      final setup = await service.setup(kDebugMode).run();
       setup.fold(
         (error) => throw OperationException(
           FailureKind.connectionFailed,

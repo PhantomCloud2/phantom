@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 
 /// 可复用的输入对话框组件

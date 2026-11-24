@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/core/theme/tokens.dart';
 import 'package:phantom/utils/index.dart';
 

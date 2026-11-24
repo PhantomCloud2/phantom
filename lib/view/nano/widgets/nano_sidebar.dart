@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -462,7 +462,7 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
       }),
     );
 
-    final catalogPlans = ref.exists(catalogControllerProvider)
+    final catalogPlans = ref.read(catalogControllerProvider.exists)
         ? ref.watch(catalogControllerProvider.select((c) => c.state.data))
         : null;
 

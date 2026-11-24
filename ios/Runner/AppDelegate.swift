@@ -20,7 +20,16 @@ import Libcore
     
     func setupFileManager() {
         try? FileManager.default.createDirectory(at: FilePath.workingDirectory, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: FilePath.cacheDirectory, withIntermediateDirectories: true)
         FileManager.default.changeCurrentDirectoryPath(FilePath.sharedDirectory.path)
+
+        let options = LibboxSetupOptions()
+        options.basePath = FilePath.sharedDirectory.relativePath
+        options.workingPath = FilePath.workingDirectory.relativePath
+        options.tempPath = FilePath.cacheDirectory.relativePath
+        options.crashReportSource = "App"
+        var error: NSError?
+        LibboxSetup(options, &error)
     }
     
     func registerHandlers(with registry: FlutterPluginRegistry) {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/legacy.dart' show ChangeNotifierProvider;
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/gen/translations.g.dart';

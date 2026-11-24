@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 带路径几何缓存的圆角虚线边框绘制器，避免同尺寸重绘时重复计算路径度量。
 class NanoDashedRRectPainter extends CustomPainter {

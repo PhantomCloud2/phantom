@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Nano 专属路由映射表。
 /// 与 Phantom 物理隔离，完全自闭合，便于后续随时独立扩展 Nano 专属页面与子模块。

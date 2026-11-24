@@ -17,6 +17,8 @@ enum ProxyType {
   vless("VLESS"),
   tuic("TUIC"),
   hysteria2("Hysteria2"),
+  mieru("Mieru"),
+  anytls("AnyTLS"),
 
   selector("Selector"),
   urltest("URLTest"),

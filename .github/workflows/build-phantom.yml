@@ -25,9 +25,9 @@ name: Build Phantom
         required: false
         default: ''
       core_version:
-        description: 'phantom-core version (e.g. v1.13.19-rebuild.1)'
+        description: 'phantom-core version (latest or specific tag e.g. v1.14.4)'
         required: false
-        default: 'v1.13.19-rebuild.1'
+        default: 'latest'
       build_android:
         description: 'Build Android'
         type: boolean
@@ -42,8 +42,8 @@ name: Build Phantom
         default: true
 
 env:
-  FLUTTER_VERSION: '3.44.8'
-  CORE_VERSION: 'v1.13.19-rebuild.1'
+  FLUTTER_VERSION: '3.50.1'
+  CORE_VERSION: 'latest'
 
 jobs:
   # ============================================================================
@@ -101,8 +101,13 @@ jobs:
         run: |
           mkdir -p android/app/libs
           CORE_VER="${{ inputs.core_version || env.CORE_VERSION }}"
-          echo "Fetching Android core from tag: ${CORE_VER}"
-          curl -fsSL "https://github.com/PhantomCloud2/phantom-core/releases/download/${CORE_VER}/tunnel-core-android.tar.gz" | tar xz -C android/app/libs/
+          if [ "${CORE_VER}" = "latest" ]; then
+            CORE_BASE_URL="https://github.com/PhantomCloud2/phantom-core/releases/latest/download"
+          else
+            CORE_BASE_URL="https://github.com/PhantomCloud2/phantom-core/releases/download/${CORE_VER}"
+          fi
+          echo "Fetching Android core from: ${CORE_VER} (${CORE_BASE_URL})"
+          curl -fsSL "${CORE_BASE_URL}/tunnel-core-android.tar.gz" | tar xz -C android/app/libs/
           ls -la android/app/libs/
 
       - name: Install dependencies & Code Generation
@@ -166,8 +171,13 @@ jobs:
         run: |
           mkdir -p libcore/bin
           CORE_VER="${{ inputs.core_version || env.CORE_VERSION }}"
-          echo "Fetching Windows core from tag: ${CORE_VER}"
-          curl -fsSL "https://github.com/PhantomCloud2/phantom-core/releases/download/${CORE_VER}/tunnel-core-windows-amd64.tar.gz" | tar xz -C libcore/bin/
+          if [ "${CORE_VER}" = "latest" ]; then
+            CORE_BASE_URL="https://github.com/PhantomCloud2/phantom-core/releases/latest/download"
+          else
+            CORE_BASE_URL="https://github.com/PhantomCloud2/phantom-core/releases/download/${CORE_VER}"
+          fi
+          echo "Fetching Windows core from: ${CORE_VER} (${CORE_BASE_URL})"
+          curl -fsSL "${CORE_BASE_URL}/tunnel-core-windows-amd64.tar.gz" | tar xz -C libcore/bin/
           cp libcore/bin/libcore.dll .
           ls -la libcore/bin/
 
@@ -231,8 +241,13 @@ jobs:
         run: |
           mkdir -p libcore/bin
           CORE_VER="${{ inputs.core_version || env.CORE_VERSION }}"
-          echo "Fetching macOS core from tag: ${CORE_VER}"
-          curl -fsSL "https://github.com/PhantomCloud2/phantom-core/releases/download/${CORE_VER}/tunnel-core-macos-universal.tar.gz" | tar xz -C libcore/bin/
+          if [ "${CORE_VER}" = "latest" ]; then
+            CORE_BASE_URL="https://github.com/PhantomCloud2/phantom-core/releases/latest/download"
+          else
+            CORE_BASE_URL="https://github.com/PhantomCloud2/phantom-core/releases/download/${CORE_VER}"
+          fi
+          echo "Fetching macOS core from: ${CORE_VER} (${CORE_BASE_URL})"
+          curl -fsSL "${CORE_BASE_URL}/tunnel-core-macos-universal.tar.gz" | tar xz -C libcore/bin/
           ls -la libcore/bin/
 
       - name: Install dependencies & Code Generation

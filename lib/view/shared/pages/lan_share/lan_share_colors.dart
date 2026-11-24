@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 局域网共享页面专用色彩规范，1:1 对齐 HTML 中定义的 Light/Dark CSS 变量
 class LanShareColors {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/core/theme/tokens.dart';
 import 'package:phantom/view/nano/widgets/nano_bottom_nav.dart';
 import 'package:phantom/view/nano/widgets/nano_sidebar.dart';

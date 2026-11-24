@@ -17,7 +17,16 @@ import 'package:rxdart/rxdart.dart';
 import 'package:watcher/watcher.dart';
 
 class FFISingboxService implements SingboxService {
-  static final SingboxNativeLibrary _box = _gen();
+  static final DynamicLibrary _lib = _openLibrary();
+  static final SingboxNativeLibrary _box = SingboxNativeLibrary(_lib);
+  static final void Function(Pointer<Char>)? _freeString =
+      _lib.providesSymbol('freeString')
+      ? _lib
+            .lookupFunction<
+              Void Function(Pointer<Char>),
+              void Function(Pointer<Char>)
+            >('freeString')
+      : null;
 
   late final ValueStream<SingboxStatus> _status;
   late final ReceivePort _statusReceiver;
@@ -26,11 +35,19 @@ class FFISingboxService implements SingboxService {
 
   FFISingboxService();
 
-  static SingboxNativeLibrary _gen() {
+  static DynamicLibrary _openLibrary() {
     final String libraryName = _getLibraryName();
     final String fullPath = _getFullPath(libraryName);
-    final DynamicLibrary lib = DynamicLibrary.open(fullPath);
-    return SingboxNativeLibrary(lib);
+    return DynamicLibrary.open(fullPath);
+  }
+
+  static String _consumeError(Pointer<Char> ptr) {
+    if (ptr == nullptr) return '';
+    try {
+      return ptr.cast<Utf8>().toDartString();
+    } finally {
+      _freeString?.call(ptr);
+    }
   }
 
   static String _getLibraryName() {
@@ -66,20 +83,28 @@ class FFISingboxService implements SingboxService {
     final port = _statusReceiver.sendPort.nativePort;
     return TaskEither(() async {
       final directories = await AppDirectories().getDirectories();
-      final err = _box
-          .setup(
-            directories.baseDir.path.toNativeUtf8().cast(),
-            directories.workingDir.path.toNativeUtf8().cast(),
-            directories.tempDir.path.toNativeUtf8().cast(),
+      final basePtr = directories.baseDir.path.toNativeUtf8();
+      final workingPtr = directories.workingDir.path.toNativeUtf8();
+      final tempPtr = directories.tempDir.path.toNativeUtf8();
+      try {
+        final err = _consumeError(
+          _box.setup(
+            basePtr.cast(),
+            workingPtr.cast(),
+            tempPtr.cast(),
             port,
             debug ? 1 : 0,
-          )
-          .cast<Utf8>()
-          .toDartString();
-      if (err.isNotEmpty) {
-        return left(err);
+          ),
+        );
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      } finally {
+        malloc.free(basePtr);
+        malloc.free(workingPtr);
+        malloc.free(tempPtr);
       }
-      return right(unit);
     });
   }
 
@@ -91,21 +116,25 @@ class FFISingboxService implements SingboxService {
     Map<String, dynamic>? options,
   ]) {
     return TaskEither(() async {
-      final err = _box
-          .start(config.toNativeUtf8().cast(), disableMemoryLimit ? 1 : 0)
-          .cast<Utf8>()
-          .toDartString();
-      if (err.isNotEmpty) {
-        return left(err);
+      final configPtr = config.toNativeUtf8();
+      try {
+        final err = _consumeError(
+          _box.start(configPtr.cast(), disableMemoryLimit ? 1 : 0),
+        );
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      } finally {
+        malloc.free(configPtr);
       }
-      return right(unit);
     });
   }
 
   @override
   TaskEither<String, Unit> stop() {
     return TaskEither(() async {
-      final err = _box.stop().cast<Utf8>().toDartString();
+      final err = _consumeError(_box.stop());
       if (err.isNotEmpty) {
         return left(err);
       }
@@ -120,14 +149,18 @@ class FFISingboxService implements SingboxService {
     bool disableMemoryLimit,
   ) {
     return TaskEither(() async {
-      final err = _box
-          .restart(config.toNativeUtf8().cast(), disableMemoryLimit ? 1 : 0)
-          .cast<Utf8>()
-          .toDartString();
-      if (err.isNotEmpty) {
-        return left(err);
+      final configPtr = config.toNativeUtf8();
+      try {
+        final err = _consumeError(
+          _box.restart(configPtr.cast(), disableMemoryLimit ? 1 : 0),
+        );
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      } finally {
+        malloc.free(configPtr);
       }
-      return right(unit);
     });
   }
 
@@ -146,7 +179,7 @@ class FFISingboxService implements SingboxService {
     final statusStream = receiver
         .asBroadcastStream(
           onCancel: (_) {
-            final err = _box.stopCommandClient(1).cast<Utf8>().toDartString();
+            final err = _consumeError(_box.stopCommandClient(1));
             if (err.isNotEmpty) {}
             receiver.close();
             _serviceStatsStream = null;
@@ -164,12 +197,16 @@ class FFISingboxService implements SingboxService {
           throw "invalid type";
         });
 
-    final err = _box
-        .startCommandClient(1, receiver.sendPort.nativePort)
-        .cast<Utf8>()
-        .toDartString();
-    if (err.isNotEmpty) {
-      throw err;
+    try {
+      final err = _consumeError(
+        _box.startCommandClient(1, receiver.sendPort.nativePort),
+      );
+      if (err.isNotEmpty) {
+        throw err;
+      }
+    } catch (e) {
+      receiver.close();
+      rethrow;
     }
 
     return _serviceStatsStream = statusStream;
@@ -184,7 +221,7 @@ class FFISingboxService implements SingboxService {
           onCancel: (_) {
             receiver.close();
             _outboundsStream = null;
-            final err = _box.stopCommandClient(5).cast<Utf8>().toDartString();
+            final err = _consumeError(_box.stopCommandClient(5));
             if (err.isNotEmpty) {}
           },
         )
@@ -202,10 +239,9 @@ class FFISingboxService implements SingboxService {
         });
 
     try {
-      final err = _box
-          .startCommandClient(5, receiver.sendPort.nativePort)
-          .cast<Utf8>()
-          .toDartString();
+      final err = _consumeError(
+        _box.startCommandClient(5, receiver.sendPort.nativePort),
+      );
       if (err.isNotEmpty) {
         throw err;
       }
@@ -224,7 +260,7 @@ class FFISingboxService implements SingboxService {
         .asBroadcastStream(
           onCancel: (_) {
             receiver.close();
-            final err = _box.stopCommandClient(13).cast<Utf8>().toDartString();
+            final err = _consumeError(_box.stopCommandClient(13));
             if (err.isNotEmpty) {}
           },
         )
@@ -242,10 +278,9 @@ class FFISingboxService implements SingboxService {
         });
 
     try {
-      final err = _box
-          .startCommandClient(13, receiver.sendPort.nativePort)
-          .cast<Utf8>()
-          .toDartString();
+      final err = _consumeError(
+        _box.startCommandClient(13, receiver.sendPort.nativePort),
+      );
       if (err.isNotEmpty) {
         throw err;
       }
@@ -260,31 +295,39 @@ class FFISingboxService implements SingboxService {
   @override
   TaskEither<String, Unit> selectOutbound(String groupTag, String outboundTag) {
     return TaskEither(() async {
-      final err = _box
-          .selectOutbound(
-            groupTag.toNativeUtf8().cast(),
-            outboundTag.toNativeUtf8().cast(),
-          )
-          .cast<Utf8>()
-          .toDartString();
-      if (err.isNotEmpty) {
-        return left(err);
+      final groupPtr = groupTag.toNativeUtf8();
+      final outboundPtr = outboundTag.toNativeUtf8();
+      try {
+        final err = _consumeError(
+          _box.selectOutbound(
+            groupPtr.cast(),
+            outboundPtr.cast(),
+          ),
+        );
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      } finally {
+        malloc.free(groupPtr);
+        malloc.free(outboundPtr);
       }
-      return right(unit);
     });
   }
 
   @override
   TaskEither<String, Unit> urlTest(String groupTag) {
     return TaskEither(() async {
-      final err = _box
-          .urlTest(groupTag.toNativeUtf8().cast())
-          .cast<Utf8>()
-          .toDartString();
-      if (err.isNotEmpty) {
-        return left(err);
+      final groupPtr = groupTag.toNativeUtf8();
+      try {
+        final err = _consumeError(_box.urlTest(groupPtr.cast()));
+        if (err.isNotEmpty) {
+          return left(err);
+        }
+        return right(unit);
+      } finally {
+        malloc.free(groupPtr);
       }
-      return right(unit);
     });
   }
 
@@ -314,12 +357,17 @@ class FFISingboxService implements SingboxService {
   }
 
   Future<List<String>> _readLogFile(File file) async {
-    if (_logFilePosition == 0 && file.lengthSync() == 0) return [];
+    if (!await file.exists()) return _logBuffer;
+    final length = await file.length();
+    if (length < _logFilePosition) {
+      _logFilePosition = 0;
+    }
+    if (length == _logFilePosition) return _logBuffer;
     final content = await file
-        .openRead(_logFilePosition)
+        .openRead(_logFilePosition, length)
         .transform(utf8.decoder)
         .join();
-    _logFilePosition = file.lengthSync();
+    _logFilePosition = length;
     final lines = const LineSplitter().convert(content);
     if (lines.length > 300) {
       lines.removeRange(0, lines.length - 300);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/gen/translations.g.dart';
@@ -20,7 +20,7 @@ class _TermsPageState extends State<TermsPage> {
     _initPackageInfo();
   }
 
-  _initPackageInfo() async {
+  Future<void> _initPackageInfo() async {
     p = await PackageInfo.fromPlatform();
     appName = BrandConfig.appName.isNotEmpty
         ? BrandConfig.appName

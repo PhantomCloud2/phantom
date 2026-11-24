@@ -1,7 +1,5 @@
 package com.phantom.bg
 
-import android.annotation.SuppressLint
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
 import android.system.OsConstants
@@ -9,11 +7,16 @@ import android.net.NetworkCapabilities
 import androidx.annotation.RequiresApi
 import com.phantom.Application
 import com.phantom.ktx.toStringIterator
+import io.nekohasekai.libbox.BridgeOptions
+import io.nekohasekai.libbox.BridgeSession
 import io.nekohasekai.libbox.ConnectionOwner
 import io.nekohasekai.libbox.InterfaceUpdateListener
 import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.NeighborUpdateListener
 import io.nekohasekai.libbox.NetworkInterfaceIterator
 import io.nekohasekai.libbox.PlatformInterface
+import io.nekohasekai.libbox.PlatformUser
+import io.nekohasekai.libbox.ShellSession
 import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TunOptions
 import io.nekohasekai.libbox.WIFIState
@@ -23,9 +26,6 @@ import java.net.InetSocketAddress
 import java.net.InterfaceAddress
 import java.net.NetworkInterface
 import io.nekohasekai.libbox.LocalDNSTransport
-import java.security.KeyStore
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 interface PlatformInterfaceWrapper : PlatformInterface {
 
@@ -34,8 +34,6 @@ interface PlatformInterfaceWrapper : PlatformInterface {
     override fun autoDetectInterfaceControl(fd: Int) {}
 
     override fun openTun(options: TunOptions): Int = error("invalid argument")
-
-    override fun useProcFS() = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 
     @RequiresApi(Build.VERSION_CODES.Q)
     override fun findConnectionOwner(
@@ -181,32 +179,44 @@ interface PlatformInterfaceWrapper : PlatformInterface {
         }
     }
 
-    private val NetworkInterface.flags: Int
-        @SuppressLint("SoonBlockedPrivateApi") get() {
-            val getFlagsMethod = NetworkInterface::class.java.getDeclaredMethod("getFlags")
-            return getFlagsMethod.invoke(this) as Int
-        }
-
     override fun localDNSTransport(): LocalDNSTransport? {
         return LocalResolver
     }
 
     override fun sendNotification(notification: io.nekohasekai.libbox.Notification) {}
 
-    @OptIn(ExperimentalEncodingApi::class)
-    override fun systemCertificates(): StringIterator {
-        val certificates = mutableListOf<String>()
-        val keyStore = KeyStore.getInstance("AndroidCAStore")
-        if (keyStore != null) {
-            keyStore.load(null, null);
-            val aliases = keyStore.aliases()
-            while (aliases.hasMoreElements()) {
-                val cert = keyStore.getCertificate(aliases.nextElement())
-                certificates.add(
-                    "-----BEGIN CERTIFICATE-----\n" + Base64.encode(cert.encoded) + "\n-----END CERTIFICATE-----"
-                )
-            }
-        }
-        return StringArray(certificates.iterator())
+    override fun cancelNotification(identifier: String?, typeID: Int) {}
+
+    override fun startNeighborMonitor(listener: NeighborUpdateListener?) {}
+
+    override fun closeNeighborMonitor(listener: NeighborUpdateListener?) {}
+
+    override fun registerMyInterface(name: String?) {}
+
+    override fun usePlatformShell(): Boolean = false
+
+    override fun checkPlatformShell() {
+        error("unsupported")
     }
+
+    override fun openShellSession(
+        user: PlatformUser?,
+        command: String?,
+        environ: StringIterator?,
+        term: String?,
+        rows: Int,
+        cols: Int
+    ): ShellSession = error("unsupported")
+
+    override fun lookupUser(username: String?): PlatformUser = error("unsupported")
+
+    override fun lookupSFTPServer(): String = error("unsupported")
+
+    override fun readSystemSSHHostKey(): String = error("unsupported")
+
+    override fun tailscaleHostname(): String = ""
+
+    override fun usePlatformBridge(): Boolean = false
+
+    override fun createBridge(options: BridgeOptions?): BridgeSession = error("unsupported")
 }

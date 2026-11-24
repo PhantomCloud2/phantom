@@ -1,5 +1,5 @@
 import 'package:phantom/view/shared/presentation/formatters.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -128,7 +128,7 @@ class _ResponsiveSidebarState extends ConsumerState<ResponsiveSidebar> {
           color: color.surface,
           border: Border(
             right: BorderSide(
-              color: color.outline.withOpacity(0.2),
+              color: color.outline.withValues(alpha: 0.2),
               width: 0.8,
             ),
           ),
@@ -180,10 +180,10 @@ class _ResponsiveSidebarState extends ConsumerState<ResponsiveSidebar> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.1),
+                      color: Colors.orange.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: Colors.orange.withOpacity(0.2),
+                        color: Colors.orange.withValues(alpha: 0.2),
                         width: 1,
                       ),
                     ),
@@ -233,8 +233,8 @@ class _ResponsiveSidebarState extends ConsumerState<ResponsiveSidebar> {
                           ),
                         ),
                         selected: isSelected,
-                        selectedTileColor: color.primaryContainer.withOpacity(
-                          0.6,
+                        selectedTileColor: color.primaryContainer.withValues(
+                          alpha: 0.6,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -263,7 +263,7 @@ class _ResponsiveSidebarState extends ConsumerState<ResponsiveSidebar> {
                 '${t.menu.version}: v${p?.version}',
                 style: TextStyle(
                   fontSize: 12,
-                  color: color.onSurface.withOpacity(0.6),
+                  color: color.onSurface.withValues(alpha: 0.6),
                 ),
               ),
             ),

@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -855,7 +855,7 @@ void main() {
 
         final updateController = ResourceController<UpdateInfo>(
           () async => UpdateInfo(
-            currentVersion: '1.0.10',
+            currentVersion: '2.0.0',
             newVersion: '1.0.11',
             downloadUrl: 'https://example.com/download',
             targetUri: Uri.parse('https://example.com/download'),
@@ -894,7 +894,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         expect(find.byType(NanoUpdateDialog), findsOneWidget);
-        expect(find.text('v1.0.10'), findsOneWidget);
+        expect(find.text('v2.0.0'), findsOneWidget);
         expect(find.text('v1.0.11'), findsNWidgets(2));
 
         await tester.tap(find.text(t.general.cancel));
@@ -921,7 +921,7 @@ void main() {
 
           final updateController = ResourceController<UpdateInfo>(
             () async => UpdateInfo(
-              currentVersion: '1.0.10',
+              currentVersion: '2.0.0',
               newVersion: '2.0.0',
               downloadUrl: 'https://example.com/download',
               targetUri: Uri.parse('https://example.com/download'),

@@ -1,6 +1,6 @@
 import 'package:phantom/view/shared/presentation/errors.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/tickets.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -232,7 +232,7 @@ class _TicketDetailPageState extends ConsumerState<TicketDetailPage> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: _ticket!.ticketLevel.color.withOpacity(0.2),
+                        color: _ticket!.ticketLevel.color.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -253,8 +253,8 @@ class _TicketDetailPageState extends ConsumerState<TicketDetailPage> {
                       ),
                       decoration: BoxDecoration(
                         color: _ticket!.isOpen
-                            ? Colors.green.withOpacity(0.2)
-                            : Colors.grey.withOpacity(0.2),
+                            ? Colors.green.withValues(alpha: 0.2)
+                            : Colors.grey.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -291,7 +291,7 @@ class _TicketDetailPageState extends ConsumerState<TicketDetailPage> {
                 onPressed: _closeTicket,
                 style: IconButton.styleFrom(
                   backgroundColor: theme.colorScheme.surfaceContainer
-                      .withOpacity(0.8),
+                      .withValues(alpha: 0.8),
                 ),
               ),
             ),
@@ -376,7 +376,7 @@ class _TicketDetailPageState extends ConsumerState<TicketDetailPage> {
         color: colorScheme.surface,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 5,
             offset: const Offset(0, -1),
           ),

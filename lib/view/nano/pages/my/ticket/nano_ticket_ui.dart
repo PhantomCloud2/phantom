@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/ticket.dart';
 import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';

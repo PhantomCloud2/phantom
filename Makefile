@@ -2,9 +2,13 @@
 # Phantom / Nano Multi-Brand Flutter Makefile
 # ==============================================================================
 
-# Core library release version and repository
-CORE_VERSION ?= v1.13.19-rebuild.1
-CORE_REPO    ?= https://github.com/PhantomCloud2/phantom-core/releases/download/$(CORE_VERSION)
+# Core library release version ("latest" automatically fetches the latest formal GitHub Release)
+CORE_VERSION ?= latest
+ifeq ($(CORE_VERSION),latest)
+	CORE_REPO ?= https://github.com/PhantomCloud2/phantom-core/releases/latest/download
+else
+	CORE_REPO ?= https://github.com/PhantomCloud2/phantom-core/releases/download/$(CORE_VERSION)
+endif
 
 # Brand selection: phantom (default) or nano
 BRAND ?= phantom

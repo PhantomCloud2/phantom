@@ -8,13 +8,14 @@ import io.nekohasekai.libbox.ConnectionEvents
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.LogIterator
 import io.nekohasekai.libbox.OutboundGroup
+import io.nekohasekai.libbox.OutboundGroupItemIterator
 import io.nekohasekai.libbox.OutboundGroupIterator
 import io.nekohasekai.libbox.StatusMessage
 import io.nekohasekai.libbox.StringIterator
 import com.phantom.ktx.toList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -46,8 +47,12 @@ open class CommandClient(
     }
 
 
+    private val lock = Any()
     private var commandClient: LibboxCommandClient? = null
+    private var connectingClient: LibboxCommandClient? = null
+    private var connectJob: Job? = null
     private val clientHandler = ClientHandler()
+
     fun connect() {
         disconnect()
         val options = CommandClientOptions()
@@ -59,38 +64,66 @@ open class CommandClient(
             ConnectionType.GroupOnly -> options.addCommand(Libbox.CommandGroup)
         }
         options.statusInterval = 1 * 1000 * 1000 * 1000
-        val commandClient = LibboxCommandClient(clientHandler, options)
-        scope.launch(Dispatchers.IO) {
-            for (i in 1..10) {
-                delay(100 + i.toLong() * 50)
-                try {
-                    commandClient.connect()
-                } catch (ignored: Exception) {
-                    continue
+        val client = LibboxCommandClient(clientHandler, options)
+        synchronized(lock) {
+            connectingClient = client
+            connectJob = scope.launch(Dispatchers.IO) {
+                val connected = try {
+                    // v1.14.4 LibboxCommandClient.connect() internally handles retry dial attempts.
+                    client.connect()
+                    true
+                } catch (_: Exception) {
+                    false
                 }
-                if (!isActive) {
-                    runCatching {
-                        commandClient.disconnect()
+                val shouldDestroy = synchronized(lock) {
+                    if (connectingClient !== client) {
+                        true
+                    } else {
+                        connectingClient = null
+                        connectJob = null
+                        if (connected && isActive) {
+                            this@CommandClient.commandClient = client
+                            false
+                        } else {
+                            true
+                        }
                     }
-                    return@launch
                 }
-                this@CommandClient.commandClient = commandClient
-                return@launch
-            }
-            runCatching {
-                commandClient.disconnect()
+                if (shouldDestroy) {
+                    runCatching {
+                        client.disconnect()
+                    }
+                    Seq.destroyRef(client.refnum)
+                }
             }
         }
     }
 
     fun disconnect() {
-        commandClient?.apply {
+        val pendingJob: Job?
+        val inFlightClient: LibboxCommandClient?
+        val activeClient: LibboxCommandClient?
+        synchronized(lock) {
+            pendingJob = connectJob
+            connectJob = null
+            inFlightClient = connectingClient
+            connectingClient = null
+            activeClient = commandClient
+            commandClient = null
+        }
+        pendingJob?.cancel()
+        // Signal Go's context cancellation immediately; the worker coroutine destroys refnum once connect() returns.
+        inFlightClient?.let {
+            runCatching {
+                it.disconnect()
+            }
+        }
+        activeClient?.apply {
             runCatching {
                 disconnect()
             }
             Seq.destroyRef(refnum)
         }
-        commandClient = null
     }
 
     private inner class ClientHandler : CommandClientHandler {
@@ -142,6 +175,8 @@ open class CommandClient(
         override fun setDefaultLogLevel(level: Int) {}
 
         override fun writeConnectionEvents(message: ConnectionEvents?) {}
+
+        override fun writeOutbounds(message: OutboundGroupItemIterator?) {}
     }
 
 }

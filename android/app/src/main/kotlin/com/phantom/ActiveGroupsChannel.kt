@@ -10,6 +10,7 @@ import io.nekohasekai.libbox.OutboundGroup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ActiveGroupsChannel(private val scope: CoroutineScope) : FlutterPlugin, CommandClient.Handler {
     companion object {
@@ -22,9 +23,11 @@ class ActiveGroupsChannel(private val scope: CoroutineScope) : FlutterPlugin, Co
     private var event: EventChannel.EventSink? = null
 
     override fun updateGroups(newGroups: MutableList<OutboundGroup>) {
-        scope.launch(Dispatchers.Main) {
-            val parsedGroups = newGroups.map { ParsedOutboundGroup.fromOutbound(it) }
-            event?.success(gson.toJson(parsedGroups))
+        scope.launch(Dispatchers.Default) {
+            val payload = gson.toJson(newGroups.map { ParsedOutboundGroup.fromOutbound(it) })
+            withContext(Dispatchers.Main) {
+                event?.success(payload)
+            }
         }
     }
 

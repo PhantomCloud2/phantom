@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget buildDataItem(BuildContext context, String title, String value,
     IconData icon, Color color,

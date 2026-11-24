@@ -1,5 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/gen/translations.g.dart';
@@ -139,7 +139,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             color: Theme.of(context).colorScheme.primary,
             shadows: [
               Shadow(
-                color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
                 offset: const Offset(-2.0, 2.0),
                 blurRadius: 15.0,
               ),

@@ -24,7 +24,6 @@ import 'package:phantom/services/http_client.dart';
 import 'package:phantom/services/pow_service.dart';
 import 'package:phantom/services/singbox/service/singbox_service.dart';
 import 'package:phantom/services/singbox/service/singbox_factory.dart';
-import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/utils/index.dart' show isPortInUse;
 
 final preferencesProvider = Provider<Preferences>(
@@ -40,7 +39,7 @@ final operatingSystemProvider = Provider<String>(
   (ref) => Platform.operatingSystem,
 );
 final tunSupportedProvider = Provider<bool>(
-  (ref) => !PlatformUtils.isMacOS26OrAbove,
+  (ref) => ref.watch(operatingSystemProvider) != 'macos',
 );
 final portProbeProvider = Provider<Future<bool> Function(int)>(
   (ref) => isPortInUse,
@@ -119,7 +118,7 @@ final ChangeNotifierProvider<SessionController> sessionControllerProvider =
         clearFeatureState: () =>
             ref.read(sessionEpochProvider.notifier).advance(),
         stopConnection: () async {
-          if (ref.exists(singboxStateProvider)) {
+          if (ref.read(singboxStateProvider.exists)) {
             await ref.read(singboxStateProvider).stop();
           }
         },
@@ -158,7 +157,7 @@ final settingsControllerProvider = ChangeNotifierProvider<SettingsController>(
     ref.read(preferencesProvider),
     tunSupported: ref.read(tunSupportedProvider),
     restart: () async {
-      if (ref.exists(singboxStateProvider)) {
+      if (ref.read(singboxStateProvider.exists)) {
         await ref.read(singboxStateProvider).restartIfRunning();
       }
     },

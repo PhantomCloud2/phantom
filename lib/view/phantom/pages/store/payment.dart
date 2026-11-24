@@ -1,5 +1,5 @@
 import 'package:phantom/view/shared/presentation/errors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/commerce.dart';
@@ -149,19 +149,21 @@ class _PaymentState extends ConsumerState<Payment> {
             child: Column(
               children: [
                 ..._paymentMethods.map(
-                  (item) => RadioListTile(
-                    title: Text(item.name),
-                    value: item,
+                  (item) => RadioGroup<order.Payment>(
                     groupValue: _selectedPayment,
-                    onChanged: isLoading
-                        ? null
-                        : (value) {
-                            try {
-                              _controller.selectMethod(item);
-                            } catch (error) {
-                              showErrorDialog(context, error: error);
-                            }
-                          },
+                    onChanged: (value) {
+                      if (isLoading) return;
+                      try {
+                        _controller.selectMethod(item);
+                      } catch (error) {
+                        showErrorDialog(context, error: error);
+                      }
+                    },
+                    child: RadioListTile<order.Payment>(
+                      title: Text(item.name),
+                      value: item,
+                      enabled: !isLoading,
+                    ),
                   ),
                 ),
               ],

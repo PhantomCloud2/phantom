@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 
@@ -34,7 +34,7 @@ class _QuestionsPagePageState extends ConsumerState<QuestionsPage> {
                 side: BorderSide(
                   color: Theme.of(
                     context,
-                  ).colorScheme.outlineVariant.withOpacity(0.2),
+                  ).colorScheme.outlineVariant.withValues(alpha: 0.2),
                   width: 1,
                 ),
               ),

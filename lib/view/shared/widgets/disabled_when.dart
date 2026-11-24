@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 离线模式下将子组件置灰且禁止交互；[disabled] 为 false 时原样返回，不影响正常使用。
 class DisabledWhen extends StatelessWidget {

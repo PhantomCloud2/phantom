@@ -2,7 +2,7 @@ import 'package:phantom/state/email_verification.dart';
 import 'package:phantom/config/brand_ui_config.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/providers.dart';
@@ -43,8 +43,8 @@ class _ResetPageState extends ConsumerState<ResetPage> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              colorScheme.primary.withOpacity(0.1),
-              colorScheme.secondary.withOpacity(0.05),
+              colorScheme.primary.withValues(alpha: 0.1),
+              colorScheme.secondary.withValues(alpha: 0.05),
             ],
           ),
         ),
@@ -64,7 +64,7 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                     constraints: BoxConstraints(maxWidth: cardWidth),
                     child: Card(
                       elevation: 8,
-                      shadowColor: colorScheme.shadow.withOpacity(0.2),
+                      shadowColor: colorScheme.shadow.withValues(alpha: 0.2),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -97,8 +97,8 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                   Text(
                                     t.auth.reset.subtitle,
                                     style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurface.withOpacity(
-                                        0.7,
+                                      color: colorScheme.onSurface.withValues(
+                                        alpha: 0.7,
                                       ),
                                     ),
                                   ),
@@ -124,8 +124,8 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color: colorScheme.outline.withOpacity(
-                                        0.5,
+                                      color: colorScheme.outline.withValues(
+                                        alpha: 0.5,
                                       ),
                                     ),
                                   ),
@@ -180,7 +180,7 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                           ),
                                           borderSide: BorderSide(
                                             color: colorScheme.outline
-                                                .withOpacity(0.5),
+                                                .withValues(alpha: 0.5),
                                           ),
                                         ),
                                         focusedBorder: OutlineInputBorder(
@@ -218,14 +218,14 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                       style: FilledButton.styleFrom(
                                         backgroundColor:
                                             _verificationCodeCountdown > 0
-                                            ? colorScheme.outline.withOpacity(
-                                                0.3,
+                                            ? colorScheme.outline.withValues(
+                                                alpha: 0.3,
                                               )
                                             : colorScheme.primary,
                                         foregroundColor:
                                             _verificationCodeCountdown > 0
-                                            ? colorScheme.onSurface.withOpacity(
-                                                0.6,
+                                            ? colorScheme.onSurface.withValues(
+                                                alpha: 0.6,
                                               )
                                             : colorScheme.onPrimary,
                                         shape: RoundedRectangleBorder(
@@ -281,8 +281,8 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color: colorScheme.outline.withOpacity(
-                                        0.5,
+                                      color: colorScheme.outline.withValues(
+                                        alpha: 0.5,
                                       ),
                                     ),
                                   ),
@@ -327,8 +327,8 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color: colorScheme.outline.withOpacity(
-                                        0.5,
+                                      color: colorScheme.outline.withValues(
+                                        alpha: 0.5,
                                       ),
                                     ),
                                   ),
@@ -401,8 +401,8 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                 children: [
                                   Expanded(
                                     child: Divider(
-                                      color: colorScheme.outline.withOpacity(
-                                        0.3,
+                                      color: colorScheme.outline.withValues(
+                                        alpha: 0.3,
                                       ),
                                     ),
                                   ),
@@ -415,14 +415,14 @@ class _ResetPageState extends ConsumerState<ResetPage> {
                                       style: theme.textTheme.bodySmall
                                           ?.copyWith(
                                             color: colorScheme.onSurface
-                                                .withOpacity(0.6),
+                                                .withValues(alpha: 0.6),
                                           ),
                                     ),
                                   ),
                                   Expanded(
                                     child: Divider(
-                                      color: colorScheme.outline.withOpacity(
-                                        0.3,
+                                      color: colorScheme.outline.withValues(
+                                        alpha: 0.3,
                                       ),
                                     ),
                                   ),

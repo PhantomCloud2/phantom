@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/config/brand_ui_config.dart';
 
 /// 方案 A：带星轨光晕与 Nano 专属 3D 拟态圆角徽章的 Logo 组件

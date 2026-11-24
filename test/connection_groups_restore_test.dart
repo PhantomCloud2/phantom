@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -410,6 +410,19 @@ void main() {
 
       expect(find.text(t.nodes.empty), findsOneWidget);
       expect(find.text(t.nodes.plsLaunch), findsOneWidget);
+    });
+
+    test('SingboxOutboundGroupItem round-trips mieru and anytls ProxyType', () {
+      for (final typeName in ['mieru', 'anytls']) {
+        final item = SingboxOutboundGroupItem.fromJson({
+          'tag': 'node-$typeName',
+          'type': typeName,
+          'url-test-delay': 42,
+        });
+        expect(item.type.name, typeName);
+        final json = item.toJson();
+        expect(json['type'], typeName);
+      }
     });
   });
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 
 /// Nano 专属紫白高质感悬浮通知工具

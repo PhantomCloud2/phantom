@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 
 /// 具有轻量微缩放交互反馈的按钮，完美对齐 .btn:active{transform:scale(.97)}

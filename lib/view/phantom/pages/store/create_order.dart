@@ -1,6 +1,6 @@
 import 'package:phantom/view/shared/presentation/errors.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/commerce.dart';
@@ -83,25 +83,26 @@ class _CreateOrderState extends ConsumerState<CreateOrder> {
             child: Column(
               children: [
                 ...filterPeriod(widget.plan).map(
-                  (item) => RadioListTile<String>(
-                    value: item.periodKey,
-                    title: Row(
-                      children: [
-                        Text(item.label),
-                        const Spacer(),
-                        Text(
-                          '${item.priceInYuan.toStringAsFixed(2)} ${uC?.currencySymbol}',
-                          style: TextStyle(color: theme.colorScheme.primary),
-                        ),
-                      ],
-                    ),
+                  (item) => RadioGroup<String>(
                     groupValue: _selectedPeriod,
-                    onChanged: _isLoading
-                        ? null
-                        : (value) {
-                            if (value == null) return;
-                            _controller.selectPeriod(value);
-                          },
+                    onChanged: (value) {
+                      if (_isLoading || value == null) return;
+                      _controller.selectPeriod(value);
+                    },
+                    child: RadioListTile<String>(
+                      value: item.periodKey,
+                      enabled: !_isLoading,
+                      title: Row(
+                        children: [
+                          Text(item.label),
+                          const Spacer(),
+                          Text(
+                            '${item.priceInYuan.toStringAsFixed(2)} ${uC?.currencySymbol}',
+                            style: TextStyle(color: theme.colorScheme.primary),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -258,10 +259,10 @@ class _CreateOrderState extends ConsumerState<CreateOrder> {
     try {
       final tradeNo = await _controller.submit();
       if (!mounted) return;
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => Payment(tradeNo: tradeNo)),
-      ).then((_) => Navigator.of(context).pop());
+      final navigator = Navigator.of(context);
+      navigator
+          .push(MaterialPageRoute(builder: (_) => Payment(tradeNo: tradeNo)))
+          .then((_) => navigator.pop());
       // showDialog(
       //   // ignore: use_build_context_synchronously
       //   context: context,
@@ -295,10 +296,10 @@ class _CreateOrderState extends ConsumerState<CreateOrder> {
               TextButton(
                 child: Text(t.order.checkout),
                 onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const MyOrder()),
-                  ).then((_) => Navigator.of(context).pop());
+                  final navigator = Navigator.of(context);
+                  navigator
+                      .push(MaterialPageRoute(builder: (_) => const MyOrder()))
+                      .then((_) => navigator.pop());
                 },
               ),
               TextButton(

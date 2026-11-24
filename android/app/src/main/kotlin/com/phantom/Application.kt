@@ -28,7 +28,9 @@ class Application : Application() {
     override fun onCreate() {
         super.onCreate()
         Seq.setContext(this)
-        Libbox.setLocale(Locale.getDefault().toLanguageTag().replace("-", "_"))
+        runCatching {
+            Libbox.setLocale(Locale.getDefault().toLanguageTag().replace("-", "_"))
+        }
 
         registerReceiver(AppChangeReceiver(), IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)

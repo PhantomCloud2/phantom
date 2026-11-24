@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Nano 设置页面梦幻渐变与氛围光球背景
 class NanoSettingsBackground extends StatelessWidget {

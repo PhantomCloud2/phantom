@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:phantom/state/connection.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/services/singbox/model/singbox_status.dart';
 
@@ -158,7 +157,7 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
                           color.primary.withValues(alpha: 0.9),
                           color.primary,
                           color.primary.withBlue(
-                            (color.primary.blue * 0.8).round(),
+                            (color.primary.b * 255.0 * 0.8).round(),
                           ),
                         ],
                       )

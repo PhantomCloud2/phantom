@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/commerce.dart';
@@ -278,7 +278,7 @@ class HomeSubscriptionCard extends ConsumerWidget {
       resetText = t.connection.resetInDays(days: resetDay);
     }
 
-    final catalogPlans = ref.exists(catalogControllerProvider)
+    final catalogPlans = ref.read(catalogControllerProvider.exists)
         ? ref.read(catalogControllerProvider).state.data
         : null;
     final int? deviceCount = NanoPlanMeta.resolveDevices(

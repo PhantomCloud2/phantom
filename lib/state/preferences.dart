@@ -50,12 +50,18 @@ class ConnectionSettings {
     this.isGlobalMode = false,
     this.safeDns = true,
   });
-  factory ConnectionSettings.read(Preferences p) => ConnectionSettings(
-    proxyMode: p.read('proxyMode', 'mixed'),
-    listenPort: p.read('listenPort', BrandConfig.defaultListenPort),
-    isGlobalMode: p.read('isGlobalMode', false),
-    safeDns: p.read('safeDns', true),
-  );
+  factory ConnectionSettings.read(
+    Preferences p, {
+    bool tunSupported = true,
+  }) {
+    final storedMode = p.read('proxyMode', 'mixed');
+    return ConnectionSettings(
+      proxyMode: tunSupported ? storedMode : 'mixed',
+      listenPort: p.read('listenPort', BrandConfig.defaultListenPort),
+      isGlobalMode: p.read('isGlobalMode', false),
+      safeDns: p.read('safeDns', true),
+    );
+  }
   ConnectionSettings copyWith({
     String? proxyMode,
     int? listenPort,

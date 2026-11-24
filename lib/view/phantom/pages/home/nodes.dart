@@ -1,5 +1,5 @@
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/singbox/model/singbox_outbound.dart';

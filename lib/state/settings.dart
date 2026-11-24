@@ -17,7 +17,11 @@ class SettingsController extends StateController<SettingsState> {
     this.preferences, {
     required this.restart,
     required this.tunSupported,
-  }) : super(SettingsState(ConnectionSettings.read(preferences)));
+  }) : super(
+         SettingsState(
+           ConnectionSettings.read(preferences, tunSupported: tunSupported),
+         ),
+       );
   Future<void> update({
     String? proxyMode,
     int? listenPort,
@@ -61,7 +65,9 @@ class SettingsController extends StateController<SettingsState> {
       state = SettingsState(value, applying: true);
       await restart();
     } finally {
-      state = SettingsState(ConnectionSettings.read(preferences));
+      state = SettingsState(
+        ConnectionSettings.read(preferences, tunSupported: tunSupported),
+      );
     }
   }
 

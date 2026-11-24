@@ -52,7 +52,11 @@ public class CommandClient: ObservableObject {
         let client = LibboxNewCommandClient(clientHandler(self), clientOptions)!
         
         do {
-            try await attemptConnection(client)
+            try await withTaskCancellationHandler {
+                try await attemptConnection(client)
+            } onCancel: {
+                try? client.disconnect()
+            }
         } catch {
             try? client.disconnect()
         }
@@ -75,15 +79,14 @@ public class CommandClient: ObservableObject {
     }
     
     private nonisolated func attemptConnection(_ client: LibboxCommandClient) async throws {
-        for i in 0..<10 {
-            try await Task.sleep(nanoseconds: UInt64(Double(100 + (i * 50)) * Double(NSEC_PER_MSEC)))
-            try Task.checkCancellation()
-            do {
-                try client.connect()
-                await MainActor.run { commandClient = client }
-                return
-            } catch {}
-            try Task.checkCancellation()
+        // v1.14.4 LibboxCommandClient.connect() internally handles retry dial attempts.
+        try Task.checkCancellation()
+        try client.connect()
+        try await MainActor.run {
+            guard !Task.isCancelled else {
+                throw CancellationError()
+            }
+            commandClient = client
         }
     }
 }
@@ -180,6 +183,8 @@ extension CommandClient {
         func updateClashMode(_ newMode: String?) {}
         
         func setDefaultLogLevel(_ level: Int32) {}
+        
+        func writeOutbounds(_ message: (any LibboxOutboundGroupItemIteratorProtocol)?) {}
         
         func write(_ events: LibboxConnectionEvents?) {}
     }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/localization/i18n.dart';
@@ -98,22 +98,25 @@ class SelectLanguageDialog {
             : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
-        child: RadioListTile<AppLocale>(
-          title: Text(
-            i18n.languageName(locale.languageCode),
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-          ),
-          value: locale,
+        child: RadioGroup<AppLocale>(
           groupValue: i18n.currentLocale,
-          activeColor: Theme.of(context).colorScheme.primary,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          onChanged: (AppLocale? newLanguage) async {
+          onChanged: (AppLocale? newLanguage) {
             if (newLanguage != null) {
               i18n.changeLanguage(newLanguage);
             }
           },
+          child: RadioListTile<AppLocale>(
+            title: Text(
+              i18n.languageName(locale.languageCode),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+            ),
+            value: locale,
+            activeColor: Theme.of(context).colorScheme.primary,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
         ),
       ),
     );

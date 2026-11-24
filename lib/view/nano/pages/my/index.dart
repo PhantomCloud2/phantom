@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -532,7 +532,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
               ? (sub?.plan?.name ?? store.displayPlanName)
               : t.my.notPurchased);
     final constellation = NanoPlanMeta.resolveIconChar(sub?.plan, planName);
-    final catalogPlans = ref.exists(catalogControllerProvider)
+    final catalogPlans = ref.read(catalogControllerProvider.exists)
         ? ref.read(catalogControllerProvider).state.data
         : null;
     final int? deviceCount = NanoPlanMeta.resolveDevices(

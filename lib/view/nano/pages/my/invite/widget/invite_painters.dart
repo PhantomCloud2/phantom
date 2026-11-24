@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/view/nano/widgets/nano_dashed_rrect_painter.dart';
 
 /// 绘制金猪存钱罐矢量图（完全基于 邀请好友.html 中的 SVG 矢量路径）

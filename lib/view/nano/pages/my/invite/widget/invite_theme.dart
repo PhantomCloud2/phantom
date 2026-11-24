@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 
 /// 邀请好友页面专用设计规范与配色系统

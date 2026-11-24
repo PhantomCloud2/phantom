@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.system.ErrnoException
 import androidx.annotation.RequiresApi
+import com.phantom.ktx.tryResume
 import com.phantom.ktx.tryResumeWithException
 import io.nekohasekai.libbox.ExchangeContext
 import io.nekohasekai.libbox.LocalDNSTransport
@@ -13,7 +14,6 @@ import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.runBlocking
 import java.net.InetAddress
 import java.net.UnknownHostException
-import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
 object LocalResolver : LocalDNSTransport {
@@ -28,7 +28,10 @@ object LocalResolver : LocalDNSTransport {
             val defaultNetwork = DefaultNetworkMonitor.require()
             suspendCoroutine { continuation ->
                 val signal = CancellationSignal()
-                ctx.onCancel(signal::cancel)
+                ctx.onCancel {
+                    signal.cancel()
+                    continuation.tryResume(Unit)
+                }
                 val callback = object : DnsResolver.Callback<ByteArray> {
                     override fun onAnswer(answer: ByteArray, rcode: Int) {
                         if (rcode == 0) {
@@ -36,14 +39,14 @@ object LocalResolver : LocalDNSTransport {
                         } else {
                             ctx.errorCode(rcode)
                         }
-                        continuation.resume(Unit)
+                        continuation.tryResume(Unit)
                     }
 
                     override fun onError(error: DnsResolver.DnsException) {
                         when (val cause = error.cause) {
                             is ErrnoException -> {
                                 ctx.errnoCode(cause.errno)
-                                continuation.resume(Unit)
+                                continuation.tryResume(Unit)
                                 return
                             }
                         }
@@ -68,7 +71,10 @@ object LocalResolver : LocalDNSTransport {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 suspendCoroutine { continuation ->
                     val signal = CancellationSignal()
-                    ctx.onCancel(signal::cancel)
+                    ctx.onCancel {
+                        signal.cancel()
+                        continuation.tryResume(Unit)
+                    }
                     val callback = object : DnsResolver.Callback<Collection<InetAddress>> {
                         @Suppress("ThrowableNotThrown")
                         override fun onAnswer(answer: Collection<InetAddress>, rcode: Int) {
@@ -78,14 +84,14 @@ object LocalResolver : LocalDNSTransport {
                             } else {
                                 ctx.errorCode(rcode)
                             }
-                            continuation.resume(Unit)
+                            continuation.tryResume(Unit)
                         }
 
                         override fun onError(error: DnsResolver.DnsException) {
                             when (val cause = error.cause) {
                                 is ErrnoException -> {
                                     ctx.errnoCode(cause.errno)
-                                    continuation.resume(Unit)
+                                    continuation.tryResume(Unit)
                                     return
                                 }
                             }

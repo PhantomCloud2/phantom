@@ -31,6 +31,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         options.basePath = FilePath.sharedDirectory.relativePath
         options.workingPath = FilePath.workingDirectory.relativePath
         options.tempPath = FilePath.cacheDirectory.relativePath
+        options.crashReportSource = "Extension"
+        options.oomKillerEnabled = !disableMemoryLimit
         var error: NSError?
 
         LibboxSetup(options, &error)
@@ -38,13 +40,6 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             writeFatalError("(packet-tunnel) error: setup service: \(error.localizedDescription)")
             return
         }
-
-        LibboxRedirectStderr(FilePath.cacheDirectory.appendingPathComponent("stderr.log").relativePath, &error)
-        if let error {
-            writeFatalError("(packet-tunnel) redirect stderr error: \(error.localizedDescription)")
-        }
-
-        LibboxSetMemoryLimit(!disableMemoryLimit)
 
         if platformInterface == nil {
             platformInterface = ExtensionPlatformInterface(self)
@@ -113,7 +108,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         stopService()
         if let server = commandServer {
             try? await Task.sleep(nanoseconds: 100 * NSEC_PER_MSEC)
-            try? server.close()
+            server.close()
             commandServer = nil
         }
     }
@@ -127,6 +122,6 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     }
 
     override open func wake() {
-        commandServer?.wake()
+        commandServer?.wakeNow()
     }
 }

@@ -6,7 +6,7 @@ class _FakeNetworkInterface implements NetworkInterface {
   @override
   final String name;
   @override
-  final List<InternetAddress> addresses;
+  final List<InterfaceAddress> addresses;
 
   _FakeNetworkInterface({
     required this.name,
@@ -20,7 +20,7 @@ class _FakeNetworkInterface implements NetworkInterface {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeInternetAddress implements InternetAddress {
+class _FakeInternetAddress implements InterfaceAddress {
   @override
   final String address;
 

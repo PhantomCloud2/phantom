@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Nano HTML 视觉规范的多彩瓷贴调色盘 (k1 ~ k7)
 enum NanoTilePalette {

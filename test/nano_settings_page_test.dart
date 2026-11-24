@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -11,6 +11,7 @@ import 'package:phantom/services/device_info.dart';
 import 'package:phantom/services/singbox/model/singbox_status.dart';
 import 'package:phantom/state/app_state.dart';
 import 'package:phantom/state/connection.dart';
+import 'package:phantom/state/connection_config.dart';
 import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/resource.dart';
@@ -26,6 +27,7 @@ import 'package:phantom/view/nano/pages/my/settings/nano_settings_art.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_settings_tiles.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
 import 'package:phantom/view/nano/pages/my/settings/settings_dialogs.dart';
+import 'package:phantom/view/phantom/pages/my/settings/index.dart' as phantom_settings;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeGlobalStore extends ChangeNotifier implements GlobalStore {
@@ -150,6 +152,7 @@ void main() {
     _FakeSessionController? sessionController,
     ResourceController<UpdateInfo>? updateController,
     ThemeMode themeMode = ThemeMode.light,
+    String? operatingSystem,
     Widget? home,
     RouterConfig<Object>? routerConfig,
   }) {
@@ -157,7 +160,7 @@ void main() {
       isLogin: isLogin,
       curPackage: curPackage ??
           const AppDeviceInfo(
-            version: '1.0.10',
+            version: '2.0.0',
             os: 'macos',
           ),
     );
@@ -180,6 +183,8 @@ void main() {
         settingsControllerProvider.overrideWith((ref) => controller),
         i18nManagerProvider.overrideWith((ref) => i18n),
         sessionControllerProvider.overrideWith((ref) => session),
+        if (operatingSystem != null)
+          operatingSystemProvider.overrideWithValue(operatingSystem),
         if (updateController != null)
           updateControllerProvider.overrideWith((ref) => updateController),
         deviceInfoProvider.overrideWithValue(() async => fakeStore.curPackage!),
@@ -350,7 +355,7 @@ void main() {
         (imageWidget.image as AssetImage).assetName,
         BrandUiConfig.nano.appLogo,
       );
-      expect(find.text('v1.0.10'), findsOneWidget);
+      expect(find.text('v2.0.0'), findsOneWidget);
       expect(find.text(t.settings.support.about.thanks), findsOneWidget);
       expect(find.text(t.settings.support.about.featureFast), findsOneWidget);
       expect(find.text(t.settings.support.about.featureSmartRoute), findsOneWidget);
@@ -590,7 +595,12 @@ void main() {
           tunSupported: true,
         );
 
-        await tester.pumpWidget(createSubject(settingsController: controller));
+        await tester.pumpWidget(
+          createSubject(
+            settingsController: controller,
+            operatingSystem: 'windows',
+          ),
+        );
         await tester.pumpAndSettle();
 
         await tester.tap(find.text(t.settings.connection.proxyMode.listTitle));
@@ -901,7 +911,7 @@ void main() {
         // 1) Already latest dialog
         final latestCtrl = ResourceController<UpdateInfo>(
           () async => const UpdateInfo(
-            currentVersion: '1.0.10',
+            currentVersion: '2.0.0',
             hasUpdate: false,
           ),
         );
@@ -927,7 +937,7 @@ void main() {
         // 2) New version update dialog
         final newCtrl = ResourceController<UpdateInfo>(
           () async => const UpdateInfo(
-            currentVersion: '1.0.10',
+            currentVersion: '2.0.0',
             newVersion: '1.0.11',
             downloadUrl: 'https://example.com',
             hasUpdate: true,
@@ -999,6 +1009,106 @@ void main() {
 
         expect(session.logoutCalls, 1);
         expect(find.text('Home Screen'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'hides proxyMode setting on macOS while keeping localPort and other connection tiles',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(createSubject(operatingSystem: 'macos'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(t.settings.connection.proxyMode.listTitle), findsNothing);
+        expect(find.text(t.settings.connection.localPort), findsOneWidget);
+        expect(find.text(t.settings.connection.routeMode.listTitle), findsOneWidget);
+        expect(find.text(t.settings.connection.safeDns.title), findsOneWidget);
+      },
+    );
+
+    test('macOS forces default mixed proxyMode even when tun was previously persisted', () async {
+      final prefs = _FakePreferences();
+      await prefs.write('proxyMode', 'tun');
+
+      final controller = SettingsController(
+        prefs,
+        restart: () async {},
+        tunSupported: false,
+      );
+
+      expect(controller.state.connection.proxyMode, 'mixed');
+      await expectLater(
+        () => controller.update(proxyMode: 'tun'),
+        throwsA(
+          isA<OperationException>().having(
+            (e) => e.kind,
+            'kind',
+            FailureKind.unsupportedMode,
+          ),
+        ),
+      );
+
+      final patched = patchConnectionConfig(
+        {
+          'experimental': {'clash_api': {'default_mode': 'auto'}},
+          'route': {
+            'rules': [
+              {'inbound': ['tun-in', 'mixed-in']},
+            ],
+          },
+          'inbounds': [],
+          'dns': {'servers': []},
+        },
+        const ConnectionSettings(proxyMode: 'tun', listenPort: 65532),
+        'macos',
+      );
+      expect(patched, contains('"tag":"mixed-in"'));
+      expect(patched, isNot(contains('"tag":"tun-in"')));
+    });
+    testWidgets(
+      'Phantom SettingsPage hides proxyMode on macOS while showing it on Windows',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: createSubject(
+              operatingSystem: 'macos',
+              home: const phantom_settings.SettingsPage(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(t.settings.connection.proxyMode.listTitle), findsNothing);
+        expect(find.text(t.settings.connection.localPort), findsOneWidget);
+
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: const ValueKey('phantom_windows'),
+            child: TranslationProvider(
+              child: createSubject(
+                operatingSystem: 'windows',
+                home: const phantom_settings.SettingsPage(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(t.settings.connection.proxyMode.listTitle), findsOneWidget);
+        expect(find.text(t.settings.connection.localPort), findsOneWidget);
       },
     );
   });
