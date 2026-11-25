@@ -74,7 +74,7 @@ help:
 	@echo "    make windows-prepare             Download Windows core & prepare project"
 	@echo "    make android-prepare             Download Android core & prepare project"
 	@echo "    make linux-prepare               Download Linux core & prepare project"
-	@echo "    make ios-prepare                 Download iOS core & pod install"
+	@echo "    make ios-prepare                 Download iOS core & prepare project"
 	@echo ""
 	@echo "  [Build & Packaging]"
 	@echo "    make build-macos [BRAND=..]      Build macOS release binary"
@@ -182,7 +182,7 @@ windows-prepare: windows-libs prepare
 android-prepare: android-libs prepare
 linux-prepare: linux-libs prepare
 ios-prepare: ios-libs prepare
-	cd ios && pod repo update && pod install && echo "Done iOS prepare"
+	@echo "Done iOS prepare"
 
 android-apk-prepare: android-prepare
 android-aab-prepare: android-prepare
@@ -192,7 +192,6 @@ linux-deb-prepare: linux-prepare
 
 ios-temp-prepare: ios-prepare
 	flutter build ios-framework
-	cd ios && pod install
 
 # ==============================================================================
 # Local Build & Packaging Tasks
@@ -281,7 +280,7 @@ android-apk-install-dependencies: android-install-dependencies
 android-aab-install-dependencies: android-install-dependencies
 
 ios-install-dependencies:
-	brew install create-dmg tree
+	@echo "iOS dependencies managed via Swift Package Manager"
 
 # ==============================================================================
 # Version Release Helper
