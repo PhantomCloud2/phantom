@@ -144,6 +144,33 @@ void main() {
     });
   });
 
+  group('NanoPlanMeta Locale Cache Tests', () {
+    test('NanoPlanMeta cache invalidates on locale switch', () async {
+      addTearDown(() => LocaleSettings.setLocale(AppLocale.zhCn));
+      final testPlan = createTestPlan(
+        id: 999,
+        name: '金牛座 - 极速稳健',
+        monthPrice: 2500,
+        yearPrice: 24000,
+        capacityLimit: 10,
+      );
+
+      // Chinese locale
+      await LocaleSettings.setLocale(AppLocale.zhCn);
+      final metaZh = NanoPlanMeta.fromPlan(testPlan);
+      expect(metaZh.discountChipLabel, '8折');
+      expect(metaZh.tagline, '平稳大容量 · 坚如磐石');
+      expect(metaZh.speedText, '不限速');
+
+      // English locale
+      await LocaleSettings.setLocale(AppLocale.en);
+      final metaEn = NanoPlanMeta.fromPlan(testPlan);
+      expect(metaEn.discountChipLabel, '20% OFF');
+      expect(metaEn.tagline, 'Stable High Capacity · Rock Solid');
+      expect(metaEn.speedText, 'Unlimited');
+    });
+  });
+
   group('NanoStorePage - UI & Sold Out Tests', () {
     testWidgets('CTA button completely clears NanoBottomNav when scrolled to bottom', (tester) async {
       tester.view.physicalSize = const Size(390, 844);

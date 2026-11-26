@@ -378,7 +378,8 @@
       "apply": "使用",
       "applied": "已使用优惠券，减 ${amount}",
       "noCouponToast": "未填写优惠券，将按原价支付",
-      "appliedToast": "优惠券使用成功！"
+      "appliedToast": "优惠券使用成功！",
+      "invalidPeriodToast": "该优惠券不适用于当前所选周期"
     },
     "bill": {
       "originalPriceYear": "原价（12 个月）",
@@ -389,7 +390,8 @@
       "planDeduct": "原套餐抵扣",
       "actualPay": "实付",
       "createOrder": "创建订单 ${amount}",
-      "soldOutBlocked": "该套餐已售罄，无法创建订单"
+      "soldOutBlocked": "该套餐已售罄，无法创建订单",
+      "invalidPeriod": "当前所选付费周期不可用，请重新选择"
     },
     "cashier": {
       "backToOrder": "‹ 返回订单",
@@ -420,7 +422,9 @@
       "backToStore": "返回商城",
       "alipay": "支付宝",
       "wechat": "微信支付",
-      "union": "银联卡支付"
+      "union": "银联卡支付",
+      "loadingPayMethods": "正在加载支付方式…",
+      "noPayMethods": "暂无可用支付方式"
     },
     "rulesSheet": {
       "title": "套餐续费与流量包使用说明",

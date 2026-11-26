@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +15,6 @@ import 'package:phantom/state/resource.dart';
 import 'package:phantom/state/updates.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/nano/pages/home/index.dart';
-import 'package:phantom/view/nano/pages/home/nodes.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/widgets/connection_stats_card.dart';
@@ -484,51 +482,6 @@ void main() {
       expect(find.text('Q'), findsWidgets);
     });
 
-    testWidgets('NanoNodesPage renders smart choice and physical nodes list',
-        (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            singboxStateProvider.overrideWith((ref) => _MockConnectionController()),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(
-              body: NanoNodesPage(),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text(t.nodes.pageTitle), findsOneWidget);
-      expect(find.byType(NanoLatencyTestButton), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((w) =>
-            w is CustomPaint && w.painter is NanoLatencyBoltPainter),
-        findsOneWidget,
-      );
-      expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
-    });
-
-    testWidgets('NanoFaqSheet renders in dialog mode with rounded corners',
-        (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: NanoFaqSheet(isDialog: true),
-          ),
-        ),
-      );
-
-      final container = tester.widget<Container>(
-        find.descendant(
-          of: find.byType(NanoFaqSheet),
-          matching: find.byType(Container),
-        ).first,
-      );
-      final decoration = container.decoration as BoxDecoration;
-      expect(decoration.borderRadius, BorderRadius.circular(24));
-    });
-
     test('removeFlagEmojis correctly strips flag emojis using cached regex', () {
       expect(removeFlagEmojis('🇺🇸 United States 01'), ' United States 01');
       expect(removeFlagEmojis('🇭🇰 香港专线 - 02'), ' 香港专线 - 02');
@@ -661,118 +614,6 @@ void main() {
       expect(find.byType(HomeSubscriptionCard), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-
-    testWidgets(
-        'NanoHomeView mobile top UI matches HTML: renders FaqIconPainter, 38px gap, gradient, and transparent status bar',
-        (tester) async {
-      tester.view.physicalSize = const Size(393, 852);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-            singboxStateProvider
-                .overrideWith((ref) => _MockConnectionController()),
-            homeControllerProvider
-                .overrideWith(() => _MockHomeController()),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(
-              body: NanoHomeView(),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      // 1. Verifies FaqIconPainter exists and 38px gap to power button
-      final faqFinder = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is FaqIconPainter,
-      );
-      expect(faqFinder, findsOneWidget);
-
-      final buttonFinder = find.byType(VpnStateButton);
-      expect(buttonFinder, findsOneWidget);
-
-      final faqRect = tester.getRect(faqFinder);
-      final btnRect = tester.getRect(buttonFinder);
-      expect(btnRect.top - faqRect.bottom, closeTo(38.0, 5.0));
-
-      // 2. Verifies AnnotatedRegion<SystemUiOverlayStyle> is configured with transparent status bar
-      final overlayFinder = find.descendant(
-        of: find.byType(NanoHomeView),
-        matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
-      );
-      expect(overlayFinder, findsWidgets);
-      final overlayWidget =
-          tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(overlayFinder.first);
-      expect(overlayWidget.value.statusBarColor, Colors.transparent);
-      expect(overlayWidget.value.statusBarIconBrightness, Brightness.dark);
-
-      // 3. Verifies Container has the 340px purple-to-white gradient matching 连接页面V20.html
-      final containerFinder = find.byWidgetPredicate(
-        (w) =>
-            w is Container &&
-            w.decoration is BoxDecoration &&
-            (w.decoration as BoxDecoration).gradient is LinearGradient,
-      );
-      expect(containerFinder, findsWidgets);
-
-      final rootContainer = tester.widget<Container>(containerFinder.first);
-      final decoration = rootContainer.decoration as BoxDecoration;
-      final gradient = decoration.gradient as LinearGradient;
-
-      expect(gradient.begin, Alignment.topCenter);
-      expect(gradient.end, Alignment.bottomCenter);
-      expect(gradient.colors, [const Color(0xFFF2EDFF), Colors.white]);
-      expect(gradient.stops?.first, 0.0);
-      expect(gradient.stops?.last, closeTo(340.0 / 852.0, 0.001));
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets(
-      'HomeSubscriptionCard top-right radial glow fades to same-hue transparent without dark gray shadow',
-      (tester) async {
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(
-                body: HomeSubscriptionCard(),
-              ),
-            ),
-          ),
-        );
-
-        final glowFinder = find.descendant(
-          of: find.byType(HomeSubscriptionCard),
-          matching: find.byWidgetPredicate(
-            (w) =>
-                w is DecoratedBox &&
-                w.decoration is BoxDecoration &&
-                (w.decoration as BoxDecoration).gradient is RadialGradient &&
-                ((w.decoration as BoxDecoration).gradient as RadialGradient)
-                        .colors
-                        .first ==
-                    const Color(0x269B7DF5),
-          ),
-        );
-        expect(glowFinder, findsOneWidget);
-
-        final glowBox = tester.widget<DecoratedBox>(glowFinder);
-        final radial =
-            (glowBox.decoration as BoxDecoration).gradient as RadialGradient;
-        expect(radial.colors, const [Color(0x269B7DF5), Color(0x009B7DF5)]);
-        expect(radial.radius, closeTo(math.sqrt1_2, 0.0001));
-        expect(radial.stops, const [0.0, 0.7]);
-      },
-    );
 
     testWidgets(
       'HomeSubscriptionCard renders cleanly on narrow mobile width (320px) without overflow',

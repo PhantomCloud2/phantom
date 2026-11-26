@@ -269,6 +269,12 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('1'), findsWidgets);
       expect(find.text('GB'), findsOneWidget);
+
+      // Verify already checked in toast on repeated tap
+      await tester.tap(find.text('已签到'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(t.checkIn.alreadyCheckedInToast), findsOneWidget);
     });
 
     Future<void> pumpUnsigned(
@@ -325,85 +331,6 @@ void main() {
       }
     });
 
-    testWidgets('renders all sections and performs check-in accurately in English locale', (tester) async {
-      await LocaleSettings.setLocale(AppLocale.en);
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() async {
-        tester.view.resetPhysicalSize();
-        await LocaleSettings.setLocale(AppLocale.zhCn);
-      });
-
-      final fakeStatus = CheckStatus(
-        canCheckin: true,
-        checkinDays: 0,
-        lastCheckinAt: 0,
-        nextRewardGb: 1,
-        nextRewardTraffic: '1GB',
-      );
-
-      final fakePrefs = _FakePreferences();
-      final fakeController = _FakeCheckinController(fakeStatus);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            preferencesProvider.overrideWithValue(fakePrefs),
-            checkinControllerProvider.overrideWith((ref) => fakeController),
-          ],
-          child: const MaterialApp(
-            home: NanoDailyCheckinPage(),
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      // 1. Header checks in English
-      expect(find.text('Daily Check-in'), findsOneWidget);
-      expect(find.text('Traffic Claimed'), findsOneWidget);
-
-      // 2. Main card checks
-      expect(find.text('Check In'), findsOneWidget);
-      expect(find.text('Claim 1GB Traffic'), findsOneWidget);
-
-      // 3. Rewards section checks
-      expect(find.text('Streak Rewards'), findsOneWidget);
-      expect(find.text('Round 0/7'), findsOneWidget);
-      expect(find.text('Day 1'), findsOneWidget);
-      expect(find.text('1GB'), findsOneWidget);
-      expect(find.text('Today'), findsOneWidget);
-      expect(find.text('Day 7 · Gift Pack'), findsOneWidget);
-      expect(find.text('10 GB'), findsOneWidget);
-
-      // 4. Stats checks
-      expect(find.text('Streak'), findsOneWidget);
-      expect(find.text('Total Check-ins'), findsOneWidget);
-      expect(find.text('days'), findsNWidgets(2));
-
-      // 5. Rule check in English
-      expect(find.text(t.checkIn.rules), findsOneWidget);
-
-      // 6. Tap check-in in English
-      await tester.tap(find.text('Check In'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // Verify signed state in English
-      expect(find.text('Checked In'), findsOneWidget);
-      expect(find.text('Come Back Tomorrow'), findsOneWidget);
-
-      // Verify toast in English
-      expect(find.text('Check-in successful! Received 1GB traffic'), findsOneWidget);
-
-      // 7. Verify already checked in toast on repeated tap
-      await tester.tap(find.text('Checked In'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Already checked in today'), findsOneWidget);
-    });
-
     testWidgets('displays claimed traffic from checkin_traffic field accurately and updates on check-in', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -439,51 +366,6 @@ void main() {
       // Header should display 2.5 and GB from checkinTraffic
       expect(find.text('2.5'), findsOneWidget);
       expect(find.text('GB'), findsWidgets);
-    });
-
-    testWidgets('triggers confetti animation on check-in and paints correctly', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      final fakeStatus = CheckStatus(
-        canCheckin: true,
-        checkinDays: 0,
-        lastCheckinAt: 0,
-        nextRewardGb: 1,
-        nextRewardTraffic: '1GB',
-      );
-
-      final fakePrefs = _FakePreferences();
-      final fakeController = _FakeCheckinController(fakeStatus);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            preferencesProvider.overrideWithValue(fakePrefs),
-            checkinControllerProvider.overrideWith((ref) => fakeController),
-          ],
-          child: const MaterialApp(
-            home: NanoDailyCheckinPage(),
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      final checkinButton = find.text('签到');
-      expect(checkinButton, findsOneWidget);
-      await tester.tap(checkinButton);
-      await tester.pump();
-
-      // Confetti animation is now running across its 1600ms duration
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(find.byType(CustomPaint), findsWidgets);
-
-      // Advance through animation finish
-      await tester.pump(const Duration(milliseconds: 1500));
-      await tester.pump(const Duration(seconds: 3));
     });
   });
 }

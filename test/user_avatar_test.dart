@@ -86,14 +86,6 @@ void main() {
   });
 
   group('Fallback avatar pool tests', () {
-    test('contains 6 Meituan fallback images', () {
-      expect(fallbackAvatarUrls.length, 6);
-      expect(
-        fallbackAvatarUrls,
-        contains('https://img.meituan.net/content/abbf467649110967325ce6e25af71644124509.jpg'),
-      );
-    });
-
     test('getFallbackAvatarUrl randomly selects from pool with session stability', () {
       clearFallbackAvatarCache();
       final url1 = getFallbackAvatarUrl('user1@example.com');

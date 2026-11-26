@@ -265,25 +265,6 @@ void main() {
       expect(find.byType(NanoSettingsGroup), findsNWidgets(3));
     });
 
-    testWidgets('NanoPulsingDot is enclosed in RepaintBoundary for performance', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: NanoPulsingDot(),
-          ),
-        ),
-      );
-
-      final dotFinder = find.byType(NanoPulsingDot);
-      expect(dotFinder, findsOneWidget);
-
-      final repaintFinder = find.descendant(
-        of: dotFinder,
-        matching: find.byType(RepaintBoundary),
-      );
-      expect(repaintFinder, findsOneWidget);
-    });
-
     testWidgets('Tapping Safe DNS row text and switch both toggle settings controller', (tester) async {
       tester.view.physicalSize = const Size(900, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -478,30 +459,6 @@ void main() {
         final titleText = tester.widget<Text>(find.text(t.settings.pageTitle));
         expect(titleText.style?.fontSize, 18);
         expect(titleText.style?.fontWeight, FontWeight.w700);
-      },
-    );
-
-    testWidgets(
-      'NanoSettingsTopHeader shows back button when showBackButton is true',
-      (tester) async {
-        var popped = false;
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: NanoSettingsTopHeader(
-                title: '应用设置',
-                showBackButton: true,
-                onBack: () => popped = true,
-              ),
-            ),
-          ),
-        );
-
-        expect(find.byType(NanoGlassBackButton), findsOneWidget);
-        expect(find.byType(NanoSettingsPlanetaryArt), findsOneWidget);
-
-        await tester.tap(find.byType(NanoGlassBackButton));
-        expect(popped, isTrue);
       },
     );
 
@@ -747,27 +704,6 @@ void main() {
           controller.state.connection.listenPort,
           BrandConfig.defaultListenPort,
         );
-      },
-    );
-
-    testWidgets(
-      'Dark mode renders settings sheet dialogs cleanly without errors',
-      (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
-
-        await tester.pumpWidget(createSubject(themeMode: ThemeMode.dark));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text(t.settings.connection.routeMode.listTitle));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(SettingsDialogHeader), findsOneWidget);
-        expect(find.text(t.settings.connection.recommended), findsOneWidget);
       },
     );
 

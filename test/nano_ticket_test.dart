@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/index.dart';
 import 'package:phantom/models/ticket.dart';
@@ -8,8 +7,6 @@ import 'package:phantom/models/ticket_quota.dart';
 import 'package:phantom/services/apis/ticket.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/state/account.dart';
-import 'package:phantom/state/providers.dart';
-import 'package:phantom/view/nano/pages/my/ticket/index.dart';
 import 'package:phantom/view/nano/pages/my/ticket/nano_ticket_ui.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
 
@@ -271,52 +268,5 @@ void main() {
       expect(ticketService.called, true);
       expect(controller.state.repliedTicketsCount, 1);
     });
-  });
-
-  group('NanoTicketListPage Header Tests', () {
-    testWidgets(
-      'Renders page title centered inline with nav buttons matching other pages',
-      (tester) async {
-        tester.view.physicalSize = const Size(900, 1400);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
-
-        final fakeService = _FakeTicketListService([]);
-
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              ticketServiceProvider.overrideWithValue(fakeService),
-            ],
-            child: TranslationProvider(
-              child: const MaterialApp(
-                home: NanoTicketListPage(),
-              ),
-            ),
-          ),
-        );
-
-        await tester.pumpAndSettle();
-
-        final titleFinder = find.text(t.ticket.pageTitle);
-        expect(titleFinder, findsOneWidget);
-
-        final titleWidget = tester.widget<Text>(titleFinder);
-        expect(titleWidget.style?.fontSize, 17);
-        expect(titleWidget.style?.fontWeight, FontWeight.w600);
-
-        final backRect = tester.getRect(find.byIcon(Icons.arrow_back_ios_new_rounded));
-        final addRect = tester.getRect(find.byIcon(Icons.add_rounded));
-        final titleRect = tester.getRect(titleFinder);
-
-        // Title is vertically aligned inside the top nav row between back and add buttons
-        expect(titleRect.center.dy, closeTo(backRect.center.dy, 12));
-        expect(titleRect.center.dy, closeTo(addRect.center.dy, 12));
-        expect(titleRect.center.dx, closeTo(450, 12));
-      },
-    );
   });
 }

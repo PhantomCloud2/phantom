@@ -3,35 +3,48 @@ import FlutterMacOS
 
 @main
 class AppDelegate: FlutterAppDelegate {
-  private static var isCleaned = false
+  private static let cleanupLock = NSLock()
   private static var signalSources: [DispatchSourceSignal] = []
 
   override init() {
     super.init()
     ProcessInfo.processInfo.disableSuddenTermination()
     AppDelegate.setupSignalHandlers()
+    NSWorkspace.shared.notificationCenter.addObserver(
+      self,
+      selector: #selector(handleWillPowerOff(_:)),
+      name: NSWorkspace.willPowerOffNotification,
+      object: nil
+    )
   }
 
-  // 核心拦截：系统退出登录、关机、重启、Cmd+Q、Dock 退出时，macOS AppKit 优先调用此方法
+  @objc private func handleWillPowerOff(_ notification: Notification) {
+    AppDelegate.stopSingbox()
+  }
+
+  // 系统注销、关机、重启、Cmd+Q、Dock 退出时，macOS AppKit 优先调用此方法
   override func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    AppDelegate.performCleanup(reason: "applicationShouldTerminate")
+    AppDelegate.stopSingbox()
     return .terminateNow
   }
 
   override func applicationWillTerminate(_ notification: Notification) {
-    AppDelegate.performCleanup(reason: "applicationWillTerminate")
-    super.applicationWillTerminate(notification)
+    // 注意：FlutterAppDelegate 未实现 applicationWillTerminate(_:)，不可调用 super，否则运行时会触发 unrecognized selector
+    AppDelegate.stopSingbox()
   }
 
-  /// 监听底层 UNIX 终止信号（针对注销或会话关闭时系统下发的 SIGTERM / SIGHUP）
   private static func setupSignalHandlers() {
-    let signals = [SIGTERM, SIGHUP, SIGINT]
+    cleanupLock.lock()
+    defer { cleanupLock.unlock() }
+    guard signalSources.isEmpty else { return }
+
     let queue = DispatchQueue(label: "com.phantom.signals", qos: .userInteractive)
-    for sig in signals {
-      signal(sig, SIG_IGN) // 忽略系统默认杀死动作，交给 DispatchSource 处理
+    for sig in [SIGTERM, SIGHUP] {
+      signal(sig, SIG_IGN)
       let source = DispatchSource.makeSignalSource(signal: sig, queue: queue)
       source.setEventHandler {
-        AppDelegate.performCleanup(reason: "Signal \(sig)")
+        // 持锁同步执行：若主线程正在清理，会等待其完成后再退出，避免提前终止进程
+        AppDelegate.stopSingbox()
         exit(0)
       }
       source.resume()
@@ -39,41 +52,36 @@ class AppDelegate: FlutterAppDelegate {
     }
   }
 
-  /// 同步清理：纯原生调用 libcore 的 stop 函数，完全不调用 networksetup，由 sing-box 核心自主复原代理
-  static func performCleanup(reason: String) {
-    guard !isCleaned else { return }
-    isCleaned = true
+  /// 线程安全、幂等地通过 libcore C API 同步停止内核并恢复系统代理
+  private static func stopSingbox() {
+    cleanupLock.lock()
+    defer { cleanupLock.unlock() }
 
-    // 如果关机/注销被用户取消，5 秒后自动复位
-    DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
-      isCleaned = false
+    typealias StopFunc = @convention(c) () -> UnsafeMutablePointer<CChar>?
+    typealias FreeStringFunc = @convention(c) (UnsafeMutablePointer<CChar>?) -> Void
+
+    let handle: UnsafeMutableRawPointer? = {
+      if let frameworksPath = Bundle.main.privateFrameworksPath {
+        let dylibPath = (frameworksPath as NSString).appendingPathComponent("libcore.dylib")
+        if let h = dlopen(dylibPath, RTLD_NOW | RTLD_NOLOAD) {
+          return h
+        }
+      }
+      return dlopen("libcore.dylib", RTLD_NOW | RTLD_NOLOAD)
+    }()
+
+    // 仅在进程已加载 libcore.dylib 时调用，避免未连接时在关机阶段临时加载动态库
+    guard let libHandle = handle else { return }
+    defer { dlclose(libHandle) }
+
+    guard let stopSym = dlsym(libHandle, "stop") else { return }
+    let stop = unsafeBitCast(stopSym, to: StopFunc.self)
+    let errPtr = stop()
+
+    if let errPtr = errPtr, let freeSym = dlsym(libHandle, "freeString") {
+      let freeString = unsafeBitCast(freeSym, to: FreeStringFunc.self)
+      freeString(errPtr)
     }
-
-    // 1. 纯原生调用 sing-box 内核的 stop 函数
-    stopSingboxDirectly()
-
-    // 2. 预留 0.5 秒极短缓冲时间，确保内核完成配置写入后再允许退出
-    Thread.sleep(forTimeInterval: 0.5)
-  }
-
-  /// 纯原生调用 libcore 的 stop 函数
-  private static func stopSingboxDirectly() {
-    typealias StopFunc = @convention(c) () -> UnsafePointer<CChar>?
-    var libHandle: UnsafeMutableRawPointer?
-
-    if let frameworksPath = Bundle.main.privateFrameworksPath {
-      let dylibPath = (frameworksPath as NSString).appendingPathComponent("libcore.dylib")
-      libHandle = dlopen(dylibPath, RTLD_NOW | RTLD_NOLOAD) ?? dlopen(dylibPath, RTLD_NOW)
-    } else {
-      libHandle = dlopen("libcore.dylib", RTLD_NOW | RTLD_NOLOAD) ?? dlopen("libcore.dylib", RTLD_NOW)
-    }
-
-    guard let handle = libHandle, let sym = dlsym(handle, "stop") else {
-      return
-    }
-
-    let stop = unsafeBitCast(sym, to: StopFunc.self)
-    _ = stop()
   }
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

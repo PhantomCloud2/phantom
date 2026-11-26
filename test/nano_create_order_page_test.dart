@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,8 +21,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockPlanService implements PlanService {
   final Future<NyaResponse<String>> Function()? onCreateOrder;
+  final Coupon? coupon;
+  final List<String> submittedPeriods = [];
 
-  _MockPlanService({this.onCreateOrder});
+  _MockPlanService({this.onCreateOrder, this.coupon});
+
+  @override
+  Future<NyaResponse<Coupon>> getDiscount(String code, int planId) async {
+    return NyaResponse<Coupon>(
+      status: 'success',
+      message: 'ok',
+      data: coupon ??
+          Coupon(
+            id: 1,
+            code: code,
+            name: 'TestCoupon',
+            type: 1,
+            value: 100,
+            show: 1,
+            startedAt: 0,
+            endedAt: 9999999999,
+            createdAt: 0,
+            updatedAt: 0,
+          ),
+    );
+  }
 
   @override
   Future<NyaResponse<String>> createOrder(
@@ -29,6 +53,7 @@ class _MockPlanService implements PlanService {
     String period,
     String? couponCode,
   ) async {
+    submittedPeriods.add(period);
     if (onCreateOrder != null) {
       return await onCreateOrder!();
     }
@@ -52,10 +77,24 @@ class _MockOrderService implements OrderService {
   final List<Order> orders;
   final List<String> cancelledTradeNos = [];
   final Plan plan;
+  final int detailStatus;
+  final String detailPeriod;
+  final double detailTotalAmount;
+  final double? detailHandlingAmount;
+  final int? detailPaymentId;
+  final List<Payment>? paymentMethods;
+  final Future<List<Payment>> Function()? onGetPaymentMethod;
 
   _MockOrderService({
     required this.orders,
     required this.plan,
+    this.detailStatus = 0,
+    this.detailPeriod = 'year_price',
+    this.detailTotalAmount = 30000,
+    this.detailHandlingAmount,
+    this.detailPaymentId,
+    this.paymentMethods,
+    this.onGetPaymentMethod,
   });
 
   @override
@@ -80,11 +119,13 @@ class _MockOrderService implements OrderService {
       message: 'ok',
       data: Order(
         planId: plan.id,
+        paymentId: detailPaymentId,
         type: 1,
-        period: 'year_price',
+        period: detailPeriod,
         tradeNo: tradeNo,
-        totalAmount: 30000,
-        status: 0,
+        totalAmount: detailTotalAmount,
+        handlingAmount: detailHandlingAmount,
+        status: detailStatus,
         commissionStatus: 0,
         commissionBalance: 0,
         createdAt: 1700000000,
@@ -96,18 +137,22 @@ class _MockOrderService implements OrderService {
 
   @override
   Future<NyaResponse<List<Payment>>> getPaymentMethod() async {
+    final data = onGetPaymentMethod != null
+        ? await onGetPaymentMethod!()
+        : (paymentMethods ??
+            [
+              Payment(
+                id: 1,
+                name: '支付宝',
+                payment: 'Alipay',
+                handlingFeeFixed: 0,
+                handlingFeePercent: '0',
+              ),
+            ]);
     return NyaResponse<List<Payment>>(
       status: 'success',
       message: 'ok',
-      data: [
-        Payment(
-          id: 1,
-          name: '支付宝',
-          payment: 'Alipay',
-          handlingFeeFixed: 0,
-          handlingFeePercent: '0',
-        ),
-      ],
+      data: data,
     );
   }
 
@@ -468,5 +513,278 @@ void main() {
     );
     expect(find.text('Monthly (28 Days)'), findsOneWidget);
     expect(find.text('Renewable upon expiration'), findsOneWidget);
+  });
+
+  testWidgets('NanoPaymentPage success bottom sheet does not overflow on short viewports', (tester) async {
+    tester.view.physicalSize = const Size(440, 590);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    final mockOrderService = _MockOrderService(
+      plan: testPlan,
+      orders: const [],
+      detailStatus: 3, // 已完成支付，触发 _showSuccessSheet
+    );
+    final mockGlobalStore = _MockGlobalStore();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => mockGlobalStore),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'PAID_TRADE_001',
+            plan: testPlan,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.store.cashier.paySuccess), findsOneWidget);
+    expect(find.text(t.store.cashier.backToStore), findsOneWidget);
+
+    // 验证极矮窗口下仍可通过滚动容器正常渲染而不发生 RenderFlex overflow
+    tester.view.physicalSize = const Size(440, 280);
+    await tester.pumpAndSettle();
+    expect(find.text(t.store.cashier.paySuccess), findsOneWidget);
+
+    // 卸载页面以清理倒计时定时器
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoPaymentPage success bottom sheet displays actual paid amount and method instead of yearPrice fallback', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    final mockOrderService = _MockOrderService(
+      plan: testPlan, // monthPrice = 30.00, yearPrice = 300.00
+      orders: const [],
+      detailStatus: 3, // 已完成
+      detailPeriod: 'month_price',
+      detailTotalAmount: 0, // 优惠券抵扣后实付 ¥0.00
+      detailHandlingAmount: 0,
+      detailPaymentId: 2,
+      paymentMethods: [
+        Payment(
+          id: 1,
+          name: '支付宝',
+          payment: 'Alipay',
+          handlingFeeFixed: 0,
+          handlingFeePercent: '3',
+        ),
+        Payment(
+          id: 2,
+          name: '微信',
+          payment: 'Wechat',
+          handlingFeeFixed: 0,
+          handlingFeePercent: '0',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => _MockGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'PAID_MONTHLY_001',
+            plan: testPlan,
+            cycleLabel: '月付',
+            basePrice: 30.0,
+            couponDiscount: 30.0,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.store.cashier.paySuccess), findsOneWidget);
+    expect(find.textContaining('月付'), findsWidgets);
+    expect(find.textContaining('微信'), findsWidgets);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is RichText && w.text.toPlainText().contains('实付金额：¥0.00'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is RichText && w.text.toPlainText().contains('300.00'),
+      ),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoPaymentPage success bottom sheet includes order handling fee in actual paid amount', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    final mockOrderService = _MockOrderService(
+      plan: testPlan,
+      orders: const [],
+      detailStatus: 3,
+      detailPeriod: 'month_price',
+      detailTotalAmount: 3000, // 30.00
+      detailHandlingAmount: 150, // 1.50
+      detailPaymentId: 1,
+      paymentMethods: [
+        Payment(
+          id: 1,
+          name: '支付宝',
+          payment: 'Alipay',
+          handlingFeeFixed: 0,
+          handlingFeePercent: '5',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => _MockGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'PAID_MONTHLY_FEE_002',
+            plan: testPlan,
+            cycleLabel: '月付',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is RichText && w.text.toPlainText().contains('实付金额：¥31.50'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoCreateOrderPage keeps year_price when monthly-only coupon is rejected and submits year_price', (tester) async {
+    final monthlyOnlyCoupon = Coupon(
+      id: 7,
+      code: 'MONTH1',
+      name: '仅月付券',
+      type: 1,
+      value: 100,
+      show: 1,
+      limitPeriod: ['month_price'],
+      startedAt: 0,
+      endedAt: 9999999999,
+      createdAt: 0,
+      updatedAt: 0,
+    );
+    final planService = _MockPlanService(coupon: monthlyOnlyCoupon);
+    final orderService = _MockOrderService(
+      plan: testPlan,
+      orders: const [],
+      detailPeriod: 'year_price',
+      detailTotalAmount: 30000,
+    );
+
+    await pumpCreateOrderPage(
+      tester,
+      planService: planService,
+      globalStore: _MockGlobalStore(),
+      orderService: orderService,
+      initialCycle: 'year',
+    );
+
+    await tester.enterText(find.byType(TextField), 'MONTH1');
+    await tester.tap(find.text(t.store.coupon.apply));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.store.coupon.invalidPeriodToast), findsOneWidget);
+
+    // Wait for SnackBar to dismiss so it doesn't obscure the bottom submit button.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('创建订单'));
+    await tester.pumpAndSettle();
+
+    expect(planService.submittedPeriods, ['year_price']);
+    expect(find.byType(NanoPaymentPage), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoPaymentPage shows loading placeholder instead of mockMethods before payment methods load', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    final methodsCompleter = Completer<List<Payment>>();
+    final mockOrderService = _MockOrderService(
+      plan: testPlan,
+      orders: const [],
+      detailStatus: 0,
+      detailPeriod: 'year_price',
+      detailTotalAmount: 30000,
+      onGetPaymentMethod: () => methodsCompleter.future,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => _MockGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'LOADING_METHODS_001',
+            plan: testPlan,
+            cycleLabel: '年付',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text(t.store.cashier.loadingPayMethods), findsOneWidget);
+    expect(find.text(t.store.cashier.alipay), findsNothing);
+    expect(find.text(t.store.cashier.wechat), findsNothing);
+    expect(find.text(t.store.cashier.union), findsNothing);
+
+    methodsCompleter.complete([
+      Payment(
+        id: 8,
+        name: '字节跳动',
+        payment: 'Bytedance',
+        handlingFeeFixed: 0,
+        handlingFeePercent: '0',
+      ),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.store.cashier.loadingPayMethods), findsNothing);
+    expect(find.text('字节跳动'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
   });
 }

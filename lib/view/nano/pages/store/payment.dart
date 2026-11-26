@@ -56,6 +56,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
 
   ProviderSubscription<PaymentState>? _subscription;
   bool _navigated = false;
+  bool _initialized = false;
 
   @override
   void initState() {
@@ -88,9 +89,16 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _controller.initialize();
+        _initializePayment();
       }
     });
+  }
+
+  Future<void> _initializePayment() async {
+    await _controller.initialize();
+    if (mounted && !_initialized) {
+      setState(() => _initialized = true);
+    }
   }
 
   @override
@@ -101,22 +109,25 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    ref.watch(paymentControllerProvider(widget.tradeNo));
-
-    final currencySymbol = ref.watch(
-      globalStoreProvider.select((s) => s.uC?.currencySymbol),
-    );
-    final cs = (currencySymbol != null && currencySymbol.isNotEmpty) ? currencySymbol : '¥';
+  ({
+    NanoPlanMeta meta,
+    String cycle,
+    bool isYear,
+    double fee,
+    String feePercentText,
+    double total,
+    String cs,
+  }) _resolveBillingSnapshot(String? currencySymbol) {
+    final cs = (currencySymbol != null && currencySymbol.isNotEmpty)
+        ? currencySymbol
+        : '¥';
 
     final currentOrder = _payment.order;
     final plan = widget.plan ?? currentOrder?.plan ?? NanoPlanMeta.mockPlans[1];
     final meta = NanoPlanMeta.fromPlan(plan);
-    final String cycle = widget.cycleLabel ??
-        (currentOrder != null
-            ? NanoPeriodHelper.getLabel(currentOrder.period)
-            : t.store.billingPeriods.year);
+    final String cycle = (currentOrder != null && currentOrder.period.isNotEmpty)
+        ? NanoPeriodHelper.getLabel(currentOrder.period)
+        : (widget.cycleLabel ?? t.store.billingPeriods.year);
     final isYear = cycle == t.store.billingPeriods.year ||
         cycle == '年付' ||
         cycle == 'year' ||
@@ -124,10 +135,12 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
 
     // 动态计算手续费与费率显示（100% 依据选中的支付渠道实时联动）
     final feePercentStr = _payment.selected?.handlingFeePercent;
-    final double? parsedPercent = (feePercentStr != null && double.tryParse(feePercentStr) != null)
-        ? double.parse(feePercentStr)
-        : null;
-    final double feePercentVal = parsedPercent ?? (NanoPlanMeta.isMockPlan(meta.id) ? 3.0 : 0.0);
+    final double? parsedPercent =
+        (feePercentStr != null && double.tryParse(feePercentStr) != null)
+            ? double.parse(feePercentStr)
+            : null;
+    final double feePercentVal =
+        parsedPercent ?? (NanoPlanMeta.isMockPlan(meta.id) ? 3.0 : 0.0);
     final String feePercentText = feePercentVal > 0
         ? (feePercentVal.truncateToDouble() == feePercentVal
             ? '${feePercentVal.toInt()}%'
@@ -137,20 +150,59 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
     // 基础订单金额：优先使用服务端真实订单金额，其次按规格与折扣计算
     final double orderBase = currentOrder != null
         ? currentOrder.amountInYuan
-        : (((widget.basePrice ?? (widget.totalAmount ?? (isYear ? meta.yearPrice : meta.monthPrice))) -
-            (widget.dedAmount ?? 0.0) -
-            (widget.couponDiscount ?? 0.0)).clamp(0.0, double.infinity));
+        : (((widget.basePrice ??
+                    (widget.totalAmount ??
+                        (isYear ? meta.yearPrice : meta.monthPrice))) -
+                (widget.dedAmount ?? 0.0) -
+                (widget.couponDiscount ?? 0.0))
+            .clamp(0.0, double.infinity));
 
-    final double fixedFeeInYuan = ((_payment.selected?.handlingFeeFixed ?? 0.0) / 100.0);
+    final double fixedFeeInYuan =
+        ((_payment.selected?.handlingFeeFixed ?? 0.0) / 100.0);
 
-    // 真实手续费：依据已选渠道的 feeInCents 实时动态联动
-    final double fee = _payment.feeInCents > 0
-        ? (_payment.feeInCents / 100.0)
-        : (currentOrder?.handlingAmount != null && currentOrder!.handlingAmount! > 0
-            ? (currentOrder.handlingAmount! / 100.0)
-            : (((orderBase * (feePercentVal / 100.0) * 100).round() / 100.0) + fixedFeeInYuan));
+    // 真实手续费：已支付订单优先使用服务端记录的 handlingAmount，待支付订单依据已选渠道实时计算
+    final double fee;
+    if (currentOrder != null &&
+        !currentOrder.isPending &&
+        currentOrder.handlingAmount != null) {
+      fee = currentOrder.handlingAmount! / 100.0;
+    } else if (_payment.feeInCents > 0) {
+      fee = _payment.feeInCents / 100.0;
+    } else if (currentOrder?.handlingAmount != null &&
+        currentOrder!.handlingAmount! > 0) {
+      fee = currentOrder.handlingAmount! / 100.0;
+    } else {
+      fee = (((orderBase * (feePercentVal / 100.0) * 100).round() / 100.0) +
+          fixedFeeInYuan);
+    }
 
     final double total = orderBase + fee;
+    return (
+      meta: meta,
+      cycle: cycle,
+      isYear: isYear,
+      fee: fee,
+      feePercentText: feePercentText,
+      total: total,
+      cs: cs,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(paymentControllerProvider(widget.tradeNo));
+
+    final currencySymbol = ref.watch(
+      globalStoreProvider.select((s) => s.uC?.currencySymbol),
+    );
+    final billing = _resolveBillingSnapshot(currencySymbol);
+    final cs = billing.cs;
+    final meta = billing.meta;
+    final cycle = billing.cycle;
+    final isYear = billing.isYear;
+    final fee = billing.fee;
+    final feePercentText = billing.feePercentText;
+    final total = billing.total;
 
     return Container(
       decoration: const BoxDecoration(
@@ -204,7 +256,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
         body: LayoutBuilder(
           builder: (context, constraints) {
             final isDesktop = PlatformUtils.isDesktop || constraints.maxWidth >= 540;
-            final payButton = _buildPayButton(meta, cycle, total, cs);
+            final payButton = _buildPayButton(meta, total, cs);
 
             // PC 宽屏（内容区 ≥ 640px）：横跨双栏的顶部倒计时通知，
             // 左侧订单摘要 / 支付方式，右侧费用明细，支付按钮固定在右栏底部
@@ -215,9 +267,9 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                 header: _buildCountdownBanner(isSplit: true),
                 left: [
                   _buildOrderSummaryCard(meta, cycle),
-                  _buildPaymentMethodsCard(),
+                  _buildPaymentMethodsCard(meta),
                 ],
-                right: [_buildFeeCard(meta, cycle, total, fee, feePercentText, cs)],
+                right: [_buildFeeCard(meta, isYear, total, fee, feePercentText, cs)],
                 footer: payButton,
               );
             }
@@ -234,8 +286,8 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                   children: [
                     _buildCountdownBanner(),
                     _buildOrderSummaryCard(meta, cycle),
-                    _buildPaymentMethodsCard(),
-                    _buildFeeCard(meta, cycle, total, fee, feePercentText, cs),
+                    _buildPaymentMethodsCard(meta),
+                    _buildFeeCard(meta, isYear, total, fee, feePercentText, cs),
                     const SizedBox(height: 18),
                     payButton,
                   ],
@@ -494,17 +546,13 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
   /// 费用明细卡片（真实反映年付折扣与实付金额）
   Widget _buildFeeCard(
     NanoPlanMeta meta,
-    String cycle,
+    bool isYear,
     double total,
     double fee,
     String feePercentText,
     String cs,
   ) {
     final currentOrder = _payment.order;
-    final isYear = cycle == t.store.billingPeriods.year ||
-        cycle == '年付' ||
-        cycle == 'year' ||
-        (currentOrder != null && currentOrder.period == 'year_price');
     final double base = currentOrder != null
         ? currentOrder.amountInYuan
         : (widget.basePrice ?? (isYear ? meta.yearPrice : meta.monthPrice));
@@ -717,14 +765,11 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
   }
 
   /// 选择支付方式
-  Widget _buildPaymentMethodsCard() {
-    final mockMethods = [
-      {'id': 'alipay', 'name': t.store.cashier.alipay, 'color': const Color(0xFF1677FF), 'char': '支', 'note': t.store.cashier.recommended},
-      {'id': 'wechat', 'name': t.store.cashier.wechat, 'color': const Color(0xFF07C160), 'char': '微', 'note': ''},
-      {'id': 'union', 'name': t.store.cashier.union, 'color': const Color(0xFFD6403F), 'char': '银', 'note': ''},
-    ];
-
+  Widget _buildPaymentMethodsCard(NanoPlanMeta meta) {
     final apiMethods = _payment.methods;
+    final isMockPlan = NanoPlanMeta.isMockPlan(meta.id);
+    final isMethodsPending = apiMethods.isEmpty &&
+        (_payment.loading || (!_initialized && _payment.error == null));
 
     return Container(
       margin: const EdgeInsets.only(top: 12),
@@ -797,21 +842,79 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                 onTap: () => _controller.selectMethod(m),
               );
             })
+          else if (isMethodsPending)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: NanoStoreTheme.primaryDeep,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    t.store.cashier.loadingPayMethods,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: NanoStoreTheme.textSub,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (isMockPlan)
+            ..._buildMockPaymentMethodItems()
           else
-            ...mockMethods.map((m) {
-              final isSel = _selectedMethodId == m['id'];
-              return _buildPaymentOptionItem(
-                name: m['name'] as String,
-                char: m['char'] as String,
-                color: m['color'] as Color,
-                note: m['note'] as String,
-                isSelected: isSel,
-                onTap: () => setState(() => _selectedMethodId = m['id'] as String),
-              );
-            }),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _payment.error != null
+                          ? describeError(_payment.error)
+                          : t.store.cashier.noPayMethods,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: NanoStoreTheme.textSub,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _payment.loading ? null : _initializePayment,
+                    child: Text(t.general.retry),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  List<Widget> _buildMockPaymentMethodItems() {
+    final mockMethods = [
+      {'id': 'alipay', 'name': t.store.cashier.alipay, 'color': const Color(0xFF1677FF), 'char': '支', 'note': t.store.cashier.recommended},
+      {'id': 'wechat', 'name': t.store.cashier.wechat, 'color': const Color(0xFF07C160), 'char': '微', 'note': ''},
+      {'id': 'union', 'name': t.store.cashier.union, 'color': const Color(0xFFD6403F), 'char': '银', 'note': ''},
+    ];
+    return mockMethods.map((m) {
+      final isSel = _selectedMethodId == m['id'];
+      return _buildPaymentOptionItem(
+        name: m['name'] as String,
+        char: m['char'] as String,
+        color: m['color'] as Color,
+        note: m['note'] as String,
+        isSelected: isSel,
+        onTap: () => setState(() => _selectedMethodId = m['id'] as String),
+      );
+    }).toList(growable: false);
   }
 
   Widget _buildPaymentOptionItem({
@@ -907,7 +1010,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
   }
 
   /// 底部提交支付按钮
-  Widget _buildPayButton(NanoPlanMeta meta, String cycle, double total, String cs) {
+  Widget _buildPayButton(NanoPlanMeta meta, double total, String cs) {
     return SizedBox(
       width: double.infinity,
       height: 52,
@@ -931,7 +1034,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
               borderRadius: BorderRadius.circular(999),
             ),
           ),
-          onPressed: _isLoading ? null : () => _submitPayment(meta, cycle, total, cs),
+          onPressed: _isLoading ? null : () => _submitPayment(meta),
           child: _isLoading
               ? const SizedBox(
                   width: 20,
@@ -953,7 +1056,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
     );
   }
 
-  Future<void> _submitPayment(NanoPlanMeta meta, String cycle, double total, String cs) async {
+  Future<void> _submitPayment(NanoPlanMeta meta) async {
     showNanoSnackBar(context, t.store.cashier.submittingRedirect);
 
     try {
@@ -968,12 +1071,12 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
       if (NanoPlanMeta.isMockPlan(meta.id)) {
         await Future.delayed(const Duration(milliseconds: 600));
         if (!mounted) return;
-        _showSuccessSheet(meta, cycle, total, cs);
+        _showSuccessSheet();
       }
     } catch (e) {
       if (mounted) {
         if (NanoPlanMeta.isMockPlan(meta.id)) {
-          _showSuccessSheet(meta, cycle, total, cs);
+          _showSuccessSheet();
         } else {
           showNanoSnackBar(context, describeError(e), isError: true);
         }
@@ -982,23 +1085,39 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
   }
 
   /// 支付成功弹层（对齐原型 #ok）
-  void _showSuccessSheet([NanoPlanMeta? meta, String? cycle, double? total, String? cs]) {
+  void _showSuccessSheet() {
     _countdownTimer?.cancel();
 
-    final activePlan = meta ?? NanoPlanMeta.fromPlan(widget.plan ?? NanoPlanMeta.mockPlans[1]);
-    final cycleText = cycle ?? widget.cycleLabel ?? t.store.billingPeriods.year;
-    final payTotal = total ?? widget.totalAmount ?? activePlan.yearPrice;
-    final sign = cs ?? '¥';
+    final billing = _resolveBillingSnapshot(
+      ref.read(globalStoreProvider).uC?.currencySymbol,
+    );
+    final activePlan = billing.meta;
+    final cycleText = billing.cycle;
+    final payTotal = billing.total;
+    final sign = billing.cs;
 
     showModalBottomSheet(
       context: context,
       isDismissible: false,
       enableDrag: false,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
+        final orderPaymentId = _payment.order?.paymentId;
+        Payment? matchedMethod;
+        if (orderPaymentId != null) {
+          for (final m in _payment.methods) {
+            if (m.id == orderPaymentId) {
+              matchedMethod = m;
+              break;
+            }
+          }
+        }
+        matchedMethod ??= _payment.selected;
+
         String methodName = t.store.cashier.alipay;
-        if (_payment.selected != null) {
-          methodName = _payment.selected!.name;
+        if (matchedMethod != null) {
+          methodName = matchedMethod.name;
         } else if (_selectedMethodId == 'wechat') {
           methodName = t.store.cashier.wechat;
         } else if (_selectedMethodId == 'union') {
@@ -1006,125 +1125,133 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
         }
 
         return Container(
-          constraints: const BoxConstraints(maxWidth: 440),
+          constraints: BoxConstraints(
+            maxWidth: 440,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+          ),
           decoration: const BoxDecoration(
             color: NanoStoreTheme.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: const BoxDecoration(
-                  gradient: NanoStoreTheme.btnGradient,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  '✓',
-                  style: TextStyle(
-                    fontSize: 28,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: const BoxDecoration(
+                      gradient: NanoStoreTheme.btnGradient,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: const Text(
+                      '✓',
+                      style: TextStyle(
+                        fontSize: 28,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                t.store.cashier.paySuccess,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: NanoStoreTheme.text,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: NanoStoreTheme.primarySoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.store.cashier.orderNoLabel(tradeNo: widget.tradeNo),
-                      style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                  const SizedBox(height: 12),
+                  Text(
+                    t.store.cashier.paySuccess,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: NanoStoreTheme.text,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      t.store.cashier.orderedPlan(name: activePlan.name, cycle: cycleText),
-                      style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: NanoStoreTheme.primarySoft,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      t.store.cashier.payMethodLabel(method: methodName),
-                      style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.store.cashier.orderNoLabel(tradeNo: widget.tradeNo),
+                          style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          t.store.cashier.orderedPlan(name: activePlan.name, cycle: cycleText),
+                          style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          t.store.cashier.payMethodLabel(method: methodName),
+                          style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                        ),
+                        const SizedBox(height: 4),
+                        RichText(
+                          text: TextSpan(
+                            style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                            children: [
+                              TextSpan(text: t.store.cashier.actualPaidLabel),
+                              TextSpan(
+                                text: '$sign${payTotal.toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: NanoStoreTheme.text,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    RichText(
-                      text: TextSpan(
-                        style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
-                        children: [
-                          TextSpan(text: t.store.cashier.actualPaidLabel),
-                          TextSpan(
-                            text: '$sign${payTotal.toStringAsFixed(2)}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: NanoStoreTheme.text,
-                            ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: NanoStoreTheme.btnGradient,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: [
+                          BoxShadow(
+                            color: NanoStoreTheme.primary.withValues(alpha: 0.25),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: NanoStoreTheme.btnGradient,
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: [
-                      BoxShadow(
-                        color: NanoStoreTheme.primary.withValues(alpha: 0.25),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      context.go('/store');
-                    },
-                    child: Text(
-                      t.store.cashier.backToStore,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          context.go('/store');
+                        },
+                        child: Text(
+                          t.store.cashier.backToStore,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },

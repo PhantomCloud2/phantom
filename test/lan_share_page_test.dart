@@ -14,6 +14,7 @@ import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/settings.dart';
 import 'package:phantom/view/nano/pages/my/settings.dart';
+import 'package:phantom/view/shared/pages/lan_share/lan_share_colors.dart';
 import 'package:phantom/view/shared/pages/lan_share/lan_share_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -409,6 +410,36 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(dotPaint, findsOneWidget);
+    });
+
+    testWidgets('address text including protocol, host and port uses light purple',
+        (tester) async {
+      tester.view.physicalSize = const Size(900, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(buildSubject(
+        listenPort: 55667,
+        lanIp: '192.168.1.88',
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      const expectedColor = Color(0xFF6448D4);
+      expect(const LanShareColors(isDark: false).addressText, expectedColor);
+
+      final addressWidgets =
+          tester.widgetList<SelectableText>(find.byType(SelectableText)).toList();
+      expect(addressWidgets, hasLength(2));
+
+      for (final widget in addressWidgets) {
+        expect(widget.data, isNotNull);
+        expect(widget.textSpan, isNull);
+        expect(widget.style?.color, expectedColor);
+      }
     });
   });
 }

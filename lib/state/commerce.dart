@@ -82,7 +82,10 @@ class CheckoutController extends StateController<CheckoutState> {
     state = state.copyWith(period: period);
   }
 
-  Future<void> applyCoupon(String code) async {
+  Future<void> applyCoupon(
+    String code, {
+    bool allowPeriodSwitch = true,
+  }) async {
     if (state.applyingCoupon || state.creating) {
       throw const OperationException(FailureKind.busy);
     }
@@ -94,8 +97,13 @@ class CheckoutController extends StateController<CheckoutState> {
       if (candidate.prices.isEmpty) {
         throw const OperationException(FailureKind.invalidPeriod);
       }
-      final period =
-          candidate.prices.any((item) => item.periodKey == state.period)
+      final supportsCurrentPeriod = candidate.prices.any(
+        (item) => item.periodKey == state.period,
+      );
+      if (!supportsCurrentPeriod && !allowPeriodSwitch) {
+        throw const OperationException(FailureKind.invalidPeriod);
+      }
+      final period = supportsCurrentPeriod
           ? state.period
           : candidate.prices.first.periodKey;
       state = candidate.copyWith(period: period);

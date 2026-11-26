@@ -103,7 +103,7 @@ class NanoBrandConfig extends AppBrandConfig {
   String get defaultChatUrl => 'http://47.86.33.31/chat/';
 
   @override
-  String get telegramChannelUrl => 'https://t.me/+KkJpoRlvXbgzZDc1';
+  String get telegramChannelUrl => 'https://t.me/+pQJCwoibS-pmOWI1';
 
   @override
   String get aesKey => BrandConfig.aesKey;

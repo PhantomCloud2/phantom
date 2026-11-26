@@ -378,7 +378,8 @@
       "apply": "Apply",
       "applied": "Coupon applied, -${amount}",
       "noCouponToast": "No coupon entered, paying full price",
-      "appliedToast": "Coupon applied successfully!"
+      "appliedToast": "Coupon applied successfully!",
+      "invalidPeriodToast": "This coupon is not applicable to the selected billing cycle"
     },
     "bill": {
       "originalPriceYear": "Original Price (12 mos)",
@@ -389,7 +390,8 @@
       "planDeduct": "Current Plan Deduction",
       "actualPay": "Total Due",
       "createOrder": "Create Order ${amount}",
-      "soldOutBlocked": "This plan is sold out, unable to create order"
+      "soldOutBlocked": "This plan is sold out, unable to create order",
+      "invalidPeriod": "The selected billing cycle is unavailable, please select again"
     },
     "cashier": {
       "backToOrder": "‹ Back to Order",
@@ -420,7 +422,9 @@
       "backToStore": "Back to Store",
       "alipay": "Alipay",
       "wechat": "WeChat Pay",
-      "union": "UnionPay"
+      "union": "UnionPay",
+      "loadingPayMethods": "Loading payment methods…",
+      "noPayMethods": "No payment methods available"
     },
     "rulesSheet": {
       "title": "Plan Renewal & Traffic Pack Rules",

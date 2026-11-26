@@ -20,6 +20,8 @@ class LanShareColors {
   Color get sub => isDark ? const Color(0xFFA99FC9) : const Color(0xFF6B6390);
   Color get brand => isDark ? const Color(0xFFA78BFF) : const Color(0xFF6D4FF0);
   Color get brand2 => isDark ? const Color(0xFF7A5CF0) : const Color(0xFF9B83FF);
+  Color get addressText =>
+      isDark ? const Color(0xFFA78BFF) : const Color(0xFF6448D4);
   Color get indigo => isDark ? const Color(0xFF8AA0FF) : const Color(0xFF4F6DF5);
   Color get indigoT => isDark ? const Color(0xFF232A52) : const Color(0xFFE7ECFF);
   Color get violetT => isDark ? const Color(0xFF2F2350) : const Color(0xFFF1E9FF);

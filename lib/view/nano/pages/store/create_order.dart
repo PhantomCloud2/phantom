@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:phantom/core/errors/app_exception.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/plan.dart';
 import 'package:phantom/state/commerce.dart';
@@ -70,10 +71,11 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
     );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _syncPeriodWithController();
-      if (mounted) {
-        ref.read(globalStoreProvider).fetchStat().catchError((_) {});
-      }
+      if (!mounted) return;
+      try {
+        _syncPeriodWithController();
+      } catch (_) {}
+      ref.read(globalStoreProvider).fetchStat().catchError((_) {});
     });
   }
 
@@ -101,22 +103,22 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
     super.dispose();
   }
 
-  void _syncPeriodWithController() {
-    String targetPeriod = 'month_price';
-    if (_pick == 'year') {
-      targetPeriod = 'year_price';
-    } else if (_pick == 'reset') {
-      targetPeriod = 'reset_price';
-    }
+  String get _targetPeriodKey => switch (_pick) {
+    'year' => 'year_price',
+    'reset' => 'reset_price',
+    _ => 'month_price',
+  };
 
-    try {
-      final prices = _controller.state.prices;
-      if (prices.any((p) => p.periodKey == targetPeriod)) {
-        _controller.selectPeriod(targetPeriod);
-      } else if (prices.isNotEmpty) {
-        _controller.selectPeriod(prices.first.periodKey);
-      }
-    } catch (_) {}
+  void _syncPeriodWithController({bool strict = false}) {
+    final targetPeriod = _targetPeriodKey;
+    final currentState = _controller.state;
+    if (currentState.period != targetPeriod &&
+        currentState.prices.any((p) => p.periodKey == targetPeriod)) {
+      _controller.selectPeriod(targetPeriod);
+    }
+    if (strict && _controller.state.period != targetPeriod) {
+      throw const OperationException(FailureKind.invalidPeriod);
+    }
   }
 
   void _updatePick(String newPick) {
@@ -776,13 +778,17 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
     }
 
     try {
-      await _controller.applyCoupon(code);
+      _syncPeriodWithController(strict: true);
+      await _controller.applyCoupon(code, allowPeriodSwitch: false);
       if (mounted) {
         showNanoSnackBar(context, t.store.coupon.appliedToast);
       }
     } catch (e) {
       if (mounted) {
-        showNanoSnackBar(context, describeError(e), isError: true);
+        final msg = e is OperationException && e.kind == FailureKind.invalidPeriod
+            ? t.store.coupon.invalidPeriodToast
+            : describeError(e);
+        showNanoSnackBar(context, msg, isError: true);
       }
     }
   }
@@ -1101,10 +1107,12 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
     try {
       String tradeNo;
       try {
+        _syncPeriodWithController(strict: true);
         tradeNo = await _controller.submit();
         ref.read(globalStoreProvider).fetchStat().catchError((_) {});
       } catch (e) {
-        if (NanoPlanMeta.isMockPlan(widget.plan.id)) {
+        if (NanoPlanMeta.isMockPlan(widget.plan.id) &&
+            !(e is OperationException && e.kind == FailureKind.invalidPeriod)) {
           tradeNo = 'N${DateTime.now().millisecondsSinceEpoch.toString().substring(3)}';
         } else {
           rethrow;
@@ -1115,6 +1123,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
       final cycleLabel = _pick == 'year'
           ? t.store.billingPeriods.year
           : (_pick == 'reset' ? t.store.billingPeriods.resetShort : t.store.billingPeriods.month);
+      final double totalAmount = (basePrice - ded - cp).clamp(0.0, double.infinity);
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -1125,6 +1134,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
             basePrice: basePrice,
             dedAmount: ded,
             couponDiscount: cp,
+            totalAmount: totalAmount,
           ),
         ),
       );

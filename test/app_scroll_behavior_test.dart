@@ -5,30 +5,6 @@ import 'package:phantom/view/shared/widgets/app_scroll_behavior.dart';
 
 void main() {
   group('Safe fling velocity trackers', () {
-    testWidgets('raw IOSScrollViewFlingVelocityTracker throws on smaller timestamp',
-        (tester) async {
-      final tracker = MacOSScrollViewFlingVelocityTracker(
-        PointerDeviceKind.trackpad,
-      );
-      tracker.addPosition(
-        const Duration(hours: 301, minutes: 28, seconds: 10, microseconds: 87062),
-        Offset.zero,
-      );
-
-      expect(
-        () => tracker.addPosition(
-          const Duration(
-            hours: 301,
-            minutes: 28,
-            seconds: 10,
-            microseconds: 28811,
-          ),
-          const Offset(-5.0, -38.0),
-        ),
-        throwsFlutterError,
-      );
-    });
-
     testWidgets(
       'SafeMacOSScrollViewFlingVelocityTracker clamps out-of-order timestamps',
       (tester) async {

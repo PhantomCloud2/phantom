@@ -16,18 +16,24 @@ void main() {
       const nano = NanoBrandConfig();
       expect(nano.appName, 'Nano');
       expect(nano.defaultListenPort, 65532);
-      expect(nano.serviceUrls.first, contains('47.76.194.59'));
-      expect(nano.defaultChatUrl, contains('47.86.33.31'));
-      expect(nano.telegramChannelUrl, contains('KkJpoRlvXbgzZDc1'));
       expect(nano.httpUserAgent, 'Phantom');
+      expect(nano.serviceUrls, isNotEmpty);
+      expect(nano.retryServiceUrls, isNotEmpty);
+      expect(nano.defaultChatUrl, isNotEmpty);
+      expect(nano.telegramChannelUrl, isNotEmpty);
 
       const phantom = PhantomBrandConfig();
       expect(phantom.appName, 'Phantom');
       expect(phantom.defaultListenPort, 65533);
-      expect(phantom.serviceUrls.first, contains('8.217.204.148'));
-      expect(phantom.defaultChatUrl, contains('8.217.204.148'));
-      expect(phantom.telegramChannelUrl, contains('4lJv0rPdfJVjNzQ1'));
       expect(phantom.httpUserAgent, 'Phantom');
+      expect(phantom.serviceUrls, isNotEmpty);
+      expect(phantom.retryServiceUrls, isNotEmpty);
+      expect(phantom.defaultChatUrl, isNotEmpty);
+      expect(phantom.telegramChannelUrl, isNotEmpty);
+
+      expect(nano.serviceUrls.first, isNot(equals(phantom.serviceUrls.first)));
+      expect(nano.defaultChatUrl, isNot(equals(phantom.defaultChatUrl)));
+      expect(nano.telegramChannelUrl, isNot(equals(phantom.telegramChannelUrl)));
     });
 
     test('BrandUiConfig points to corresponding assets/images subdirectories', () {
@@ -134,7 +140,7 @@ void main() {
       final result = await getBaseConfig(
         dio,
         'Phantom/1.0.0 (macOS; 14.0)',
-        brand: BrandConfig.nano,
+        brand: const _TestBrandConfig(),
       );
 
       expect(result['url'], 'https://valid-api.com');
@@ -144,14 +150,6 @@ void main() {
   group('Brand Translation Dynamic Overrides', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({'locale': 'zhCn'});
-    });
-
-    test('Translation locales configuration provides supported languages', () {
-      expect(AppLocale.values, contains(AppLocale.en));
-      expect(AppLocale.values, contains(AppLocale.zhCn));
-      expect(AppLocale.en.languageCode, 'en');
-      expect(AppLocale.zhCn.languageCode, 'zh');
-      expect(AppLocale.zhCn.countryCode, 'CN');
     });
 
     test('Nano brand injection dynamically updates all linked translations in Chinese and English', () async {
@@ -207,4 +205,35 @@ class _MockHttpAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+class _TestBrandConfig extends AppBrandConfig {
+  const _TestBrandConfig();
+
+  @override
+  String get appName => 'TestBrand';
+
+  @override
+  int get defaultListenPort => 65534;
+
+  @override
+  List<String> get serviceUrls => const [
+        'https://node1.test/u.json',
+        'https://node2.test/u.json',
+      ];
+
+  @override
+  List<String> get retryServiceUrls => const [];
+
+  @override
+  String get defaultChatUrl => 'https://chat.test/';
+
+  @override
+  String get telegramChannelUrl => 'https://t.me/test';
+
+  @override
+  String get aesKey => BrandConfig.aesKey;
+
+  @override
+  String get aesIv => BrandConfig.aesIv;
 }

@@ -152,6 +152,9 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
       }
       if (value is SingboxStarted) {
         _nativeStarted = true;
+        // 原生服务真正就绪后若仍未收到任何节点分组（例如 Android 首次连接时订阅早于
+        // CommandServer 启动，导致原生侧 CommandClient 连接失败），重建订阅以重新拉取。
+        if (state.groups.isEmpty) _stopGroupsSubscription();
         _startGroupsSubscription();
       }
       // 仅当此前处于运行/过渡态时才清空节点（通知栏/快捷开关停止）；

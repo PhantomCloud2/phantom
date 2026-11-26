@@ -16,8 +16,13 @@ import com.phantom.ktx.toList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.coroutines.coroutineContext
+
+private const val MAX_CONNECT_ATTEMPTS = 240
+private const val RETRY_DELAY_MS = 500L
 
 open class CommandClient(
     private val scope: CoroutineScope,
@@ -53,8 +58,7 @@ open class CommandClient(
     private var connectJob: Job? = null
     private val clientHandler = ClientHandler()
 
-    fun connect() {
-        disconnect()
+    private fun newOptions(): CommandClientOptions {
         val options = CommandClientOptions()
         when (connectionType) {
             ConnectionType.Status -> options.addCommand(Libbox.CommandStatus)
@@ -64,36 +68,66 @@ open class CommandClient(
             ConnectionType.GroupOnly -> options.addCommand(Libbox.CommandGroup)
         }
         options.statusInterval = 1 * 1000 * 1000 * 1000
-        val client = LibboxCommandClient(clientHandler, options)
+        return options
+    }
+
+    fun connect() {
+        disconnect()
         synchronized(lock) {
-            connectingClient = client
             connectJob = scope.launch(Dispatchers.IO) {
-                val connected = try {
-                    // v1.14.4 LibboxCommandClient.connect() internally handles retry dial attempts.
-                    client.connect()
-                    true
-                } catch (_: Exception) {
-                    false
-                }
-                val shouldDestroy = synchronized(lock) {
-                    if (connectingClient !== client) {
-                        true
-                    } else {
-                        connectingClient = null
-                        connectJob = null
-                        if (connected && isActive) {
-                            this@CommandClient.commandClient = client
+                // 首次连接时 Flutter 可能早于原生 VPN 服务/CommandServer 就绪（例如还在等待
+                // VPN 授权对话框），单次 connect() 会失败。此处重试，直到连接成功、被 disconnect() 取消
+                // 或达到上限，否则 groups / stats 将收不到数据。
+                val self = coroutineContext[Job]
+                var attempt = 0
+                while (isActive && attempt < MAX_CONNECT_ATTEMPTS) {
+                    attempt++
+                    val client = LibboxCommandClient(clientHandler, newOptions())
+                    val registered = synchronized(lock) {
+                        if (connectJob !== self) {
                             false
                         } else {
+                            connectingClient = client
                             true
                         }
                     }
-                }
-                if (shouldDestroy) {
-                    runCatching {
-                        client.disconnect()
+                    if (!registered) {
+                        // disconnect() 已被调用，放弃本次连接
+                        Seq.destroyRef(client.refnum)
+                        return@launch
                     }
-                    Seq.destroyRef(client.refnum)
+                    val connected = try {
+                        client.connect()
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
+                    val shouldDestroy = synchronized(lock) {
+                        if (connectingClient !== client) {
+                            true
+                        } else {
+                            connectingClient = null
+                            if (connected && isActive) {
+                                this@CommandClient.commandClient = client
+                                connectJob = null
+                                false
+                            } else {
+                                true
+                            }
+                        }
+                    }
+                    if (shouldDestroy) {
+                        runCatching {
+                            client.disconnect()
+                        }
+                        Seq.destroyRef(client.refnum)
+                    }
+                    if (!shouldDestroy) return@launch
+                    // disconnect() 会取消本协程，delay() 随之抛出 CancellationException，无需额外判断
+                    delay(RETRY_DELAY_MS)
+                }
+                synchronized(lock) {
+                    if (connectJob === self) connectJob = null
                 }
             }
         }

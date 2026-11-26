@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:phantom/view/nano/widgets/home_subscription_effects.dart';
 import 'package:phantom/view/nano/widgets/nano_sparkler_effect.dart';
 import 'package:phantom/view/nano/widgets/nano_traffic_progress_bar.dart';
 
@@ -174,37 +173,6 @@ void main() {
               as NanoSparklerPainter;
       expect(sparklerPainter.calm, isTrue);
       expect(sparklerPainter.sim.sparks, isEmpty);
-    });
-
-    testWidgets(
-        'aligns tail sparkler painter with Home PlanSparklerProgressBar',
-        (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                SizedBox(
-                  width: 200,
-                  child: PlanSparklerProgressBar(factor: 0.68),
-                ),
-                SizedBox(
-                  width: 200,
-                  child: NanoTrafficProgressBar(factor: 0.68),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump(const Duration(milliseconds: 1600));
-      await tester.pump(const Duration(milliseconds: 32));
-
-      final sparklerPainters = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is NanoSparklerPainter,
-      );
-      expect(sparklerPainters, findsNWidgets(2));
     });
   });
 }

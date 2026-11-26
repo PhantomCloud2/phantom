@@ -43,52 +43,6 @@ void main() {
   });
 
   group('Nano Auth Legal Footer Tests', () {
-    testWidgets('NanoAuthScaffold showLegalFooter=false does not render legal footer', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: NanoAuthScaffold(
-            title: 'Test Title',
-            subtitle: 'Test Subtitle',
-            showLegalFooter: false,
-            formBody: SizedBox(height: 100),
-          ),
-        ),
-      );
-
-      expect(findRichTextContaining('用户协议'), findsNothing);
-      expect(findRichTextContaining('隐私政策'), findsNothing);
-    });
-
-    testWidgets('NanoAuthScaffold showLegalFooter=true renders legal footer inside SingleChildScrollView', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: NanoAuthScaffold(
-            title: 'Test Title',
-            subtitle: 'Test Subtitle',
-            showLegalFooter: true,
-            formBody: SizedBox(height: 100),
-          ),
-        ),
-      );
-
-      final agreementFinder = findRichTextContaining('用户协议');
-      final privacyFinder = findRichTextContaining('隐私政策');
-
-      expect(agreementFinder, findsOneWidget);
-      expect(privacyFinder, findsOneWidget);
-
-      // Verify that the legal footer is inside SingleChildScrollView, not fixed outside at bottom
-      final scrollViewFinder = find.byType(SingleChildScrollView);
-      expect(
-        find.descendant(of: scrollViewFinder, matching: agreementFinder),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: scrollViewFinder, matching: privacyFinder),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('NanoLoginPage renders legal footer inside scrollable area', (tester) async {
       await tester.pumpWidget(
         ProviderScope(

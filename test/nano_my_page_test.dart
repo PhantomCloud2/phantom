@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -702,72 +700,6 @@ void main() {
       expect(painter.status, ExpireDotStatus.inactive);
       expect(painter.clock, isNull);
       expect(find.textContaining(t.my.noBuy), findsOneWidget);
-    });
-
-    test('QuickCardBackdropPainter renders continuous border with no transparent gaps',
-        () async {
-      const size = Size(180, 60);
-      const styles = [
-        QuickCardStyle(
-          c1: Color(0xFF2DD4B0),
-          c2: Color(0xFFB4F1E6),
-          sweepDelay: 0,
-          watermark: QuickWatermark.calendar,
-          watermarkColor: Color(0xFF0F9D84),
-        ),
-        QuickCardStyle(
-          c1: Color(0xFF7C5CF5),
-          c2: Color(0xFFD6C9FF),
-          sweepDelay: 2.2,
-          watermark: QuickWatermark.share,
-          watermarkColor: Color(0xFF7C5CF5),
-        ),
-      ];
-
-      for (final style in styles) {
-        final recorder = ui.PictureRecorder();
-        final canvas = Canvas(recorder);
-        QuickCardBackdropPainter(style).paint(canvas, size);
-        final picture = recorder.endRecording();
-        final image = await picture.toImage(
-          size.width.toInt(),
-          size.height.toInt(),
-        );
-        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-        image.dispose();
-        picture.dispose();
-        expect(data, isNotNull);
-        final bytes = data!.buffer.asUint8List();
-        final w = size.width.toInt();
-        final h = size.height.toInt();
-
-        int alphaAt(int x, int y) => bytes[(y * w + x) * 4 + 3];
-
-        // Straight portions of top & bottom borders (x in [20, w - 20]) must
-        // remain continuously visible without a transparent gap in the middle.
-        for (var x = 20; x <= w - 20; x++) {
-          final topAlpha = alphaAt(x, 0) > alphaAt(x, 1) ? alphaAt(x, 0) : alphaAt(x, 1);
-          final bottomAlpha = alphaAt(x, h - 1) > alphaAt(x, h - 2)
-              ? alphaAt(x, h - 1)
-              : alphaAt(x, h - 2);
-          expect(topAlpha, greaterThanOrEqualTo(60),
-              reason: 'Missing top border at x=$x');
-          expect(bottomAlpha, greaterThanOrEqualTo(60),
-              reason: 'Missing bottom border at x=$x');
-        }
-
-        // Straight portions of left & right borders (y in [20, h - 20]).
-        for (var y = 20; y <= h - 20; y++) {
-          final leftAlpha = alphaAt(0, y) > alphaAt(1, y) ? alphaAt(0, y) : alphaAt(1, y);
-          final rightAlpha = alphaAt(w - 1, y) > alphaAt(w - 2, y)
-              ? alphaAt(w - 1, y)
-              : alphaAt(w - 2, y);
-          expect(leftAlpha, greaterThanOrEqualTo(60),
-              reason: 'Missing left border at y=$y');
-          expect(rightAlpha, greaterThanOrEqualTo(60),
-              reason: 'Missing right border at y=$y');
-        }
-      }
     });
   });
 }

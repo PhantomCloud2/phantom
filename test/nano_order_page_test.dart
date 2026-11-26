@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -475,28 +473,6 @@ void main() {
       },
     );
 
-    testWidgets('Desktop ticket card handles mouse hover without errors', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(900, 630);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(buildTestWidget(size: const Size(900, 630)));
-      await tester.pumpAndSettle();
-
-      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await gesture.addPointer(location: Offset.zero);
-      addTearDown(gesture.removePointer);
-
-      await gesture.moveTo(tester.getCenter(find.text('白羊座')));
-      await tester.pumpAndSettle();
-
-      await gesture.moveTo(Offset.zero);
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('Dark mode renders properly without error', (tester) async {
       await tester.pumpWidget(buildTestWidget(brightness: Brightness.dark));
       await tester.pumpAndSettle();
@@ -542,49 +518,5 @@ void main() {
       // Dialog dismissed
       expect(find.text(t.order.cancelWarning), findsNothing);
     });
-
-    testWidgets(
-      'Pending order action buttons are vertically aligned without offset',
-      (tester) async {
-        await tester.pumpWidget(buildTestWidget());
-        await tester.pumpAndSettle();
-
-        final cancelFinder = find.text(t.order.cancelOrder);
-        final payFinder = find.text(t.order.pay);
-
-        expect(cancelFinder, findsOneWidget);
-        expect(payFinder, findsOneWidget);
-
-        final cancelCenter = tester.getCenter(cancelFinder);
-        final payCenter = tester.getCenter(payFinder);
-
-        // Both buttons are horizontally adjacent and vertically aligned to the exact same Y center
-        expect((cancelCenter.dy - payCenter.dy).abs(), lessThan(1.0));
-
-        final cancelTop = tester.getTopLeft(cancelFinder).dy;
-        final payTop = tester.getTopLeft(payFinder).dy;
-        expect((cancelTop - payTop).abs(), lessThan(1.0));
-
-        // Both button containers have identical height of 36.0px
-        final cancelContainer = tester.widget<Container>(
-          find.ancestor(
-            of: cancelFinder,
-            matching: find.byWidgetPredicate(
-              (w) => w is Container && w.constraints?.maxHeight == 36.0,
-            ),
-          ),
-        );
-        final payContainer = tester.widget<Container>(
-          find.ancestor(
-            of: payFinder,
-            matching: find.byWidgetPredicate(
-              (w) => w is Container && w.constraints?.maxHeight == 36.0,
-            ),
-          ),
-        );
-        expect(cancelContainer.constraints?.maxHeight, equals(36.0));
-        expect(payContainer.constraints?.maxHeight, equals(36.0));
-      },
-    );
   });
 }

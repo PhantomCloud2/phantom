@@ -61,6 +61,8 @@ String describeError(Object? error, {String? fallback}) {
     FailureKind.offlineConfigMissing => t.proxies.offlineConfigEmpty,
     FailureKind.offlineConfigBroken => t.proxies.offlineConfigBroken,
     FailureKind.invalidConfig => t.proxies.fetchConfigFailed,
+    FailureKind.invalidPeriod => t.store.bill.invalidPeriod,
+    FailureKind.noPaymentMethods => t.store.cashier.noPayMethods,
     FailureKind.permissionDenied => t.proxies.noPermitMsg,
     FailureKind.connectionFailed => t.proxies.connectFailed,
     FailureKind.alreadyAgent => t.applyAgent.alreadyAgent,

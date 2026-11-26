@@ -1378,38 +1378,20 @@ class _AddressRowState extends State<_AddressRow> {
                 left: BorderSide(color: colors.brand2, width: 3),
               ),
             ),
-            child: SelectableText.rich(
-              TextSpan(
-                style: const TextStyle(
-                  fontFamily: 'JetBrains Mono',
-                  fontFamilyFallback: ['SFMono-Regular', 'Menlo', 'monospace'],
-                  fontSize: 14.5,
-                  height: 1.5,
-                  letterSpacing: -0.2,
-                ),
-                children: [
-                  TextSpan(
-                    text: '${widget.protocol}://',
-                    style: TextStyle(
-                      color: colors.sub,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  TextSpan(
-                    text: widget.host,
-                    style: TextStyle(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  TextSpan(
-                    text: ':${widget.port}',
-                    style: TextStyle(
-                      color: colors.brand,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+            child: SelectableText(
+              '${widget.protocol}://${widget.host}:${widget.port}',
+              style: TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontFamilyFallback: const [
+                  'SFMono-Regular',
+                  'Menlo',
+                  'monospace',
                 ],
+                fontSize: 14.5,
+                height: 1.5,
+                letterSpacing: -0.2,
+                color: colors.addressText,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
