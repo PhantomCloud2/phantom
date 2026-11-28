@@ -114,7 +114,16 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     }
 
     override open func handleAppMessage(_ messageData: Data) async -> Data? {
-        messageData
+        if let payload = try? JSONSerialization.jsonObject(with: messageData) as? [String: Any],
+           let action = payload["action"] as? String,
+           action == "reload",
+           let nextConfig = payload["config"] as? String,
+           !nextConfig.isEmpty {
+            self.config = nextConfig
+            await reloadService()
+            return Data("ok".utf8)
+        }
+        return messageData
     }
 
     override open func sleep() async {

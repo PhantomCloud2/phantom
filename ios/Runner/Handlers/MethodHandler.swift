@@ -92,7 +92,17 @@ public class MethodHandler: NSObject, FlutterPlugin {
             }
             return
         }
-        
+
+        if VPNManager.shared.state == .connected {
+            do {
+                try await VPNManager.shared.sendProviderReload(config: config)
+                await MainActor.run { result(true) }
+                return
+            } catch {
+                // Fall back to full tunnel restart below if in-place reload fails.
+            }
+        }
+
         VPNManager.shared.disconnect()
         await waitForStop()
         

@@ -18,6 +18,7 @@ import com.phantom.Settings
 import com.phantom.constant.Action
 import com.phantom.constant.Alert
 import com.phantom.constant.Status
+import com.phantom.ktx.toStringIterator
 import go.Seq
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
@@ -156,7 +157,7 @@ class BoxService(
             // already running the cleanup path - just return and let it finish.
             val cs = commandServer ?: return
             try {
-                cs.startOrReloadService(selectedConfig, io.nekohasekai.libbox.OverrideOptions())
+                cs.startOrReloadService(selectedConfig, buildOverrideOptions())
             } catch (e: Exception) {
                 stopAndAlert(Alert.CreateService, e.message)
                 return
@@ -188,6 +189,24 @@ class BoxService(
         } catch (e: Exception) {
             stopAndAlert(Alert.StartService, e.message)
         }
+    }
+
+    private fun buildOverrideOptions(): io.nekohasekai.libbox.OverrideOptions {
+        val overrideOptions = io.nekohasekai.libbox.OverrideOptions()
+        if (!Settings.perAppProxyEnabled) {
+            return overrideOptions
+        }
+        val appList = Settings.getEffectivePerAppProxyList()
+        val selfPackage = Application.application.packageName
+        if (Settings.getEffectivePerAppProxyMode() == Settings.PER_APP_PROXY_MODE_INCLUDE) {
+            overrideOptions.includePackage = (appList + selfPackage).toStringIterator()
+        } else {
+            val excluded = appList - selfPackage
+            if (excluded.isNotEmpty()) {
+                overrideOptions.excludePackage = excluded.toStringIterator()
+            }
+        }
+        return overrideOptions
     }
 
     override fun serviceReload() {

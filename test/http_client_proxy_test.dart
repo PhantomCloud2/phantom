@@ -40,6 +40,7 @@ class _FakeSingboxService implements SingboxService {
       StreamController<SingboxStatus>.broadcast();
   final Completer<void>? startGate;
   int startCalls = 0;
+  final List<String> restartedConfigs = [];
 
   _FakeSingboxService({this.startGate});
 
@@ -73,7 +74,10 @@ class _FakeSingboxService implements SingboxService {
     String config,
     String name,
     bool disableMemoryLimit,
-  ) => TaskEither.of(unit);
+  ) => TaskEither(() async {
+    restartedConfigs.add(config);
+    return right(unit);
+  });
 
   @override
   TaskEither<String, Unit> selectOutbound(
@@ -295,6 +299,68 @@ void main() {
 
       await conn.stop();
       expect(conn.activeMixedProxyPort, isNull);
+    });
+
+    test('reloadConfigIfRunning hot-reloads new baseConfig when running and is no-op when stopped', () async {
+      final prefs = _InMemoryPreferences();
+      await prefs.write('token', 'tok-1');
+      await prefs.write('proxyMode', 'mixed');
+      await prefs.write('listenPort', 17890);
+      await OfflineSubscriptionCache(
+        prefs,
+      ).save(_encryptValidOfflineConfig(), 'tok-1');
+
+      final service = _FakeSingboxService();
+      final controller = ConnectionController(
+        service: service,
+        subscriptions: UserService(Dio()),
+        preferences: prefs,
+        os: 'macos',
+        portInUse: (_) async => false,
+        access: () => const ConnectionAccess(
+          loggedIn: false,
+          offline: true,
+          validSubscription: false,
+          trafficExhausted: false,
+          subscriptionUrl: '',
+        ),
+      );
+      addTearDown(controller.dispose);
+
+      final updatedBaseConfig = {
+        'experimental': {'clash_api': {}},
+        'inbounds': <dynamic>[],
+        'route': {'rules': <dynamic>[]},
+        'dns': {'servers': <dynamic>[]},
+        'outbounds': [
+          {'tag': 'JP-Node'},
+        ],
+      };
+
+      // 未连接时不触发热重载
+      await controller.reloadConfigIfRunning(baseConfig: updatedBaseConfig);
+      expect(service.restartedConfigs, isEmpty);
+
+      // 离线连接后再热重载传入新订阅配置
+      await controller.connect();
+      expect(controller.status, const SingboxStatus.started());
+
+      await controller.reloadConfigIfRunning(baseConfig: updatedBaseConfig);
+      expect(service.restartedConfigs, hasLength(1));
+      final firstRestart = jsonDecode(service.restartedConfigs.first) as Map<String, dynamic>;
+      expect(firstRestart['outbounds'], [
+        {'tag': 'JP-Node'},
+      ]);
+
+      // 后续修改路由模式再次热重载时，应继续沿用新的 _activeBaseConfig（JP-Node）
+      await prefs.write('isGlobalMode', true);
+      await controller.reloadConfigIfRunning();
+      expect(service.restartedConfigs, hasLength(2));
+      final secondRestart = jsonDecode(service.restartedConfigs[1]) as Map<String, dynamic>;
+      expect(secondRestart['outbounds'], [
+        {'tag': 'JP-Node'},
+      ]);
+      expect(secondRestart['experimental']['clash_api']['default_mode'], '全局代理');
     });
   });
 }

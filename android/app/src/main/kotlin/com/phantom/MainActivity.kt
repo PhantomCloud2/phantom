@@ -25,6 +25,8 @@ class MainActivity : FlutterFragmentActivity(), ServiceConnection.Callback {
     companion object {
         lateinit var instance: MainActivity
         private const val MAX_LOG_SIZE = 300
+
+        fun isInstanceReady(): Boolean = ::instance.isInitialized
     }
 
     private val connection = ServiceConnection(this, this)

@@ -100,13 +100,23 @@ class MethodHandler(private val scope: CoroutineScope) :
                 val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
                 Settings.activeConfig = args["config"] as? String ?: ""
                 Settings.activeProfileName = args["name"] as? String ?: ""
-                // 未传入时必须清空，避免沿用上一次（可能是其他账号）的残留心跳参数
-                Settings.heartbeatUrl = args["heartbeat_url"] as? String ?: ""
-                Settings.heartbeatToken = args["heartbeat_token"] as? String ?: ""
-                Settings.heartbeatMachineId = args["heartbeat_machine_id"] as? String ?: ""
-                Settings.heartbeatInterval = (args["heartbeat_interval"] as? Number)?.toInt() ?: 900
-                val mainActivity = MainActivity.instance
-                if (mainActivity.serviceStatus.value == Status.Started) {
+                // 仅在显式传入心跳参数时更新，保留原地热重载期间原有的设备心跳配置
+                if (args.containsKey("heartbeat_url")) {
+                    Settings.heartbeatUrl = args["heartbeat_url"] as? String ?: ""
+                }
+                if (args.containsKey("heartbeat_token")) {
+                    Settings.heartbeatToken = args["heartbeat_token"] as? String ?: ""
+                }
+                if (args.containsKey("heartbeat_machine_id")) {
+                    Settings.heartbeatMachineId = args["heartbeat_machine_id"] as? String ?: ""
+                }
+                if (args.containsKey("heartbeat_interval")) {
+                    Settings.heartbeatInterval =
+                            (args["heartbeat_interval"] as? Number)?.toInt() ?: 900
+                }
+                if (MainActivity.isInstanceReady() &&
+                    MainActivity.instance.serviceStatus.value == Status.Started
+                ) {
                     withContext(Dispatchers.IO) {
                         Libbox.newStandaloneCommandClient().serviceReload()
                     }

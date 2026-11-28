@@ -4,12 +4,14 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/core/theme/tokens.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/localization/i18n.dart';
+import 'package:phantom/services/per_app_proxy_service.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/updates.dart';
 import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/nano/pages/legal/privacy.dart';
 import 'package:phantom/view/nano/pages/legal/terms.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_about_page.dart';
+import 'package:phantom/view/nano/pages/my/settings/nano_per_app_proxy_page.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_settings_art.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_settings_tiles.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
@@ -59,11 +61,27 @@ class _NanoSettingsPageState extends ConsumerState<NanoSettingsPage> {
     return isRestarting || isApplying;
   }
 
+  String _formatPerAppProxyStatus(PerAppProxyConfig? config) {
+    final pp = t.settings.connection.perAppProxy;
+    if (config == null || !config.enabled) {
+      return pp.disabled;
+    }
+    if (config.managedMode) {
+      return pp.managedSummary(count: config.effectivePackages.length);
+    }
+    if (config.mode == PerAppProxyMode.include) {
+      return pp.includeSummary(count: config.selectedPackages.length);
+    }
+    return pp.excludeSummary(count: config.selectedPackages.length);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isLogin = ref.watch(globalStoreProvider.select((s) => s.isLogin));
     final isDesktopPlatform = PlatformUtils.isDesktop;
-    final isMacOS = ref.watch(operatingSystemProvider) == 'macos';
+    final operatingSystem = ref.watch(operatingSystemProvider);
+    final isMacOS = operatingSystem == 'macos';
+    final isAndroid = operatingSystem == 'android';
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -259,6 +277,37 @@ class _NanoSettingsPageState extends ConsumerState<NanoSettingsPage> {
                               );
                             },
                           ),
+
+                          // 分应用代理 (仅 Nano Android 展示)
+                          if (isAndroid)
+                            Consumer(
+                              builder: (context, ref, _) {
+                                final configAsync = ref.watch(
+                                  perAppProxyConfigProvider,
+                                );
+                                final statusText = _formatPerAppProxyStatus(
+                                  configAsync.asData?.value,
+                                );
+
+                                return NanoSettingsTile.palette(
+                                  palette: NanoTilePalette.k4,
+                                  icon: Icons.apps_rounded,
+                                  title: t.settings.connection.perAppProxy.title,
+                                  value: statusText,
+                                  onTap: () async {
+                                    await Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const NanoPerAppProxyPage(),
+                                      ),
+                                    );
+                                    if (mounted) {
+                                      ref.invalidate(perAppProxyConfigProvider);
+                                    }
+                                  },
+                                );
+                              },
+                            ),
 
                           // 安全模式 (Safe DNS Switch)
                           Consumer(

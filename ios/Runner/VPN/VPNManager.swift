@@ -91,6 +91,37 @@ class VPNManager: ObservableObject {
         guard state == .connected else { return }
         manager.connection.stopVPNTunnel()
     }
+
+    func sendProviderReload(config: String) async throws {
+        guard state == .connected,
+              let session = manager.connection as? NETunnelProviderSession else {
+            throw NSError(
+                domain: "VPNManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "VPN session unavailable"]
+            )
+        }
+        let payload = try JSONSerialization.data(withJSONObject: [
+            "action": "reload",
+            "config": config,
+        ])
+        let reply: Data? = try await withCheckedThrowingContinuation { continuation in
+            do {
+                try session.sendProviderMessage(payload) { response in
+                    continuation.resume(returning: response)
+                }
+            } catch {
+                continuation.resume(throwing: error)
+            }
+        }
+        guard String(data: reply ?? Data(), encoding: .utf8) == "ok" else {
+            throw NSError(
+                domain: "VPNManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "Provider in-place reload failed"]
+            )
+        }
+    }
     
     // MARK: - Private Methods
     private func setupObserver() {

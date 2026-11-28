@@ -21,6 +21,7 @@ import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/services/base_config.dart';
 import 'package:phantom/services/device_info.dart';
 import 'package:phantom/services/http_client.dart';
+import 'package:phantom/services/per_app_proxy_service.dart';
 import 'package:phantom/services/pow_service.dart';
 import 'package:phantom/services/singbox/service/singbox_service.dart';
 import 'package:phantom/services/singbox/service/singbox_factory.dart';
@@ -129,10 +130,35 @@ final ChangeNotifierProvider<SessionController> sessionControllerProvider =
             await ref.read(singboxStateProvider).stop();
           }
         },
+        reloadConnectionConfig: (config) async {
+          if (ref.read(singboxStateProvider.exists)) {
+            await ref
+                .read(singboxStateProvider)
+                .reloadConfigIfRunning(baseConfig: config);
+          }
+        },
       ),
     );
 final singboxServiceProvider = Provider<SingboxService>(
   (ref) => createSingboxService(ref.watch(operatingSystemProvider)),
+);
+final perAppProxyServiceProvider = Provider<PerAppProxyService>(
+  (ref) => AndroidPerAppProxyService(),
+);
+final perAppProxyConfigProvider = FutureProvider<PerAppProxyConfig>((ref) async {
+  if (ref.watch(operatingSystemProvider) != 'android') {
+    return const PerAppProxyConfig();
+  }
+  return ref.watch(perAppProxyServiceProvider).getConfig();
+});
+final perAppInstalledAppsProvider = FutureProvider<List<InstalledAppInfo>>(
+  (ref) async {
+    if (ref.watch(operatingSystemProvider) != 'android') {
+      return const [];
+    }
+    return ref.watch(perAppProxyServiceProvider).getInstalledPackages();
+  },
+  retry: (_, _) => null,
 );
 final singboxStateProvider = ChangeNotifierProvider<ConnectionController>((
   ref,
@@ -166,6 +192,11 @@ final settingsControllerProvider = ChangeNotifierProvider<SettingsController>(
     restart: () async {
       if (ref.read(singboxStateProvider.exists)) {
         await ref.read(singboxStateProvider).restartIfRunning();
+      }
+    },
+    reloadConfig: () async {
+      if (ref.read(singboxStateProvider.exists)) {
+        await ref.read(singboxStateProvider).reloadConfigIfRunning();
       }
     },
   ),

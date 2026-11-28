@@ -179,7 +179,11 @@ class _TestHarness {
   late final AccountController account;
   late final SessionController session;
 
-  _TestHarness(Future<ResponseBody> Function(RequestOptions) handler) {
+  _TestHarness(
+    Future<ResponseBody> Function(RequestOptions) handler, {
+    Future<void> Function(Map<String, dynamic> baseConfig)?
+    reloadConnectionConfig,
+  }) {
     final dio = Dio(BaseOptions(baseUrl: 'https://panel.example.com/api/v1'));
     dio.httpClientAdapter = _MockHttpAdapter(handler);
     http = HttpClient(dio: dio);
@@ -197,6 +201,7 @@ class _TestHarness {
       configuration: configuration,
       account: account,
       stopConnection: () async {},
+      reloadConnectionConfig: reloadConnectionConfig,
       clearFeatureState: () {},
     );
   }
@@ -459,6 +464,132 @@ void main() {
       expect(harness.session.state.isLogin, isTrue);
       expect(subConfigRequests, 0);
       expect(OfflineSubscriptionCache(harness.preferences).read('auth-token-1'), oldRaw);
+    });
+
+    test('calls reloadConnectionConfig with refreshed config when subscription changed', () async {
+      final oldRaw = _encryptSubConfig({
+        'outbounds': [
+          {'tag': 'old-node'},
+        ],
+      });
+      final newRaw = _encryptSubConfig({
+        'outbounds': [
+          {'tag': 'new-node'},
+        ],
+      });
+
+      Map<String, dynamic>? reloadedConfig;
+      final harness = _TestHarness(
+        (options) async {
+          if (options.path == '/user/info') {
+            return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
+          }
+          if (options.path == '/user/comm/config') {
+            return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
+          }
+          if (options.path == '/user/getSubscribe') {
+            return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
+          }
+          if (options.path.contains('/client/subscribe')) {
+            return _plainResponse(newRaw);
+          }
+          throw StateError('Unexpected path: ${options.path}');
+        },
+        reloadConnectionConfig: (config) async {
+          reloadedConfig = config;
+        },
+      );
+
+      await harness.preferences.write('token', 'auth-token-1');
+      await OfflineSubscriptionCache(harness.preferences).save(oldRaw, 'auth-token-1');
+
+      harness.session.enterOfflineMode();
+      harness.session.exitOfflineMode();
+
+      await harness.session.restore();
+
+      expect(reloadedConfig, isNotNull);
+      expect(reloadedConfig!['outbounds'], [
+        {'tag': 'new-node'},
+      ]);
+      expect(OfflineSubscriptionCache(harness.preferences).read('auth-token-1'), newRaw);
+    });
+
+    test('skips reloadConnectionConfig when refreshed subscription matches existing cache', () async {
+      final sameRaw = _encryptSubConfig({
+        'outbounds': [
+          {'tag': 'same-node'},
+        ],
+      });
+
+      var reloadCalls = 0;
+      final harness = _TestHarness(
+        (options) async {
+          if (options.path == '/user/info') {
+            return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
+          }
+          if (options.path == '/user/comm/config') {
+            return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
+          }
+          if (options.path == '/user/getSubscribe') {
+            return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
+          }
+          if (options.path.contains('/client/subscribe')) {
+            return _plainResponse(sameRaw);
+          }
+          throw StateError('Unexpected path: ${options.path}');
+        },
+        reloadConnectionConfig: (_) async {
+          reloadCalls++;
+        },
+      );
+
+      await harness.preferences.write('token', 'auth-token-1');
+      await OfflineSubscriptionCache(harness.preferences).save(sameRaw, 'auth-token-1');
+
+      harness.session.enterOfflineMode();
+      harness.session.exitOfflineMode();
+
+      await harness.session.restore();
+
+      expect(harness.session.state.isLogin, isTrue);
+      expect(reloadCalls, 0);
+    });
+
+    test('completes restore and preserves updated cache even when reloadConnectionConfig throws', () async {
+      final oldRaw = _encryptSubConfig({'version': 1});
+      final newRaw = _encryptSubConfig({'version': 2});
+
+      final harness = _TestHarness(
+        (options) async {
+          if (options.path == '/user/info') {
+            return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
+          }
+          if (options.path == '/user/comm/config') {
+            return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
+          }
+          if (options.path == '/user/getSubscribe') {
+            return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
+          }
+          if (options.path.contains('/client/subscribe')) {
+            return _plainResponse(newRaw);
+          }
+          throw StateError('Unexpected path: ${options.path}');
+        },
+        reloadConnectionConfig: (_) async => throw StateError('reload failed'),
+      );
+
+      await harness.preferences.write('token', 'auth-token-1');
+      await OfflineSubscriptionCache(harness.preferences).save(oldRaw, 'auth-token-1');
+
+      harness.session.enterOfflineMode();
+      harness.session.exitOfflineMode();
+
+      await harness.session.restore();
+
+      expect(harness.session.state.isLogin, isTrue);
+      expect(harness.session.state.isOfflineMode, isFalse);
+      expect(OfflineSubscriptionCache(harness.preferences).read('auth-token-1'), newRaw);
     });
   });
 

@@ -146,9 +146,14 @@ class PlatformSingboxService implements SingboxService {
 
   TaskEither<String, Unit> _invokeMethodTask(String method,
       [Map<String, dynamic>? arguments]) {
-    return TaskEither(() async {
-      await _methodChannel.invokeMethod(method, arguments);
-      return right(unit);
-    });
+    return TaskEither.tryCatch(
+      () async {
+        await _methodChannel.invokeMethod(method, arguments);
+        return unit;
+      },
+      (error, _) => error is PlatformException
+          ? (error.message ?? error.code)
+          : error.toString(),
+    );
   }
 }

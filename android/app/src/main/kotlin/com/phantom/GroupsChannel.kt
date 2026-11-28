@@ -1,6 +1,5 @@
 package com.phantom
 
-import com.google.gson.Gson
 import com.phantom.utils.CommandClient
 import com.phantom.utils.ParsedOutboundGroup
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -14,7 +13,6 @@ import kotlinx.coroutines.withContext
 class GroupsChannel(private val scope: CoroutineScope) : FlutterPlugin, CommandClient.Handler {
     companion object {
         const val CHANNEL = "com.phantom.app/groups"
-        val gson: Gson by lazy { Gson() }
     }
 
     private val client = CommandClient(scope, CommandClient.ConnectionType.Groups, this)
@@ -23,7 +21,7 @@ class GroupsChannel(private val scope: CoroutineScope) : FlutterPlugin, CommandC
 
     override fun updateGroups(newGroups: MutableList<OutboundGroup>) {
         scope.launch(Dispatchers.Default) {
-            val payload = gson.toJson(newGroups.map { ParsedOutboundGroup.fromOutbound(it) })
+            val payload = ParsedOutboundGroup.toJsonArrayString(newGroups)
             withContext(Dispatchers.Main) {
                 event?.success(payload)
             }

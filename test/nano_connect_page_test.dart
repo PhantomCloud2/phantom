@@ -329,7 +329,7 @@ void main() {
       expect(find.text(t.connection.gbRemaining), findsOneWidget);
       expect(find.text(t.connection.usedPrefix), findsOneWidget);
       expect(find.text('18.6'), findsOneWidget);
-      expect(find.text(' / 50 GB'), findsOneWidget);
+      expect(find.text(' GB / 50 GB'), findsOneWidget);
 
       // Verify progress bar uses remaining traffic fraction (31.4 / 50.0 = 0.628)
       final progressBar = tester.widget<PlanSparklerProgressBar>(

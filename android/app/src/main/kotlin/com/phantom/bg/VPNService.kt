@@ -215,12 +215,8 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
     }
 
     private fun addIncludePackage(builder: Builder, packageName: String) {
-        if (packageName == this.packageName) {
-            Log.d("VpnService","Cannot include myself: $packageName")
-            return
-        }
         try {
-            Log.d("VpnService","Including $packageName")
+            Log.d("VpnService", "Including $packageName")
             builder.addAllowedApplication(packageName)
         } catch (_: NameNotFoundException) {
         }
@@ -336,13 +332,18 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
             }
 
             val includePackage = options.includePackage
-            if (includePackage.hasNext()) {
+            val excludePackage = options.excludePackage
+            val preferExclude = Settings.perAppProxyEnabled &&
+                Settings.getEffectivePerAppProxyMode() == Settings.PER_APP_PROXY_MODE_EXCLUDE
+            if (preferExclude) {
+                while (excludePackage.hasNext()) {
+                    addExcludePackage(builder, excludePackage.next())
+                }
+            } else if (includePackage.hasNext()) {
                 while (includePackage.hasNext()) {
                     addIncludePackage(builder, includePackage.next())
                 }
-            }
-            val excludePackage = options.excludePackage
-            if (excludePackage.hasNext()) {
+            } else if (excludePackage.hasNext()) {
                 while (excludePackage.hasNext()) {
                     addExcludePackage(builder, excludePackage.next())
                 }

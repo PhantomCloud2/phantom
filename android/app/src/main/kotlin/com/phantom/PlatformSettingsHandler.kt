@@ -9,45 +9,68 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
-import android.util.Base64
-import com.google.gson.Gson
-import com.google.gson.annotations.SerializedName
+import android.os.Handler
+import android.os.Looper
+import android.util.LruCache
 import com.phantom.Application.Companion.packageManager
+import com.phantom.bg.BoxService
+import com.phantom.constant.Status
+import com.phantom.utils.PerAppProxyScanner
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import io.flutter.plugin.common.StandardMethodCodec
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.ByteArrayOutputStream
 
 class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     PluginRegistry.ActivityResultListener {
     private var channel: MethodChannel? = null
+    private var scanProgressChannel: EventChannel? = null
+    @Volatile
+    private var scanProgressSink: EventChannel.EventSink? = null
     private var activity: Activity? = null
-    private lateinit var ignoreRequestResult: MethodChannel.Result
+    private var ignoreRequestResult: MethodChannel.Result? = null
+    private var scope: CoroutineScope? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val iconSemaphore = Semaphore(4)
+    private val iconCache = LruCache<String, ByteArray>(160)
 
     companion object {
         const val CHANNEL_NAME = "com.phantom.app/platform"
+        const val SCAN_PROGRESS_CHANNEL_NAME = "com.phantom.app/per_app_scan_progress"
         const val REQUEST_IGNORE_BATTERY_OPTIMIZATIONS = 44
-        val gson = Gson()
 
         enum class Trigger(val method: String) {
             IsIgnoringBatteryOptimizations("is_ignoring_battery_optimizations"),
             RequestIgnoreBatteryOptimizations("request_ignore_battery_optimizations"),
             GetInstalledPackages("get_installed_packages"),
             GetPackagesIcon("get_package_icon"),
+            GetPerAppProxyConfig("get_per_app_proxy_config"),
+            SetPerAppProxyConfig("set_per_app_proxy_config"),
+            ScanChinaApps("scan_china_apps"),
+            ReloadVpn("reload_vpn"),
         }
     }
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val taskQueue = flutterPluginBinding.binaryMessenger.makeBackgroundTaskQueue()
         channel = MethodChannel(
             flutterPluginBinding.binaryMessenger,
@@ -55,9 +78,30 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
             StandardMethodCodec.INSTANCE,
             taskQueue
         ).apply { setMethodCallHandler(this@PlatformSettingsHandler) }
+
+        scanProgressChannel = EventChannel(
+            flutterPluginBinding.binaryMessenger,
+            SCAN_PROGRESS_CHANNEL_NAME
+        ).apply {
+            setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    scanProgressSink = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    scanProgressSink = null
+                }
+            })
+        }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        scope?.cancel()
+        scope = null
+        iconCache.evictAll()
+        scanProgressSink = null
+        scanProgressChannel?.setStreamHandler(null)
+        scanProgressChannel = null
         channel?.setMethodCallHandler(null)
         channel = null
     }
@@ -82,17 +126,12 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if (requestCode == REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) {
-            ignoreRequestResult.success(resultCode == Activity.RESULT_OK)
+            ignoreRequestResult?.success(resultCode == Activity.RESULT_OK)
+            ignoreRequestResult = null
             return true
         }
         return false
     }
-
-    data class AppItem(
-        @SerializedName("package-name") val packageName: String,
-        @SerializedName("name") val name: String,
-        @SerializedName("is-system-app") val isSystemApp: Boolean
-    )
 
     @SuppressLint("BatteryLife")
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -101,58 +140,78 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
             Trigger.RequestIgnoreBatteryOptimizations.method -> handleRequestIgnoreBatteryOptimizations(result)
             Trigger.GetInstalledPackages.method -> handleGetInstalledPackages(result)
             Trigger.GetPackagesIcon.method -> handleGetPackagesIcon(call, result)
+            Trigger.GetPerAppProxyConfig.method -> handleGetPerAppProxyConfig(result)
+            Trigger.SetPerAppProxyConfig.method -> handleSetPerAppProxyConfig(call, result)
+            Trigger.ScanChinaApps.method -> handleScanChinaApps(call, result)
+            Trigger.ReloadVpn.method -> handleReloadVpn(result)
             else -> result.notImplemented()
         }
     }
 
     private fun handleIsIgnoringBatteryOptimizations(result: MethodChannel.Result) {
-        result.runCatching {
-            success(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    Application.powerManager.isIgnoringBatteryOptimizations(Application.application.packageName)
-                } else {
-                    true
-                }
-            )
-        }
+        val ignored = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Application.powerManager.isIgnoringBatteryOptimizations(Application.application.packageName)
+            } else {
+                true
+            }
+        }.getOrDefault(true)
+        mainHandler.post { result.success(ignored) }
     }
 
     private fun handleRequestIgnoreBatteryOptimizations(result: MethodChannel.Result) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            return result.success(true)
+            mainHandler.post { result.success(true) }
+            return
+        }
+        val act = activity
+        if (act == null) {
+            mainHandler.post { result.success(false) }
+            return
         }
         val intent = Intent(
             android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
             Uri.parse("package:${Application.application.packageName}")
         )
         ignoreRequestResult = result
-        activity?.startActivityForResult(intent, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+        mainHandler.post {
+            act.startActivityForResult(intent, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+        }
     }
 
     private fun handleGetInstalledPackages(result: MethodChannel.Result) {
-        GlobalScope.launch {
-            result.runCatching {
+        val coroutineScope = scope ?: run {
+            mainHandler.post { result.error("ENGINE_DETACHED", "PlatformSettingsHandler is detached", null) }
+            return
+        }
+        coroutineScope.launch {
+            runCatching {
                 val installedPackages = getInstalledPackages()
-                val list = mutableListOf<AppItem>()
-                installedPackages.forEach { packageInfo ->
-                    if (shouldIncludePackage(packageInfo)) {
-                        list.add(createAppItem(packageInfo))
-                    }
+                val selfPackage = Application.application.packageName
+                val candidates = installedPackages.mapNotNull { packageInfo ->
+                    val appInfo = packageInfo.applicationInfo ?: return@mapNotNull null
+                    if (packageInfo.packageName == selfPackage) return@mapNotNull null
+                    packageInfo to appInfo
                 }
-                list.sortBy { it.name }
-                success(gson.toJson(list))
+                val chunkSize = ((candidates.size + 7) / 8).coerceAtLeast(1)
+                coroutineScope {
+                    candidates.chunked(chunkSize).map { chunk ->
+                        async {
+                            chunk.map { (pkg, app) -> createAppWireRow(pkg, app) }
+                        }
+                    }.awaitAll().flatten()
+                }
+            }.onSuccess { rows ->
+                mainHandler.post { result.success(rows) }
+            }.onFailure { e ->
+                mainHandler.post { result.error("GET_PACKAGES_ERROR", e.message, null) }
             }
         }
     }
 
-    private suspend fun getInstalledPackages() = withContext(Dispatchers.IO) {
-        val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            PackageManager.GET_PERMISSIONS or PackageManager.MATCH_UNINSTALLED_PACKAGES
-        } else {
-            @Suppress("DEPRECATION")
-            PackageManager.GET_PERMISSIONS or PackageManager.GET_UNINSTALLED_PACKAGES
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    private fun getInstalledPackages(): List<PackageInfo> {
+        val flag = PackageManager.GET_PERMISSIONS
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(flag.toLong()))
         } else {
             @Suppress("DEPRECATION")
@@ -160,37 +219,168 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
         }
     }
 
-    private fun shouldIncludePackage(packageInfo: PackageInfo): Boolean {
-        return packageInfo.packageName != Application.application.packageName &&
-                (packageInfo.requestedPermissions?.contains(Manifest.permission.INTERNET) == true
-                        || packageInfo.packageName == "android")
-    }
-
-    private fun createAppItem(packageInfo: PackageInfo): AppItem {
-        return AppItem(
+    private fun createAppWireRow(packageInfo: PackageInfo, appInfo: ApplicationInfo): List<Any> {
+        val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+        val hasInternet = packageInfo.requestedPermissions?.contains(Manifest.permission.INTERNET) == true
+        val isDisabled = !appInfo.enabled
+        return listOf(
             packageInfo.packageName,
-            packageInfo.applicationInfo?.loadLabel(packageManager)?.toString() ?: packageInfo.packageName,
-            packageInfo.applicationInfo?.flags?.and(ApplicationInfo.FLAG_SYSTEM) == 1
+            appInfo.loadLabel(packageManager).toString(),
+            appInfo.uid,
+            isSystem,
+            !hasInternet,
+            isDisabled,
+            packageInfo.firstInstallTime,
+            packageInfo.lastUpdateTime,
         )
     }
 
     private fun handleGetPackagesIcon(call: MethodCall, result: MethodChannel.Result) {
-        result.runCatching {
-            val args = call.arguments as Map<*, *>
-            val packageName = args["packageName"] as String
-            val drawable = packageManager.getApplicationIcon(packageName)
-            val bitmap = Bitmap.createBitmap(
-                drawable.intrinsicWidth,
-                drawable.intrinsicHeight,
-                Bitmap.Config.ARGB_8888
-            )
-            val canvas = Canvas(bitmap)
-            drawable.setBounds(0, 0, canvas.width, canvas.height)
-            drawable.draw(canvas)
-            val byteArrayOutputStream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, byteArrayOutputStream)
-            val base64 = Base64.encodeToString(byteArrayOutputStream.toByteArray(), Base64.NO_WRAP)
-            success(base64)
+        val args = call.arguments as? Map<*, *>
+        val packageName = args?.get("packageName") as? String
+        if (packageName.isNullOrEmpty()) {
+            mainHandler.post { result.success(null) }
+            return
+        }
+        val targetSize = ((args["size"] as? Number)?.toInt() ?: 72).coerceIn(32, 192)
+        val cacheKey = "$packageName@$targetSize"
+        iconCache.get(cacheKey)?.let { cached ->
+            mainHandler.post { result.success(cached) }
+            return
+        }
+        val coroutineScope = scope ?: run {
+            mainHandler.post { result.success(null) }
+            return
+        }
+        coroutineScope.launch {
+            val bytes = iconSemaphore.withPermit {
+                iconCache.get(cacheKey)?.let { return@withPermit it }
+                runCatching {
+                    val drawable = packageManager.getApplicationIcon(packageName)
+
+                    var shouldRecycle = false
+                    val bitmap = if (drawable is BitmapDrawable && drawable.bitmap != null) {
+                        val src = drawable.bitmap
+                        if (src.width == targetSize && src.height == targetSize) {
+                            src
+                        } else {
+                            val scaled = Bitmap.createScaledBitmap(src, targetSize, targetSize, true)
+                            shouldRecycle = scaled !== src
+                            scaled
+                        }
+                    } else {
+                        shouldRecycle = true
+                        val out = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
+                        val canvas = Canvas(out)
+                        drawable.setBounds(0, 0, targetSize, targetSize)
+                        drawable.draw(canvas)
+                        out
+                    }
+                    try {
+                        val stream = ByteArrayOutputStream(2048)
+                        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            Bitmap.CompressFormat.WEBP_LOSSY
+                        } else {
+                            @Suppress("DEPRECATION")
+                            Bitmap.CompressFormat.WEBP
+                        }
+                        bitmap.compress(format, 85, stream)
+                        stream.toByteArray().also { encoded ->
+                            if (encoded.isNotEmpty()) {
+                                iconCache.put(cacheKey, encoded)
+                            }
+                        }
+                    } finally {
+                        if (shouldRecycle && !bitmap.isRecycled) {
+                            bitmap.recycle()
+                        }
+                    }
+                }.getOrNull()
+            }
+            mainHandler.post { result.success(bytes) }
+        }
+    }
+
+    private fun handleGetPerAppProxyConfig(result: MethodChannel.Result) {
+        val config = mapOf(
+            "enabled" to Settings.perAppProxyEnabled,
+            "mode" to Settings.perAppProxyMode,
+            "list" to Settings.perAppProxyList.toList(),
+            "managedMode" to Settings.perAppProxyManagedMode,
+            "managedList" to Settings.perAppProxyManagedList.toList(),
+            "managedOverrides" to Settings.perAppProxyManagedOverrides.toList(),
+        )
+        mainHandler.post { result.success(config) }
+    }
+
+    private fun handleSetPerAppProxyConfig(call: MethodCall, result: MethodChannel.Result) {
+        val coroutineScope = scope ?: run {
+            mainHandler.post { result.error("ENGINE_DETACHED", "PlatformSettingsHandler is detached", null) }
+            return
+        }
+        coroutineScope.launch {
+            runCatching {
+                val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+                Settings.savePerAppProxyConfig(
+                    enabled = args["enabled"] as? Boolean,
+                    mode = args["mode"] as? String,
+                    list = (args["list"] as? List<*>)?.mapNotNull { it as? String }?.toSet(),
+                    managedMode = args["managedMode"] as? Boolean,
+                    managedList = (args["managedList"] as? List<*>)?.mapNotNull { it as? String }?.toSet(),
+                    managedOverrides = (args["managedOverrides"] as? List<*>)?.mapNotNull { it as? String }?.toSet(),
+                )
+                true
+            }.onSuccess { ok ->
+                mainHandler.post { result.success(ok) }
+            }.onFailure { e ->
+                mainHandler.post { result.error("SET_PER_APP_CONFIG_ERROR", e.message, null) }
+            }
+        }
+    }
+
+    private fun handleScanChinaApps(call: MethodCall, result: MethodChannel.Result) {
+        val coroutineScope = scope ?: run {
+            mainHandler.post { result.error("ENGINE_DETACHED", "PlatformSettingsHandler is detached", null) }
+            return
+        }
+        coroutineScope.launch {
+            runCatching {
+                val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+                val targetPackages = (args["packages"] as? List<*>)
+                    ?.mapNotNull { it as? String }
+                    ?.toSet()
+                val saveToManaged = args["saveToManaged"] as? Boolean ?: false
+
+                val matched = PerAppProxyScanner.scanChinaApps(targetPackages) { current, total ->
+                    val payload = mapOf("current" to current, "total" to total)
+                    mainHandler.post { scanProgressSink?.success(payload) }
+                }
+
+                if (saveToManaged) {
+                    Settings.perAppProxyManagedList = matched
+                }
+                matched.sorted()
+            }.onSuccess { list ->
+                mainHandler.post { result.success(list) }
+            }.onFailure { e ->
+                mainHandler.post { result.error("SCAN_CHINA_APPS_ERROR", e.message, null) }
+            }
+        }
+    }
+
+    private fun handleReloadVpn(result: MethodChannel.Result) {
+        mainHandler.post {
+            val reloaded = runCatching {
+                if (MainActivity.isInstanceReady() &&
+                    MainActivity.instance.serviceStatus.value == Status.Started
+                ) {
+                    BoxService.reload()
+                    true
+                } else {
+                    false
+                }
+            }.getOrDefault(false)
+            result.success(reloaded)
         }
     }
 }

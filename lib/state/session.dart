@@ -27,6 +27,8 @@ class SessionController extends StateController<SessionState> {
   final ConfigurationController configuration;
   final AccountController account;
   final Future<void> Function() stopConnection;
+  final Future<void> Function(Map<String, dynamic> baseConfig)?
+  reloadConnectionConfig;
   final void Function() clearFeatureState;
   int _generation = 0;
   bool _authenticating = false;
@@ -40,6 +42,7 @@ class SessionController extends StateController<SessionState> {
     required this.configuration,
     required this.account,
     required this.stopConnection,
+    this.reloadConnectionConfig,
     required this.clearFeatureState,
   }) : super(const SessionState());
 
@@ -68,16 +71,21 @@ class SessionController extends StateController<SessionState> {
         account.isFlowUsedUp) {
       return;
     }
+    bool sessionActive() =>
+        !isDisposed &&
+        generation == _generation &&
+        preferences.read('token', '') == token;
+
     try {
       final result = await account.api.getSubConfigWithRaw(subUrl);
-      if (isDisposed ||
-          generation != _generation ||
-          preferences.read('token', '') != token) {
-        return;
-      }
-      await OfflineSubscriptionCache(preferences).save(result.raw, token);
+      if (!sessionActive()) return;
+      final cache = OfflineSubscriptionCache(preferences);
+      final changed = cache.read(token) != result.raw;
+      await cache.save(result.raw, token);
+      if (!changed || !sessionActive()) return;
+      await reloadConnectionConfig?.call(result.config);
     } catch (_) {
-      // 离线缓存刷新失败不阻塞正常联网进入首页
+      // 离线缓存刷新或内核热重载失败不阻塞正常联网进入首页
     }
   }
 

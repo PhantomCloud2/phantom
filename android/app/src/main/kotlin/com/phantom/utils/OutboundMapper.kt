@@ -1,17 +1,25 @@
 package com.phantom.utils
 
-import com.google.gson.annotations.SerializedName
 import io.nekohasekai.libbox.OutboundGroup
 import io.nekohasekai.libbox.OutboundGroupItem
-import androidx.annotation.Keep
+import org.json.JSONArray
+import org.json.JSONObject
 
-@Keep
 data class ParsedOutboundGroup(
-    @SerializedName("tag") val tag: String,
-    @SerializedName("type") val type: String,
-    @SerializedName("selected") val selected: String,
-    @SerializedName("items") val items: List<ParsedOutboundGroupItem>
+    val tag: String,
+    val type: String,
+    val selected: String,
+    val items: List<ParsedOutboundGroupItem>
 ) {
+    fun toJsonObject(): JSONObject = JSONObject().apply {
+        put("tag", tag)
+        put("type", type)
+        put("selected", selected)
+        put("items", JSONArray().apply {
+            items.forEach { put(it.toJsonObject()) }
+        })
+    }
+
     companion object {
         fun fromOutbound(group: OutboundGroup): ParsedOutboundGroup {
             val items = mutableListOf<ParsedOutboundGroupItem>()
@@ -21,14 +29,25 @@ data class ParsedOutboundGroup(
             }
             return ParsedOutboundGroup(group.tag, group.type, group.selected, items)
         }
+
+        fun toJsonArrayString(groups: List<OutboundGroup>): String {
+            val array = JSONArray()
+            groups.forEach { array.put(fromOutbound(it).toJsonObject()) }
+            return array.toString()
+        }
     }
 }
 
-@Keep
 data class ParsedOutboundGroupItem(
-    @SerializedName("tag") val tag: String,
-    @SerializedName("type") val type: String,
-    @SerializedName("url-test-delay") val urlTestDelay: Int
+    val tag: String,
+    val type: String,
+    val urlTestDelay: Int
 ) {
     constructor(item: OutboundGroupItem) : this(item.tag, item.type, item.urlTestDelay)
+
+    fun toJsonObject(): JSONObject = JSONObject().apply {
+        put("tag", tag)
+        put("type", type)
+        put("url-test-delay", urlTestDelay)
+    }
 }

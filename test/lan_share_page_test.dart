@@ -441,5 +441,150 @@ void main() {
         expect(widget.style?.color, expectedColor);
       }
     });
+
+    testWidgets('uses horizontal split layout at PC default width (660x630)',
+        (tester) async {
+      tester.view.physicalSize = const Size(660, 630);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final candidates = [
+        const LanCandidate(
+          ip: '192.168.1.88',
+          interfaceName: 'en0',
+          type: LanInterfaceType.wifi,
+          priority: 100,
+        ),
+        const LanCandidate(
+          ip: '172.20.10.1',
+          interfaceName: 'bridge100',
+          type: LanInterfaceType.hotspot,
+          priority: 60,
+        ),
+      ];
+
+      await tester.pumpWidget(buildSubject(
+        listenPort: 55667,
+        lanIp: '192.168.1.88',
+        candidates: candidates,
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Three features arranged horizontally
+      final feat1 =
+          tester.getRect(find.text(t.settings.connection.lanShare.featMultiDeviceTitle));
+      final feat2 =
+          tester.getRect(find.text(t.settings.connection.lanShare.featNoTunTitle));
+      final feat3 =
+          tester.getRect(find.text(t.settings.connection.lanShare.featCompatibleTitle));
+      expect(feat1.left, lessThan(feat2.left));
+      expect(feat2.left, lessThan(feat3.left));
+
+      // Connection panel on the left, usage steps on the right
+      final connRect =
+          tester.getRect(find.text(t.settings.connection.lanShare.connInfoTitle));
+      final stepsRect =
+          tester.getRect(find.text(t.settings.connection.lanShare.usageTitle));
+      expect(connRect.left, lessThan(stepsRect.left));
+
+      // Protocol switch works in compact PC split mode
+      await tester.tap(find.text('SOCKS5'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('socks5://'), findsWidgets);
+
+      // Resizing across the 640px breakpoint preserves selected protocol
+      tester.view.physicalSize = const Size(500, 900);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('socks5://'), findsWidgets);
+    });
+
+    testWidgets('falls back to vertical single-column layout on narrow screens (400x800)',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(buildSubject());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final featRect =
+          tester.getRect(find.text(t.settings.connection.lanShare.featMultiDeviceTitle));
+      final connRect =
+          tester.getRect(find.text(t.settings.connection.lanShare.connInfoTitle));
+      expect(featRect.top, lessThan(connRect.top));
+
+      // Usage steps sit further down the vertical ListView below the fold
+      await tester.scrollUntilVisible(
+        find.text(t.settings.connection.lanShare.usageTitle),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text(t.settings.connection.lanShare.usageTitle), findsOneWidget);
+    });
+
+    testWidgets('constrains max width to 1000 and shows inline back button on wide PC (1200x900)',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: ProviderScope(
+            overrides: [
+              preferencesProvider.overrideWithValue(_FakePreferences()),
+              brandConfigProvider.overrideWithValue(const _TestBrandConfig()),
+              settingsControllerProvider.overrideWith((ref) => SettingsController(
+                    _FakePreferences(),
+                    restart: () async {},
+                    tunSupported: true,
+                  )),
+              lanIpProvider.overrideWith((ref) async => '192.168.1.88'),
+              lanCandidatesProvider.overrideWith((ref) async => const []),
+            ],
+            child: MaterialApp(
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const LanSharePage()),
+                      );
+                    },
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
+      final scrollBox = tester.getRect(find.byType(SingleChildScrollView));
+      expect(scrollBox.width, lessThanOrEqualTo(1000));
+    });
   });
 }

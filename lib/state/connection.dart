@@ -64,6 +64,8 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   int _generation = 0;
   bool _nativeStarted = false;
   int? _activeMixedProxyPort;
+  Map<String, dynamic>? _activeBaseConfig;
+  bool _suppressTransientStop = false;
   Timer? _heartbeatTimer;
   CancelToken? _heartbeatCancelToken;
   String? _currentMachineId;
@@ -149,12 +151,16 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     await service.init();
     if (isDisposed) return;
     _statusSubscription = service.watchStatus().listen((value) {
-      if (status == const SingboxStatus.starting() &&
-          value is SingboxStopped &&
-          value.alert == null) {
-        return;
+      if (value is SingboxStopped && value.alert == null) {
+        if (status == const SingboxStatus.starting() ||
+            isRestarting ||
+            _suppressTransientStop) {
+          _suppressTransientStop = false;
+          return;
+        }
       }
       if (value is SingboxStarted) {
+        _suppressTransientStop = false;
         _nativeStarted = true;
         // 原生服务真正就绪后若仍未收到任何节点分组（例如 Android 首次连接时订阅早于
         // CommandServer 启动，导致原生侧 CommandClient 连接失败），重建订阅以重新拉取。
@@ -167,6 +173,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
       if (value is SingboxStopped) {
         _nativeStarted = false;
         _activeMixedProxyPort = null;
+        _activeBaseConfig = null;
         _stopGroupsSubscription();
         _cancelHeartbeat();
         if (!wasStopped && _stopping == null && _currentMachineId != null) {
@@ -322,6 +329,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         config = result.config;
       }
       if (_aborted(generation)) return;
+      _activeBaseConfig = config;
 
       final Map<String, dynamic>? nativeOptions;
       if (isDeviceLimitEnabled && _currentMachineId != null && !context.offline) {
@@ -426,6 +434,8 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
 
   Future<void> _stop(Future<void>? starting) async {
     _activeMixedProxyPort = null;
+    _activeBaseConfig = null;
+    _suppressTransientStop = false;
     try {
       _stopGroupsSubscription();
       _cancelHeartbeat();
@@ -474,15 +484,73 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     }
   }
 
-  Future<void> restartIfRunning() async {
+  Future<bool> _awaitRunningReady() async {
     final startingGeneration = _generation;
     final starting = _starting;
     if (starting != null) {
       await starting;
-      if (!_current(startingGeneration)) return;
+      if (!_current(startingGeneration)) return false;
       if (state.failure != null) throw state.failure!;
     }
-    if (isRestarting || status != const SingboxStatus.started()) return;
+    return !isRestarting && status == const SingboxStatus.started();
+  }
+
+  Map<String, dynamic>? _resolveBaseConfig() {
+    if (_activeBaseConfig != null) return _activeBaseConfig;
+    final token = preferences.read('token', '');
+    final raw = OfflineSubscriptionCache(preferences).read(token);
+    if (raw == null) return null;
+    final decoded = UserService.decryptSubConfig(raw);
+    if (decoded != null) {
+      _activeBaseConfig = decoded;
+    }
+    return decoded;
+  }
+
+  Future<void> reloadConfigIfRunning({Map<String, dynamic>? baseConfig}) async {
+    if (!await _awaitRunningReady()) return;
+    final targetBaseConfig = baseConfig ?? _resolveBaseConfig();
+    if (targetBaseConfig == null) {
+      return restartIfRunning();
+    }
+    final settings = ConnectionSettings.read(
+      preferences,
+      tunSupported: os != 'macos',
+    );
+    final patchedConfig = patchConnectionConfig(targetBaseConfig, settings, os);
+    _suppressTransientStop = _isDesktop;
+    _set(restarting: true);
+    try {
+      final result = await service
+          .restart(patchedConfig, BrandConfig.appName, false)
+          .run();
+      result.fold(
+        (error) {
+          _suppressTransientStop = false;
+          throw OperationException(
+            FailureKind.connectionFailed,
+            message: error,
+          );
+        },
+        (_) {},
+      );
+      _activeBaseConfig = targetBaseConfig;
+      _activeMixedProxyPort =
+          _isDesktop && settings.proxyMode != 'tun' ? settings.listenPort : null;
+      if (_isDesktop) {
+        _stopGroupsSubscription();
+        _startGroupsSubscription();
+      }
+    } catch (_) {
+      _suppressTransientStop = false;
+      rethrow;
+    } finally {
+      _set(restarting: false);
+    }
+  }
+
+  Future<void> restartIfRunning() async {
+    if (!await _awaitRunningReady()) return;
     _set(restarting: true);
     try {
       final stopping = stop();
@@ -547,6 +615,8 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   void dispose() {
     ++_generation;
     _activeMixedProxyPort = null;
+    _activeBaseConfig = null;
+    _suppressTransientStop = false;
     _cancelHeartbeat();
     _statusSubscription?.cancel();
     _stopGroupsSubscription();

@@ -9,7 +9,10 @@ import 'package:phantom/services/lan_ip_service.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/shared/pages/lan_share/lan_share_colors.dart';
 
-/// 局域网共享页面（严格对齐 局域网共享.html 视觉规范与交互）
+/// 局域网共享页面进入 PC 横向双栏的内容区最小宽度（对齐商店 kNanoStoreSplitBreakpoint = 640）。
+const double kLanShareSplitBreakpoint = 640;
+
+/// 局域网共享页面（严格对齐 局域网共享.html 视觉规范与交互，并支持 PC 端横向双栏布局）
 class LanSharePage extends ConsumerStatefulWidget {
   const LanSharePage({super.key});
 
@@ -19,6 +22,7 @@ class LanSharePage extends ConsumerStatefulWidget {
 
 class _LanSharePageState extends ConsumerState<LanSharePage> {
   final ValueNotifier<String?> _toastNotifier = ValueNotifier<String?>(null);
+  final ValueNotifier<String> _protocolNotifier = ValueNotifier<String>('http');
   Timer? _toastTimer;
 
   void _showToast(String message) {
@@ -33,14 +37,14 @@ class _LanSharePageState extends ConsumerState<LanSharePage> {
   void dispose() {
     _toastTimer?.cancel();
     _toastNotifier.dispose();
+    _protocolNotifier.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = LanShareColors.of(context);
-    final brand = ref.watch(brandConfigProvider);
-    final appName = brand.appName;
+    final appName = ref.watch(brandConfigProvider.select((b) => b.appName));
     final listenPort = ref.watch(
       settingsControllerProvider.select((s) => s.state.connection.listenPort),
     );
@@ -49,225 +53,569 @@ class _LanSharePageState extends ConsumerState<LanSharePage> {
     final isIpLoading = lanIpAsync.isLoading;
     final t = context.t;
 
-    return Scaffold(
-      backgroundColor: colors.bg,
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: Navigator.canPop(context)
-            ? IconButton(
-                icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.ink),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            : null,
-      ),
-      body: Stack(
-        children: [
-          // 1. 背景光晕层 (RepaintBoundary 隔绝重绘，零性能损耗)
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _LanShareBackgroundPainter(
-                  glow1: colors.glow1,
-                  glow2: colors.glow2,
-                  soft: colors.soft,
-                  bg: colors.bg,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktopSplit = constraints.maxWidth >= kLanShareSplitBreakpoint;
+        final isCompactSplit = constraints.maxWidth < 760;
+
+        return Scaffold(
+          backgroundColor: colors.bg,
+          extendBodyBehindAppBar: !isDesktopSplit,
+          appBar: isDesktopSplit
+              ? null
+              : AppBar(
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  leading: Navigator.canPop(context)
+                      ? IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: colors.ink,
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                        )
+                      : null,
+                ),
+          body: Stack(
+            children: [
+              // 1. 背景光晕层 (RepaintBoundary 隔绝重绘，零性能损耗)
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _LanShareBackgroundPainter(
+                      glow1: colors.glow1,
+                      glow2: colors.glow2,
+                      soft: colors.soft,
+                      bg: colors.bg,
+                    ),
+                  ),
                 ),
               ),
-            ),
+
+              // 2. 主体内容（PC 宽屏走横向双栏，窄屏保持单列竖排）
+              SafeArea(
+                child: isDesktopSplit
+                    ? _buildDesktopLayout(
+                        context: context,
+                        colors: colors,
+                        t: t,
+                        appName: appName,
+                        listenPort: listenPort,
+                        lanIp: lanIp,
+                        isIpLoading: isIpLoading,
+                        isCompactSplit: isCompactSplit,
+                      )
+                    : _buildMobileLayout(
+                        colors: colors,
+                        t: t,
+                        appName: appName,
+                        listenPort: listenPort,
+                        lanIp: lanIp,
+                        isIpLoading: isIpLoading,
+                      ),
+              ),
+
+              // 3. 浮动 Toast 气泡 (局部刷新，不触发上层页面重新 build)
+              _FloatingToast(
+                toastNotifier: _toastNotifier,
+                colors: colors,
+              ),
+            ],
           ),
+        );
+      },
+    );
+  }
 
-          // 2. 主体滚动内容
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 56),
+  List<_FeatureSpec> _featureSpecs(LanShareColors colors, Translations t) {
+    final lan = t.settings.connection.lanShare;
+    return [
+      _FeatureSpec(
+        iconBg: colors.soft,
+        iconColor: colors.brand,
+        icon: Icons.devices_rounded,
+        title: lan.featMultiDeviceTitle,
+        subtitle: lan.featMultiDeviceDesc,
+      ),
+      _FeatureSpec(
+        iconBg: colors.indigoT,
+        iconColor: colors.indigo,
+        icon: Icons.public_rounded,
+        title: lan.featNoTunTitle,
+        subtitle: lan.featNoTunDesc,
+      ),
+      _FeatureSpec(
+        iconBg: colors.violetT,
+        iconColor: colors.brand,
+        icon: Icons.check_rounded,
+        title: lan.featCompatibleTitle,
+        subtitle: lan.featCompatibleDesc,
+      ),
+    ];
+  }
+
+  Widget _buildMobileLayout({
+    required LanShareColors colors,
+    required Translations t,
+    required String appName,
+    required int listenPort,
+    required String lanIp,
+    required bool isIpLoading,
+  }) {
+    final features = _featureSpecs(colors, t);
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 56),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _StatusPulseBadge(
+                colors: colors,
+                label: t.settings.connection.lanShare.defaultEnabled,
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            _PageTitleText(
+              colors: colors,
+              title: t.settings.connection.lanShare.title,
+              fontSize: 28,
+            ),
+            const SizedBox(height: 12),
+
+            Text(
+              t.settings.connection.lanShare.lead(appName: appName),
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.65,
+                color: colors.sub,
+              ),
+            ),
+            const SizedBox(height: 22),
+
+            for (int i = 0; i < features.length; i++) ...[
+              if (i > 0) const SizedBox(height: 12),
+              _FeatureItem(
+                colors: colors,
+                spec: features[i],
+              ),
+            ],
+            const SizedBox(height: 26),
+
+            _ConnectionPanel(
+              colors: colors,
+              listenPort: listenPort,
+              lanIp: lanIp,
+              isIpLoading: isIpLoading,
+              protocolNotifier: _protocolNotifier,
+              onCopyDone: _showToast,
+            ),
+            const SizedBox(height: 32),
+
+            _SectionHeader(
+              colors: colors,
+              title: t.settings.connection.lanShare.applicableApps,
+              subtitle: t.settings.connection.lanShare.applicableAppsSubtitle,
+            ),
+            const SizedBox(height: 14),
+            _AppChips(colors: colors),
+            const SizedBox(height: 32),
+
+            _SectionHeader(
+              colors: colors,
+              title: t.settings.connection.lanShare.usageTitle,
+              subtitle: t.settings.connection.lanShare.usageSubtitle,
+            ),
+            const SizedBox(height: 14),
+            _UsageSteps(
+              colors: colors,
+              lanIp: lanIp,
+              isIpLoading: isIpLoading,
+              listenPort: listenPort,
+              appName: appName,
+            ),
+            const SizedBox(height: 16),
+
+            _NoteBanner(
+              colors: colors,
+              text: t.settings.connection.lanShare.note,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopLayout({
+    required BuildContext context,
+    required LanShareColors colors,
+    required Translations t,
+    required String appName,
+    required int listenPort,
+    required String lanIp,
+    required bool isIpLoading,
+    required bool isCompactSplit,
+  }) {
+    final features = _featureSpecs(colors, t);
+    final canPop = Navigator.canPop(context);
+    final horizontalPad = isCompactSplit ? 18.0 : 28.0;
+    final colGap = isCompactSplit ? 16.0 : 24.0;
+    final featureGap = isCompactSplit ? 10.0 : 14.0;
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1000),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            horizontalPad,
+            isCompactSplit ? 14 : 20,
+            horizontalPad,
+            32,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 顶部紧凑 Hero 区（返回按钮内联至标题行，提升默认 PC 窗口首屏利用率）
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (canPop) ...[
+                        _DesktopBackButton(
+                          colors: colors,
+                          onTap: () => Navigator.of(context).pop(),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Flexible(
+                        child: _PageTitleText(
+                          colors: colors,
+                          title: t.settings.connection.lanShare.title,
+                          fontSize: isCompactSplit ? 23 : 25,
+                        ),
+                      ),
+                    ],
+                  ),
+                  _StatusPulseBadge(
+                    colors: colors,
+                    label: t.settings.connection.lanShare.defaultEnabled,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                t.settings.connection.lanShare.lead(appName: appName),
+                style: TextStyle(
+                  fontSize: isCompactSplit ? 13.5 : 14.5,
+                  height: 1.55,
+                  color: colors.sub,
+                ),
+              ),
+              SizedBox(height: isCompactSplit ? 14 : 18),
+
+              // 三大特性横向卡片条
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 状态徽标
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(5, 5, 13, 5),
-                        decoration: BoxDecoration(
-                          color: colors.surface,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: colors.line),
-                          boxShadow: colors.badgeShadow,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _StatusPulseDot(color: colors.brand),
-                            const SizedBox(width: 3),
-                            Text(
-                              t.settings.connection.lanShare.defaultEnabled,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: colors.brand,
-                              ),
-                            ),
-                          ],
+                    for (int i = 0; i < features.length; i++) ...[
+                      if (i > 0) SizedBox(width: featureGap),
+                      Expanded(
+                        child: _FeatureCard(
+                          colors: colors,
+                          spec: features[i],
+                          compact: isCompactSplit,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // 标题 (渐变文本)
-                    ShaderMask(
-                      blendMode: BlendMode.srcIn,
-                      shaderCallback: (bounds) => LinearGradient(
-                        colors: [colors.ink, colors.brand],
-                        stops: const [0.4, 1.0],
-                      ).createShader(bounds),
-                      child: Text(
-                        t.settings.connection.lanShare.title,
-                        style: const TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // 导语
-                    Text(
-                      t.settings.connection.lanShare.lead(appName: appName),
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.65,
-                        color: colors.sub,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // 三大特性亮点列表
-                    _FeatureItem(
-                      colors: colors,
-                      iconBg: colors.soft,
-                      iconColor: colors.brand,
-                      icon: Icons.devices_rounded,
-                      title: t.settings.connection.lanShare.featMultiDeviceTitle,
-                      subtitle:
-                          t.settings.connection.lanShare.featMultiDeviceDesc,
-                    ),
-                    const SizedBox(height: 12),
-                    _FeatureItem(
-                      colors: colors,
-                      iconBg: colors.indigoT,
-                      iconColor: colors.indigo,
-                      icon: Icons.public_rounded,
-                      title: t.settings.connection.lanShare.featNoTunTitle,
-                      subtitle: t.settings.connection.lanShare.featNoTunDesc,
-                    ),
-                    const SizedBox(height: 12),
-                    _FeatureItem(
-                      colors: colors,
-                      iconBg: colors.violetT,
-                      iconColor: colors.brand,
-                      icon: Icons.check_rounded,
-                      title: t.settings.connection.lanShare.featCompatibleTitle,
-                      subtitle:
-                          t.settings.connection.lanShare.featCompatibleDesc,
-                    ),
-                    const SizedBox(height: 26),
-
-                    // 连接信息面板 (局部管理 protocol 状态，切换时不重构整页)
-                    _ConnectionPanel(
-                      colors: colors,
-                      listenPort: listenPort,
-                      lanIp: lanIp,
-                      isIpLoading: isIpLoading,
-                      onCopyDone: _showToast,
-                    ),
-                    const SizedBox(height: 32),
-
-                    // 适用的客户端
-                    _SectionHeader(
-                      colors: colors,
-                      title: t.settings.connection.lanShare.applicableApps,
-                      subtitle: t
-                          .settings.connection.lanShare.applicableAppsSubtitle,
-                    ),
-                    const SizedBox(height: 14),
-                    _AppChips(colors: colors),
-                    const SizedBox(height: 32),
-
-                    // 使用方法
-                    _SectionHeader(
-                      colors: colors,
-                      title: t.settings.connection.lanShare.usageTitle,
-                      subtitle: t.settings.connection.lanShare.usageSubtitle,
-                    ),
-                    const SizedBox(height: 14),
-                    _UsageSteps(
-                      colors: colors,
-                      lanIp: lanIp,
-                      isIpLoading: isIpLoading,
-                      listenPort: listenPort,
-                      appName: appName,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // 底部注意事项
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: colors.soft,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 22,
-                            height: 22,
-                            margin: const EdgeInsets.only(top: 1),
-                            decoration: BoxDecoration(
-                              color: colors.brand,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              '!',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              t.settings.connection.lanShare.note,
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                height: 1.5,
-                                color: colors.sub,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ),
+              SizedBox(height: isCompactSplit ? 16 : 20),
+
+              // 下方左右双栏：左连接面板 + 适用客户端，右使用步骤 + 注意事项
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 11,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ConnectionPanel(
+                          colors: colors,
+                          listenPort: listenPort,
+                          lanIp: lanIp,
+                          isIpLoading: isIpLoading,
+                          protocolNotifier: _protocolNotifier,
+                          onCopyDone: _showToast,
+                          compact: isCompactSplit,
+                        ),
+                        SizedBox(height: isCompactSplit ? 14 : 18),
+                        Container(
+                          padding: EdgeInsets.all(isCompactSplit ? 14 : 18),
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: colors.line),
+                            boxShadow: colors.cardShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _SectionHeader(
+                                colors: colors,
+                                title: t.settings.connection.lanShare.applicableApps,
+                                subtitle: t.settings.connection.lanShare
+                                    .applicableAppsSubtitle,
+                                compact: true,
+                              ),
+                              const SizedBox(height: 12),
+                              _AppChips(
+                                colors: colors,
+                                compact: isCompactSplit,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: colGap),
+                  Expanded(
+                    flex: 10,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _SectionHeader(
+                          colors: colors,
+                          title: t.settings.connection.lanShare.usageTitle,
+                          subtitle: t.settings.connection.lanShare.usageSubtitle,
+                          compact: isCompactSplit,
+                        ),
+                        const SizedBox(height: 12),
+                        _UsageSteps(
+                          colors: colors,
+                          lanIp: lanIp,
+                          isIpLoading: isIpLoading,
+                          listenPort: listenPort,
+                          appName: appName,
+                          compact: isCompactSplit,
+                        ),
+                        SizedBox(height: isCompactSplit ? 12 : 14),
+                        _NoteBanner(
+                          colors: colors,
+                          text: t.settings.connection.lanShare.note,
+                          compact: isCompactSplit,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureSpec {
+  final Color iconBg;
+  final Color iconColor;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _FeatureSpec({
+    required this.iconBg,
+    required this.iconColor,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+}
+
+class _TapTarget extends StatelessWidget {
+  final VoidCallback onTap;
+  final Widget child;
+
+  const _TapTarget({
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: child,
+      ),
+    );
+  }
+}
+
+class _DesktopBackButton extends StatelessWidget {
+  final LanShareColors colors;
+  final VoidCallback onTap;
+
+  const _DesktopBackButton({
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _TapTarget(
+      onTap: onTap,
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: colors.surface,
+          shape: BoxShape.circle,
+          border: Border.all(color: colors.line),
+          boxShadow: colors.badgeShadow,
+        ),
+        alignment: Alignment.center,
+        child: Icon(
+          Icons.arrow_back_ios_new_rounded,
+          color: colors.ink,
+          size: 15,
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusPulseBadge extends StatelessWidget {
+  final LanShareColors colors;
+  final String label;
+
+  const _StatusPulseBadge({
+    required this.colors,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(5, 5, 13, 5),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: colors.line),
+        boxShadow: colors.badgeShadow,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _StatusPulseDot(color: colors.brand),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: colors.brand,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
 
-          // 3. 浮动 Toast 气泡 (局部刷新，不触发上层页面重新 build)
-          _FloatingToast(
-            toastNotifier: _toastNotifier,
-            colors: colors,
+class _PageTitleText extends StatelessWidget {
+  final LanShareColors colors;
+  final String title;
+  final double fontSize;
+
+  const _PageTitleText({
+    required this.colors,
+    required this.title,
+    required this.fontSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      title,
+      style: TextStyle(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        height: 1.25,
+        color: colors.ink,
+      ),
+    );
+  }
+}
+
+class _NoteBanner extends StatelessWidget {
+  final LanShareColors colors;
+  final String text;
+  final bool compact;
+
+  const _NoteBanner({
+    required this.colors,
+    required this.text,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(compact ? 12 : 14),
+      decoration: BoxDecoration(
+        color: colors.soft,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            margin: const EdgeInsets.only(top: 1),
+            decoration: BoxDecoration(
+              color: colors.brand,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: const Text(
+              '!',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: compact ? 12.5 : 13.5,
+                height: 1.5,
+                color: colors.sub,
+              ),
+            ),
           ),
         ],
       ),
@@ -463,44 +811,42 @@ class _StatusPulseDotPainter extends CustomPainter {
 
 class _FeatureItem extends StatelessWidget {
   final LanShareColors colors;
-  final Color iconBg;
-  final Color iconColor;
-  final IconData icon;
-  final String title;
-  final String subtitle;
+  final _FeatureSpec spec;
+  final bool compact;
 
   const _FeatureItem({
     required this.colors,
-    required this.iconBg,
-    required this.iconColor,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
+    required this.spec,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final iconSize = compact ? 30.0 : 36.0;
     return Row(
+      crossAxisAlignment:
+          compact ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         Container(
-          width: 36,
-          height: 36,
+          width: iconSize,
+          height: iconSize,
           decoration: BoxDecoration(
-            color: iconBg,
-            borderRadius: BorderRadius.circular(12),
+            color: spec.iconBg,
+            borderRadius: BorderRadius.circular(compact ? 10 : 12),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, color: iconColor, size: 18),
+          child: Icon(spec.icon, color: spec.iconColor, size: compact ? 16 : 18),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: compact ? 9 : 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                title,
+                spec.title,
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: compact ? 13 : 14.5,
                   fontWeight: FontWeight.w700,
                   height: 1.3,
                   color: colors.ink,
@@ -508,9 +854,10 @@ class _FeatureItem extends StatelessWidget {
               ),
               const SizedBox(height: 1),
               Text(
-                subtitle,
+                spec.subtitle,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: compact ? 11.5 : 13,
+                  height: 1.35,
                   color: colors.sub,
                 ),
               ),
@@ -522,15 +869,47 @@ class _FeatureItem extends StatelessWidget {
   }
 }
 
+class _FeatureCard extends StatelessWidget {
+  final LanShareColors colors;
+  final _FeatureSpec spec;
+  final bool compact;
+
+  const _FeatureCard({
+    required this.colors,
+    required this.spec,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(compact ? 10 : 14),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(compact ? 16 : 18),
+        border: Border.all(color: colors.line),
+        boxShadow: colors.cardShadow,
+      ),
+      child: _FeatureItem(
+        colors: colors,
+        spec: spec,
+        compact: true,
+      ),
+    );
+  }
+}
+
 class _SectionHeader extends StatelessWidget {
   final LanShareColors colors;
   final String title;
   final String subtitle;
+  final bool compact;
 
   const _SectionHeader({
     required this.colors,
     required this.title,
     required this.subtitle,
+    this.compact = false,
   });
 
   @override
@@ -542,7 +921,7 @@ class _SectionHeader extends StatelessWidget {
           children: [
             Container(
               width: 4,
-              height: 16,
+              height: compact ? 14 : 16,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(2),
                 gradient: LinearGradient(
@@ -553,21 +932,23 @@ class _SectionHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: colors.ink,
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: compact ? 16 : 18,
+                  fontWeight: FontWeight.w700,
+                  color: colors.ink,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Text(
           subtitle,
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: compact ? 12.5 : 13.5,
             color: colors.sub,
           ),
         ),
@@ -576,35 +957,32 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// 连接信息面板（协议切换仅在面板内部刷新，不触发整个 ListView 重构）
-class _ConnectionPanel extends ConsumerStatefulWidget {
+/// 连接信息面板（协议切换仅在面板内部刷新，不触发整个 ListView 重构，同时跨断点切换时保持已选协议）
+class _ConnectionPanel extends ConsumerWidget {
   final LanShareColors colors;
   final int listenPort;
   final String lanIp;
   final bool isIpLoading;
+  final ValueNotifier<String> protocolNotifier;
   final void Function(String message) onCopyDone;
+  final bool compact;
 
   const _ConnectionPanel({
     required this.colors,
     required this.listenPort,
     required this.lanIp,
     required this.isIpLoading,
+    required this.protocolNotifier,
     required this.onCopyDone,
+    this.compact = false,
   });
 
-  @override
-  ConsumerState<_ConnectionPanel> createState() => _ConnectionPanelState();
-}
-
-class _ConnectionPanelState extends ConsumerState<_ConnectionPanel> {
-  String _protocol = 'http';
-
-  void _handleRefresh() {
+  void _handleRefresh(BuildContext context, WidgetRef ref) {
     ref.read(selectedLanIpProvider.notifier).select(null);
     ref.invalidate(lanStateProvider);
     ref.invalidate(lanCandidatesProvider);
     ref.invalidate(lanIpProvider);
-    widget.onCopyDone(context.t.settings.connection.lanShare.ipRefreshed);
+    onCopyDone(context.t.settings.connection.lanShare.ipRefreshed);
   }
 
   String _getInterfaceLabel(LanInterfaceType type, Translations t) {
@@ -621,11 +999,8 @@ class _ConnectionPanelState extends ConsumerState<_ConnectionPanel> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final colors = widget.colors;
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
-    final localUrl = '$_protocol://127.0.0.1:${widget.listenPort}';
-    final lanUrl = '$_protocol://${widget.lanIp}:${widget.listenPort}';
     final candidates =
         ref.watch(lanCandidatesProvider).asData?.value ?? const [];
 
@@ -638,160 +1013,166 @@ class _ConnectionPanelState extends ConsumerState<_ConnectionPanel> {
           runSpacing: 6,
           children: [
             for (final cand in candidates)
-              GestureDetector(
+              _TapTarget(
                 onTap: () {
                   ref.read(selectedLanIpProvider.notifier).select(cand.ip);
                 },
-                behavior: HitTestBehavior.opaque,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: cand.ip == widget.lanIp
-                        ? colors.brand.withValues(alpha: 0.12)
-                        : colors.soft,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: cand.ip == widget.lanIp
-                          ? colors.brand
-                          : colors.line,
-                      width: cand.ip == widget.lanIp ? 1.2 : 1.0,
+                    duration: const Duration(milliseconds: 160),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: cand.ip == lanIp
+                          ? colors.brand.withValues(alpha: 0.12)
+                          : colors.soft,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: cand.ip == lanIp ? colors.brand : colors.line,
+                        width: cand.ip == lanIp ? 1.2 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          cand.type == LanInterfaceType.wifi
+                              ? Icons.wifi_rounded
+                              : cand.type == LanInterfaceType.hotspot
+                                  ? Icons.wifi_tethering_rounded
+                                  : cand.type == LanInterfaceType.ethernet
+                                      ? Icons.settings_ethernet_rounded
+                                      : Icons.lan_rounded,
+                          size: 13,
+                          color: cand.ip == lanIp ? colors.brand : colors.sub,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${_getInterfaceLabel(cand.type, t)} (${cand.interfaceName})',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: cand.ip == lanIp
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: cand.ip == lanIp ? colors.brand : colors.sub,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        cand.type == LanInterfaceType.wifi
-                            ? Icons.wifi_rounded
-                            : cand.type == LanInterfaceType.hotspot
-                                ? Icons.wifi_tethering_rounded
-                                : cand.type == LanInterfaceType.ethernet
-                                    ? Icons.settings_ethernet_rounded
-                                    : Icons.lan_rounded,
-                        size: 13,
-                        color: cand.ip == widget.lanIp
-                            ? colors.brand
-                            : colors.sub,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${_getInterfaceLabel(cand.type, t)} (${cand.interfaceName})',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: cand.ip == widget.lanIp
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: cand.ip == widget.lanIp
-                              ? colors.brand
-                              : colors.sub,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
           ],
         ),
       );
     }
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(14, 16, 14, 12)
+          : const EdgeInsets.fromLTRB(16, 20, 16, 12),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: colors.line),
         boxShadow: colors.cardShadow,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: ValueListenableBuilder<String>(
+        valueListenable: protocolNotifier,
+        builder: (context, protocol, _) {
+          final localUrl = '$protocol://127.0.0.1:$listenPort';
+          final lanUrl = '$protocol://$lanIp:$listenPort';
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.settings.connection.lanShare.connInfoTitle,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: colors.ink,
-                      ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.settings.connection.lanShare.connInfoTitle,
+                          style: TextStyle(
+                            fontSize: compact ? 16.5 : 18,
+                            fontWeight: FontWeight.w700,
+                            color: colors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          t.settings.connection.lanShare.connInfoSubtitle,
+                          style: TextStyle(
+                            fontSize: compact ? 11.5 : 12.5,
+                            color: colors.sub,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      t.settings.connection.lanShare.connInfoSubtitle,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: colors.sub,
-                      ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: colors.line),
                     ),
-                  ],
-                ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildSegmentButton(
+                          label: 'HTTP',
+                          isSelected: protocol == 'http',
+                          onTap: () => protocolNotifier.value = 'http',
+                        ),
+                        _buildSegmentButton(
+                          label: 'SOCKS5',
+                          isSelected: protocol == 'socks5',
+                          onTap: () => protocolNotifier.value = 'socks5',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: colors.line),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildSegmentButton(
-                      label: 'HTTP',
-                      isSelected: _protocol == 'http',
-                      onTap: () => setState(() => _protocol = 'http'),
-                    ),
-                    _buildSegmentButton(
-                      label: 'SOCKS5',
-                      isSelected: _protocol == 'socks5',
-                      onTap: () => setState(() => _protocol = 'socks5'),
-                    ),
-                  ],
-                ),
+              SizedBox(height: compact ? 12 : 14),
+
+              // 本机使用
+              _AddressRow(
+                colors: colors,
+                icon: Icons.computer_rounded,
+                iconGradientColors: [colors.brand, colors.brand2],
+                tag: t.settings.connection.lanShare.localUse,
+                protocol: protocol,
+                host: '127.0.0.1',
+                port: listenPort,
+                fullUrl: localUrl,
+                onCopyDone: onCopyDone,
+                compact: compact,
+              ),
+              const SizedBox(height: 10),
+
+              // 局域网其他设备使用
+              _AddressRow(
+                colors: colors,
+                icon: Icons.wifi_rounded,
+                iconGradientColors: [colors.indigo, colors.brand2],
+                tag: t.settings.connection.lanShare.lanUse,
+                protocol: protocol,
+                host: isIpLoading
+                    ? t.settings.connection.lanShare.fetchingIp
+                    : lanIp,
+                port: listenPort,
+                fullUrl: lanUrl,
+                isHostLoading: isIpLoading,
+                onCopyDone: onCopyDone,
+                onRefresh: () => _handleRefresh(context, ref),
+                bottomWidget: lanBottomWidget,
+                compact: compact,
               ),
             ],
-          ),
-          const SizedBox(height: 14),
-
-          // 本机使用
-          _AddressRow(
-            colors: colors,
-            icon: Icons.computer_rounded,
-            iconGradientColors: [colors.brand, colors.brand2],
-            tag: t.settings.connection.lanShare.localUse,
-            protocol: _protocol,
-            host: '127.0.0.1',
-            port: widget.listenPort,
-            fullUrl: localUrl,
-            onCopyDone: widget.onCopyDone,
-          ),
-          const SizedBox(height: 10),
-
-          // 局域网其他设备使用
-          _AddressRow(
-            colors: colors,
-            icon: Icons.wifi_rounded,
-            iconGradientColors: [colors.indigo, colors.brand2],
-            tag: t.settings.connection.lanShare.lanUse,
-            protocol: _protocol,
-            host: widget.isIpLoading
-                ? t.settings.connection.lanShare.fetchingIp
-                : widget.lanIp,
-            port: widget.listenPort,
-            fullUrl: lanUrl,
-            isHostLoading: widget.isIpLoading,
-            onCopyDone: widget.onCopyDone,
-            onRefresh: _handleRefresh,
-            bottomWidget: lanBottomWidget,
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -801,13 +1182,14 @@ class _ConnectionPanelState extends ConsumerState<_ConnectionPanel> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    final colors = widget.colors;
-    return GestureDetector(
+    return _TapTarget(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 14,
+          vertical: compact ? 5 : 6,
+        ),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
           gradient: isSelected
@@ -830,7 +1212,7 @@ class _ConnectionPanelState extends ConsumerState<_ConnectionPanel> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: compact ? 12 : 13,
             fontWeight: FontWeight.w600,
             color: isSelected ? Colors.white : colors.sub,
           ),
@@ -842,132 +1224,119 @@ class _ConnectionPanelState extends ConsumerState<_ConnectionPanel> {
 
 class _AppChips extends StatelessWidget {
   final LanShareColors colors;
+  final bool compact;
 
-  const _AppChips({required this.colors});
+  const _AppChips({
+    required this.colors,
+    this.compact = false,
+  });
+
+  static const _apps = [
+    (
+      name: 'Telegram',
+      initial: 'T',
+      gradient: [Color(0xFF86A2FF), Color(0xFF4F6DF5)],
+      tint: Color(0xFF4F6DF5),
+    ),
+    (
+      name: 'Codex',
+      initial: 'C',
+      gradient: [Color(0xFFA384FF), Color(0xFF6D4FF0)],
+      tint: Color(0xFF6D4FF0),
+    ),
+    (
+      name: 'ChatGPT',
+      initial: 'G',
+      gradient: [Color(0xFF7A64F2), Color(0xFF3F2FB8)],
+      tint: Color(0xFF4A38C4),
+    ),
+    (
+      name: 'Antigravity',
+      initial: 'A',
+      gradient: [Color(0xFF2DD4BF), Color(0xFF0D9488)],
+      tint: Color(0xFF0D9488),
+    ),
+    (
+      name: 'Claude Code',
+      initial: 'C',
+      gradient: [Color(0xFFF39878), Color(0xFFD9643B)],
+      tint: Color(0xFFD9643B),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final apps = [
-      (
-        'Telegram',
-        'T',
-        const [Color(0xFF86A2FF), Color(0xFF4F6DF5)],
-        Color.alphaBlend(
-          const Color(0xFF4F6DF5).withValues(alpha: 0.07),
-          colors.surface,
-        ),
-        Color.alphaBlend(
-          const Color(0xFF4F6DF5).withValues(alpha: 0.24),
-          colors.line,
-        ),
-      ),
-      (
-        'Codex',
-        'C',
-        const [Color(0xFFA384FF), Color(0xFF6D4FF0)],
-        Color.alphaBlend(
-          const Color(0xFF6D4FF0).withValues(alpha: 0.07),
-          colors.surface,
-        ),
-        Color.alphaBlend(
-          const Color(0xFF6D4FF0).withValues(alpha: 0.24),
-          colors.line,
-        ),
-      ),
-      (
-        'ChatGPT',
-        'G',
-        const [Color(0xFF7A64F2), Color(0xFF3F2FB8)],
-        Color.alphaBlend(
-          const Color(0xFF4A38C4).withValues(alpha: 0.07),
-          colors.surface,
-        ),
-        Color.alphaBlend(
-          const Color(0xFF4A38C4).withValues(alpha: 0.24),
-          colors.line,
-        ),
-      ),
-      (
-        'Antigravity',
-        'A',
-        const [Color(0xFF2DD4BF), Color(0xFF0D9488)],
-        Color.alphaBlend(
-          const Color(0xFF0D9488).withValues(alpha: 0.07),
-          colors.surface,
-        ),
-        Color.alphaBlend(
-          const Color(0xFF0D9488).withValues(alpha: 0.24),
-          colors.line,
-        ),
-      ),
-      (
-        'Claude Code',
-        'C',
-        const [Color(0xFFF39878), Color(0xFFD9643B)],
-        Color.alphaBlend(
-          const Color(0xFFD9643B).withValues(alpha: 0.07),
-          colors.surface,
-        ),
-        Color.alphaBlend(
-          const Color(0xFFD9643B).withValues(alpha: 0.24),
-          colors.line,
-        ),
-      ),
-    ];
+    final chipPadding = compact
+        ? const EdgeInsets.fromLTRB(7, 6, 11, 6)
+        : const EdgeInsets.fromLTRB(8, 8, 14, 8);
+    final badgeSize = compact ? 24.0 : 28.0;
+    final fontSize = compact ? 12.5 : 14.0;
 
     return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+      spacing: compact ? 8 : 10,
+      runSpacing: compact ? 8 : 10,
       children: [
-        for (final app in apps)
+        for (final app in _apps)
           Container(
-            padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
+            padding: chipPadding,
             decoration: BoxDecoration(
-              color: app.$4,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: app.$5),
+              color: Color.alphaBlend(
+                app.tint.withValues(alpha: 0.07),
+                colors.surface,
+              ),
+              borderRadius: BorderRadius.circular(compact ? 12 : 14),
+              border: Border.all(
+                color: Color.alphaBlend(
+                  app.tint.withValues(alpha: 0.24),
+                  colors.line,
+                ),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 28,
-                  height: 28,
+                  width: badgeSize,
+                  height: badgeSize,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: app.$3,
+                      colors: app.gradient,
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(compact ? 7 : 9),
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    app.$2,
-                    style: const TextStyle(
+                    app.initial,
+                    style: TextStyle(
                       color: Colors.white,
-                      fontSize: 13,
+                      fontSize: compact ? 11.5 : 13,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(width: 9),
-                Text(
-                  app.$1,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: colors.ink,
+                SizedBox(width: compact ? 7 : 9),
+                Flexible(
+                  child: Text(
+                    app.name,
+                    style: TextStyle(
+                      fontSize: fontSize,
+                      fontWeight: FontWeight.w600,
+                      color: colors.ink,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         Container(
-          padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
+          padding: compact
+              ? const EdgeInsets.fromLTRB(8, 6, 11, 6)
+              : const EdgeInsets.fromLTRB(10, 8, 14, 8),
           decoration: BoxDecoration(
             color: colors.soft,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(compact ? 12 : 14),
             border: Border.all(
               color: colors.brand.withValues(alpha: 0.4),
             ),
@@ -975,14 +1344,16 @@ class _AppChips extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add_rounded, color: colors.brand, size: 20),
-              const SizedBox(width: 6),
-              Text(
-                context.t.settings.connection.lanShare.moreApps,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: colors.brand,
+              Icon(Icons.add_rounded, color: colors.brand, size: compact ? 17 : 20),
+              SizedBox(width: compact ? 4 : 6),
+              Flexible(
+                child: Text(
+                  context.t.settings.connection.lanShare.moreApps,
+                  style: TextStyle(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w600,
+                    color: colors.brand,
+                  ),
                 ),
               ),
             ],
@@ -999,6 +1370,7 @@ class _UsageSteps extends StatelessWidget {
   final bool isIpLoading;
   final int listenPort;
   final String appName;
+  final bool compact;
 
   const _UsageSteps({
     required this.colors,
@@ -1006,11 +1378,13 @@ class _UsageSteps extends StatelessWidget {
     required this.isIpLoading,
     required this.listenPort,
     required this.appName,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
+    final stepGap = compact ? 10.0 : 12.0;
 
     return Column(
       children: [
@@ -1021,8 +1395,9 @@ class _UsageSteps extends StatelessWidget {
           numberGradient: const [Color(0xFFB6A2FF), Color(0xFF8F73F8)],
           title: t.settings.connection.lanShare.step1Title,
           desc: t.settings.connection.lanShare.step1Desc,
+          compact: compact,
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: stepGap),
 
         // 步骤 2 (带动态参数标签)
         _StepCard(
@@ -1031,8 +1406,9 @@ class _UsageSteps extends StatelessWidget {
           numberGradient: const [Color(0xFF8A6CF7), Color(0xFF5A3FD6)],
           title: t.settings.connection.lanShare.step2Title,
           desc: t.settings.connection.lanShare.step2Desc,
+          compact: compact,
           extra: Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: EdgeInsets.only(top: compact ? 8 : 10),
             child: Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -1061,7 +1437,7 @@ class _UsageSteps extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: stepGap),
 
         // 步骤 3
         _StepCard(
@@ -1070,6 +1446,7 @@ class _UsageSteps extends StatelessWidget {
           numberGradient: const [Color(0xFF5A45D6), Color(0xFF33237F)],
           title: t.settings.connection.lanShare.step3Title,
           desc: t.settings.connection.lanShare.step3Desc(appName: appName),
+          compact: compact,
         ),
       ],
     );
@@ -1083,6 +1460,7 @@ class _StepCard extends StatelessWidget {
   final String title;
   final String desc;
   final Widget? extra;
+  final bool compact;
 
   const _StepCard({
     required this.colors,
@@ -1091,6 +1469,7 @@ class _StepCard extends StatelessWidget {
     required this.title,
     required this.desc,
     this.extra,
+    this.compact = false,
   });
 
   @override
@@ -1098,7 +1477,7 @@ class _StepCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(compact ? 18 : 20),
         border: Border.all(color: colors.line),
         boxShadow: colors.cardShadow,
       ),
@@ -1108,7 +1487,7 @@ class _StepCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              width: 56,
+              width: compact ? 46 : 56,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: numberGradient,
@@ -1119,23 +1498,23 @@ class _StepCard extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 number,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
-                  fontSize: 26,
+                  fontSize: compact ? 22 : 26,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(compact ? 13 : 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: 15.5,
+                        fontSize: compact ? 14.5 : 15.5,
                         fontWeight: FontWeight.w700,
                         color: colors.ink,
                         height: 1.4,
@@ -1145,7 +1524,7 @@ class _StepCard extends StatelessWidget {
                     Text(
                       desc,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: compact ? 12.5 : 13.5,
                         color: colors.sub,
                         height: 1.5,
                       ),
@@ -1215,6 +1594,7 @@ class _AddressRow extends StatefulWidget {
   final void Function(String message) onCopyDone;
   final VoidCallback? onRefresh;
   final Widget? bottomWidget;
+  final bool compact;
 
   const _AddressRow({
     required this.colors,
@@ -1229,6 +1609,7 @@ class _AddressRow extends StatefulWidget {
     required this.onCopyDone,
     this.onRefresh,
     this.bottomWidget,
+    this.compact = false,
   });
 
   @override
@@ -1280,8 +1661,10 @@ class _AddressRowState extends State<_AddressRow> {
     final colors = widget.colors;
     final t = context.t;
 
+    final compact = widget.compact;
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(compact ? 10 : 12),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(18),
@@ -1293,37 +1676,40 @@ class _AddressRowState extends State<_AddressRow> {
           Row(
             children: [
               Container(
-                width: 28,
-                height: 28,
+                width: compact ? 26 : 28,
+                height: compact ? 26 : 28,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: widget.iconGradientColors,
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(compact ? 8 : 9),
                 ),
                 alignment: Alignment.center,
-                child: Icon(widget.icon, color: Colors.white, size: 16),
+                child: Icon(
+                  widget.icon,
+                  color: Colors.white,
+                  size: compact ? 14.5 : 16,
+                ),
               ),
-              const SizedBox(width: 9),
+              SizedBox(width: compact ? 8 : 9),
               Expanded(
                 child: Text(
                   widget.tag,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: compact ? 12.5 : 13.5,
                     fontWeight: FontWeight.w600,
                     color: colors.ink,
                   ),
                 ),
               ),
               if (widget.onRefresh != null) ...[
-                GestureDetector(
-                  onTap: widget.onRefresh,
-                  behavior: HitTestBehavior.opaque,
+                _TapTarget(
+                  onTap: widget.onRefresh!,
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: compact ? 30 : 32,
+                    height: compact ? 30 : 32,
                     decoration: BoxDecoration(
                       color: colors.soft,
                       shape: BoxShape.circle,
@@ -1331,22 +1717,25 @@ class _AddressRowState extends State<_AddressRow> {
                     alignment: Alignment.center,
                     child: Icon(
                       Icons.refresh_rounded,
-                      size: 16,
+                      size: compact ? 15 : 16,
                       color: colors.sub,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: compact ? 6 : 8),
               ],
-              GestureDetector(
+              _TapTarget(
                 onTap: _handleCopy,
-                behavior: HitTestBehavior.opaque,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
-                  constraints:
-                      const BoxConstraints(minWidth: 72, minHeight: 34),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+                  constraints: BoxConstraints(
+                    minWidth: compact ? 60 : 72,
+                    minHeight: compact ? 30 : 34,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 11 : 15,
+                    vertical: compact ? 6 : 7,
+                  ),
                   decoration: BoxDecoration(
                     color: _isCopied ? colors.brand : colors.soft,
                     borderRadius: BorderRadius.circular(999),
@@ -1357,7 +1746,7 @@ class _AddressRowState extends State<_AddressRow> {
                         ? t.settings.connection.lanShare.copied
                         : t.settings.connection.lanShare.copy,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: compact ? 12 : 13,
                       fontWeight: FontWeight.w700,
                       color: _isCopied ? Colors.white : colors.brand,
                     ),
@@ -1366,11 +1755,14 @@ class _AddressRowState extends State<_AddressRow> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: compact ? 8 : 10),
 
           // 代理地址卡片
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 12,
+              vertical: compact ? 9 : 11,
+            ),
             decoration: BoxDecoration(
               color: colors.soft,
               borderRadius: BorderRadius.circular(12),
@@ -1387,7 +1779,7 @@ class _AddressRowState extends State<_AddressRow> {
                   'Menlo',
                   'monospace',
                 ],
-                fontSize: 14.5,
+                fontSize: compact ? 13.5 : 14.5,
                 height: 1.5,
                 letterSpacing: -0.2,
                 color: colors.addressText,

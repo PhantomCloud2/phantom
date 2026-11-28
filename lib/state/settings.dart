@@ -12,11 +12,13 @@ class SettingsState {
 class SettingsController extends StateController<SettingsState> {
   final Preferences preferences;
   final Future<void> Function() restart;
+  final Future<void> Function()? reloadConfig;
   final bool tunSupported;
   SettingsController(
     this.preferences, {
     required this.restart,
     required this.tunSupported,
+    this.reloadConfig,
   }) : super(
          SettingsState(
            ConnectionSettings.read(preferences, tunSupported: tunSupported),
@@ -44,10 +46,14 @@ class SettingsController extends StateController<SettingsState> {
       safeDns: safeDns,
     );
     final current = state.connection;
-    if (value.proxyMode == current.proxyMode &&
-        value.listenPort == current.listenPort &&
-        value.isGlobalMode == current.isGlobalMode &&
-        value.safeDns == current.safeDns) {
+    final proxyModeChanged = value.proxyMode != current.proxyMode;
+    final listenPortChanged = value.listenPort != current.listenPort;
+    final routeModeChanged = value.isGlobalMode != current.isGlobalMode;
+    final safeDnsChanged = value.safeDns != current.safeDns;
+    if (!proxyModeChanged &&
+        !listenPortChanged &&
+        !routeModeChanged &&
+        !safeDnsChanged) {
       return;
     }
     state = SettingsState(state.connection, applying: true);
@@ -63,7 +69,11 @@ class SettingsController extends StateController<SettingsState> {
       }
       if (safeDns != null) await preferences.write('safeDns', value.safeDns);
       state = SettingsState(value, applying: true);
-      await restart();
+      if (!proxyModeChanged && !listenPortChanged && reloadConfig != null) {
+        await reloadConfig!();
+      } else {
+        await restart();
+      }
     } finally {
       state = SettingsState(
         ConnectionSettings.read(preferences, tunSupported: tunSupported),

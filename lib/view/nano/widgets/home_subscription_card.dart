@@ -464,7 +464,7 @@ class HomeSubscriptionCard extends ConsumerWidget {
                                         ),
                                       ),
                                       Text(
-                                        ' / $totalStr GB',
+                                        ' GB / $totalStr GB',
                                         style: TextStyle(
                                           fontSize: isCompact ? 10 : 11,
                                           color: const Color(0xFFA29CC2),

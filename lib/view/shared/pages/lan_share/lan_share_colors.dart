@@ -6,15 +6,16 @@ class LanShareColors {
 
   const LanShareColors({this.isDark = false});
 
+  static const LanShareColors _light = LanShareColors(isDark: false);
+  static const LanShareColors _dark = LanShareColors(isDark: true);
+
   factory LanShareColors.of(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return LanShareColors(isDark: isDark);
+    return Theme.of(context).brightness == Brightness.dark ? _dark : _light;
   }
 
   Color get bg => isDark ? const Color(0xFF14101F) : const Color(0xFFF6F3FF);
   Color get surface => isDark ? const Color(0xFF1D1830) : const Color(0xFFFFFFFF);
   Color get soft => isDark ? const Color(0xFF2A2345) : const Color(0xFFEFEAFF);
-  Color get soft2 => isDark ? const Color(0xFF241E3B) : const Color(0xFFF8F6FF);
   Color get line => isDark ? const Color(0xFF372F55) : const Color(0xFFE4DCFB);
   Color get ink => isDark ? const Color(0xFFF2EEFF) : const Color(0xFF231A45);
   Color get sub => isDark ? const Color(0xFFA99FC9) : const Color(0xFF6B6390);
