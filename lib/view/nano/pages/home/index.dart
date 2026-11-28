@@ -371,47 +371,31 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
                 )!;
           final bool isDesktopMode =
               PlatformUtils.isDesktop || constraints.maxWidth >= 540;
-          final Widget body;
-          if (isDesktopMode) {
-            body = constraints.maxWidth >= 780
-                ? _buildWideDesktopLayout(
-                    constraints: constraints,
-                    isRunning: isRunning,
-                    isTransitioning: isTransitioning,
-                    isStopping: isStopping,
-                    statusTitle: statusTitle,
-                    statusSubtitle: statusSubtitle,
-                    selectedNode: selectedNode,
-                    nodeDelay: nodeDelay,
-                    isOfflineMode: isOfflineMode,
-                    updateInfo: updateInfo,
-                  )
-                : _buildStandardDesktopLayout(
-                    constraints: constraints,
-                    isRunning: isRunning,
-                    isTransitioning: isTransitioning,
-                    isStopping: isStopping,
-                    statusTitle: statusTitle,
-                    statusSubtitle: statusSubtitle,
-                    selectedNode: selectedNode,
-                    nodeDelay: nodeDelay,
-                    isOfflineMode: isOfflineMode,
-                    updateInfo: updateInfo,
-                  );
-          } else {
-            body = _buildMobileLayout(
-              constraints: constraints,
-              isRunning: isRunning,
-              isTransitioning: isTransitioning,
-              isStopping: isStopping,
-              statusTitle: statusTitle,
-              statusSubtitle: statusSubtitle,
-              selectedNode: selectedNode,
-              nodeDelay: nodeDelay,
-              isOfflineMode: isOfflineMode,
-              updateInfo: updateInfo,
-            );
-          }
+          final Widget body = isDesktopMode
+              ? _buildStandardDesktopLayout(
+                  constraints: constraints,
+                  isRunning: isRunning,
+                  isTransitioning: isTransitioning,
+                  isStopping: isStopping,
+                  statusTitle: statusTitle,
+                  statusSubtitle: statusSubtitle,
+                  selectedNode: selectedNode,
+                  nodeDelay: nodeDelay,
+                  isOfflineMode: isOfflineMode,
+                  updateInfo: updateInfo,
+                )
+              : _buildMobileLayout(
+                  constraints: constraints,
+                  isRunning: isRunning,
+                  isTransitioning: isTransitioning,
+                  isStopping: isStopping,
+                  statusTitle: statusTitle,
+                  statusSubtitle: statusSubtitle,
+                  selectedNode: selectedNode,
+                  nodeDelay: nodeDelay,
+                  isOfflineMode: isOfflineMode,
+                  updateInfo: updateInfo,
+                );
 
           return Container(
             decoration: BoxDecoration(
@@ -546,17 +530,7 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
     }
   }
 
-  /// 自适应内容区块间距（统计栏 ↔ 节点卡等）
-  /// 以 constraints.maxHeight 为基准，在 14–28px 间线性缩放
-  static double _sectionGap(BoxConstraints c) =>
-      (c.maxHeight * 0.022).clamp(14.0, 28.0);
-
-  /// 自适应列间距（宽屏双栏布局专用）
-  /// 以 constraints.maxWidth 为基准，在 24–48px 间线性缩放
-  static double _colGap(BoxConstraints c) =>
-      (c.maxWidth * 0.04).clamp(24.0, 48.0);
-
-  /// 桌面端标准窗口布局（540 <= 宽度 < 780，适配默认 900x630 窗口中 660px 的内容区）
+  /// 桌面端统一上下结构布局（按可用视口高度平滑缩放各元素尺寸与间距，默认窗口下尽量免滚动全览）
   Widget _buildStandardDesktopLayout({
     required BoxConstraints constraints,
     required bool isRunning,
@@ -569,6 +543,17 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
     required bool isOfflineMode,
     required UpdateInfo? updateInfo,
   }) {
+    final double viewportHeight =
+        constraints.hasBoundedHeight && constraints.maxHeight > 0
+        ? constraints.maxHeight
+        : MediaQuery.sizeOf(context).height;
+    final double heightScale = ((viewportHeight - 500.0) / 220.0).clamp(
+      0.0,
+      1.0,
+    );
+    double lerp(double minVal, double maxVal) =>
+        minVal + (maxVal - minVal) * heightScale;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -580,24 +565,24 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // ── 0. Top Bar (Notifications, Update Pill & FAQ) ──
-              _buildTopBar(topSpacing: 8.0, updateInfo: updateInfo),
-              const SizedBox(height: 28),
+              _buildTopBar(topSpacing: lerp(4.0, 8.0), updateInfo: updateInfo),
+              SizedBox(height: lerp(4.0, 24.0)),
 
               if (isOfflineMode) ...[
                 const NanoOfflineBanner(),
-                const SizedBox(height: 12),
+                SizedBox(height: lerp(8.0, 12.0)),
               ],
 
               // ── 1. Connection Button ──
               Center(
                 child: VpnStateButton(
-                  size: 156,
+                  size: lerp(104.0, 156.0),
                   isRunning: isRunning,
                   isTransitioning: isTransitioning,
                   onTap: _handleToggleConnection,
                 ),
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: lerp(6.0, 18.0)),
 
               // ── 2. Status Title & Subtitle ──
               Center(
@@ -605,20 +590,20 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
                   children: [
                     Text(
                       statusTitle,
-                      style: const TextStyle(
-                        fontSize: 24,
+                      style: TextStyle(
+                        fontSize: lerp(19.0, 24.0),
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF271C66),
+                        color: const Color(0xFF271C66),
                         letterSpacing: -0.3,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: lerp(2.0, 6.0)),
                     Text(
                       statusSubtitle,
-                      style: const TextStyle(
-                        fontSize: 14,
+                      style: TextStyle(
+                        fontSize: lerp(12.0, 14.0),
                         fontWeight: FontWeight.w400,
-                        color: Color(0xFF918BAB),
+                        color: const Color(0xFF918BAB),
                       ),
                     ),
                   ],
@@ -638,13 +623,15 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
                         downloadSpeed: traffic.downlink,
                         isVisible: true,
                         isActive: isRunning || isStopping,
+                        topMargin: lerp(8.0, 18.0),
+                        verticalPadding: lerp(8.0, 14.0),
                       );
                     },
                   );
                 },
               ),
 
-              SizedBox(height: _sectionGap(constraints)),
+              SizedBox(height: lerp(8.0, 20.0)),
 
               // ── 4. Node Card ──
               HomeNodeCard(
@@ -652,178 +639,18 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
                 nodeDelay: nodeDelay,
                 isRunning: isRunning,
                 onTap: () => _handleNodeCardTap(isRunning),
+                verticalPadding: lerp(6.0, 10.0),
+                minHeight: lerp(54.0, 70.0),
               ),
 
-              SizedBox(height: _cardGap(constraints)),
+              SizedBox(height: lerp(8.0, 16.0)),
 
               // ── 5. Subscription Card ──
-              const HomeSubscriptionCard(),
-              const SizedBox(height: 20),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 桌面端宽屏双栏 Bento 布局（宽度 >= 780，窗口最大化或拉宽时完全展开）
-  Widget _buildWideDesktopLayout({
-    required BoxConstraints constraints,
-    required bool isRunning,
-    required bool isTransitioning,
-    required bool isStopping,
-    required String statusTitle,
-    required String statusSubtitle,
-    required String selectedNode,
-    required int nodeDelay,
-    required bool isOfflineMode,
-    required UpdateInfo? updateInfo,
-  }) {
-    final hasBoundedHeight = constraints.hasBoundedHeight;
-    final availableHeight = hasBoundedHeight
-        ? math.max(0.0, constraints.maxHeight - 32.0)
-        : 0.0;
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 16),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 960,
-            minHeight: availableHeight,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildTopBar(topSpacing: 4.0, updateInfo: updateInfo),
-              const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // ── Left Column: Glassmorphic Hero Stage Card ──
-                  Expanded(
-                    flex: 5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 28,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Color(0xFAFFFFFF),
-                            Color(0xF7F9F6FF),
-                            Color(0xF2F5EEFF),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: const Color(0xD9E2D8F8),
-                          width: 1,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x0E4F3991),
-                            blurRadius: 18,
-                            offset: Offset(0, 5),
-                          ),
-                          BoxShadow(
-                            color: Color(0x084F3991),
-                            blurRadius: 4,
-                            offset: Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Center(
-                            child: VpnStateButton(
-                              size: 160,
-                              isRunning: isRunning,
-                              isTransitioning: isTransitioning,
-                              onTap: _handleToggleConnection,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Center(
-                            child: Column(
-                              children: [
-                                Text(
-                                  statusTitle,
-                                  style: const TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF271C66),
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  statusSubtitle,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w400,
-                                    color: Color(0xFF918BAB),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          ValueListenableBuilder<Duration>(
-                            valueListenable: _connectionDurationNotifier,
-                            builder: (context, duration, _) {
-                              return ValueListenableBuilder<_TrafficData>(
-                                valueListenable: _trafficNotifier,
-                                builder: (context, traffic, _) {
-                                  return ConnectionStatsBar(
-                                    duration: duration,
-                                    uploadSpeed: traffic.uplink,
-                                    downloadSpeed: traffic.downlink,
-                                    isVisible: true,
-                                    isActive: isRunning || isStopping,
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(width: _colGap(constraints)),
-
-                  // ── Right Column: Nodes + Subscription Operations ──
-                  Expanded(
-                    flex: 6,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (isOfflineMode) ...[
-                          const NanoOfflineBanner(),
-                          const SizedBox(height: 14),
-                        ],
-                        HomeNodeCard(
-                          selectedNode: selectedNode,
-                          nodeDelay: nodeDelay,
-                          isRunning: isRunning,
-                          onTap: () => _handleNodeCardTap(isRunning),
-                        ),
-                        SizedBox(height: _cardGap(constraints)),
-                        const HomeSubscriptionCard(),
-                      ],
-                    ),
-                  ),
-                ],
+              HomeSubscriptionCard(
+                verticalPadding: lerp(8.0, 12.0),
+                spacingScale: lerp(0.7, 1.0),
               ),
+              SizedBox(height: lerp(8.0, 20.0)),
             ],
           ),
         ),

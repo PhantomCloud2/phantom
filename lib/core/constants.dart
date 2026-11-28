@@ -1,8 +1,3 @@
-import 'package:phantom/config/brand_config.dart';
-
-List<String> get serviceUrls => BrandConfig.serviceUrls;
-List<String> get retryServiceUrls => BrandConfig.retryServiceUrls;
-
 const Map<String, String> countryCodes = {
   '阿尔巴尼亚': 'AL',
   '阿尔及利亚': 'DZ',

@@ -51,6 +51,13 @@ final Provider<HttpClient> httpClientProvider = Provider<HttpClient>((ref) {
   final client = HttpClient(
     onSessionExpired: (error) =>
         ref.read(sessionControllerProvider).expire(error),
+    findProxy: (uri) {
+      if (!ref.read(singboxStateProvider.exists)) return 'DIRECT';
+      return HttpClient.formatMixedProxy(
+        uri,
+        ref.read(singboxStateProvider).activeMixedProxyPort,
+      );
+    },
   );
   ref.onDispose(() => client.dio.close());
   return client;

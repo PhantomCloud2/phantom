@@ -63,6 +63,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   Future<void>? _initialization, _starting, _stopping;
   int _generation = 0;
   bool _nativeStarted = false;
+  int? _activeMixedProxyPort;
   Timer? _heartbeatTimer;
   CancelToken? _heartbeatCancelToken;
   String? _currentMachineId;
@@ -82,6 +83,9 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   SingboxStatus get status => state.status;
   bool get cd => status == const SingboxStatus.starting();
   bool get isRestarting => state.restarting;
+  bool get _isDesktop => os != 'android' && os != 'ios';
+  int? get activeMixedProxyPort =>
+      status == const SingboxStatus.started() ? _activeMixedProxyPort : null;
   List<SingboxOutboundGroup> get groups => state.groups;
   String get selected => groups.isEmpty ? '' : groups.first.selected ?? '';
   int get nodeDelay {
@@ -162,6 +166,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
       final wasStopped = status == const SingboxStatus.stopped();
       if (value is SingboxStopped) {
         _nativeStarted = false;
+        _activeMixedProxyPort = null;
         _stopGroupsSubscription();
         _cancelHeartbeat();
         if (!wasStopped && _stopping == null && _currentMachineId != null) {
@@ -169,7 +174,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
           final token = _currentDeviceToken;
           _currentMachineId = null;
           _currentDeviceToken = null;
-          if (os != 'ios' && os != 'android') {
+          if (_isDesktop) {
             deviceService?.disconnect(mid, token: token);
           }
         }
@@ -276,9 +281,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         preferences,
         tunSupported: os != 'macos',
       );
-      if (os != 'android' &&
-          os != 'ios' &&
-          await portInUse(settings.listenPort)) {
+      if (_isDesktop && await portInUse(settings.listenPort)) {
         throw OperationException(
           FailureKind.portInUse,
           parameters: {'port': settings.listenPort},
@@ -366,6 +369,8 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         }
         return;
       }
+      _activeMixedProxyPort =
+          _isDesktop && settings.proxyMode != 'tun' ? settings.listenPort : null;
       _set(status: const SingboxStatus.started());
       if (_aborted(generation)) return;
       _startGroupsSubscription();
@@ -377,11 +382,12 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
       }
       if (isDeviceLimitEnabled && deviceService != null && _currentMachineId != null) {
         // 移动端（iOS / Android）已由底层原生 VPN 守护进程接管心跳，Flutter 端屏蔽定时器；桌面端由 Flutter 托盘定时器负责
-        if (os != 'ios' && os != 'android') {
+        if (_isDesktop) {
           _startHeartbeatTimer(heartbeatInterval, _currentMachineId!);
         }
       }
     } catch (error) {
+      _activeMixedProxyPort = null;
       _cancelHeartbeat();
       // 启动中途失败（如订阅拉取失败）时释放已占用的设备租约
       final leasedId = _currentMachineId;
@@ -419,6 +425,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   }
 
   Future<void> _stop(Future<void>? starting) async {
+    _activeMixedProxyPort = null;
     try {
       _stopGroupsSubscription();
       _cancelHeartbeat();
@@ -442,7 +449,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         _currentDeviceToken = null;
         // 移动端（iOS / Android）在本地隧道关闭时已由底层原生守护进程负责发送释放请求；
         // 桌面端或原生尚未启动时，由 Flutter 负责保证托盘退出 exit(0) 及重连不丢失/不竞态
-        if (os != 'ios' && os != 'android' || !_nativeStarted) {
+        if (_isDesktop || !_nativeStarted) {
           await deviceService!.disconnect(mid, token: token);
         }
       }
@@ -539,6 +546,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   @override
   void dispose() {
     ++_generation;
+    _activeMixedProxyPort = null;
     _cancelHeartbeat();
     _statusSubscription?.cancel();
     _stopGroupsSubscription();

@@ -12,9 +12,9 @@ flutter_launcher_icons:
 
   windows:
     generate: true
-    image_path: "resources/icons/nano/icon.png"
+    image_path: "resources/icons/nano/icon-windows.png"
     icon_size: 256
 
   macos:
     generate: true
-    image_path: "resources/icons/nano/icon.png"
+    image_path: "resources/icons/nano/icon-macos.png"

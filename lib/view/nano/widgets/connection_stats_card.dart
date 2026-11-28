@@ -8,6 +8,8 @@ class ConnectionStatsBar extends StatefulWidget {
   final String downloadSpeed;
   final bool isVisible;
   final bool isActive;
+  final double topMargin;
+  final double verticalPadding;
 
   const ConnectionStatsBar({
     super.key,
@@ -16,6 +18,8 @@ class ConnectionStatsBar extends StatefulWidget {
     required this.downloadSpeed,
     required this.isVisible,
     this.isActive = true,
+    this.topMargin = 18.0,
+    this.verticalPadding = 14.0,
   });
 
   @override
@@ -103,10 +107,10 @@ class _ConnectionStatsBarState extends State<ConnectionStatsBar>
           child: widget.isVisible
             ? Container(
                 width: double.infinity,
-                margin: const EdgeInsets.only(top: 18),
+                margin: EdgeInsets.only(top: widget.topMargin),
                 padding: EdgeInsets.symmetric(
                   horizontal: horizontalPad,
-                  vertical: 14,
+                  vertical: widget.verticalPadding,
                 ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(

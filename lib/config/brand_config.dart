@@ -29,8 +29,6 @@ class BrandConfig {
 
   static String get appName => current.appName;
   static int get defaultListenPort => current.defaultListenPort;
-  static List<String> get serviceUrls => current.serviceUrls;
-  static List<String> get retryServiceUrls => current.retryServiceUrls;
   static String get defaultChatUrl => current.defaultChatUrl;
   static String get telegramChannelUrl => current.telegramChannelUrl;
   static String get httpUserAgent => current.httpUserAgent;
@@ -59,7 +57,7 @@ class PhantomBrandConfig extends AppBrandConfig {
 
   @override
   List<String> get retryServiceUrls => const [
-        'https://sharechain.qq.com/eac80b576d02648f4cf36d63b8099cc6?qq_aio_chat_type=3',
+        'https://phantom-api-htvvtklgfi.cn-hongkong.fcapp.run/u.json',
       ];
 
   @override
@@ -96,11 +94,11 @@ class NanoBrandConfig extends AppBrandConfig {
 
   @override
   List<String> get retryServiceUrls => const [
-        'https://sharechain.qq.com/a828c997457b9e5a690f6ac634d84df0?qq_aio_chat_type=3',
+        'https://nano-api-ykbinffpdg.cn-hongkong.fcapp.run/u.json',
       ];
 
   @override
-  String get defaultChatUrl => 'http://47.86.33.31/chat/';
+  String get defaultChatUrl => 'http://35.73.13.150/chat';
 
   @override
   String get telegramChannelUrl => 'https://t.me/+pQJCwoibS-pmOWI1';

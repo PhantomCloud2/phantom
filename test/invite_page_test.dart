@@ -180,6 +180,51 @@ void main() {
       expect(find.text(t.invite.rulesTitle), findsOneWidget);
     });
 
+    testWidgets('NanoInvitePage renders compact 2-column layout at 720px width without overflow',
+        (tester) async {
+      tester.view.physicalSize = const Size(720, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final initialData = InviteCodeRes(
+        codes: [
+          InviteCode(
+            userId: 1,
+            code: 'PH8K2Q',
+            pv: 0,
+            status: 0,
+            createdAt: 0,
+            updatedAt: 0,
+          ),
+        ],
+        stat: [0, 0, 0, 40, 0, 0],
+      );
+
+      final fakeController = _FakeInviteController(initialData);
+      final fakePrefs = _FakePreferences();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            preferencesProvider.overrideWithValue(fakePrefs),
+            inviteControllerProvider.overrideWith((ref) => fakeController),
+          ],
+          child: TranslationProvider(
+            child: const MaterialApp(home: NanoInvitePage()),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Left hero card and right commission card sit side-by-side
+      final heroRect = tester.getRect(find.text(t.invite.heroTitle));
+      final walletRect = tester.getRect(find.text(t.invite.myCommission));
+      expect(walletRect.left, greaterThan(heroRect.right));
+      expect(find.text(t.invite.rulesTitle), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('NanoTransferSheet renders and validates amount correctly',
         (tester) async {
       final initialData = InviteCodeRes(

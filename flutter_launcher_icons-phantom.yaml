@@ -15,4 +15,4 @@ flutter_launcher_icons:
 
   macos:
     generate: true
-    image_path: "resources/icons/phantom/icon.png"
+    image_path: "resources/icons/phantom/icon-macos.png"

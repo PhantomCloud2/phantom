@@ -8,10 +8,12 @@ import 'package:phantom/services/interceptors/auth.dart';
 
 class HttpClient {
   final Dio dio;
+  final String Function(Uri uri)? findProxy;
   bool _initialized = false;
   HttpClient({
     Dio? dio,
     Future<void> Function(AuthExpiredException)? onSessionExpired,
+    this.findProxy,
   }) : dio =
            dio ??
            Dio(
@@ -56,10 +58,26 @@ class HttpClient {
       createHttpClient: () {
         final client = dart_io.HttpClient(context: secCtx);
         client.connectionTimeout = const Duration(seconds: 6);
+        if (findProxy != null) {
+          client.findProxy = findProxy!;
+        }
         return client;
       },
     );
     _initialized = true;
+  }
+
+  /// 将桌面端运行中的混合代理端口格式化为 `dart:io` `findProxy` 规则；回环地址始终直连。
+  static String formatMixedProxy(Uri uri, int? port) {
+    if (port == null || port <= 0 || port > 65535) return 'DIRECT';
+    final host = uri.host.toLowerCase();
+    if (host.isEmpty ||
+        host == 'localhost' ||
+        host == '127.0.0.1' ||
+        host == '::1') {
+      return 'DIRECT';
+    }
+    return 'PROXY 127.0.0.1:$port; DIRECT';
   }
 }
 

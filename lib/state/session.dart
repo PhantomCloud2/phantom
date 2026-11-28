@@ -30,6 +30,7 @@ class SessionController extends StateController<SessionState> {
   final void Function() clearFeatureState;
   int _generation = 0;
   bool _authenticating = false;
+  bool _pendingOfflineCacheRefresh = false;
   Future<void>? _logout;
   SessionController({
     required this.preferences,
@@ -49,7 +50,35 @@ class SessionController extends StateController<SessionState> {
     http.dio.options.headers['Authorization'] = token;
     await account.refresh();
     if (generation != _generation) return;
+    final shouldRefreshOfflineCache = _pendingOfflineCacheRefresh;
+    _pendingOfflineCacheRefresh = false;
     state = SessionState(isLogin: true, expiredRevision: state.expiredRevision);
+    if (shouldRefreshOfflineCache) {
+      await _refreshOfflineSubscriptionCache(token, generation);
+    }
+  }
+
+  Future<void> _refreshOfflineSubscriptionCache(
+    String token,
+    int generation,
+  ) async {
+    final subUrl = account.state.subscription?.subscribeUrl ?? '';
+    if (subUrl.isEmpty ||
+        !account.hasValidSubscription ||
+        account.isFlowUsedUp) {
+      return;
+    }
+    try {
+      final result = await account.api.getSubConfigWithRaw(subUrl);
+      if (isDisposed ||
+          generation != _generation ||
+          preferences.read('token', '') != token) {
+        return;
+      }
+      await OfflineSubscriptionCache(preferences).save(result.raw, token);
+    } catch (_) {
+      // 离线缓存刷新失败不阻塞正常联网进入首页
+    }
   }
 
   String normalizeRegistrationEmail(String input, String? domain) {
@@ -116,6 +145,7 @@ class SessionController extends StateController<SessionState> {
       }
       account.clear();
       clearFeatureState();
+      _pendingOfflineCacheRefresh = false;
       http.dio.options.headers['Authorization'] = token;
       await preferences.write('token', token);
       await preferences.write('email', email);
@@ -177,6 +207,7 @@ class SessionController extends StateController<SessionState> {
     if (raw == null) {
       throw const OperationException(FailureKind.offlineConfigMissing);
     }
+    _pendingOfflineCacheRefresh = true;
     state = SessionState(
       isLogin: state.isLogin,
       isOfflineMode: true,
@@ -193,6 +224,7 @@ class SessionController extends StateController<SessionState> {
   Future<void> logout({AuthExpiredException? expiration}) {
     if (_logout != null) return _logout!;
     _generation++;
+    _pendingOfflineCacheRefresh = false;
     http.dio.options.headers.remove('Authorization');
     account.clear();
     clearFeatureState();

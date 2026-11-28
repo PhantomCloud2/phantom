@@ -520,7 +520,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           final isDesktopDevice = PlatformUtils.isDesktop;
-                          final isWide = constraints.maxWidth >= 720;
+                          final isWide = constraints.maxWidth >= 680;
 
                           return SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
@@ -658,17 +658,21 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
   // ── 桌面端双列响应式布局（完美自适应宽屏 macOS / Windows） ──
   // ─────────────────────────────────────────────────────────────
   Widget _buildDesktopLayout(BuildContext context, BoxConstraints constraints) {
+    final isCompact = constraints.maxWidth < 800;
+    final horizontalPad = isCompact ? 18.0 : 28.0;
+    final colGap = isCompact ? 14.0 : 20.0;
+
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1000),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 40),
+          padding: EdgeInsets.fromLTRB(horizontalPad, 20, horizontalPad, 36),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 桌面端顶栏通栏 Banner（全圆角卡片，不紧贴边缘）
               _buildDesktopHeader(context),
-              const SizedBox(height: 20),
+              SizedBox(height: isCompact ? 16 : 20),
 
               // 双列并排排版（弹性比例，自适应宽屏缩放）
               Row(
@@ -680,13 +684,19 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildMainCheckinCard(isDesktop: true),
-                        const SizedBox(height: 16),
-                        _buildStatsSection(isDesktop: true),
+                        _buildMainCheckinCard(
+                          isDesktop: true,
+                          isCompact: isCompact,
+                        ),
+                        SizedBox(height: isCompact ? 12 : 16),
+                        _buildStatsSection(
+                          isDesktop: true,
+                          isCompact: isCompact,
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 20),
+                  SizedBox(width: colGap),
 
                   // 右列：连续签到奖励网格 + 规则说明卡片（占 7 份）
                   Expanded(
@@ -694,9 +704,12 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildRewardsSection(isDesktop: true),
-                        const SizedBox(height: 16),
-                        _buildDesktopRulesCard(),
+                        _buildRewardsSection(
+                          isDesktop: true,
+                          isCompact: isCompact,
+                        ),
+                        SizedBox(height: isCompact ? 12 : 16),
+                        _buildDesktopRulesCard(isCompact: isCompact),
                       ],
                     ),
                   ),
@@ -1052,13 +1065,18 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
   }
 
   /// 签到主卡片（.main）
-  Widget _buildMainCheckinCard({bool isDesktop = false}) {
+  Widget _buildMainCheckinCard({bool isDesktop = false, bool isCompact = false}) {
     final signed = _isSigned;
 
     return Container(
       width: double.infinity,
       margin: isDesktop ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 16),
-      padding: EdgeInsets.fromLTRB(20, isDesktop ? 24 : 28, 20, 22),
+      padding: EdgeInsets.fromLTRB(
+        isCompact ? 16 : 20,
+        isDesktop ? (isCompact ? 20 : 24) : 28,
+        isCompact ? 16 : 20,
+        isCompact ? 18 : 22,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(28),
@@ -1319,14 +1337,16 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
   }
 
   /// 连续签到奖励网格板块（.sec）
-  Widget _buildRewardsSection({bool isDesktop = false}) {
+  Widget _buildRewardsSection({bool isDesktop = false, bool isCompact = false}) {
     final signed = _isSigned;
     final c = _doneInCycle;
 
     return Container(
       width: double.infinity,
       margin: isDesktop ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 18, 16, 0),
-      padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
+      padding: isCompact
+          ? const EdgeInsets.fromLTRB(12, 14, 12, 14)
+          : const EdgeInsets.fromLTRB(14, 18, 14, 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
@@ -1343,7 +1363,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
         children: [
           // 标题行
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+            padding: EdgeInsets.fromLTRB(4, 0, 4, isCompact ? 10 : 14),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -1385,9 +1405,9 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
           // 7天奖励网格（第1行 4 天，第2行 2 天 + 1个双倍大礼包，严格按 CSS Grid 4 列几何对齐）
           LayoutBuilder(
             builder: (context, constraints) {
-              const double gap = 9.0;
+              final double gap = isCompact ? 7.0 : 9.0;
               final double itemWidth = (constraints.maxWidth - gap * 3) / 4.0;
-              final double cardHeight = max(itemWidth, 80.0);
+              final double cardHeight = max(itemWidth, isCompact ? 70.0 : 80.0);
 
               return Column(
                 children: [
@@ -1395,7 +1415,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                   Row(
                     children: [
                       for (int i = 0; i < 4; i++) ...[
-                        if (i > 0) const SizedBox(width: gap),
+                        if (i > 0) SizedBox(width: gap),
                         SizedBox(
                           width: itemWidth,
                           height: cardHeight,
@@ -1409,7 +1429,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                       ],
                     ],
                   ),
-                  const SizedBox(height: gap),
+                  SizedBox(height: gap),
 
                   // 第二行：Day 5, Day 6, Day 7 (大礼包严格跨 2 列 + 1 个 gap，与第一行垂直对齐)
                   Row(
@@ -1425,7 +1445,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                           rewardMb: _rewards[4],
                         ),
                       ),
-                      const SizedBox(width: gap),
+                      SizedBox(width: gap),
 
                       // Day 6
                       SizedBox(
@@ -1438,7 +1458,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                           rewardMb: _rewards[5],
                         ),
                       ),
-                      const SizedBox(width: gap),
+                      SizedBox(width: gap),
 
                       // Day 7: 大礼包（使用 Expanded 自动吸附剩余宽度，彻底消除浮点舍入微差）
                       Expanded(
@@ -1447,6 +1467,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                           child: _buildBigDayItem(
                             isDone: 6 < c,
                             isToday: !signed && 6 == c,
+                            isCompact: isCompact,
                           ),
                         ),
                       ),
@@ -1603,11 +1624,13 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
   Widget _buildBigDayItem({
     required bool isDone,
     required bool isToday,
+    bool isCompact = false,
   }) {
     final BoxDecoration deco;
     final Color topTextColor;
     final Color bottomTextColor;
     final Widget iconWidget;
+    final double iconSize = isCompact ? 32.0 : 38.0;
 
     final String rewardLabel;
     if (isToday &&
@@ -1630,18 +1653,18 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
       topTextColor = Colors.white.withValues(alpha: 0.75);
       bottomTextColor = Colors.white;
       iconWidget = Container(
-        width: 38,
-        height: 38,
+        width: iconSize,
+        height: iconSize,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: Colors.white.withValues(alpha: 0.22),
         ),
         alignment: Alignment.center,
-        child: const Text(
+        child: Text(
           '✓',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 16,
+            fontSize: isCompact ? 14 : 16,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -1670,16 +1693,16 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
       topTextColor = const Color(0xFF9A6A10);
       bottomTextColor = const Color(0xFF6A4300);
       iconWidget = Container(
-        width: 38,
-        height: 38,
+        width: iconSize,
+        height: iconSize,
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
           color: Colors.white,
         ),
         alignment: Alignment.center,
-        child: const Text(
+        child: Text(
           '🎁',
-          style: TextStyle(fontSize: 18),
+          style: TextStyle(fontSize: isCompact ? 15 : 18),
         ),
       );
     }
@@ -1691,13 +1714,16 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
         Container(
           width: double.infinity,
           height: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: EdgeInsets.symmetric(
+            horizontal: isCompact ? 8 : 10,
+            vertical: 6,
+          ),
           decoration: deco,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               iconWidget,
-              const SizedBox(width: 10),
+              SizedBox(width: isCompact ? 8 : 10),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1721,7 +1747,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                       child: Text(
                         rewardLabel,
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: isCompact ? 16 : 18,
                           fontWeight: FontWeight.w700,
                           color: bottomTextColor,
                         ),
@@ -1765,7 +1791,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
   }
 
   /// 统计两列卡片（.stats）
-  Widget _buildStatsSection({bool isDesktop = false}) {
+  Widget _buildStatsSection({bool isDesktop = false, bool isCompact = false}) {
     final streak = _streakDays;
     final times = max(_totalTimes, streak);
 
@@ -1781,9 +1807,10 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
               count: streak,
               icon: Icons.local_fire_department_rounded,
               gradientColors: const [Color(0xFFFFC470), Color(0xFFFF8A4C)],
+              isCompact: isCompact,
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: isCompact ? 10 : 12),
 
           // 累计签到
           Expanded(
@@ -1792,6 +1819,7 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
               count: times,
               icon: Icons.event_available_rounded,
               gradientColors: const [Color(0xFF4FE0AE), Color(0xFF1FB383)],
+              isCompact: isCompact,
             ),
           ),
         ],
@@ -1805,9 +1833,15 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
     required int count,
     required IconData icon,
     required List<Color> gradientColors,
+    bool isCompact = false,
   }) {
+    final iconBoxSize = isCompact ? 34.0 : 40.0;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 10 : 14,
+        vertical: isCompact ? 10 : 12,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
@@ -1823,54 +1857,52 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: iconBoxSize,
+            height: iconBoxSize,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(isCompact ? 11 : 13),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: gradientColors,
               ),
             ),
-            child: Icon(icon, color: Colors.white, size: 22),
+            child: Icon(icon, color: Colors.white, size: isCompact ? 19 : 22),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: isCompact ? 8 : 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          '$count',
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1F1640),
-                            letterSpacing: -0.5,
-                            height: 1.1,
-                          ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        '$count',
+                        style: TextStyle(
+                          fontSize: isCompact ? 19 : 22,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF1F1640),
+                          letterSpacing: -0.5,
+                          height: 1.1,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      t.my.days,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF8078A6),
+                      const SizedBox(width: 3),
+                      Text(
+                        t.my.days,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF8078A6),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 1),
                 FittedBox(
@@ -1893,9 +1925,12 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
   }
 
   /// 桌面端专属规则说明卡片
-  Widget _buildDesktopRulesCard() {
+  Widget _buildDesktopRulesCard({bool isCompact = false}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 14 : 18,
+        vertical: isCompact ? 12 : 14,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),

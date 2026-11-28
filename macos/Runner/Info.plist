@@ -30,5 +30,8 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<!-- 禁用 macOS Impeller，回退至 Skia (Metal)，避免 Flutter 3.50.1 在旧款 Intel Mac (Metal 2 / OCLP MetalOld.dylib) 上触发着色器编译死锁导致窗口无法打开；后续 Flutter 移除 macOS Skia 或修复该兼容性后可移除 -->
+	<key>FLTEnableImpeller</key>
+	<false/>
 </dict>
 </plist>

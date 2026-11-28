@@ -194,8 +194,9 @@ void main() {
         const Size(320, 568), // Ultra-narrow phone (iPhone SE 1st gen)
         const Size(375, 667), // Standard iPhone SE
         const Size(600, 800), // Intermediate desktop width where overflow previously occurred
-        const Size(720, 900), // Narrow desktop window
-        const Size(780, 900), // Just above two-column threshold
+        const Size(680, 700), // Compact two-column desktop threshold
+        const Size(720, 900), // Compact desktop two-column window
+        const Size(780, 900), // Standard desktop two-column window
       ];
 
       for (final size in testSizes) {

@@ -203,7 +203,7 @@ build-macos: switch
 	fi
 
 build-macos-dmg: build-macos
-	cd build/macos/Build/Products/Release && hdiutil create -volname "$(APP_NAME)" -srcfolder "$(APP_NAME).app" -ov -format UDZO "$(APP_NAME)-macOS-universal.dmg"
+	bash tool/package_macos_dmg.sh "$(APP_NAME)"
 	@ls -la build/macos/Build/Products/Release/*.dmg
 
 build-windows: switch

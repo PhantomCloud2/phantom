@@ -937,5 +937,88 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'NanoHomeView always uses vertical top-to-bottom layout even on wide desktop viewports',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
+              singboxStateProvider.overrideWith(
+                (ref) => _MockConnectionController(),
+              ),
+              homeControllerProvider.overrideWith(() => _MockHomeController()),
+            ],
+            child: const MaterialApp(
+              home: Scaffold(body: NanoHomeView()),
+            ),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        final buttonRect = tester.getRect(find.byType(VpnStateButton));
+        final statsRect = tester.getRect(find.byType(ConnectionStatsBar));
+        final nodeRect = tester.getRect(find.byType(HomeNodeCard));
+        final subRect = tester.getRect(find.byType(HomeSubscriptionCard));
+
+        expect(buttonRect.bottom, lessThan(statsRect.top));
+        expect(statsRect.bottom, lessThan(nodeRect.top));
+        expect(nodeRect.bottom, lessThan(subRect.top));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'NanoHomeView fits within default desktop window heights without needing vertical scroll',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        for (final size in const [
+          Size(768, 604), // 1440x900 default window (1008x644) minus 240 sidebar and 40 titlebar
+          Size(720, 509), // 1280x720 default window (960x549) minus 240 sidebar and 40 titlebar
+        ]) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            KeyedSubtree(
+              key: ValueKey('desktop_fit_${size.width}x${size.height}'),
+              child: ProviderScope(
+                overrides: [
+                  globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
+                  singboxStateProvider.overrideWith(
+                    (ref) => _MockConnectionController(),
+                  ),
+                  homeControllerProvider.overrideWith(
+                    () => _MockHomeController(),
+                  ),
+                ],
+                child: const MaterialApp(
+                  home: Scaffold(body: NanoHomeView()),
+                ),
+              ),
+            ),
+          );
+
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 200));
+
+          final subRect = tester.getRect(find.byType(HomeSubscriptionCard));
+          expect(
+            subRect.bottom,
+            lessThanOrEqualTo(size.height),
+            reason: 'Subscription card bottom ${subRect.bottom} should fit within ${size.height}px height',
+          );
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
   });
 }

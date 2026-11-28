@@ -161,9 +161,13 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
             bottom: false,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final isDesktop = constraints.maxWidth >= 860;
+                final isDesktop = constraints.maxWidth >= 680;
+                final isCompact = isDesktop && constraints.maxWidth < 860;
                 final maxContentWidth = isDesktop ? 1040.0 : 480.0;
-                final horizontalPadding = isDesktop ? 24.0 : 16.0;
+                final horizontalPadding = isDesktop
+                    ? (isCompact ? 16.0 : 24.0)
+                    : 16.0;
+                final colGap = isCompact ? 14.0 : 20.0;
                 final safeBottom = MediaQuery.paddingOf(context).bottom;
                 final bottomPadding = isDesktop ? 40.0 : (safeBottom + 24.0);
 
@@ -188,9 +192,10 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                                     colors,
                                     rate,
                                     isDesktop: true,
+                                    isCompact: isCompact,
                                   ),
                                 ),
-                                const SizedBox(width: 20),
+                                SizedBox(width: colGap),
                                 // 右列：佣金钱包卡片 + 规则说明卡片
                                 Expanded(
                                   flex: 9,
@@ -202,9 +207,14 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                                         u,
                                         uC,
                                         isDesktop: true,
+                                        isCompact: isCompact,
                                       ),
-                                      const SizedBox(height: 16),
-                                      _buildRulesCard(colors, rate),
+                                      SizedBox(height: isCompact ? 12 : 16),
+                                      _buildRulesCard(
+                                        colors,
+                                        rate,
+                                        isCompact: isCompact,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -254,15 +264,14 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
     InviteThemeColors colors,
     int rate, {
     bool isDesktop = false,
+    bool isCompact = false,
   }) {
+    final pad = (isDesktop && !isCompact) ? 22.0 : 18.0;
+    final bottomPad = isDesktop ? (isCompact ? 20.0 : 24.0) : 22.0;
+
     return Container(
       margin: EdgeInsets.only(top: isDesktop ? 0 : 4),
-      padding: EdgeInsets.fromLTRB(
-        isDesktop ? 22 : 18,
-        isDesktop ? 22 : 18,
-        isDesktop ? 22 : 18,
-        isDesktop ? 24 : 22,
-      ),
+      padding: EdgeInsets.fromLTRB(pad, pad, pad, bottomPad),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
         gradient: LinearGradient(
@@ -288,8 +297,8 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               SizedBox(
-                width: 136,
-                height: 108,
+                width: isCompact ? 112 : 136,
+                height: isCompact ? 89 : 108,
                 child: RepaintBoundary(
                   child: CustomPaint(
                     painter: PiggyBankPainter(
@@ -307,7 +316,7 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                     Text(
                       t.invite.heroTitle,
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: isCompact ? 16.5 : 18,
                         fontWeight: FontWeight.w800,
                         color: colors.brandDark,
                         height: 1.3,
@@ -748,6 +757,7 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
     UserInfo? u,
     UserCommonConfig? uC, {
     bool isDesktop = false,
+    bool isCompact = false,
   }) {
     final commissionBalance = ((u?.commissionBalance ?? 0) / 100)
         .toStringAsFixed(2);
@@ -757,7 +767,7 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
 
     return Container(
       margin: EdgeInsets.only(top: isDesktop ? 0 : 14),
-      padding: EdgeInsets.all(isDesktop ? 22 : 20),
+      padding: EdgeInsets.all(isDesktop ? (isCompact ? 16 : 22) : 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
         gradient: LinearGradient(
@@ -782,75 +792,86 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      gradient: colors.btnGrad,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: colors.brand.withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: isCompact ? 32 : 36,
+                      height: isCompact ? 32 : 36,
+                      decoration: BoxDecoration(
+                        gradient: colors.btnGrad,
+                        borderRadius: BorderRadius.circular(isCompact ? 10 : 12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colors.brand.withValues(alpha: 0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: WalletHeaderOutlineIcon(
+                        size: isCompact ? 17 : 19,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        t.invite.myCommission,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isCompact ? 14 : 15,
+                          fontWeight: FontWeight.w700,
+                          color: colors.ink,
                         ),
-                      ],
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: const WalletHeaderOutlineIcon(
-                      size: 19,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    t.invite.myCommission,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: colors.ink,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(
-                width: 66,
-                height: 46,
-                child: RepaintBoundary(
+              const SizedBox(width: 6),
+              SizedBox(
+                width: isCompact ? 54 : 66,
+                height: isCompact ? 38 : 46,
+                child: const RepaintBoundary(
                   child: CustomPaint(painter: CoinsPainter()),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: isCompact ? 8 : 10),
           // 佣金金额
-          RichText(
-            text: TextSpan(
-              children: [
-                TextSpan(
-                  text: commissionBalance,
-                  style: TextStyle(
-                    fontSize: 42,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1,
-                    color: colors.brandDark,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: commissionBalance,
+                    style: TextStyle(
+                      fontSize: isCompact ? 34 : 42,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                      color: colors.brandDark,
+                    ),
                   ),
-                ),
-                TextSpan(
-                  text: ' $currency',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: colors.mute,
-                    letterSpacing: 0,
+                  TextSpan(
+                    text: ' $currency',
+                    style: TextStyle(
+                      fontSize: isCompact ? 13 : 14,
+                      fontWeight: FontWeight.w600,
+                      color: colors.mute,
+                      letterSpacing: 0,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: isCompact ? 12 : 16),
           // 操作按钮: 划转 & 提现
           Row(
             children: [
@@ -863,7 +884,8 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                     );
                   },
                   child: Container(
-                    height: 46,
+                    height: isCompact ? 42 : 46,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
                       gradient: colors.btnGrad,
                       borderRadius: BorderRadius.circular(999),
@@ -879,17 +901,21 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const TransferOutlineIcon(
-                          size: 19,
+                        TransferOutlineIcon(
+                          size: isCompact ? 17 : 19,
                           color: Colors.white,
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          t.invite.transfer.title,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                        SizedBox(width: isCompact ? 6 : 8),
+                        Flexible(
+                          child: Text(
+                            t.invite.transfer.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: isCompact ? 13.5 : 15,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ],
@@ -897,7 +923,7 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: isCompact ? 8 : 10),
               Expanded(
                 child: BouncingButton(
                   onTap: () {
@@ -911,7 +937,8 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                     );
                   },
                   child: Container(
-                    height: 46,
+                    height: isCompact ? 42 : 46,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
                       color: colors.surface,
                       borderRadius: BorderRadius.circular(999),
@@ -922,16 +949,20 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         WithdrawOutlineIcon(
-                          size: 19,
+                          size: isCompact ? 17 : 19,
                           color: colors.brandDark,
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          t.invite.withdraw.title,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: colors.brandDark,
+                        SizedBox(width: isCompact ? 6 : 8),
+                        Flexible(
+                          child: Text(
+                            t.invite.withdraw.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: isCompact ? 13.5 : 15,
+                              fontWeight: FontWeight.w600,
+                              color: colors.brandDark,
+                            ),
                           ),
                         ),
                       ],
@@ -941,15 +972,15 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: isCompact ? 10 : 14),
           // 统计数据 (成功推荐 + 累计获得佣金)
           Row(
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCompact ? 10 : 14,
+                    vertical: isCompact ? 10 : 12,
                   ),
                   decoration: BoxDecoration(
                     color: colors.soft,
@@ -960,41 +991,50 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                     children: [
                       Text(
                         t.invite.successfulRecommendations,
-                        style: TextStyle(fontSize: 12, color: colors.mute),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isCompact ? 11.5 : 12,
+                          color: colors.mute,
+                        ),
                       ),
                       const SizedBox(height: 2),
-                      RichText(
-                        text: TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '${stat.referralCount}',
-                              style: TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.w700,
-                                color: colors.ink,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: RichText(
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '${stat.referralCount}',
+                                style: TextStyle(
+                                  fontSize: isCompact ? 19 : 21,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.ink,
+                                ),
                               ),
-                            ),
-                            TextSpan(
-                              text: ' ${t.invite.people}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: colors.mute,
+                              TextSpan(
+                                text: ' ${t.invite.people}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.mute,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: isCompact ? 8 : 10),
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCompact ? 10 : 14,
+                    vertical: isCompact ? 10 : 12,
                   ),
                   decoration: BoxDecoration(
                     color: colors.soft,
@@ -1005,31 +1045,39 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                     children: [
                       Text(
                         t.invite.totalCommission,
-                        style: TextStyle(fontSize: 12, color: colors.mute),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isCompact ? 11.5 : 12,
+                          color: colors.mute,
+                        ),
                       ),
                       const SizedBox(height: 2),
-                      RichText(
-                        text: TextSpan(
-                          children: [
-                            TextSpan(
-                              text: stat.totalCommissionAmount.toStringAsFixed(
-                                2,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: RichText(
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: stat.totalCommissionAmount
+                                    .toStringAsFixed(2),
+                                style: TextStyle(
+                                  fontSize: isCompact ? 19 : 21,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.ink,
+                                ),
                               ),
-                              style: TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.w700,
-                                color: colors.ink,
+                              TextSpan(
+                                text: ' $currency',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.mute,
+                                ),
                               ),
-                            ),
-                            TextSpan(
-                              text: ' $currency',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: colors.mute,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -1044,10 +1092,14 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
   }
 
   /// 桌面端规则说明卡片（优雅对齐主题卡片设计）
-  Widget _buildRulesCard(InviteThemeColors colors, int rate) {
+  Widget _buildRulesCard(
+    InviteThemeColors colors,
+    int rate, {
+    bool isCompact = false,
+  }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      padding: EdgeInsets.all(isCompact ? 16 : 22),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(30),
@@ -1066,34 +1118,42 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: isCompact ? 32 : 36,
+                height: isCompact ? 32 : 36,
                 decoration: BoxDecoration(
                   color: colors.soft,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(isCompact ? 10 : 12),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   Icons.menu_book_rounded,
-                  size: 20,
+                  size: isCompact ? 18 : 20,
                   color: colors.brandDark,
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                t.invite.rulesTitle,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: colors.ink,
+              Expanded(
+                child: Text(
+                  t.invite.rulesTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: isCompact ? 15 : 16,
+                    fontWeight: FontWeight.w700,
+                    color: colors.ink,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: isCompact ? 10 : 14),
           Text(
             '${t.invite.description} $rate% ${t.invite.commissionRate}',
-            style: TextStyle(fontSize: 13, height: 1.6, color: colors.mute),
+            style: TextStyle(
+              fontSize: isCompact ? 12.5 : 13,
+              height: 1.6,
+              color: colors.mute,
+            ),
           ),
         ],
       ),

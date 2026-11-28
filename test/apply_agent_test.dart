@@ -857,6 +857,42 @@ void main() {
       expect(find.text(t.applyAgent.instructions.title), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+        'renders compact 2-column layout at 720px width without overflow',
+        (tester) async {
+      tester.view.physicalSize = const Size(720, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final initialData = InviteCodeRes(
+        codes: [],
+        stat: [50, 0, 0, 40, 0, 50],
+      );
+
+      final fakeController = _FakeInviteController(initialData);
+      final fakeStore = _FakeGlobalStore(
+        userInfo: _makeUserInfo(commissionType: 0),
+      );
+
+      await tester.pumpWidget(
+        buildTestPage(
+          controller: fakeController,
+          store: fakeStore,
+          ticketService: _FakeTicketService(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final progressRect = tester.getRect(
+        find.text(t.applyAgent.progress.title),
+      );
+      final benefitsRect = tester.getRect(
+        find.text(t.applyAgent.exclusiveBenefits.title),
+      );
+      expect(benefitsRect.left, greaterThan(progressRect.right));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('Classic ApplyAgentPage tests', () {

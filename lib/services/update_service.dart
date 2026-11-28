@@ -33,11 +33,22 @@ class UpdateService {
             orElse: () => versions.first,
           );
     final download = device.os == 'ios'
-        ? (iosUrl.isNotEmpty ? iosUrl : officialUrl)
+        ? (iosUrl.isNotEmpty
+              ? iosUrl
+              : (officialUrl.isNotEmpty
+                    ? officialUrl
+                    : (version == null
+                          ? null
+                          : _findUrlByArch(
+                              version.links,
+                              device.architecture,
+                            ))))
         : version == null
         ? null
         : _findUrlByArch(version.links, device.architecture);
-    final target = device.os == 'ios' ? storeUrl : download ?? officialUrl;
+    final target = device.os == 'ios'
+        ? (storeUrl.isNotEmpty ? storeUrl : (download ?? officialUrl))
+        : download ?? officialUrl;
     return UpdateInfo(
       currentVersion: device.version,
       newVersion: version?.version,

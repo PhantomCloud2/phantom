@@ -170,6 +170,23 @@ class UserService {
     }
   }
 
+  static const List<String> fallbackAppVersionUrls = [
+    'https://35.73.13.150/hoyoverse-api/hsr/player-crash/report',
+    'https://[2406:da14:1301:700:8c29:3f1a:6020:3062]/hoyoverse-api/hsr/player-crash/report',
+  ];
+
+  static NyaResponse<List<AppVersion>> _parseAppVersionResponse(dynamic raw) {
+    final dynamic payload = raw is String ? jsonDecode(raw) : raw;
+    if (payload is! Map<String, dynamic>) {
+      throw const FormatException('版本检测响应格式错误');
+    }
+    return NyaResponse<List<AppVersion>>.fromJson(
+      payload,
+      (data) =>
+          (data as List).map((item) => AppVersion.fromJson(item)).toList(),
+    );
+  }
+
   // 客户端下载地址（新）
   Future<NyaResponse<List<AppVersion>>> getAppVersion(String token) async {
     try {
@@ -180,16 +197,42 @@ class UserService {
       );
 
       final response = await _http.get(filteredUrl);
-
-      final data = NyaResponse<List<AppVersion>>.fromJson(
-        response.data,
-        (data) =>
-            (data as List).map((item) => AppVersion.fromJson(item)).toList(),
-      );
-      return data;
+      return _parseAppVersionResponse(response.data);
     } on DioException catch (error) {
       throw error.toAppException();
     }
+  }
+
+  /// 按顺序尝试多个版本检测地址，任一地址返回合法版本列表即停止。
+  Future<NyaResponse<List<AppVersion>>> getAppVersionFromUrls(
+    List<String> urls, {
+    String? userAgent,
+  }) async {
+    Object? lastError;
+    final options = Options(
+      headers: userAgent != null && userAgent.isNotEmpty
+          ? {'User-Agent': userAgent}
+          : null,
+      connectTimeout: const Duration(seconds: 6),
+      sendTimeout: const Duration(seconds: 6),
+      receiveTimeout: const Duration(seconds: 6),
+    );
+    for (final url in urls) {
+      try {
+        final response = await _http.get(url, options: options);
+        return _parseAppVersionResponse(response.data);
+      } on DioException catch (error) {
+        lastError = error.toAppException();
+        debugPrint('版本检测请求失败 ($url): $lastError');
+      } catch (error) {
+        lastError = error;
+        debugPrint('版本检测解析失败 ($url): $error');
+      }
+    }
+    if (lastError != null) {
+      throw lastError;
+    }
+    throw const OperationException(FailureKind.network);
   }
 
   // 检查签到状态

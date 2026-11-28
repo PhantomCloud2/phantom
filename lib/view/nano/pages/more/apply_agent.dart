@@ -427,11 +427,12 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
               onRefresh: _loadData,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final isDesktop = constraints.maxWidth >= 860;
+                  final isDesktop = constraints.maxWidth >= 680;
+                  final isCompact = isDesktop && constraints.maxWidth < 860;
                   final contentPadding = isDesktop
-                      ? const EdgeInsets.symmetric(
-                          horizontal: 24.0,
-                          vertical: 24.0,
+                      ? EdgeInsets.symmetric(
+                          horizontal: isCompact ? 16.0 : 24.0,
+                          vertical: isCompact ? 18.0 : 24.0,
                         )
                       : const EdgeInsets.symmetric(
                           horizontal: 16.0,
@@ -453,6 +454,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                             // 头部 Hero 卡片
                             _buildHeroHeader(
                               isDesktop: isDesktop,
+                              isCompact: isCompact,
                               isAgent: isAgent,
                             ),
                             const SizedBox(height: 14),
@@ -466,22 +468,29 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                                   Expanded(
                                     child: Column(
                                       children: [
-                                        _buildProgressCard(),
-                                        const SizedBox(height: 18),
+                                        _buildProgressCard(
+                                          isCompact: isCompact,
+                                        ),
+                                        SizedBox(height: isCompact ? 14 : 18),
                                         _buildTrafficResetCard(
                                           resetUsed: resetUsed,
+                                          isCompact: isCompact,
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 18),
+                                  SizedBox(width: isCompact ? 14 : 18),
                                   // 右列：代理专属权益 + 代理权益说明
                                   Expanded(
                                     child: Column(
                                       children: [
-                                        _buildExclusiveBenefitsCard(),
-                                        const SizedBox(height: 18),
-                                        _buildInstructionsCard(),
+                                        _buildExclusiveBenefitsCard(
+                                          isCompact: isCompact,
+                                        ),
+                                        SizedBox(height: isCompact ? 14 : 18),
+                                        _buildInstructionsCard(
+                                          isCompact: isCompact,
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -534,7 +543,11 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // ─────────────────────────────────────────────────────────────
   // 1. 头部 Hero 卡片 (对应 .hero)
   // ─────────────────────────────────────────────────────────────
-  Widget _buildHeroHeader({required bool isDesktop, required bool isAgent}) {
+  Widget _buildHeroHeader({
+    required bool isDesktop,
+    bool isCompact = false,
+    required bool isAgent,
+  }) {
     final title = isAgent
         ? t.applyAgent.becomeAgent
         : t.applyAgent.pageTitle;
@@ -542,8 +555,8 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
 
     return _buildCardBase(
       padding: EdgeInsets.symmetric(
-        horizontal: isDesktop ? 34 : 22,
-        vertical: isDesktop ? 30 : 22,
+        horizontal: isDesktop ? (isCompact ? 24 : 34) : 22,
+        vertical: isDesktop ? (isCompact ? 22 : 30) : 22,
       ),
       gradient: _AgentUiColors.heroGrad,
       border: Border.all(color: Colors.transparent),
@@ -573,7 +586,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: isDesktop ? 28 : 22,
+                        fontSize: isDesktop ? (isCompact ? 24 : 28) : 22,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                         letterSpacing: 0.5,
@@ -594,16 +607,16 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
               const SizedBox(width: 12),
               // 圆形握手徽章
               Container(
-                width: isDesktop ? 84 : 70,
-                height: isDesktop ? 84 : 70,
+                width: isDesktop ? (isCompact ? 72 : 84) : 70,
+                height: isDesktop ? (isCompact ? 72 : 84) : 70,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   color: Color(0x3DFFFFFF),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.handshake_rounded,
                   color: Colors.white,
-                  size: 40,
+                  size: isCompact ? 34 : 40,
                 ),
               ),
             ],
@@ -616,12 +629,13 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // ─────────────────────────────────────────────────────────────
   // 2. 申请进度卡片 (对应 html 的申请进度 section)
   // ─────────────────────────────────────────────────────────────
-  Widget _buildProgressCard() {
+  Widget _buildProgressCard({bool isCompact = false}) {
     final invited = _invited;
     final need = math.max(_goal - invited, 0);
     final progress = (invited / _goal).clamp(0.0, 1.0);
 
     return _buildCardBase(
+      padding: EdgeInsets.all(isCompact ? 16.0 : 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -631,7 +645,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             iconBgColor: _AgentUiColors.p4,
             title: t.applyAgent.progress.title,
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: isCompact ? 12 : 14),
 
           // 数值行：左侧已邀请，右侧还需邀请
           Row(
@@ -655,8 +669,8 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     children: [
                       Text(
                         '$invited',
-                        style: const TextStyle(
-                          fontSize: 36,
+                        style: TextStyle(
+                          fontSize: isCompact ? 30 : 36,
                           fontWeight: FontWeight.w800,
                           color: _AgentUiColors.p1,
                           height: 1.1,
@@ -897,61 +911,68 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     ),
                   ],
           ),
-          child: Center(
-            child: _isApplying
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: Colors.white,
-                    ),
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!isActionable && !isSuccessStyle) ...[
-                        _SvgLockIcon(
-                          size: 16,
-                          color: const Color(0xFF5A4A9E),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Text(
-                        btnText,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: (isActionable || isSuccessStyle)
-                              ? Colors.white
-                              : const Color(0xFF5A4A9E),
-                          letterSpacing: 0.4,
-                        ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Center(
+              child: _isApplying
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
                       ),
-                      if (isActionable) ...[
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 2,
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!isActionable && !isSuccessStyle) ...[
+                          _SvgLockIcon(
+                            size: 16,
+                            color: const Color(0xFF5A4A9E),
                           ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.26),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
                           child: Text(
-                            t.applyAgent.progress.readyTag,
-                            style: const TextStyle(
-                              fontSize: 12,
+                            btnText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: (isActionable || isSuccessStyle)
+                                  ? Colors.white
+                                  : const Color(0xFF5A4A9E),
+                              letterSpacing: 0.4,
                             ),
                           ),
                         ),
+                        if (isActionable) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.26),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              t.applyAgent.progress.readyTag,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
+            ),
           ),
         ),
       ),
@@ -961,8 +982,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // ─────────────────────────────────────────────────────────────
   // 3. 代理专属权益卡片 (对应 html 的代理专属权益 section)
   // ─────────────────────────────────────────────────────────────
-  Widget _buildExclusiveBenefitsCard() {
+  Widget _buildExclusiveBenefitsCard({bool isCompact = false}) {
     return _buildCardBase(
+      padding: EdgeInsets.all(isCompact ? 16.0 : 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -972,11 +994,11 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             iconBgColor: _AgentUiColors.amberBg,
             title: t.applyAgent.exclusiveBenefits.title,
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: isCompact ? 12 : 14),
 
           // 核心高光横幅 (40% 循环佣金)
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(isCompact ? 12 : 16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
@@ -989,22 +1011,22 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
               children: [
                 Text(
                   '$_ratio%',
-                  style: const TextStyle(
-                    fontSize: 42,
+                  style: TextStyle(
+                    fontSize: isCompact ? 34 : 42,
                     fontWeight: FontWeight.w800,
                     color: _AgentUiColors.amber,
                     height: 1.0,
                   ),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(width: isCompact ? 12 : 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         t.applyAgent.exclusiveBenefits.recurringCommission,
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: isCompact ? 15 : 16,
                           fontWeight: FontWeight.w800,
                           color: _AgentUiColors.text,
                         ),
@@ -1012,8 +1034,8 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                       const SizedBox(height: 3),
                       Text(
                         t.applyAgent.exclusiveBenefits.recurringDesc,
-                        style: const TextStyle(
-                          fontSize: 13,
+                        style: TextStyle(
+                          fontSize: isCompact ? 12.5 : 13,
                           color: _AgentUiColors.amberDeep,
                         ),
                       ),
@@ -1023,37 +1045,42 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: isCompact ? 10 : 12),
 
           // 权益网格：2 列小卡片 + 1 个跨行卡片
-          Row(
-            children: [
-              Expanded(
-                child: _buildBenefitMiniCard(
-                  icon: Icons.card_giftcard_rounded,
-                  iconColor: _AgentUiColors.p1,
-                  iconBg: _AgentUiColors.p4,
-                  title: t.applyAgent.exclusiveBenefits.freePlan,
-                  desc: t.applyAgent.exclusiveBenefits.freePlanDesc,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _buildBenefitMiniCard(
+                    icon: Icons.card_giftcard_rounded,
+                    iconColor: _AgentUiColors.p1,
+                    iconBg: _AgentUiColors.p4,
+                    title: t.applyAgent.exclusiveBenefits.freePlan,
+                    desc: t.applyAgent.exclusiveBenefits.freePlanDesc,
+                    isCompact: isCompact,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildBenefitMiniCard(
-                  icon: Icons.notifications_active_rounded,
-                  iconColor: _AgentUiColors.mint,
-                  iconBg: _AgentUiColors.mintBg,
-                  title: t.applyAgent.exclusiveBenefits.botNotification,
-                  desc: t.applyAgent.exclusiveBenefits.botNotificationDesc,
+                SizedBox(width: isCompact ? 8 : 10),
+                Expanded(
+                  child: _buildBenefitMiniCard(
+                    icon: Icons.notifications_active_rounded,
+                    iconColor: _AgentUiColors.mint,
+                    iconBg: _AgentUiColors.mintBg,
+                    title: t.applyAgent.exclusiveBenefits.botNotification,
+                    desc: t.applyAgent.exclusiveBenefits.botNotificationDesc,
+                    isCompact: isCompact,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: isCompact ? 8 : 10),
 
           // 审核周期跨全宽小卡片
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(isCompact ? 11 : 14),
             decoration: BoxDecoration(
               color: const Color(0xFFFAF9FF),
               borderRadius: BorderRadius.circular(18),
@@ -1081,8 +1108,8 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     children: [
                       Text(
                         t.applyAgent.exclusiveBenefits.reviewPeriod,
-                        style: const TextStyle(
-                          fontSize: 14.5,
+                        style: TextStyle(
+                          fontSize: isCompact ? 13.5 : 14.5,
                           fontWeight: FontWeight.w700,
                           color: _AgentUiColors.text,
                         ),
@@ -1092,8 +1119,8 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         t.applyAgent.exclusiveBenefits.reviewPeriodDesc(
                           month: _month,
                         ),
-                        style: const TextStyle(
-                          fontSize: 12.5,
+                        style: TextStyle(
+                          fontSize: isCompact ? 12 : 12.5,
                           color: _AgentUiColors.muted,
                         ),
                       ),
@@ -1114,9 +1141,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
     required Color iconBg,
     required String title,
     required String desc,
+    bool isCompact = false,
   }) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(isCompact ? 11 : 14),
       decoration: BoxDecoration(
         color: const Color(0xFFFAF9FF),
         borderRadius: BorderRadius.circular(18),
@@ -1134,11 +1162,11 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             ),
             child: Icon(icon, color: iconColor, size: 18),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: isCompact ? 8 : 10),
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 14.5,
+            style: TextStyle(
+              fontSize: isCompact ? 13.5 : 14.5,
               fontWeight: FontWeight.w700,
               color: _AgentUiColors.text,
             ),
@@ -1146,8 +1174,8 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           const SizedBox(height: 2),
           Text(
             desc,
-            style: const TextStyle(
-              fontSize: 12.5,
+            style: TextStyle(
+              fontSize: isCompact ? 12 : 12.5,
               color: _AgentUiColors.muted,
               height: 1.4,
             ),
@@ -1160,7 +1188,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // ─────────────────────────────────────────────────────────────
   // 4. 流量重置卡片 (对应 html 的流量重置 section)
   // ─────────────────────────────────────────────────────────────
-  Widget _buildTrafficResetCard({required int resetUsed}) {
+  Widget _buildTrafficResetCard({
+    required int resetUsed,
+    bool isCompact = false,
+  }) {
     final invited = _invited;
     final totalQuota = _calcTotalReset(invited);
     final leftQuota = math.max(totalQuota - resetUsed, 0);
@@ -1195,6 +1226,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
     }
 
     return _buildCardBase(
+      padding: EdgeInsets.all(isCompact ? 16.0 : 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1354,7 +1386,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
 
           // 本月剩余次数横幅 (.now)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? 12 : 16,
+              vertical: isCompact ? 10 : 12,
+            ),
             decoration: BoxDecoration(
               color: const Color(0xFFFAF9FF),
               borderRadius: BorderRadius.circular(16),
@@ -1363,29 +1398,32 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.applyAgent.trafficReset.remainingThisMonth,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: _AgentUiColors.muted,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.applyAgent.trafficReset.remainingThisMonth,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: _AgentUiColors.muted,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      t.applyAgent.trafficReset.quotaSub(
-                        total: totalQuota,
-                        used: resetUsed,
+                      const SizedBox(height: 2),
+                      Text(
+                        t.applyAgent.trafficReset.quotaSub(
+                          total: totalQuota,
+                          used: resetUsed,
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: _AgentUiColors.muted,
+                        ),
                       ),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: _AgentUiColors.muted,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -1659,39 +1697,46 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                   ]
                 : null,
           ),
-          child: Center(
-            child: _isResetting
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: Colors.white,
-                    ),
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!canReset && !_resetSuccessFlash) ...[
-                        _SvgLockIcon(
-                          size: 16,
-                          color: const Color(0xFF2B7A63),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Text(
-                        btnText,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: (canReset || _resetSuccessFlash)
-                              ? Colors.white
-                              : const Color(0xFF2B7A63),
-                        ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Center(
+              child: _isResetting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
                       ),
-                    ],
-                  ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!canReset && !_resetSuccessFlash) ...[
+                          _SvgLockIcon(
+                            size: 16,
+                            color: const Color(0xFF2B7A63),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            btnText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: (canReset || _resetSuccessFlash)
+                                  ? Colors.white
+                                  : const Color(0xFF2B7A63),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
           ),
         ),
       ),
@@ -1701,8 +1746,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // ─────────────────────────────────────────────────────────────
   // 5. 代理权益说明卡片 (对应 html 的代理权益说明 section)
   // ─────────────────────────────────────────────────────────────
-  Widget _buildInstructionsCard() {
+  Widget _buildInstructionsCard({bool isCompact = false}) {
+    final stepGap = isCompact ? 12.0 : 14.0;
     return _buildCardBase(
+      padding: EdgeInsets.all(isCompact ? 16.0 : 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1712,7 +1759,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             iconBgColor: _AgentUiColors.pinkBg,
             title: t.applyAgent.instructions.title,
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: stepGap),
 
           // 步骤 1：代理权限申请
           _buildInstructionStep(
@@ -1721,7 +1768,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             title: t.applyAgent.instructions.step1Title,
             desc: t.applyAgent.instructions.step1Desc,
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: stepGap),
 
           // 步骤 2：代理资格续费
           _buildInstructionStep(
@@ -2022,13 +2069,17 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           child: Icon(icon, color: iconColor, size: 18),
         ),
         const SizedBox(width: 10),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            color: _AgentUiColors.text,
-            letterSpacing: 0.2,
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: _AgentUiColors.text,
+              letterSpacing: 0.2,
+            ),
           ),
         ),
       ],

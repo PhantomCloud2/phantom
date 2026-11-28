@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -7,8 +8,11 @@ import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/state/bootstrap.dart';
 import 'package:phantom/state/providers.dart';
+import 'package:phantom/state/updates.dart';
+import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/logo_with_orbits.dart';
+import 'package:phantom/view/nano/widgets/nano_update_pill.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'package:phantom/view/shared/presentation/links.dart';
 
@@ -23,15 +27,39 @@ class NanoSplashPage extends ConsumerStatefulWidget {
 class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
   String? _errorMessage;
   bool _canEnterOfflineMode = false;
+  ProviderSubscription<UpdateInfo?>? _updateSubscription;
+  bool _isForceUpdateDialogShowing = false;
 
   @override
   void initState() {
     super.initState();
+    _updateSubscription = ref.listenManual(
+      splashUpdateControllerProvider.select((controller) => controller.state.data),
+      (previous, next) {
+        if (next?.forceUpdate == true &&
+            _errorMessage != null &&
+            (previous?.forceUpdate != true ||
+                previous?.minVersion != next?.minVersion)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _errorMessage != null) {
+              _openUpdateDialog(next!, forceUpdate: true);
+            }
+          });
+        }
+      },
+      fireImmediately: true,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _navigateToNextScreen();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _updateSubscription?.close();
+    super.dispose();
   }
 
   Future<void> _navigateToNextScreen({bool useRetryUrls = false}) async {
@@ -53,12 +81,62 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
         _errorMessage = t.splash.initErr;
         _canEnterOfflineMode = bootstrap.state.canEnterOffline;
       });
+      unawaited(_checkFallbackUpdate());
+    }
+  }
+
+  Future<void> _checkFallbackUpdate() async {
+    final updates = ref.read(splashUpdateControllerProvider);
+    final existing = updates.state.data;
+    if (existing != null && (existing.hasUpdate || existing.forceUpdate)) {
+      if (existing.forceUpdate) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _errorMessage != null) {
+            _openUpdateDialog(existing, forceUpdate: true);
+          }
+        });
+      }
+      return;
+    }
+    if (updates.state.loading) return;
+    try {
+      await updates.refresh();
+    } catch (_) {
+      /* Optional fallback update check on splash failure. */
+    }
+  }
+
+  Future<void> _openUpdateDialog(
+    UpdateInfo info, {
+    required bool forceUpdate,
+  }) async {
+    if (forceUpdate && _isForceUpdateDialogShowing) return;
+    if (forceUpdate) _isForceUpdateDialogShowing = true;
+    final fallbackVersion =
+        ref.read(configurationControllerProvider).state.device?.version ?? '';
+    try {
+      await NanoUpdateDialog.show(
+        context,
+        currentVersion: info.currentVersion ?? fallbackVersion,
+        newVersion: info.newVersion ?? '',
+        downloadUrl: info.downloadUrl ?? '',
+        targetUri: info.targetUri,
+        forceUpdate: forceUpdate,
+      );
+    } finally {
+      if (forceUpdate) {
+        _isForceUpdateDialogShowing = false;
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final store = ref.watch(globalStoreProvider);
+    final updateInfo = ref.watch(
+      splashUpdateControllerProvider.select((controller) => controller.state.data),
+    );
+    final showUpdatePill = updateInfo?.hasUpdate == true;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -224,20 +302,47 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
               ),
             ),
 
-            // ── 右上角常见问题入口（位于顶部安全区内，避免遮挡状态栏或截断背景光晕） ──
+            // ── 顶部提示栏（居中更新胶囊 + 右上角常见问题入口，位于顶部安全区内） ──
             if (_errorMessage != null)
-              SafeArea(
-                child: Align(
-                  alignment: Alignment.topRight,
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 4, right: 8),
-                    child: IconButton(
-                      tooltip: t.questions.pageTitle,
-                      onPressed: () => context.push('/questions'),
-                      icon: const Icon(
-                        Icons.help_outline_rounded,
-                        color: NanoColors.primaryPurple,
-                      ),
+                    padding: const EdgeInsets.only(top: 4, left: 8, right: 8),
+                    child: Row(
+                      children: [
+                        // 左侧占位与右侧问号按钮等宽，确保更新胶囊水平居中
+                        const SizedBox(width: 48, height: 48),
+                        Expanded(
+                          child: Center(
+                            child: showUpdatePill
+                                ? Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    child: NanoUpdatePill(
+                                      version: updateInfo?.newVersion,
+                                      onTap: () => _openUpdateDialog(
+                                        updateInfo!,
+                                        forceUpdate: updateInfo.forceUpdate,
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: t.questions.pageTitle,
+                          onPressed: () => context.push('/questions'),
+                          icon: const Icon(
+                            Icons.help_outline_rounded,
+                            color: NanoColors.primaryPurple,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

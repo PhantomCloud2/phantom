@@ -99,198 +99,216 @@ class NanoUpdateDialog extends StatelessWidget {
           ],
         ),
         padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // ── 顶部紫色光环图标 (HTML .halo.p) ─────────────────────
-            const NanoHaloIcon(icon: Icons.cloud_download_rounded),
-            const SizedBox(height: 14),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── 顶部紫色光环图标 (HTML .halo.p) ─────────────────────
+              const NanoHaloIcon(icon: Icons.cloud_download_rounded),
+              const SizedBox(height: 14),
 
-            // ── 标题 ───────────────────────────────────────────────────
-            Text(
-              forceUpdate
-                  ? t.settings.support.update.forceUpdateTitle
-                  : t.settings.support.update.newVersion,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.3,
-                color: titleColor,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // ── 精致版本跨度胶囊 (无中间更新内容，聚焦版本流转) ─────────
-            if (hasVersionPill) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: chipBg,
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: chipBorder, width: 1.0),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (currentLabel.isNotEmpty)
-                      Text(
-                        currentLabel,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: subtitleColor,
-                        ),
-                      ),
-                    if (currentLabel.isNotEmpty && newLabel.isNotEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10),
-                        child: Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 14,
-                          color: Color(0xFF7C5CF2),
-                        ),
-                      ),
-                    if (newLabel.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFA47FF8), Color(0xFF7A6CF4)],
-                          ),
-                          borderRadius: BorderRadius.circular(99),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF7C5CF2,
-                              ).withValues(alpha: 0.3),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          newLabel,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                  ],
+              // ── 标题 ───────────────────────────────────────────────────
+              Text(
+                forceUpdate
+                    ? t.settings.support.update.forceUpdateTitle
+                    : t.settings.support.update.newVersion,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.3,
+                  color: titleColor,
                 ),
               ),
               const SizedBox(height: 12),
-            ],
 
-            // ── 提示文案 ───────────────────────────────────────────────
-            Text(
-              forceUpdate
-                  ? t.settings.support.update.forceUpdateContent
-                  : t.settings.support.update.clickToDownload,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: subtitleColor,
-              ),
-            ),
-            const SizedBox(height: 22),
-
-            // ── 底部操作按钮 (HTML .btns: 取消/稍后 + 渐变立即更新) ─────
-            Row(
-              children: [
-                if (!forceUpdate) ...[
-                  Expanded(
-                    child: SizedBox(
-                      height: 46,
-                      child: TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: TextButton.styleFrom(
-                          backgroundColor: isDark
-                              ? const Color(0x29A07DFF)
-                              : const Color(0x147C5CF2),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(99),
+              // ── 精致版本跨度胶囊 (无中间更新内容，聚焦版本流转) ─────────
+              if (hasVersionPill) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: chipBg,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: chipBorder, width: 1.0),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (currentLabel.isNotEmpty)
+                          Text(
+                            currentLabel,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: subtitleColor,
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          t.general.cancel,
-                          style: TextStyle(
-                            color: isDark
-                                ? const Color(0xFFB3A8EE)
-                                : const Color(0xFF7C5CF2),
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
+                        if (currentLabel.isNotEmpty && newLabel.isNotEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10),
+                            child: Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 14,
+                              color: Color(0xFF7C5CF2),
+                            ),
                           ),
-                        ),
-                      ),
+                        if (newLabel.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFA47FF8), Color(0xFF7A6CF4)],
+                              ),
+                              borderRadius: BorderRadius.circular(99),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFF7C5CF2,
+                                  ).withValues(alpha: 0.3),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              newLabel,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: SizedBox(
-                    height: 46,
-                    child: Opacity(
-                      opacity: canLaunch ? 1.0 : 0.5,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: NanoColors.storeBtnGradient,
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: NanoColors.storeBtnShadow,
-                              blurRadius: 14,
-                              offset: Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: ElevatedButton(
-                          onPressed: canLaunch
-                              ? () async {
-                                  if (!forceUpdate) {
-                                    Navigator.of(context).pop();
-                                  }
-                                  if (resolvedUri != null) {
-                                    await launchUrl(
-                                      resolvedUri,
-                                      mode: LaunchMode.externalApplication,
-                                    );
-                                  }
-                                }
-                              : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            disabledBackgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
+                ),
+                const SizedBox(height: 12),
+              ],
+
+              // ── 提示文案 ───────────────────────────────────────────────
+              Text(
+                forceUpdate
+                    ? t.settings.support.update.forceUpdateContent
+                    : t.settings.support.update.clickToDownload,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: subtitleColor,
+                ),
+              ),
+              const SizedBox(height: 22),
+
+              // ── 底部操作按钮 (HTML .btns: 取消/稍后 + 渐变立即更新) ─────
+              Row(
+                children: [
+                  if (!forceUpdate) ...[
+                    Expanded(
+                      child: SizedBox(
+                        height: 46,
+                        child: TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            backgroundColor: isDark
+                                ? const Color(0x29A07DFF)
+                                : const Color(0x147C5CF2),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(99),
                             ),
                           ),
-                          child: Text(
-                            t.settings.support.update.updateNow,
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                              color: Colors.white,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              t.general.cancel,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: isDark
+                                    ? const Color(0xFFB3A8EE)
+                                    : const Color(0xFF7C5CF2),
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: Opacity(
+                        opacity: canLaunch ? 1.0 : 0.5,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: NanoColors.storeBtnGradient,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: NanoColors.storeBtnShadow,
+                                blurRadius: 14,
+                                offset: Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            onPressed: canLaunch
+                                ? () async {
+                                    if (!forceUpdate) {
+                                      Navigator.of(context).pop();
+                                    }
+                                    if (resolvedUri != null) {
+                                      await launchUrl(
+                                        resolvedUri,
+                                        mode: LaunchMode.externalApplication,
+                                      );
+                                    }
+                                  }
+                                : null,
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              backgroundColor: Colors.transparent,
+                              disabledBackgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                t.settings.support.update.updateNow,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -13,6 +13,7 @@ import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/services/tray.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
 Future<void> runWithAdminPrivileges() async {
@@ -30,6 +31,53 @@ Future<void> runWithAdminPrivileges() async {
       debugPrint('Error checking admin privileges: $e');
     }
   }
+}
+
+Future<Size?> _getActiveDisplayLogicalSize() async {
+  try {
+    final primaryDisplay = await screenRetriever.getPrimaryDisplay();
+    var targetDisplay = primaryDisplay;
+
+    try {
+      final allDisplays = await screenRetriever.getAllDisplays();
+      if (allDisplays.length > 1) {
+        final cursorPoint = await screenRetriever.getCursorScreenPoint();
+        for (final display in allDisplays) {
+          final origin = display.visiblePosition;
+          if (origin != null &&
+              Rect.fromLTWH(
+                origin.dx,
+                origin.dy,
+                display.size.width,
+                display.size.height,
+              ).contains(cursorPoint)) {
+            targetDisplay = display;
+            break;
+          }
+        }
+      }
+    } catch (_) {
+      // 部分平台不支持全局光标查询时直接使用主显示器
+    }
+
+    final usableSize = targetDisplay.visibleSize ?? targetDisplay.size;
+    if (usableSize.width > 0 && usableSize.height > 0) {
+      return usableSize;
+    }
+  } catch (e) {
+    debugPrint('[bootstrap] 获取屏幕尺寸失败，尝试备用方案: $e');
+  }
+
+  final displays = PlatformDispatcher.instance.displays;
+  if (displays.isNotEmpty) {
+    final primary = displays.first;
+    final dpr = primary.devicePixelRatio > 0 ? primary.devicePixelRatio : 1.0;
+    final logicalSize = primary.size / dpr;
+    if (logicalSize.width > 0 && logicalSize.height > 0) {
+      return logicalSize;
+    }
+  }
+  return null;
 }
 
 /// 跨品牌通用的应用启动初始化装配逻辑
@@ -79,8 +127,11 @@ Future<void> bootstrapApplication({
   if (PlatformUtils.isDesktop) {
     await windowManager.ensureInitialized();
 
+    final displaySize = await _getActiveDisplayLogicalSize();
+    final launchSize = uiConfig.resolveLaunchSizeForDisplay(displaySize);
+
     final windowOptions = WindowOptions(
-      size: uiConfig.windowLaunchSize,
+      size: launchSize,
       minimumSize: uiConfig.windowMinSize,
       center: true,
       backgroundColor: Colors.transparent,
