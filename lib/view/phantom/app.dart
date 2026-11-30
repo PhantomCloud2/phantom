@@ -26,6 +26,7 @@ import 'package:phantom/view/phantom/pages/store/index.dart';
 import 'package:phantom/view/phantom/pages/my/index.dart';
 import 'package:phantom/view/phantom/layout/responsive_layout.dart';
 import 'package:phantom/view/shared/widgets/app_scroll_behavior.dart';
+import 'package:phantom/view/shared/widgets/app_ticker_lifecycle_gate.dart';
 import 'package:phantom/view/shared/widgets/custom_title_bar.dart';
 import 'package:phantom/view/phantom/routes.dart';
 import 'package:phantom/view/shared/widgets/fade_transition_page.dart';
@@ -155,19 +156,19 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
           }
 
           // 在桌面平台上添加自定义标题栏
-          if (PlatformUtils.isDesktop) {
-            return Column(
-              children: [
-                CustomTitleBar(
-                  title: BrandConfig.appName,
-                  centerTitle: Platform.isMacOS, // macOS下居中，其他左对齐
-                ),
-                Expanded(child: child),
-              ],
-            );
-          }
+          final content = PlatformUtils.isDesktop
+              ? Column(
+                  children: [
+                    CustomTitleBar(
+                      title: BrandConfig.appName,
+                      centerTitle: Platform.isMacOS, // macOS下居中，其他左对齐
+                    ),
+                    Expanded(child: child),
+                  ],
+                )
+              : child;
 
-          return child;
+          return AppTickerLifecycleGate(child: content);
         },
         routerConfig: _router,
       ),

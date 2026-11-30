@@ -101,6 +101,7 @@ class ServiceNotification(
     }
 
     private fun registerReceiver() {
+        if (receiverRegistered) return
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)

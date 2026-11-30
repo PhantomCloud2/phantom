@@ -2,37 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/state/app_state.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/widgets/nano_notice_bell.dart';
 import 'package:phantom/view/nano/widgets/nano_notice_sheet.dart';
 
-class _FakeGlobalStore extends ChangeNotifier implements GlobalStore {
-  final int _unpaidOrders;
-  final int _repliedTickets;
-
-  _FakeGlobalStore({int unpaidOrders = 0, int repliedTickets = 0})
-    : _unpaidOrders = unpaidOrders,
-      _repliedTickets = repliedTickets;
-
-  @override
-  int get unpaidOrdersCount => _unpaidOrders;
-
-  @override
-  int get repliedTicketsCount => _repliedTickets;
-
-  @override
-  bool get hasPendingNotifications => _unpaidOrders > 0 || _repliedTickets > 0;
-
-  @override
-  bool get isLogin => true;
-
-  @override
-  bool get isOfflineMode => false;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import 'support/fakes.dart';
 
 void main() {
   setUpAll(() {
@@ -91,7 +65,7 @@ void main() {
     testWidgets('reactively displays when store has notifications', (
       tester,
     ) async {
-      final fakeStore = _FakeGlobalStore(unpaidOrders: 1, repliedTickets: 0);
+      final fakeStore = FakeGlobalStore(unpaidOrdersCount: 1, repliedTicketsCount: 0);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [globalStoreProvider.overrideWith((ref) => fakeStore)],
@@ -110,7 +84,7 @@ void main() {
     testWidgets('renders both unpaid and ticket notices properly', (
       tester,
     ) async {
-      final fakeStore = _FakeGlobalStore(unpaidOrders: 2, repliedTickets: 1);
+      final fakeStore = FakeGlobalStore(unpaidOrdersCount: 2, repliedTicketsCount: 1);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -135,7 +109,7 @@ void main() {
     testWidgets('renders empty state when all notices are completed', (
       tester,
     ) async {
-      final fakeStore = _FakeGlobalStore(unpaidOrders: 0, repliedTickets: 0);
+      final fakeStore = FakeGlobalStore(unpaidOrdersCount: 0, repliedTicketsCount: 0);
 
       await tester.pumpWidget(
         ProviderScope(

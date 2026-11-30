@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
@@ -28,57 +27,7 @@ import 'package:phantom/view/nano/widgets/offline_banner.dart';
 import 'package:phantom/view/phantom/pages/home/widget/offline_banner.dart';
 import 'package:phantom/view/phantom/pages/splash.dart';
 
-class _InMemoryPreferences implements Preferences {
-  final Map<String, dynamic> _data = {};
-
-  @override
-  T read<T>(String key, T fallback) => _data[key] as T? ?? fallback;
-
-  @override
-  Future<void> write<T>(String key, T value) async {
-    _data[key] = value;
-  }
-
-  @override
-  Future<void> remove(String key) async {
-    _data.remove(key);
-  }
-}
-
-class _MockHttpAdapter implements HttpClientAdapter {
-  final Future<ResponseBody> Function(RequestOptions options) handler;
-  _MockHttpAdapter(this.handler);
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<List<int>>? requestStream,
-    Future<void>? cancelFuture,
-  ) => handler(options);
-
-  @override
-  void close({bool force = false}) {}
-}
-
-ResponseBody _jsonResponse(dynamic data, {int statusCode = 200}) {
-  return ResponseBody.fromBytes(
-    Uint8List.fromList(utf8.encode(jsonEncode(data))),
-    statusCode,
-    headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    },
-  );
-}
-
-ResponseBody _plainResponse(String body, {int statusCode = 200}) {
-  return ResponseBody.fromBytes(
-    Uint8List.fromList(utf8.encode(body)),
-    statusCode,
-    headers: {
-      Headers.contentTypeHeader: [Headers.textPlainContentType],
-    },
-  );
-}
+import 'support/fakes.dart';
 
 String _encryptSubConfig(Map<String, dynamic> config) {
   final key = encrypt.Key.fromUtf8(AppCrypto.aesKey);
@@ -173,7 +122,7 @@ Map<String, dynamic> _subscribeJson({
 };
 
 class _TestHarness {
-  final _InMemoryPreferences preferences = _InMemoryPreferences();
+  final InMemoryPreferences preferences = InMemoryPreferences();
   late final HttpClient http;
   late final ConfigurationController configuration;
   late final AccountController account;
@@ -185,7 +134,7 @@ class _TestHarness {
     reloadConnectionConfig,
   }) {
     final dio = Dio(BaseOptions(baseUrl: 'https://panel.example.com/api/v1'));
-    dio.httpClientAdapter = _MockHttpAdapter(handler);
+    dio.httpClientAdapter = MockHttpAdapter(handler);
     http = HttpClient(dio: dio);
     configuration = ConfigurationController(
       http,
@@ -207,19 +156,47 @@ class _TestHarness {
   }
 }
 
-class _FakeI18nManager extends ChangeNotifier implements I18nManager {
-  @override
-  String get currentLanguageCode => 'zh';
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 class _TestHttpClient extends HttpClient {
   _TestHttpClient({required super.dio});
 
   @override
   Future<void> init() async {}
+}
+
+Future<ResponseBody> Function(RequestOptions) _makeOnlineHandler({
+  Map<String, dynamic>? subscribeData,
+  FutureOr<ResponseBody> Function(RequestOptions)? onSubscribeConfig,
+  FutureOr<ResponseBody>? Function(RequestOptions)? interceptAll,
+}) {
+  return (options) async {
+    if (interceptAll != null) {
+      final resp = await interceptAll(options);
+      if (resp != null) return resp;
+    }
+    if (options.path == '/guest/comm/config') {
+      return jsonResponse({'status': 'success', 'message': '', 'data': _commonConfigJson()});
+    }
+    if (options.path == '/user/info') {
+      return jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
+    }
+    if (options.path == '/user/comm/config') {
+      return jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
+    }
+    if (options.path == '/user/getSubscribe') {
+      return jsonResponse({
+        'status': 'success',
+        'message': '',
+        'data': subscribeData ?? _subscribeJson(),
+      });
+    }
+    if (options.path.contains('/client/subscribe')) {
+      if (onSubscribeConfig != null) {
+        return await onSubscribeConfig(options);
+      }
+      return plainResponse('');
+    }
+    throw StateError('Unexpected path: ${options.path}');
+  };
 }
 
 void main() {
@@ -241,22 +218,14 @@ void main() {
       });
 
       var subConfigRequests = 0;
-      final harness = _TestHarness((options) async {
-        if (options.path == '/user/info') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-        }
-        if (options.path == '/user/comm/config') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-        }
-        if (options.path == '/user/getSubscribe') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
-        }
-        if (options.path.contains('/client/subscribe')) {
-          subConfigRequests++;
-          return _plainResponse(newRaw);
-        }
-        throw StateError('Unexpected path: ${options.path}');
-      });
+      final harness = _TestHarness(
+        _makeOnlineHandler(
+          onSubscribeConfig: (_) {
+            subConfigRequests++;
+            return plainResponse(newRaw);
+          },
+        ),
+      );
 
       await harness.preferences.write('token', 'auth-token-1');
       await OfflineSubscriptionCache(harness.preferences).save(oldRaw, 'auth-token-1');
@@ -283,27 +252,20 @@ void main() {
       final newRaw = _encryptSubConfig({'version': 2});
 
       var failAccount = true;
-      final harness = _TestHarness((options) async {
-        if (failAccount) {
-          throw DioException(
-            requestOptions: options,
-            type: DioExceptionType.connectionError,
-          );
-        }
-        if (options.path == '/user/info') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-        }
-        if (options.path == '/user/comm/config') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-        }
-        if (options.path == '/user/getSubscribe') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
-        }
-        if (options.path.contains('/client/subscribe')) {
-          return _plainResponse(newRaw);
-        }
-        throw StateError('Unexpected path: ${options.path}');
-      });
+      final harness = _TestHarness(
+        _makeOnlineHandler(
+          interceptAll: (options) {
+            if (failAccount) {
+              throw DioException(
+                requestOptions: options,
+                type: DioExceptionType.connectionError,
+              );
+            }
+            return null;
+          },
+          onSubscribeConfig: (_) => plainResponse(newRaw),
+        ),
+      );
 
       await harness.preferences.write('token', 'auth-token-1');
       await OfflineSubscriptionCache(harness.preferences).save(oldRaw, 'auth-token-1');
@@ -325,22 +287,14 @@ void main() {
       final existingRaw = _encryptSubConfig({'version': 1});
       var subConfigRequests = 0;
 
-      final harness = _TestHarness((options) async {
-        if (options.path == '/user/info') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-        }
-        if (options.path == '/user/comm/config') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-        }
-        if (options.path == '/user/getSubscribe') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
-        }
-        if (options.path.contains('/client/subscribe')) {
-          subConfigRequests++;
-          return _plainResponse(_encryptSubConfig({'version': 2}));
-        }
-        throw StateError('Unexpected path: ${options.path}');
-      });
+      final harness = _TestHarness(
+        _makeOnlineHandler(
+          onSubscribeConfig: (_) {
+            subConfigRequests++;
+            return plainResponse(_encryptSubConfig({'version': 2}));
+          },
+        ),
+      );
 
       await harness.preferences.write('token', 'auth-token-1');
       await OfflineSubscriptionCache(harness.preferences).save(existingRaw, 'auth-token-1');
@@ -355,24 +309,16 @@ void main() {
     test('preserves existing cache and completes restore when subscription config fetch fails', () async {
       final oldRaw = _encryptSubConfig({'version': 1});
 
-      final harness = _TestHarness((options) async {
-        if (options.path == '/user/info') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-        }
-        if (options.path == '/user/comm/config') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-        }
-        if (options.path == '/user/getSubscribe') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
-        }
-        if (options.path.contains('/client/subscribe')) {
-          throw DioException(
-            requestOptions: options,
-            type: DioExceptionType.receiveTimeout,
-          );
-        }
-        throw StateError('Unexpected path: ${options.path}');
-      });
+      final harness = _TestHarness(
+        _makeOnlineHandler(
+          onSubscribeConfig: (options) {
+            throw DioException(
+              requestOptions: options,
+              type: DioExceptionType.receiveTimeout,
+            );
+          },
+        ),
+      );
 
       await harness.preferences.write('token', 'auth-token-1');
       await OfflineSubscriptionCache(harness.preferences).save(oldRaw, 'auth-token-1');
@@ -393,23 +339,15 @@ void main() {
       final subFetchStarted = Completer<void>();
       final subFetchFinish = Completer<void>();
 
-      final harness = _TestHarness((options) async {
-        if (options.path == '/user/info') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-        }
-        if (options.path == '/user/comm/config') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-        }
-        if (options.path == '/user/getSubscribe') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
-        }
-        if (options.path.contains('/client/subscribe')) {
-          subFetchStarted.complete();
-          await subFetchFinish.future;
-          return _plainResponse(newRaw);
-        }
-        throw StateError('Unexpected path: ${options.path}');
-      });
+      final harness = _TestHarness(
+        _makeOnlineHandler(
+          onSubscribeConfig: (_) async {
+            subFetchStarted.complete();
+            await subFetchFinish.future;
+            return plainResponse(newRaw);
+          },
+        ),
+      );
 
       await harness.preferences.write('token', 'auth-token-1');
       await OfflineSubscriptionCache(harness.preferences).save(oldRaw, 'auth-token-1');
@@ -432,26 +370,15 @@ void main() {
       final oldRaw = _encryptSubConfig({'version': 1});
       var subConfigRequests = 0;
 
-      final harness = _TestHarness((options) async {
-        if (options.path == '/user/info') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-        }
-        if (options.path == '/user/comm/config') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-        }
-        if (options.path == '/user/getSubscribe') {
-          return _jsonResponse({
-            'status': 'success',
-            'message': '',
-            'data': _subscribeJson(u: 10737418240, d: 0),
-          });
-        }
-        if (options.path.contains('/client/subscribe')) {
-          subConfigRequests++;
-          return _plainResponse(_encryptSubConfig({'version': 2}));
-        }
-        throw StateError('Unexpected path: ${options.path}');
-      });
+      final harness = _TestHarness(
+        _makeOnlineHandler(
+          subscribeData: _subscribeJson(u: 10737418240, d: 0),
+          onSubscribeConfig: (_) {
+            subConfigRequests++;
+            return plainResponse(_encryptSubConfig({'version': 2}));
+          },
+        ),
+      );
 
       await harness.preferences.write('token', 'auth-token-1');
       await OfflineSubscriptionCache(harness.preferences).save(oldRaw, 'auth-token-1');
@@ -480,21 +407,7 @@ void main() {
 
       Map<String, dynamic>? reloadedConfig;
       final harness = _TestHarness(
-        (options) async {
-          if (options.path == '/user/info') {
-            return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-          }
-          if (options.path == '/user/comm/config') {
-            return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-          }
-          if (options.path == '/user/getSubscribe') {
-            return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
-          }
-          if (options.path.contains('/client/subscribe')) {
-            return _plainResponse(newRaw);
-          }
-          throw StateError('Unexpected path: ${options.path}');
-        },
+        _makeOnlineHandler(onSubscribeConfig: (_) => plainResponse(newRaw)),
         reloadConnectionConfig: (config) async {
           reloadedConfig = config;
         },
@@ -524,21 +437,7 @@ void main() {
 
       var reloadCalls = 0;
       final harness = _TestHarness(
-        (options) async {
-          if (options.path == '/user/info') {
-            return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-          }
-          if (options.path == '/user/comm/config') {
-            return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-          }
-          if (options.path == '/user/getSubscribe') {
-            return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
-          }
-          if (options.path.contains('/client/subscribe')) {
-            return _plainResponse(sameRaw);
-          }
-          throw StateError('Unexpected path: ${options.path}');
-        },
+        _makeOnlineHandler(onSubscribeConfig: (_) => plainResponse(sameRaw)),
         reloadConnectionConfig: (_) async {
           reloadCalls++;
         },
@@ -561,21 +460,7 @@ void main() {
       final newRaw = _encryptSubConfig({'version': 2});
 
       final harness = _TestHarness(
-        (options) async {
-          if (options.path == '/user/info') {
-            return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-          }
-          if (options.path == '/user/comm/config') {
-            return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-          }
-          if (options.path == '/user/getSubscribe') {
-            return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
-          }
-          if (options.path.contains('/client/subscribe')) {
-            return _plainResponse(newRaw);
-          }
-          throw StateError('Unexpected path: ${options.path}');
-        },
+        _makeOnlineHandler(onSubscribeConfig: (_) => plainResponse(newRaw)),
         reloadConnectionConfig: (_) async => throw StateError('reload failed'),
       );
 
@@ -611,26 +496,11 @@ void main() {
       });
 
       final dio = Dio();
-      dio.httpClientAdapter = _MockHttpAdapter((options) async {
-        if (options.path == '/guest/comm/config') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _commonConfigJson()});
-        }
-        if (options.path == '/user/info') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userInfoJson()});
-        }
-        if (options.path == '/user/comm/config') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _userCommonConfigJson()});
-        }
-        if (options.path == '/user/getSubscribe') {
-          return _jsonResponse({'status': 'success', 'message': '', 'data': _subscribeJson()});
-        }
-        if (options.path.contains('/client/subscribe')) {
-          return _plainResponse(newRaw);
-        }
-        throw StateError('Unexpected path: ${options.path}');
-      });
+      dio.httpClientAdapter = MockHttpAdapter(
+        _makeOnlineHandler(onSubscribeConfig: (_) => plainResponse(newRaw)),
+      );
 
-      final prefs = _InMemoryPreferences();
+      final prefs = InMemoryPreferences();
       await prefs.write('token', 'auth-token-1');
       await prefs.write('isFirstLaunch', false);
       await OfflineSubscriptionCache(prefs).save(oldRaw, 'auth-token-1');
@@ -691,7 +561,7 @@ void main() {
             accountControllerProvider.overrideWith((ref) => accountCtrl),
             sessionControllerProvider.overrideWith((ref) => sessionCtrl),
             bootstrapControllerProvider.overrideWith((ref) => bootstrapCtrl),
-            i18nManagerProvider.overrideWith((ref) => _FakeI18nManager()),
+            i18nManagerProvider.overrideWith((ref) => FakeI18nManager()),
           ],
           child: MaterialApp.router(routerConfig: router),
         ),

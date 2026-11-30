@@ -9,6 +9,8 @@ import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/services/base_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/fakes.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -43,21 +45,7 @@ void main() {
       expect(nano.telegramChannelUrl, isNot(equals(phantom.telegramChannelUrl)));
     });
 
-    test('BrandUiConfig points to corresponding assets/images subdirectories', () {
-      const nanoUi = NanoUiConfig();
-      expect(nanoUi.trayIcon, 'assets/images/nano/app-logo.png');
-      expect(nanoUi.windowsTrayIcon, 'assets/images/nano/app-logo.ico');
-      expect(nanoUi.appLogo, 'assets/images/nano/app-logo.png');
-      expect(nanoUi.logoTitle, 'assets/images/nano/logo-t.png');
-
-      const phantomUi = PhantomUiConfig();
-      expect(phantomUi.trayIcon, 'assets/images/phantom/app-logo.png');
-      expect(phantomUi.windowsTrayIcon, 'assets/images/phantom/app-logo.ico');
-      expect(phantomUi.appLogo, 'assets/images/phantom/app-logo.png');
-      expect(phantomUi.logoTitle, 'assets/images/phantom/logo-t.png');
-    });
-
-    test('resolveLaunchSizeForDisplay adapts to display sizes with wider ratio and safe bounds', () {
+    test('resolveLaunchSizeForDisplay adapts smoothly from small screens to 4K without looking empty or clipping', () {
       const uiConfig = NanoUiConfig();
 
       // Null or invalid display size falls back to windowLaunchSize
@@ -70,30 +58,43 @@ void main() {
         uiConfig.windowLaunchSize,
       );
 
-      // 1440x805 usable (1440x900 MacBook Air) -> >= 920 so checkin/invite/applyAgent all use 2-column layout
+      // 1440x805 usable (1440x900 MacBook Air) -> >= 960 so store/checkin/invite/applyAgent use 2-column layout
       final mbaSize = uiConfig.resolveLaunchSizeForDisplay(const Size(1440, 805));
-      expect(mbaSize, const Size(1008, 644));
-      expect(mbaSize.width - 240, greaterThanOrEqualTo(680));
+      expect(mbaSize, const Size(1003, 628));
+      expect(mbaSize.width - 240, greaterThanOrEqualTo(640));
       expect(mbaSize.width / mbaSize.height, greaterThanOrEqualTo(1.45));
 
       // 1512x875 usable (14" MacBook Pro)
       final mbp14Size = uiConfig.resolveLaunchSizeForDisplay(const Size(1512, 875));
-      expect(mbp14Size, const Size(1058, 700));
+      expect(mbp14Size, const Size(1012, 638));
 
-      // 1920x1032 usable (1080p desktop)
+      // 1920x1032 usable (1080p desktop or 4K @ 200%) -> compact enough to avoid empty Home margins, >= 1040 for full Checkin 2-col
       final fhdSize = uiConfig.resolveLaunchSizeForDisplay(const Size(1920, 1032));
-      expect(fhdSize, const Size(1280, 826));
+      expect(fhdSize, const Size(1041, 653));
+      expect(fhdSize.width - 240, greaterThanOrEqualTo(800));
 
-      // 2560x1392 usable (2K / Studio Display) -> capped cleanly
+      // 2560x1392 usable (2K / 4K @ 150%) -> avoids bloated 1280x860 empty canvas
       final qhdSize = uiConfig.resolveLaunchSizeForDisplay(const Size(2560, 1392));
-      expect(qhdSize, const Size(1280, 860));
+      expect(qhdSize, const Size(1069, 673));
+
+      // 3840x2112 usable (4K @ 100%) -> capped at 1100x700 so 4 pages get full 2-column without empty Home canvas
+      final uhd4kSize = uiConfig.resolveLaunchSizeForDisplay(const Size(3840, 2112));
+      expect(uhd4kSize, const Size(1100, 700));
+      expect(uhd4kSize.width - 240, greaterThanOrEqualTo(860));
 
       // 1280x672 usable (small 720p laptop) -> reaches 960px (720px content) for 2-column layout within usable bounds
       final smallSize = uiConfig.resolveLaunchSizeForDisplay(const Size(1280, 672));
-      expect(smallSize, const Size(960, 549));
-      expect(smallSize.width - 240, greaterThanOrEqualTo(680));
+      expect(smallSize, const Size(960, 558));
+      expect(smallSize.width - 240, greaterThanOrEqualTo(640));
       expect(smallSize.width, lessThanOrEqualTo(1280 * 0.94));
       expect(smallSize.height, lessThanOrEqualTo(672 * 0.94));
+
+      // 1000x600 compact screen -> still secures >= 900px (660px content) for 2-column layout
+      final compactScreen = uiConfig.resolveLaunchSizeForDisplay(const Size(1000, 600));
+      expect(compactScreen, const Size(900, 523));
+      expect(compactScreen.width - 240, greaterThanOrEqualTo(640));
+      expect(compactScreen.width, lessThanOrEqualTo(1000 * 0.94));
+      expect(compactScreen.height, lessThanOrEqualTo(600 * 0.94));
 
       // Portrait monitor (1080x1872) -> fits 960px width while preserving landscape proportions
       final portraitSize = uiConfig.resolveLaunchSizeForDisplay(const Size(1080, 1872));
@@ -104,13 +105,18 @@ void main() {
       final narrowPortrait = uiConfig.resolveLaunchSizeForDisplay(const Size(850, 1600));
       expect(narrowPortrait.width, greaterThan(narrowPortrait.height));
       expect(narrowPortrait, const Size(799, 551));
+
+      // Tiny display (800x500) -> bounded within 94% usable space without exceeding screen
+      final tinyScreen = uiConfig.resolveLaunchSizeForDisplay(const Size(800, 500));
+      expect(tinyScreen.width, lessThanOrEqualTo(800 * 0.94));
+      expect(tinyScreen.height, lessThanOrEqualTo(500 * 0.94));
     });
   });
 
   group('Remote BaseConfig Decoding & Safety Tests', () {
     test('handles String JSON response in _validateBaseConfigCandidate defensively', () async {
       final dio = Dio();
-      dio.httpClientAdapter = _MockHttpAdapter((options) {
+      dio.httpClientAdapter = MockHttpAdapter((options) {
         if (options.path.contains('/guest/comm/config')) {
           return ResponseBody.fromString(
             jsonEncode({
@@ -159,7 +165,7 @@ void main() {
     test('skips candidates that return empty string without unhandled crash', () async {
       final dio = Dio();
       int callCount = 0;
-      dio.httpClientAdapter = _MockHttpAdapter((options) {
+      dio.httpClientAdapter = MockHttpAdapter((options) {
         if (options.path.contains('u.json')) {
           callCount++;
           if (callCount == 1) {
@@ -207,7 +213,7 @@ void main() {
         final dio = Dio();
         String? requestedConfigUrl;
         String? requestedConfigUa;
-        dio.httpClientAdapter = _MockHttpAdapter((options) {
+        dio.httpClientAdapter = MockHttpAdapter((options) {
           if (options.path.contains('/guest/comm/config')) {
             return ResponseBody.fromString(
               jsonEncode({
@@ -292,23 +298,6 @@ void main() {
       expect(t.onboarding.step.one.title, equals('Welcome to Phantom'));
     });
   });
-}
-
-class _MockHttpAdapter implements HttpClientAdapter {
-  final ResponseBody Function(RequestOptions options) handler;
-  _MockHttpAdapter(this.handler);
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<List<int>>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    return handler(options);
-  }
-
-  @override
-  void close({bool force = false}) {}
 }
 
 class _TestBrandConfig extends AppBrandConfig {

@@ -272,7 +272,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nano-macos
-          path: build/macos/Build/Products/Release/Nano-macOS-universal.dmg
+          path: build/macos/Build/Products/Release/nano-macos-universal.dmg
           retention-days: 3
 
   # ============================================================================
@@ -301,5 +301,5 @@ jobs:
           files: |
             dist/nano-android-apk/*.apk
             dist/nano-windows/nano_win_amd64_setup.exe
-            dist/nano-macos/Nano-macOS-universal.dmg
+            dist/nano-macos/nano-macos-universal.dmg
           generate_release_notes: true

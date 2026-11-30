@@ -32,6 +32,7 @@ class NanoOrbitalLogo extends StatelessWidget {
     final starColor =
         isDark ? const Color(0xFFB59AFA) : const Color(0xFFD3C5FF);
     final resolvedImagePath = imagePath ?? BrandUiConfig.nano.appLogo;
+    final logoContent = child ?? _buildLogoImage(resolvedImagePath, size);
 
     return SizedBox(
       width: 168 * scale,
@@ -78,41 +79,12 @@ class NanoOrbitalLogo extends StatelessWidget {
                 ),
               ],
             ),
-            child: Container(
-              decoration: BoxDecoration(
-                shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
-                borderRadius:
-                    isCircle ? null : BorderRadius.circular(20 * scale),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: isDark ? 0.28 : 0.55),
-                  width: 1.2 * scale,
-                ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: child ??
-                  Image.asset(
-                    resolvedImagePath,
-                    width: size,
-                    height: size,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFFB59AFA), Color(0xFF7A6CF4)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.verified_user_rounded,
-                          color: Colors.white,
-                          size: size * 0.5,
-                        ),
-                      ),
-                    ),
+            child: isCircle
+                ? ClipOval(child: logoContent)
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(20 * scale),
+                    child: logoContent,
                   ),
-            ),
           ),
           RepaintBoundary(
             child: CustomPaint(
@@ -124,6 +96,31 @@ class NanoOrbitalLogo extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLogoImage(String path, double size) {
+    return Image.asset(
+      path,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFFB59AFA), Color(0xFF7A6CF4)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Icon(
+            Icons.verified_user_rounded,
+            color: Colors.white,
+            size: size * 0.5,
+          ),
+        ),
       ),
     );
   }

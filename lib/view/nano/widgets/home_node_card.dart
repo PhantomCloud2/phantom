@@ -111,8 +111,9 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
     // 仅物理节点需要解析延迟；智能首选直接展示“自动”徽章
     final delayInfo = isSmart ? null : resolveDelay(widget.nodeDelay);
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
+    return RepaintBoundary(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: widget.onTap,
         onTapDown: (_) => setState(() => _isPressed = true),
@@ -323,6 +324,7 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
         ),
       ),
     ),
+  ),
   );
 }
 

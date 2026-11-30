@@ -90,6 +90,7 @@ class NanoFloatingToast extends StatelessWidget {
                   duration: animationDuration,
                   curve: Curves.easeOutCubic,
                   child: Container(
+                    constraints: const BoxConstraints(maxWidth: 440),
                     padding: padding,
                     decoration: BoxDecoration(
                       color: backgroundColor,

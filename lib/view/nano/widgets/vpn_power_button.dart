@@ -1,9 +1,14 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 import 'package:phantom/view/nano/widgets/vpn_button_painters.dart';
 
 /// Nano 专属紫色发光呼吸 VPN 电源按钮
+///
+/// 使用单个按状态动态调频的 [NanoThrottledClock]（基于共享 20fps Timer）：
+/// - idle / connected：20fps（外层纯 GPU Transform/Opacity 变换缓存静态光环，零 blur）
+/// - connecting：60fps（短暂过渡态保证流畅旋转与跳动圆点）
 class VpnStateButton extends StatefulWidget {
   final bool isRunning;
   final bool isTransitioning;
@@ -22,57 +27,51 @@ class VpnStateButton extends StatefulWidget {
   State<VpnStateButton> createState() => _VpnStateButtonState();
 }
 
-class _VpnStateButtonState extends State<VpnStateButton>
-    with TickerProviderStateMixin {
-  late AnimationController _orbitRotationController;
-  late AnimationController _idleBreathController;
-  late AnimationController _connectingSpinController;
-  late AnimationController _connectingPulseController;
-  late AnimationController _connectingHaloController;
-  late AnimationController _connectedPulseController;
-  late AnimationController _connectedTwinkleController;
+class _VpnStateButtonState extends State<VpnStateButton> {
+  late final NanoThrottledClock _clock;
+  late final FaceGlowPainter _faceGlowPainter;
+  late final BouncingDotsPainter _bouncingDotsPainter;
 
   bool _isPressed = false;
   bool _disableAnimations = false;
+  bool _tickersEnabled = true;
+
+  // 保持轨道旋转相位在状态切换时平滑衔接，不跳变
+  double _orbitPhaseOffset = 0.0;
+  double _orbitAnchorSec = 0.0;
+  double _orbitPeriodSec = 50.0;
+
+  String get _state => widget.isTransitioning
+      ? 'connecting'
+      : (widget.isRunning ? 'connected' : 'idle');
+
+  double _periodForState(String state) => switch (state) {
+        'connecting' => 6.0,
+        'connected' => 22.0,
+        _ => 50.0,
+      };
+
+  int _fpsForState(String state) => switch (state) {
+        'connecting' => 60,
+        'connected' => 20,
+        _ => 20,
+      };
 
   @override
   void initState() {
     super.initState();
-    _orbitRotationController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 50),
-    );
-    _idleBreathController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 5),
-    );
-    _connectingSpinController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
-    _connectingPulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1100),
-    );
-    _connectingHaloController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    );
-    _connectedPulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2800),
-    );
-    _connectedTwinkleController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    );
+    _clock = NanoThrottledClock(targetFps: _fpsForState(_state));
+    _orbitPeriodSec = _periodForState(_state);
+    _faceGlowPainter = FaceGlowPainter(clock: _clock.listenable);
+    _bouncingDotsPainter = BouncingDotsPainter(clock: _clock.listenable);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
-    _updateAnimationStates();
+    _tickersEnabled = TickerMode.valuesOf(context).enabled;
+    _syncClockState();
   }
 
   @override
@@ -80,62 +79,27 @@ class _VpnStateButtonState extends State<VpnStateButton>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.isRunning != widget.isRunning ||
         oldWidget.isTransitioning != widget.isTransitioning) {
-      _updateAnimationStates();
+      final now = _clock.value;
+      _orbitPhaseOffset =
+          (_orbitPhaseOffset + (now - _orbitAnchorSec) / _orbitPeriodSec) % 1.0;
+      _orbitAnchorSec = now;
+      _orbitPeriodSec = _periodForState(_state);
+      _syncClockState();
     }
   }
 
-  void _updateAnimationStates() {
-    _idleBreathController.stop();
-    _connectingSpinController.stop();
-    _connectingPulseController.stop();
-    _connectingHaloController.stop();
-    _connectedPulseController.stop();
-    _connectedTwinkleController.stop();
-
-    if (_disableAnimations) {
-      _orbitRotationController.stop();
-      return;
-    }
-
-    if (widget.isTransitioning) {
-      _orbitRotationController.duration = const Duration(seconds: 6);
-      _orbitRotationController.repeat();
-      _connectingSpinController.repeat();
-      _connectingPulseController.repeat();
-      _connectingHaloController.repeat();
-    } else if (widget.isRunning) {
-      _orbitRotationController.duration = const Duration(seconds: 22);
-      _orbitRotationController.repeat();
-      _connectedPulseController.repeat();
-      _connectedTwinkleController.repeat();
-    } else {
-      _orbitRotationController.duration = const Duration(seconds: 50);
-      _orbitRotationController.repeat();
-      _idleBreathController.repeat(reverse: true);
-    }
+  void _syncClockState() {
+    _clock.setTargetFps(_fpsForState(_state));
+    _clock.setEnabled(!_disableAnimations && _tickersEnabled);
   }
 
   @override
   void dispose() {
-    _orbitRotationController.dispose();
-    _idleBreathController.dispose();
-    _connectingSpinController.dispose();
-    _connectingPulseController.dispose();
-    _connectingHaloController.dispose();
-    _connectedPulseController.dispose();
-    _connectedTwinkleController.dispose();
+    _clock.dispose();
     super.dispose();
   }
 
-  static const _identityFilter = ColorFilter.matrix([
-    1, 0, 0, 0, 0,
-    0, 1, 0, 0, 0,
-    0, 0, 1, 0, 0,
-    0, 0, 0, 1, 0,
-  ]);
-
   ColorFilter _getBrightnessFilter(double val) {
-    if (_disableAnimations) return _identityFilter;
     final double b = 1.0 + 0.08 * (1.0 - math.cos(val * 2 * math.pi));
     return ColorFilter.matrix(<double>[
       b, 0, 0, 0, 0,
@@ -145,16 +109,349 @@ class _VpnStateButtonState extends State<VpnStateButton>
     ]);
   }
 
+  Widget _buildHaloLayer(double size, String state) {
+    if (state == 'idle') {
+      final staticHalo = RepaintBoundary(
+        child: CustomPaint(
+          size: Size(size, size),
+          painter: const IdleHaloPainter(scale: 1.46),
+        ),
+      );
+      if (_disableAnimations) {
+        return Opacity(opacity: 0.75, child: staticHalo);
+      }
+      return ValueListenableBuilder<double>(
+        valueListenable: _clock.listenable,
+        child: staticHalo,
+        builder: (context, t, child) {
+          // 对齐原 5s reverse 往返呼吸（10s 完整周期，线性三角波）
+          final phase = (t / 5.0) % 2.0;
+          final v = phase <= 1.0 ? phase : 2.0 - phase;
+          return Transform.scale(
+            scale: 1.0 + 0.06 * v,
+            child: Opacity(opacity: 0.75 + 0.25 * v, child: child),
+          );
+        },
+      );
+    }
+
+    final staticActiveHalo = RepaintBoundary(
+      child: CustomPaint(
+        size: Size(size, size),
+        painter: const ActiveHaloPainter(scale: 1.24),
+      ),
+    );
+
+    if (state == 'connecting') {
+      if (_disableAnimations) {
+        return Opacity(opacity: 0.5, child: staticActiveHalo);
+      }
+      return ValueListenableBuilder<double>(
+        valueListenable: _clock.listenable,
+        child: staticActiveHalo,
+        builder: (context, t, child) {
+          final v = (t / 1.4) % 1.0;
+          final progress = 1.0 - (2 * v - 1).abs();
+          return Transform.scale(
+            scale: 1.0 + 0.1 * progress,
+            child: Opacity(opacity: 0.5 + 0.35 * progress, child: child),
+          );
+        },
+      );
+    }
+
+    // connected
+    if (_disableAnimations) {
+      return Opacity(opacity: 0.75, child: staticActiveHalo);
+    }
+    return ValueListenableBuilder<double>(
+      valueListenable: _clock.listenable,
+      child: staticActiveHalo,
+      builder: (context, t, child) {
+        final v = (t / 2.8) % 1.0;
+        final progress = 1.0 - (2 * v - 1).abs();
+        return Transform.scale(
+          scale: 1.0 + 0.1 * progress,
+          child: Opacity(opacity: 0.75 + 0.1 * progress, child: child),
+        );
+      },
+    );
+  }
+
+  Widget _buildOrbitLayer(double size) {
+    final ringSize = size * 1.16;
+    final orbitColor = widget.isRunning
+        ? const Color(0x807864DC)
+        : const Color(0x737850EB);
+
+    // 预光栅化虚线轨道为单张 GPU 纹理，旋转时只变换纹理四边形（零 SoftwarePathRenderer）
+    final cachedRing = RepaintBoundary(
+      child: CachedOrbitRing(size: ringSize, color: orbitColor),
+    );
+
+    if (_disableAnimations) {
+      return Positioned(
+        width: ringSize,
+        height: ringSize,
+        child: cachedRing,
+      );
+    }
+
+    return Positioned(
+      width: ringSize,
+      height: ringSize,
+      child: ValueListenableBuilder<double>(
+        valueListenable: _clock.listenable,
+        child: cachedRing,
+        builder: (context, t, child) {
+          final turns =
+              _orbitPhaseOffset + (t - _orbitAnchorSec) / _orbitPeriodSec;
+          return Transform.rotate(angle: turns * 2 * math.pi, child: child);
+        },
+      ),
+    );
+  }
+
+  Widget _buildRingLayer({
+    required String state,
+    required double ringSize,
+    required double innerPadding,
+    required Widget faceChild,
+  }) {
+    if (state == 'idle') {
+      // 未连接态外环完全静态：不订阅时钟，不套 ColorFiltered（避免离屏 saveLayer）
+      return RepaintBoundary(
+        child: Container(
+          width: ringSize,
+          height: ringSize,
+          padding: EdgeInsets.all(innerPadding),
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: SweepGradient(
+              transform: GradientRotation(-math.pi / 2),
+              colors: [
+                Color(0xFFDED4FB),
+                Color(0xFFA58CF3),
+                Color(0xFF4B32D9),
+                Color(0xFFA58CF3),
+                Color(0xFFDED4FB),
+              ],
+              stops: [0.0, 0.25, 0.5, 0.75, 1.0],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x3F7850EB),
+                spreadRadius: 1.0,
+              ),
+              BoxShadow(
+                color: Color(0x614B2FE0),
+                blurRadius: 30,
+                offset: Offset(0, 14),
+                spreadRadius: -8,
+              ),
+            ],
+          ),
+          child: faceChild,
+        ),
+      );
+    }
+
+    if (state == 'connected') {
+      final ringBox = Container(
+        width: ringSize,
+        height: ringSize,
+        padding: EdgeInsets.all(innerPadding),
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: SweepGradient(
+            transform: GradientRotation(-math.pi / 2),
+            colors: [
+              Color(0xFF4B2FE0),
+              Color(0xFF8A6BF5),
+              Color(0xFF4B2FE0),
+            ],
+            stops: [0.0, 0.5, 1.0],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x8C4B2FE0),
+              blurRadius: 24,
+              spreadRadius: 5,
+            ),
+            BoxShadow(
+              color: Color(0x52785FF0),
+              blurRadius: 54,
+              spreadRadius: 14,
+            ),
+            BoxShadow(
+              color: Color(0x28785FF0),
+              blurRadius: 90,
+              spreadRadius: 24,
+            ),
+          ],
+        ),
+        child: faceChild,
+      );
+
+      if (_disableAnimations) {
+        return RepaintBoundary(child: ringBox);
+      }
+
+      return RepaintBoundary(
+        child: ValueListenableBuilder<double>(
+          valueListenable: _clock.listenable,
+          child: ringBox,
+          builder: (context, t, child) {
+            return ColorFiltered(
+              colorFilter: _getBrightnessFilter((t / 2.8) % 1.0),
+              child: child,
+            );
+          },
+        ),
+      );
+    }
+
+    // connecting
+    const connectingShadows = [
+      BoxShadow(
+        color: Color(0x386B4CE8),
+        blurRadius: 18,
+        spreadRadius: 3,
+      ),
+      BoxShadow(
+        color: Color(0x1F6B4CE8),
+        blurRadius: 34,
+        spreadRadius: 6,
+      ),
+    ];
+
+    if (_disableAnimations) {
+      return RepaintBoundary(
+        child: Container(
+          width: ringSize,
+          height: ringSize,
+          padding: EdgeInsets.all(innerPadding),
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: SweepGradient(
+              transform: GradientRotation(-math.pi / 2),
+              colors: [
+                Color(0xFFE7DFFC),
+                Color(0xFFE7DFFC),
+                Color(0xFFB6A2F5),
+                Color(0xFF6B4CE8),
+                Color(0xFFE7DFFC),
+              ],
+              stops: [0.0, 0.55, 0.78, 0.90, 1.0],
+            ),
+            boxShadow: connectingShadows,
+          ),
+          child: faceChild,
+        ),
+      );
+    }
+
+    return RepaintBoundary(
+      child: SizedBox(
+        width: ringSize,
+        height: ringSize,
+        child: ValueListenableBuilder<double>(
+          valueListenable: _clock.listenable,
+          child: faceChild,
+          builder: (context, t, child) {
+            final spinVal = (t / 1.5) % 1.0;
+            final pulseVal = (t / 1.1) % 1.0;
+            return ColorFiltered(
+              colorFilter: _getBrightnessFilter(pulseVal),
+              child: Container(
+                padding: EdgeInsets.all(innerPadding),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: SweepGradient(
+                    transform: GradientRotation(
+                      -math.pi / 2 + spinVal * 2 * math.pi,
+                    ),
+                    colors: const [
+                      Color(0xFFE7DFFC),
+                      Color(0xFFE7DFFC),
+                      Color(0xFFB6A2F5),
+                      Color(0xFF6B4CE8),
+                      Color(0xFFE7DFFC),
+                    ],
+                    stops: const [0.0, 0.55, 0.78, 0.90, 1.0],
+                  ),
+                  boxShadow: connectingShadows,
+                ),
+                child: child,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
     final ringSize = size * 0.78;
     final double innerPadding = ringSize * 0.06;
     final faceSize = ringSize - 2 * innerPadding;
+    final state = _state;
 
-    final state = widget.isTransitioning
-        ? 'connecting'
-        : (widget.isRunning ? 'connected' : 'idle');
+    final faceChild = Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment(-0.77, -0.64),
+          end: Alignment(0.77, 0.64),
+          colors: [Color(0xFFFFFFFF), Color(0xFFFBF9FF)],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.9),
+          width: 1.0,
+        ),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Glare reflection Painter
+          const Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(painter: FaceGlarePainter()),
+            ),
+          ),
+          // Inner Face Glow (Connecting pulse)
+          if (state == 'connecting')
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(painter: _faceGlowPainter),
+              ),
+            ),
+          // Center icon layer
+          if (state == 'idle')
+            Padding(
+              padding: EdgeInsets.only(left: faceSize * 0.05),
+              child: CustomPaint(
+                size: Size(faceSize * 0.40, faceSize * 0.40),
+                painter: const TriangleIconPainter(color: Color(0xFF4B32D9)),
+              ),
+            ),
+          if (state == 'connecting')
+            RepaintBoundary(
+              child: CustomPaint(
+                size: Size(faceSize * 0.45, faceSize * 0.45 * 0.4),
+                painter: _bouncingDotsPainter,
+              ),
+            ),
+          if (state == 'connected')
+            CustomPaint(
+              size: Size(faceSize * 0.38, faceSize * 0.38),
+              painter: const PowerIconPainter(color: Color(0xFF5B3DF0)),
+            ),
+        ],
+      ),
+    );
 
     return RepaintBoundary(
       child: GestureDetector(
@@ -176,286 +473,40 @@ class _VpnStateButtonState extends State<VpnStateButton>
               alignment: Alignment.center,
               clipBehavior: Clip.none,
               children: [
-                // 1. Halo Layers (.hi-idle in HTML has inset: -16% -> 1.32x size; .halo has inset: 6%)
-                if (state == 'idle')
-                  RepaintBoundary(
-                    child: AnimatedBuilder(
-                      animation: _idleBreathController,
-                      builder: (context, child) {
-                        return CustomPaint(
-                          size: Size(size, size),
-                          painter: IdleHaloPainter(
-                            scale: 1.32 *
-                                (1.0 + 0.06 * _idleBreathController.value),
-                            opacity: 0.75 + 0.25 * _idleBreathController.value,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                if (state == 'connecting')
-                  RepaintBoundary(
-                    child: AnimatedBuilder(
-                      animation: _connectingHaloController,
-                      builder: (context, child) {
-                        final progress =
-                            (1.0 - (2 * _connectingHaloController.value - 1).abs());
-                        return CustomPaint(
-                          size: Size(size, size),
-                          painter: ActiveHaloPainter(
-                            scale: 1.16 * (1.0 + 0.1 * progress),
-                            opacity: 0.5 + 0.35 * progress,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                if (state == 'connected')
-                  RepaintBoundary(
-                    child: AnimatedBuilder(
-                      animation: _connectedPulseController,
-                      builder: (context, child) {
-                        final progress =
-                            (1.0 - (2 * _connectedPulseController.value - 1).abs());
-                        return CustomPaint(
-                          size: Size(size, size),
-                          painter: ActiveHaloPainter(
-                            scale: 1.16 * (1.0 + 0.1 * progress),
-                            opacity: 0.75 + 0.1 * progress,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                // 1. Halo Layers（静态预缓存光环 + GPU 合成层缩放/透明度变换）
+                _buildHaloLayer(size, state),
 
-                // 2. Dashed Orbit Ring
-                Positioned(
-                  width: size * 1.16,
-                  height: size * 1.16,
-                  child: RepaintBoundary(
-                    child: RotationTransition(
-                      turns: _orbitRotationController,
-                      child: CustomPaint(
-                        painter: OrbitPainter(
-                          color: widget.isRunning
-                              ? const Color(0x807864DC)
-                              : const Color(0x737850EB),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                // 2. Dashed Orbit Ring（静态预缓存虚线环 + GPU 合成层旋转）
+                _buildOrbitLayer(size),
 
                 // 3. Glowing sweep ring (the button background)
-                RepaintBoundary(
-                  child: SizedBox(
-                    width: ringSize,
-                    height: ringSize,
-                    child: AnimatedBuilder(
-                      animation: Listenable.merge([
-                        _connectingSpinController,
-                        _connectingPulseController,
-                        _connectedPulseController,
-                      ]),
-                      builder: (context, child) {
-                        Gradient gradient;
-                        List<BoxShadow> shadows;
-                        ColorFilter colorFilter = _identityFilter;
+                _buildRingLayer(
+                  state: state,
+                  ringSize: ringSize,
+                  innerPadding: innerPadding,
+                  faceChild: faceChild,
+                ),
 
-                    if (state == 'connecting') {
-                      gradient = SweepGradient(
-                        transform: GradientRotation(
-                          -math.pi / 2 +
-                              _connectingSpinController.value * 2 * math.pi,
+                // 4. Corner Sparks (合并四角星芒为单 RepaintBoundary + 单位圆 Shader)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: CornerSparksPainter(
+                          clock: (_disableAnimations || !_tickersEnabled)
+                              ? null
+                              : _clock.listenable,
+                          state: state,
                         ),
-                        colors: const [
-                          Color(0xFFE7DFFC),
-                          Color(0xFFE7DFFC),
-                          Color(0xFFB6A2F5),
-                          Color(0xFF6B4CE8),
-                          Color(0xFFE7DFFC),
-                        ],
-                        stops: const [0.0, 0.55, 0.78, 0.90, 1.0],
-                      );
-                      shadows = const [
-                        BoxShadow(
-                          color: Color(0x386B4CE8),
-                          blurRadius: 18,
-                          spreadRadius: 3,
-                        ),
-                        BoxShadow(
-                          color: Color(0x1F6B4CE8),
-                          blurRadius: 34,
-                          spreadRadius: 6,
-                        ),
-                      ];
-                      colorFilter = _getBrightnessFilter(
-                        _connectingPulseController.value,
-                      );
-                    } else if (state == 'connected') {
-                      gradient = const SweepGradient(
-                        transform: GradientRotation(-math.pi / 2),
-                        colors: [
-                          Color(0xFF4B2FE0),
-                          Color(0xFF8A6BF5),
-                          Color(0xFF4B2FE0),
-                        ],
-                        stops: [0.0, 0.5, 1.0],
-                      );
-                      shadows = const [
-                        BoxShadow(
-                          color: Color(0x8C4B2FE0),
-                          blurRadius: 24,
-                          spreadRadius: 5,
-                        ),
-                        BoxShadow(
-                          color: Color(0x52785FF0),
-                          blurRadius: 54,
-                          spreadRadius: 14,
-                        ),
-                        BoxShadow(
-                          color: Color(0x28785FF0),
-                          blurRadius: 90,
-                          spreadRadius: 24,
-                        ),
-                      ];
-                      colorFilter = _getBrightnessFilter(
-                        _connectedPulseController.value,
-                      );
-                    } else {
-                      // idle
-                      gradient = const SweepGradient(
-                        transform: GradientRotation(-math.pi / 2),
-                        colors: [
-                          Color(0xFFDED4FB),
-                          Color(0xFFA58CF3),
-                          Color(0xFF4B32D9),
-                          Color(0xFFA58CF3),
-                          Color(0xFFDED4FB),
-                        ],
-                        stops: [0.0, 0.25, 0.5, 0.75, 1.0],
-                      );
-                      shadows = const [
-                        BoxShadow(
-                          color: Color(0x3F7850EB),
-                          spreadRadius: 1.0,
-                        ),
-                        BoxShadow(
-                          color: Color(0x614B2FE0),
-                          blurRadius: 30,
-                          offset: Offset(0, 14),
-                          spreadRadius: -8,
-                        ),
-                      ];
-                    }
-
-                    return ColorFiltered(
-                      colorFilter: colorFilter,
-                      child: Container(
-                        padding: EdgeInsets.all(innerPadding),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: gradient,
-                          boxShadow: shadows,
-                        ),
-                        child: child,
                       ),
-                    );
-                  },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        begin: Alignment(-0.77, -0.64),
-                        end: Alignment(0.77, 0.64),
-                        colors: [Color(0xFFFFFFFF), Color(0xFFFBF9FF)],
-                      ),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // Glare reflection Painter
-                        const Positioned.fill(
-                          child: RepaintBoundary(
-                            child: CustomPaint(painter: FaceGlarePainter()),
-                          ),
-                        ),
-                        // Inner Face Glow (Connecting pulse)
-                        if (state == 'connecting')
-                          Positioned.fill(
-                            child: AnimatedBuilder(
-                              animation: _connectingPulseController,
-                              builder: (context, child) {
-                                final progress =
-                                    (1.0 -
-                                    (2 * _connectingPulseController.value - 1)
-                                        .abs());
-                                return CustomPaint(
-                                  painter: FaceGlowPainter(
-                                    0.15 + 0.25 * progress,
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        // Center icon layer
-                        if (state == 'idle')
-                          Padding(
-                            padding: EdgeInsets.only(left: faceSize * 0.05),
-                            child: CustomPaint(
-                              size: Size(faceSize * 0.40, faceSize * 0.40),
-                              painter: const TriangleIconPainter(
-                                color: Color(0xFF4B32D9),
-                              ),
-                            ),
-                          ),
-                        if (state == 'connecting')
-                          RepaintBoundary(
-                            child: CustomPaint(
-                              size: Size(faceSize * 0.45, faceSize * 0.45 * 0.4),
-                              painter: BouncingDotsPainter(
-                                animation: _connectingPulseController,
-                              ),
-                            ),
-                          ),
-                        if (state == 'connected')
-                          CustomPaint(
-                            size: Size(faceSize * 0.38, faceSize * 0.38),
-                            painter: const PowerIconPainter(
-                              color: Color(0xFF5B3DF0),
-                            ),
-                          ),
-                      ],
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-
-              // 4. Corner Sparks (合并四角星芒为单 RepaintBoundary + CustomPaint)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: CornerSparksPainter(
-                        animation: state == 'connecting'
-                            ? _connectingPulseController
-                            : _connectedTwinkleController,
-                        state: state,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

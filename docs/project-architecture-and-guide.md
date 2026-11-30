@@ -66,7 +66,7 @@ windows/brand.cmake + runner/Runner.rc + resources/app_icon_{brand}.ico
 - **iOS / macOS**：xcconfig 中 `ASSETCATALOG_COMPILER_APPICON_NAME` 绑定对应图标；
 - **Windows**：`brand.cmake` 决定 `BINARY_NAME`，`Runner.rc` 按 `BRAND_NANO` 宏选择图标与元数据，数据目录为 `%APPDATA%\{Brand}\{Brand}`；
 - **切换工具**：`dart run tool/switch_brand.dart nano|phantom`；
-- **平台差异**：macOS 不支持 TUN，强制 `mixed` 代理模式，设置页隐藏「代理模式」入口，历史持久化的 `tun` 会被忽略。
+- **平台差异**：macOS 默认使用 `mixed` 代理模式；选择「虚拟网卡（`tun`）」模式时，在连接阶段通过内嵌的 LaunchDaemon 特权 Helper (`tunnel-helper`) 启用 TUN，无需以管理员身份重启整个 GUI 应用。
 
 ---
 

@@ -427,7 +427,8 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
               onRefresh: _loadData,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final isDesktop = constraints.maxWidth >= 680;
+                  // 对齐商城/局域网共享双栏阈值（640），确保大屏手机横屏扣除 240px 侧栏后仍能进入双列布局。
+                  final isDesktop = constraints.maxWidth >= 640;
                   final isCompact = isDesktop && constraints.maxWidth < 860;
                   final contentPadding = isDesktop
                       ? EdgeInsets.symmetric(
@@ -442,75 +443,79 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                   final isAgent = store.userInfo?.isAgent ?? false;
                   final resetUsed = store.userInfo?.resetTrafficTimes ?? 0;
 
-                  return SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: contentPadding.copyWith(bottom: 56.0),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1040),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // 头部 Hero 卡片
-                            _buildHeroHeader(
-                              isDesktop: isDesktop,
-                              isCompact: isCompact,
-                              isAgent: isAgent,
-                            ),
-                            const SizedBox(height: 14),
-
-                            // 主体卡片布局：宽屏双列，窄屏单列
-                            if (isDesktop)
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // 左列：申请进度 + 流量重置
-                                  Expanded(
-                                    child: Column(
-                                      children: [
-                                        _buildProgressCard(
-                                          isCompact: isCompact,
-                                        ),
-                                        SizedBox(height: isCompact ? 14 : 18),
-                                        _buildTrafficResetCard(
-                                          resetUsed: resetUsed,
-                                          isCompact: isCompact,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  SizedBox(width: isCompact ? 14 : 18),
-                                  // 右列：代理专属权益 + 代理权益说明
-                                  Expanded(
-                                    child: Column(
-                                      children: [
-                                        _buildExclusiveBenefitsCard(
-                                          isCompact: isCompact,
-                                        ),
-                                        SizedBox(height: isCompact ? 14 : 18),
-                                        _buildInstructionsCard(
-                                          isCompact: isCompact,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else
-                              Column(
-                                children: [
-                                  _buildProgressCard(),
-                                  const SizedBox(height: 14),
-                                  _buildExclusiveBenefitsCard(),
-                                  const SizedBox(height: 14),
-                                  _buildTrafficResetCard(
-                                    resetUsed: resetUsed,
-                                  ),
-                                  const SizedBox(height: 14),
-                                  _buildInstructionsCard(),
-                                ],
+                  return SafeArea(
+                    top: false,
+                    bottom: false,
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: contentPadding.copyWith(bottom: 56.0),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1040),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // 头部 Hero 卡片
+                              _buildHeroHeader(
+                                isDesktop: isDesktop,
+                                isCompact: isCompact,
+                                isAgent: isAgent,
                               ),
-                          ],
+                              const SizedBox(height: 14),
+
+                              // 主体卡片布局：宽屏双列，窄屏单列
+                              if (isDesktop)
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // 左列：申请进度 + 流量重置
+                                    Expanded(
+                                      child: Column(
+                                        children: [
+                                          _buildProgressCard(
+                                            isCompact: isCompact,
+                                          ),
+                                          SizedBox(height: isCompact ? 14 : 18),
+                                          _buildTrafficResetCard(
+                                            resetUsed: resetUsed,
+                                            isCompact: isCompact,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(width: isCompact ? 14 : 18),
+                                    // 右列：代理专属权益 + 代理权益说明
+                                    Expanded(
+                                      child: Column(
+                                        children: [
+                                          _buildExclusiveBenefitsCard(
+                                            isCompact: isCompact,
+                                          ),
+                                          SizedBox(height: isCompact ? 14 : 18),
+                                          _buildInstructionsCard(
+                                            isCompact: isCompact,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else
+                                Column(
+                                  children: [
+                                    _buildProgressCard(),
+                                    const SizedBox(height: 14),
+                                    _buildExclusiveBenefitsCard(),
+                                    const SizedBox(height: 14),
+                                    _buildTrafficResetCard(
+                                      resetUsed: resetUsed,
+                                    ),
+                                    const SizedBox(height: 14),
+                                    _buildInstructionsCard(),
+                                  ],
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

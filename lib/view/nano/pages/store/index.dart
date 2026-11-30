@@ -813,12 +813,14 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                 children: [
                   const Icon(Icons.info_outline, size: 14, color: NanoStoreTheme.soldOutTagText),
                   const SizedBox(width: 6),
-                  Text(
-                    t.store.card.soldOutNotice,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: NanoStoreTheme.soldOutTagText,
-                      fontWeight: FontWeight.w500,
+                  Expanded(
+                    child: Text(
+                      t.store.card.soldOutNotice,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: NanoStoreTheme.soldOutTagText,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -1090,12 +1092,16 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                     },
                   );
                 },
-          child: Text(
-            buttonText,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: isSoldOut ? NanoStoreTheme.soldOutText : Colors.white,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              buttonText,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: isSoldOut ? NanoStoreTheme.soldOutText : Colors.white,
+              ),
             ),
           ),
         ),

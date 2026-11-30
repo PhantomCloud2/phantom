@@ -66,6 +66,10 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   int? _activeMixedProxyPort;
   Map<String, dynamic>? _activeBaseConfig;
   bool _suppressTransientStop = false;
+  bool _suppressTransientReload = false;
+  bool _awaitingReloadStarted = false;
+  Timer? _reloadSuppressTimer;
+  Map<String, String>? _pendingSelectionsToRestore;
   Timer? _heartbeatTimer;
   CancelToken? _heartbeatCancelToken;
   String? _currentMachineId;
@@ -117,11 +121,82 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   Stream<SingboxStats> get statsStream => service.watchStats();
   Stream<SingboxStats> watchStats() => statsStream;
 
+  void _beginReloadSuppression() {
+    _reloadSuppressTimer?.cancel();
+    _suppressTransientStop = _isDesktop;
+    _suppressTransientReload = true;
+    _awaitingReloadStarted = os == 'android';
+    _reloadSuppressTimer = Timer(const Duration(seconds: 5), () {
+      _suppressTransientReload = false;
+      _suppressTransientStop = false;
+      _awaitingReloadStarted = false;
+      _pendingSelectionsToRestore = null;
+      _reloadSuppressTimer = null;
+    });
+  }
+
+  void _endReloadSuppression() {
+    _reloadSuppressTimer?.cancel();
+    _reloadSuppressTimer = null;
+    _suppressTransientReload = false;
+    _suppressTransientStop = false;
+    _awaitingReloadStarted = false;
+  }
+
+  void _captureSelectionsForReload() {
+    final previousSelections = <String, String>{
+      for (final group in groups)
+        if (group.type != ProxyType.urltest &&
+            group.selected != null &&
+            group.selected!.isNotEmpty)
+          group.tag: group.selected!,
+    };
+    _pendingSelectionsToRestore =
+        previousSelections.isEmpty ? null : previousSelections;
+  }
+
+  bool _needsSelectionRestore(List<SingboxOutboundGroup> currentGroups) {
+    final pending = _pendingSelectionsToRestore;
+    if (pending == null) return false;
+    for (final group in currentGroups) {
+      if (group.type == ProxyType.urltest) continue;
+      final desired = pending[group.tag];
+      if (desired != null &&
+          desired != group.selected &&
+          group.items.any((item) => item.tag == desired)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _restoreSelectionsIfNeeded(List<SingboxOutboundGroup> currentGroups) {
+    if (isRestarting ||
+        _awaitingReloadStarted ||
+        _pendingSelectionsToRestore == null) {
+      return;
+    }
+    final pending = _pendingSelectionsToRestore!;
+    _pendingSelectionsToRestore = null;
+    for (final group in currentGroups) {
+      if (group.type == ProxyType.urltest) continue;
+      final desired = pending[group.tag];
+      if (desired != null &&
+          desired != group.selected &&
+          group.items.any((item) => item.tag == desired)) {
+        unawaited(selectOutbound(group.tag, desired).catchError((_) {}));
+      }
+    }
+  }
+
   void _startGroupsSubscription() {
     if (_groupsSubscription != null) return;
     _groupsSubscription = service.watchGroups().listen(
       (value) {
-        if (value.isNotEmpty) _set(groups: value);
+        if (value.isNotEmpty) {
+          _set(groups: value);
+          _restoreSelectionsIfNeeded(value);
+        }
       },
       onError: (Object error) {
         _stopGroupsSubscription();
@@ -151,26 +226,40 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     await service.init();
     if (isDisposed) return;
     _statusSubscription = service.watchStatus().listen((value) {
-      if (value is SingboxStopped && value.alert == null) {
-        if (status == const SingboxStatus.starting() ||
-            isRestarting ||
+      if (_suppressTransientReload) {
+        if (value is SingboxStopping || value is SingboxStarting) {
+          return;
+        }
+        if (value is SingboxStopped &&
+            value.alert == null &&
             _suppressTransientStop) {
           _suppressTransientStop = false;
           return;
         }
       }
+      if (value is SingboxStopped && value.alert == null) {
+        if (status == const SingboxStatus.starting() || isRestarting) {
+          return;
+        }
+      }
       if (value is SingboxStarted) {
-        _suppressTransientStop = false;
+        final wasAwaiting = _awaitingReloadStarted;
+        _endReloadSuppression();
         _nativeStarted = true;
         // 原生服务真正就绪后若仍未收到任何节点分组（例如 Android 首次连接时订阅早于
         // CommandServer 启动，导致原生侧 CommandClient 连接失败），重建订阅以重新拉取。
         if (state.groups.isEmpty) _stopGroupsSubscription();
         _startGroupsSubscription();
+        if (wasAwaiting && !isRestarting && _needsSelectionRestore(state.groups)) {
+          _restoreSelectionsIfNeeded(state.groups);
+        }
       }
       // 仅当此前处于运行/过渡态时才清空节点（通知栏/快捷开关停止）；
       // 冷启动时 IPC 重连前的瞬时 Stopped 不应影响已有数据。
       final wasStopped = status == const SingboxStatus.stopped();
       if (value is SingboxStopped) {
+        _endReloadSuppression();
+        _pendingSelectionsToRestore = null;
         _nativeStarted = false;
         _activeMixedProxyPort = null;
         _activeBaseConfig = null;
@@ -286,7 +375,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
 
       final settings = ConnectionSettings.read(
         preferences,
-        tunSupported: os != 'macos',
+        tunSupported: true,
       );
       if (_isDesktop && await portInUse(settings.listenPort)) {
         throw OperationException(
@@ -357,14 +446,18 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
           )
           .run();
       result.fold(
-        (error) => throw OperationException(
-          error.contains('permission') ||
-                  error.contains('denied') ||
-                  error.contains('proc')
-              ? FailureKind.permissionDenied
-              : FailureKind.connectionFailed,
-          message: error,
-        ),
+        (error) {
+          final isPermissionDenied =
+              error.contains('permission') ||
+              error.contains('denied') ||
+              error.contains('proc');
+          throw OperationException(
+            isPermissionDenied
+                ? FailureKind.permissionDenied
+                : FailureKind.connectionFailed,
+            message: isPermissionDenied ? '' : error,
+          );
+        },
         (_) {
           _nativeStarted = true;
         },
@@ -435,7 +528,8 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   Future<void> _stop(Future<void>? starting) async {
     _activeMixedProxyPort = null;
     _activeBaseConfig = null;
-    _suppressTransientStop = false;
+    _pendingSelectionsToRestore = null;
+    _endReloadSuppression();
     try {
       _stopGroupsSubscription();
       _cancelHeartbeat();
@@ -515,10 +609,11 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     }
     final settings = ConnectionSettings.read(
       preferences,
-      tunSupported: os != 'macos',
+      tunSupported: true,
     );
     final patchedConfig = patchConnectionConfig(targetBaseConfig, settings, os);
-    _suppressTransientStop = _isDesktop;
+    _captureSelectionsForReload();
+    _beginReloadSuppression();
     _set(restarting: true);
     try {
       final result = await service
@@ -526,7 +621,8 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
           .run();
       result.fold(
         (error) {
-          _suppressTransientStop = false;
+          _endReloadSuppression();
+          _pendingSelectionsToRestore = null;
           throw OperationException(
             FailureKind.connectionFailed,
             message: error,
@@ -537,15 +633,43 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
       _activeBaseConfig = targetBaseConfig;
       _activeMixedProxyPort =
           _isDesktop && settings.proxyMode != 'tun' ? settings.listenPort : null;
+      _set(restarting: false);
       if (_isDesktop) {
         _stopGroupsSubscription();
         _startGroupsSubscription();
+      } else if (!_awaitingReloadStarted &&
+          _needsSelectionRestore(state.groups)) {
+        _restoreSelectionsIfNeeded(state.groups);
       }
     } catch (_) {
-      _suppressTransientStop = false;
+      _endReloadSuppression();
+      _pendingSelectionsToRestore = null;
       rethrow;
     } finally {
-      _set(restarting: false);
+      if (isRestarting) _set(restarting: false);
+    }
+  }
+
+  Future<bool> reloadPerAppProxyIfRunning(
+    Future<bool> Function() trigger,
+  ) async {
+    if (!await _awaitRunningReady()) return false;
+    _captureSelectionsForReload();
+    _beginReloadSuppression();
+    _set(restarting: true);
+    try {
+      final reloaded = await trigger();
+      if (!reloaded) {
+        _endReloadSuppression();
+        _pendingSelectionsToRestore = null;
+      }
+      return reloaded;
+    } catch (_) {
+      _endReloadSuppression();
+      _pendingSelectionsToRestore = null;
+      rethrow;
+    } finally {
+      if (isRestarting) _set(restarting: false);
     }
   }
 
@@ -570,6 +694,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   }
 
   Future<void> selectOutbound(String groupTag, String outboundTag) async {
+    _pendingSelectionsToRestore = null;
     final result = await service.selectOutbound(groupTag, outboundTag).run();
     result.fold(
       (error) => throw OperationException(
@@ -616,7 +741,8 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     ++_generation;
     _activeMixedProxyPort = null;
     _activeBaseConfig = null;
-    _suppressTransientStop = false;
+    _pendingSelectionsToRestore = null;
+    _endReloadSuppression();
     _cancelHeartbeat();
     _statusSubscription?.cancel();
     _stopGroupsSubscription();

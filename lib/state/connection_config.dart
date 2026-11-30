@@ -29,8 +29,8 @@ String patchConnectionConfig(
     if (os == 'android' || os == 'ios') {
       // 移动平台覆写规则
     } else {
-      // 桌面平台覆写规则（macOS 固定使用默认混合/系统代理模式）
-      final isTun = os != 'macos' && settings.proxyMode == "tun";
+      // 桌面平台覆写规则
+      final isTun = settings.proxyMode == "tun";
 
       if (!isTun) {
         // 遍历所有规则

@@ -54,7 +54,15 @@ class NanoResponsiveLayout extends StatelessWidget {
               disabled: disableNav,
               child: NanoSidebar(selectedIndex: selectedIndex),
             ),
-            Expanded(child: child),
+            // 左侧常驻侧边栏已占用并处理左侧安全区，移除传给内容区的左侧 SafeArea 边距，
+            // 避免手机横屏时内容区因左侧刘海/挖孔边距被重复缩窄。
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeLeft: true,
+                child: child,
+              ),
+            ),
           ],
         ),
       );

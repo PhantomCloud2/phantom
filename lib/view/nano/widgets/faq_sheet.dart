@@ -1,6 +1,82 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/utils/platform_utils.dart';
+
+/// Opens [NanoFaqSheet] as a centered modal dialog on desktop/wide screens or
+/// a bottom sheet on mobile.
+Future<void> showNanoFaqSheet(BuildContext context) {
+  final isDesktop =
+      PlatformUtils.isDesktop || MediaQuery.sizeOf(context).width >= 640;
+  if (isDesktop) {
+    return showDialog<void>(
+      context: context,
+      useRootNavigator: false,
+      builder: (context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 500, maxHeight: 680),
+          child: const Material(
+            color: Colors.transparent,
+            child: NanoFaqSheet(isDialog: true),
+          ),
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: false,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) => const NanoFaqSheet(),
+  );
+}
+
+/// Circular FAQ entry button matching Nano's purple-white top bar aesthetic.
+class NanoFaqButton extends StatelessWidget {
+  final VoidCallback? onTap;
+
+  const NanoFaqButton({super.key, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: t.connection.faqTitle,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap ?? () => showNanoFaqSheet(context),
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Colors.white, Color(0xFFF6F2FF)],
+              ),
+              border: Border.all(color: const Color(0xD9DAD2F5), width: 1),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x125239A0),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            alignment: Alignment.center,
+            child: const SizedBox(
+              width: 19,
+              height: 19,
+              child: CustomPaint(painter: FaqIconPainter()),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Exact SVG Question Mark Icon Painter matching .faq-btn svg in 连接页面V20.html
 class FaqIconPainter extends CustomPainter {

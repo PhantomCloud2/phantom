@@ -1,108 +1,18 @@
-import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/services/singbox/model/singbox_outbound.dart';
 import 'package:phantom/services/singbox/model/singbox_proxy_type.dart';
-import 'package:phantom/services/singbox/model/singbox_stats.dart';
 import 'package:phantom/services/singbox/model/singbox_status.dart';
-import 'package:phantom/services/singbox/service/singbox_service.dart';
 import 'package:phantom/state/connection.dart';
-import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/pages/home/nodes.dart';
 import 'package:phantom/view/phantom/pages/home/nodes.dart' as phantom;
 
-class _InMemoryPreferences implements Preferences {
-  final Map<String, dynamic> _data = {};
-  @override
-  T read<T>(String key, T fallback) => _data[key] as T? ?? fallback;
-  @override
-  Future<void> write<T>(String key, T value) async {
-    _data[key] = value;
-  }
-  @override
-  Future<void> remove(String key) async {
-    _data.remove(key);
-  }
-}
-
-class _FakeSingboxService implements SingboxService {
-  final StreamController<SingboxStatus> statusController =
-      StreamController<SingboxStatus>.broadcast();
-  final StreamController<List<SingboxOutboundGroup>> groupsController =
-      StreamController<List<SingboxOutboundGroup>>.broadcast();
-
-  int watchGroupsSubscribeCount = 0;
-  int watchGroupsCancelCount = 0;
-
-  @override
-  Future<void> init() async {}
-
-  @override
-  Stream<SingboxStatus> watchStatus() => statusController.stream;
-
-  @override
-  Stream<List<SingboxOutboundGroup>> watchGroups() {
-    return groupsController.stream.asBroadcastStream(
-      onListen: (_) => watchGroupsSubscribeCount++,
-      onCancel: (_) => watchGroupsCancelCount++,
-    );
-  }
-
-  @override
-  Stream<List<SingboxOutboundGroup>> watchActiveGroups() =>
-      groupsController.stream;
-
-  @override
-  Stream<SingboxStats> watchStats() => const Stream.empty();
-
-  @override
-  Stream<List<String>> watchLogs(String path) => const Stream.empty();
-
-  @override
-  TaskEither<String, Unit> clearLogs() => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> resetTunnel() => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> restart(
-    String config,
-    String name,
-    bool disableMemoryLimit,
-  ) =>
-      TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> selectOutbound(
-    String groupTag,
-    String outboundTag,
-  ) =>
-      TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> setup(bool debug) => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> start(
-    String config,
-    String name,
-    bool disableMemoryLimit, [
-    Map<String, dynamic>? options,
-  ]) =>
-      TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> stop() => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> urlTest(String groupTag) => TaskEither.of(unit);
-}
+import 'support/fakes.dart';
 
 void main() {
   setUpAll(() {
@@ -110,13 +20,13 @@ void main() {
   });
 
   group('ConnectionController Background Restore Tests', () {
-    late _FakeSingboxService fakeService;
-    late _InMemoryPreferences preferences;
+    late FakeSingboxService fakeService;
+    late InMemoryPreferences preferences;
     late ConnectionController controller;
 
     setUp(() {
-      fakeService = _FakeSingboxService();
-      preferences = _InMemoryPreferences();
+      fakeService = FakeSingboxService(trackGroupSubscriptions: true);
+      preferences = InMemoryPreferences();
       controller = ConnectionController(
         service: fakeService,
         subscriptions: UserService(Dio()),
@@ -133,8 +43,9 @@ void main() {
       );
     });
 
-    tearDown(() {
+    tearDown(() async {
       controller.dispose();
+      await fakeService.dispose();
     });
 
     test(
@@ -222,11 +133,11 @@ void main() {
   group('NanoNodesPage UI Loading and Empty State Tests', () {
     testWidgets('Shows CircularProgressIndicator when started but groups loading',
         (tester) async {
-      final fakeService = _FakeSingboxService();
+      final fakeService = FakeSingboxService(trackGroupSubscriptions: true);
       final controller = ConnectionController(
         service: fakeService,
         subscriptions: UserService(Dio()),
-        preferences: _InMemoryPreferences(),
+        preferences: InMemoryPreferences(),
         access: () => const ConnectionAccess(
           loggedIn: true,
           offline: false,
@@ -281,11 +192,11 @@ void main() {
     });
 
     testWidgets('Shows plsLaunch when disconnected (stopped)', (tester) async {
-      final fakeService = _FakeSingboxService();
+      final fakeService = FakeSingboxService(trackGroupSubscriptions: true);
       final controller = ConnectionController(
         service: fakeService,
         subscriptions: UserService(Dio()),
-        preferences: _InMemoryPreferences(),
+        preferences: InMemoryPreferences(),
         access: () => const ConnectionAccess(
           loggedIn: true,
           offline: false,
@@ -320,11 +231,11 @@ void main() {
   group('PhantomNodesPage UI Loading and Empty State Tests', () {
     testWidgets('Shows CircularProgressIndicator when started but items empty',
         (tester) async {
-      final fakeService = _FakeSingboxService();
+      final fakeService = FakeSingboxService(trackGroupSubscriptions: true);
       final controller = ConnectionController(
         service: fakeService,
         subscriptions: UserService(Dio()),
-        preferences: _InMemoryPreferences(),
+        preferences: InMemoryPreferences(),
         access: () => const ConnectionAccess(
           loggedIn: true,
           offline: false,
@@ -377,11 +288,11 @@ void main() {
     });
 
     testWidgets('Shows plsLaunch when disconnected (stopped)', (tester) async {
-      final fakeService = _FakeSingboxService();
+      final fakeService = FakeSingboxService(trackGroupSubscriptions: true);
       final controller = ConnectionController(
         service: fakeService,
         subscriptions: UserService(Dio()),
-        preferences: _InMemoryPreferences(),
+        preferences: InMemoryPreferences(),
         access: () => const ConnectionAccess(
           loggedIn: true,
           offline: false,

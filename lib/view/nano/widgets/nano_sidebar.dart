@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -11,7 +10,6 @@ import 'package:phantom/view/nano/pages/my/my_effects.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/routes.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
-import 'package:phantom/view/shared/widgets/user_avatar.dart';
 
 /// Nano 专属桌面端浅色紫韵侧边栏
 class NanoSidebar extends ConsumerStatefulWidget {
@@ -543,9 +541,12 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(11, 12, 8, 12),
                   child: Row(
                     children: [
-                      _SidebarAvatarHalo(
+                      NanoAvatarHalo(
                         avatarUrl: summary.avatarUrl,
                         seed: summary.userEmail,
+                        avatarSize: 40.0,
+                        showCrown: false,
+                        targetFps: 20,
                       ),
                       const SizedBox(width: 11),
                       Expanded(
@@ -696,167 +697,6 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
                     ),
                   ),
                 ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 侧边栏头像特效：复用「我的」页顶部头像的磨砂流光环、旋转轨道彗星、闪烁星芒与气泡（不含皇冠）
-class _SidebarAvatarHalo extends StatefulWidget {
-  final String? avatarUrl;
-  final String? seed;
-
-  const _SidebarAvatarHalo({
-    required this.avatarUrl,
-    required this.seed,
-  });
-
-  @override
-  State<_SidebarAvatarHalo> createState() => _SidebarAvatarHaloState();
-}
-
-class _SidebarAvatarHaloState extends State<_SidebarAvatarHalo>
-    with SingleTickerProviderStateMixin {
-  static const double _avatarSize = 40.0;
-  static const double _gringInset = -3.0;
-  static const double _gringSize = _avatarSize - _gringInset * 2; // 46
-  static const double _fxSize = 61.0; // 128 × (40 / 84) ≈ 60.95
-  static const double _fxInset = (_avatarSize - _fxSize) / 2; // -10.5
-
-  final ValueNotifier<double> _clock = ValueNotifier<double>(0);
-  late final Ticker _ticker;
-  late final AvatarHaloFxPainter _haloFxPainter = AvatarHaloFxPainter(_clock);
-  late final AvatarPendantFxPainter _pendantFxPainter = AvatarPendantFxPainter(
-    _clock,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = createTicker(
-      (elapsed) => _clock.value = elapsed.inMicroseconds / 1e6,
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      if (_ticker.isActive) _ticker.stop();
-    } else if (!_ticker.isActive) {
-      _ticker.start();
-    }
-  }
-
-  @override
-  void dispose() {
-    _ticker.dispose();
-    _clock.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _avatarSize,
-      height: _avatarSize,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          // 1. 外层磨砂玻璃光圈 (.gring)
-          Positioned(
-            left: _gringInset,
-            top: _gringInset,
-            width: _gringSize,
-            height: _gringSize,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0x29FFFFFF),
-                  border: Border.all(
-                    color: const Color(0xD9FFFFFF),
-                    width: 0.6,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x999673FF),
-                      blurRadius: 9,
-                    ),
-                    BoxShadow(
-                      color: Color(0x38461EAA),
-                      blurRadius: 7,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // 2. 旋转幻彩流光环 (.cr) + 贴边白细环 (.cr2) + 静态高光弧 (.hl)
-          Positioned(
-            left: _fxInset,
-            top: _fxInset,
-            width: _fxSize,
-            height: _fxSize,
-            child: IgnorePointer(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  RepaintBoundary(
-                    child: CustomPaint(painter: _haloFxPainter),
-                  ),
-                  const RepaintBoundary(
-                    child: CustomPaint(painter: AvatarHaloPainter()),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // 3. 核心圆形头像
-          Container(
-            width: _avatarSize,
-            height: _avatarSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.5),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x4D461EAA),
-                  blurRadius: 10,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: UserAvatar(
-              avatarUrl: widget.avatarUrl,
-              seed: widget.seed,
-              radius: 18.5,
-              backgroundColor: Colors.white.withValues(alpha: 0.2),
-              fallback: const Icon(
-                Icons.person_rounded,
-                size: 20,
-                color: Colors.white,
-              ),
-            ),
-          ),
-
-          // 4. 外围挂件特效 (.pd：8s 旋转轨道+彗星点+6 星芒+3 气泡，无皇冠)
-          Positioned(
-            left: _fxInset,
-            top: _fxInset,
-            width: _fxSize,
-            height: _fxSize,
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(painter: _pendantFxPainter),
               ),
             ),
           ),

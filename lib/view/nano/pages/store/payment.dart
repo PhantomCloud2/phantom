@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -55,6 +56,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
   bool _showFeeTip = false;
 
   ProviderSubscription<PaymentState>? _subscription;
+  final GlobalKey _payButtonKey = GlobalKey();
   bool _navigated = false;
   bool _initialized = false;
 
@@ -1012,6 +1014,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
   /// 底部提交支付按钮
   Widget _buildPayButton(NanoPlanMeta meta, double total, String cs) {
     return SizedBox(
+      key: _payButtonKey,
       width: double.infinity,
       height: 52,
       child: DecoratedBox(
@@ -1056,8 +1059,42 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
     );
   }
 
+  double _resolvePayButtonSnackBarMargin() {
+    const double minBottomMargin = 104.0;
+    final buttonContext = _payButtonKey.currentContext;
+    if (buttonContext == null) return minBottomMargin;
+
+    final buttonBox = buttonContext.findRenderObject() as RenderBox?;
+    final scaffoldBox =
+        Scaffold.maybeOf(buttonContext)?.context.findRenderObject()
+            as RenderBox?;
+    if (buttonBox == null ||
+        scaffoldBox == null ||
+        !buttonBox.hasSize ||
+        !scaffoldBox.hasSize) {
+      return minBottomMargin;
+    }
+
+    final viewPaddingBottom = MediaQuery.viewPaddingOf(buttonContext).bottom;
+    final snackBarBaseY = scaffoldBox.size.height - viewPaddingBottom;
+    final buttonTopY =
+        buttonBox.localToGlobal(Offset.zero, ancestor: scaffoldBox).dy;
+    final desiredMargin = snackBarBaseY - (buttonTopY - 16.0);
+    final maxSafeMargin = math.max(minBottomMargin, snackBarBaseY - 120.0);
+    return desiredMargin.clamp(minBottomMargin, maxSafeMargin);
+  }
+
+  void _showCashierSnackBar(String message, {bool isError = false}) {
+    showNanoSnackBar(
+      context,
+      message,
+      isError: isError,
+      bottomMargin: _resolvePayButtonSnackBarMargin(),
+    );
+  }
+
   Future<void> _submitPayment(NanoPlanMeta meta) async {
-    showNanoSnackBar(context, t.store.cashier.submittingRedirect);
+    _showCashierSnackBar(t.store.cashier.submittingRedirect);
 
     try {
       if (_payment.methods.isNotEmpty && _payment.canPay) {
@@ -1078,7 +1115,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
         if (NanoPlanMeta.isMockPlan(meta.id)) {
           _showSuccessSheet();
         } else {
-          showNanoSnackBar(context, describeError(e), isError: true);
+          _showCashierSnackBar(describeError(e), isError: true);
         }
       }
     }

@@ -6,12 +6,13 @@ import 'package:phantom/models/index.dart';
 import 'package:phantom/models/order.dart';
 import 'package:phantom/models/plan.dart';
 import 'package:phantom/services/apis/order.dart';
-import 'package:phantom/state/app_state.dart';
 import 'package:phantom/state/commerce.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/pages/my/order.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fakes.dart';
 
 class _FakeOrderService implements OrderService {
   final List<Order> _orders;
@@ -33,17 +34,6 @@ class _FakeOrderService implements OrderService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeGlobalStore extends ChangeNotifier implements GlobalStore {
-  @override
-  bool get isLogin => true;
-
-  @override
-  bool get isOfflineMode => false;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
 void main() {
@@ -219,7 +209,7 @@ void main() {
 
       return ProviderScope(
         overrides: [
-          globalStoreProvider.overrideWith((ref) => _FakeGlobalStore()),
+          globalStoreProvider.overrideWith((ref) => FakeGlobalStore()),
           orderListControllerProvider.overrideWith(
             (ref) => OrderListController(fakeApi),
           ),
@@ -237,6 +227,10 @@ void main() {
     testWidgets('Renders all mock orders from HTML, headers and search bar', (
       tester,
     ) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
@@ -266,6 +260,20 @@ void main() {
       expect(find.text('15.00'), findsOneWidget);
       expect(find.text('120.00'), findsOneWidget);
       expect(find.text('20.00'), findsOneWidget);
+
+      // Mobile narrow viewport (400x800) uses vertical ticket layout
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ClipPath && w.clipper is TicketCardClipper,
+        ),
+        findsNWidgets(3),
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ClipPath && w.clipper is HorizontalTicketCardClipper,
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets(
@@ -349,34 +357,6 @@ void main() {
     });
 
     testWidgets(
-      'Mobile narrow viewport (400x800) uses HTML vertical ticket layout',
-      (tester) async {
-        tester.view.physicalSize = const Size(400, 800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
-
-        await tester.pumpWidget(buildTestWidget(size: const Size(400, 800)));
-        await tester.pumpAndSettle();
-
-        expect(
-          find.byWidgetPredicate(
-            (w) => w is ClipPath && w.clipper is TicketCardClipper,
-          ),
-          findsNWidgets(3),
-        );
-        expect(
-          find.byWidgetPredicate(
-            (w) => w is ClipPath && w.clipper is HorizontalTicketCardClipper,
-          ),
-          findsNothing,
-        );
-        expect(find.text('双鱼座'), findsOneWidget);
-        expect(find.text('白羊座'), findsOneWidget);
-        expect(find.text('流量包 50GB'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
       'Desktop layout renders single-column horizontal tickets and minimalist header at 660x630 & 1024x768',
       (tester) async {
         for (final viewport in const [Size(660, 630), Size(1024, 768)]) {
@@ -431,7 +411,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              globalStoreProvider.overrideWith((ref) => _FakeGlobalStore()),
+              globalStoreProvider.overrideWith((ref) => FakeGlobalStore()),
               orderListControllerProvider.overrideWith(
                 (ref) => OrderListController(fakeApi),
               ),

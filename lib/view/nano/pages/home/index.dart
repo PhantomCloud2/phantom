@@ -20,6 +20,7 @@ import 'package:phantom/view/nano/widgets/home_subscription_card.dart';
 import 'package:phantom/view/nano/widgets/nano_bottom_nav.dart';
 import 'package:phantom/view/nano/widgets/nano_notice_bell.dart';
 import 'package:phantom/view/nano/widgets/nano_notice_sheet.dart';
+import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/nano/widgets/nano_update_pill.dart';
 import 'package:phantom/view/nano/widgets/offline_banner.dart';
 import 'package:phantom/view/nano/widgets/vpn_power_button.dart';
@@ -270,41 +271,10 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
 
   void _handleNodeCardTap(bool isRunning) {
     if (!isRunning) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(t.nodes.plsLaunch)),
-        );
+      showNanoSnackBar(context, t.nodes.plsLaunch);
       return;
     }
     context.push('/nodes');
-  }
-
-  void _openFaqSheet() {
-    final isDesktop =
-        PlatformUtils.isDesktop || MediaQuery.sizeOf(context).width >= 640;
-    if (isDesktop) {
-      showDialog(
-        context: context,
-        useRootNavigator: false,
-        builder: (context) => Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500, maxHeight: 680),
-            child: const Material(
-              color: Colors.transparent,
-              child: NanoFaqSheet(isDialog: true),
-            ),
-          ),
-        ),
-      );
-    } else {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (context) => const NanoFaqSheet(),
-      );
-    }
   }
 
   @override
@@ -446,44 +416,6 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
     }
   }
 
-  Widget _buildFaqButton() {
-    return Tooltip(
-      message: t.connection.faqTitle,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: _openFaqSheet,
-          child: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Colors.white, Color(0xFFF6F2FF)],
-              ),
-              border: Border.all(color: const Color(0xD9DAD2F5), width: 1),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x125239A0),
-                  blurRadius: 10,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: const SizedBox(
-              width: 19,
-              height: 19,
-              child: CustomPaint(painter: FaqIconPainter()),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildTopBar({double topSpacing = 14.0, UpdateInfo? updateInfo}) {
     final topSafeArea = MediaQuery.paddingOf(context).top;
     final showUpdatePill = updateInfo?.hasUpdate == true;
@@ -508,7 +440,7 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
                   : const SizedBox.shrink(),
             ),
           ),
-          _buildFaqButton(),
+          const NanoFaqButton(),
         ],
       ),
     );
@@ -551,108 +483,130 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
       0.0,
       1.0,
     );
+    final double contentMaxWidth =
+        constraints.hasBoundedWidth && constraints.maxWidth > 0
+        ? (constraints.maxWidth * 0.74).clamp(560.0, 640.0)
+        : 580.0;
     double lerp(double minVal, double maxVal) =>
         minVal + (maxVal - minVal) * heightScale;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 580),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── 0. Top Bar (Notifications, Update Pill & FAQ) ──
-              _buildTopBar(topSpacing: lerp(4.0, 8.0), updateInfo: updateInfo),
-              SizedBox(height: lerp(4.0, 24.0)),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: constraints.hasBoundedHeight ? viewportHeight : 0.0,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // ── 0. Top Bar (Notifications, Update Pill & FAQ) ──
+            _buildTopBar(topSpacing: lerp(4.0, 12.0), updateInfo: updateInfo),
 
-              if (isOfflineMode) ...[
-                const NanoOfflineBanner(),
-                SizedBox(height: lerp(8.0, 12.0)),
-              ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                12,
+                lerp(4.0, 18.0),
+                12,
+                lerp(6.0, 16.0),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: contentMaxWidth),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (isOfflineMode) ...[
+                        const NanoOfflineBanner(),
+                        SizedBox(height: lerp(8.0, 12.0)),
+                      ],
 
-              // ── 1. Connection Button ──
-              Center(
-                child: VpnStateButton(
-                  size: lerp(104.0, 156.0),
-                  isRunning: isRunning,
-                  isTransitioning: isTransitioning,
-                  onTap: _handleToggleConnection,
+                      // ── 1. Connection Button ──
+                      Center(
+                        child: VpnStateButton(
+                          size: lerp(104.0, 156.0),
+                          isRunning: isRunning,
+                          isTransitioning: isTransitioning,
+                          onTap: _handleToggleConnection,
+                        ),
+                      ),
+                      SizedBox(height: lerp(6.0, 18.0)),
+
+                      // ── 2. Status Title & Subtitle ──
+                      Center(
+                        child: Column(
+                          children: [
+                            Text(
+                              statusTitle,
+                              style: TextStyle(
+                                fontSize: lerp(19.0, 24.0),
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF271C66),
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            SizedBox(height: lerp(2.0, 6.0)),
+                            Text(
+                              statusSubtitle,
+                              style: TextStyle(
+                                fontSize: lerp(12.0, 14.0),
+                                fontWeight: FontWeight.w400,
+                                color: const Color(0xFF918BAB),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // ── 3. Connection Telemetry Bar (Always on Desktop) ──
+                      ValueListenableBuilder<Duration>(
+                        valueListenable: _connectionDurationNotifier,
+                        builder: (context, duration, _) {
+                          return ValueListenableBuilder<_TrafficData>(
+                            valueListenable: _trafficNotifier,
+                            builder: (context, traffic, _) {
+                              return ConnectionStatsBar(
+                                duration: duration,
+                                uploadSpeed: traffic.uplink,
+                                downloadSpeed: traffic.downlink,
+                                isVisible: true,
+                                isActive: isRunning || isStopping,
+                                topMargin: lerp(8.0, 18.0),
+                                verticalPadding: lerp(8.0, 14.0),
+                              );
+                            },
+                          );
+                        },
+                      ),
+
+                      SizedBox(height: lerp(8.0, 20.0)),
+
+                      // ── 4. Node Card ──
+                      HomeNodeCard(
+                        selectedNode: selectedNode,
+                        nodeDelay: nodeDelay,
+                        isRunning: isRunning,
+                        onTap: () => _handleNodeCardTap(isRunning),
+                        verticalPadding: lerp(6.0, 10.0),
+                        minHeight: lerp(54.0, 70.0),
+                      ),
+
+                      SizedBox(height: lerp(8.0, 16.0)),
+
+                      // ── 5. Subscription Card ──
+                      HomeSubscriptionCard(
+                        verticalPadding: lerp(8.0, 12.0),
+                        spacingScale: lerp(0.7, 1.0),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              SizedBox(height: lerp(6.0, 18.0)),
+            ),
 
-              // ── 2. Status Title & Subtitle ──
-              Center(
-                child: Column(
-                  children: [
-                    Text(
-                      statusTitle,
-                      style: TextStyle(
-                        fontSize: lerp(19.0, 24.0),
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF271C66),
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    SizedBox(height: lerp(2.0, 6.0)),
-                    Text(
-                      statusSubtitle,
-                      style: TextStyle(
-                        fontSize: lerp(12.0, 14.0),
-                        fontWeight: FontWeight.w400,
-                        color: const Color(0xFF918BAB),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // ── 3. Connection Telemetry Bar (Always on Desktop) ──
-              ValueListenableBuilder<Duration>(
-                valueListenable: _connectionDurationNotifier,
-                builder: (context, duration, _) {
-                  return ValueListenableBuilder<_TrafficData>(
-                    valueListenable: _trafficNotifier,
-                    builder: (context, traffic, _) {
-                      return ConnectionStatsBar(
-                        duration: duration,
-                        uploadSpeed: traffic.uplink,
-                        downloadSpeed: traffic.downlink,
-                        isVisible: true,
-                        isActive: isRunning || isStopping,
-                        topMargin: lerp(8.0, 18.0),
-                        verticalPadding: lerp(8.0, 14.0),
-                      );
-                    },
-                  );
-                },
-              ),
-
-              SizedBox(height: lerp(8.0, 20.0)),
-
-              // ── 4. Node Card ──
-              HomeNodeCard(
-                selectedNode: selectedNode,
-                nodeDelay: nodeDelay,
-                isRunning: isRunning,
-                onTap: () => _handleNodeCardTap(isRunning),
-                verticalPadding: lerp(6.0, 10.0),
-                minHeight: lerp(54.0, 70.0),
-              ),
-
-              SizedBox(height: lerp(8.0, 16.0)),
-
-              // ── 5. Subscription Card ──
-              HomeSubscriptionCard(
-                verticalPadding: lerp(8.0, 12.0),
-                spacingScale: lerp(0.7, 1.0),
-              ),
-              SizedBox(height: lerp(8.0, 20.0)),
-            ],
-          ),
+            SizedBox(height: lerp(0.0, 16.0)),
+          ],
         ),
       ),
     );

@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/index.dart';
-import 'package:phantom/models/user.dart';
-import 'package:phantom/state/app_state.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/nano/pages/auth/login.dart';
@@ -13,22 +11,7 @@ import 'package:phantom/view/nano/pages/auth/register.dart';
 import 'package:phantom/view/nano/pages/auth/reset.dart';
 import 'package:phantom/view/nano/widgets/logo_with_orbits.dart';
 
-class _MockGlobalStore extends ChangeNotifier implements GlobalStore {
-  @override
-  bool get isOfflineMode => false;
-
-  @override
-  bool get isLogin => false;
-
-  @override
-  UserInfo? get userInfo => null;
-
-  @override
-  CommonConfig? get config => null;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
+import 'support/fakes.dart';
 
 Finder findRichTextContaining(String pattern) {
   return find.byWidgetPredicate(
@@ -42,18 +25,22 @@ void main() {
     LocaleSettings.setLocale(AppLocale.zhCn);
   });
 
+  Future<void> pumpAuthPage(WidgetTester tester, Widget page) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          globalStoreProvider.overrideWith(
+            (ref) => FakeGlobalStore(isLogin: false),
+          ),
+        ],
+        child: MaterialApp(home: page),
+      ),
+    );
+  }
+
   group('Nano Auth Legal Footer Tests', () {
     testWidgets('NanoLoginPage renders legal footer inside scrollable area', (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-          ],
-          child: const MaterialApp(
-            home: NanoLoginPage(),
-          ),
-        ),
-      );
+      await pumpAuthPage(tester, const NanoLoginPage());
 
       final agreementFinder = findRichTextContaining('用户协议');
       final privacyFinder = findRichTextContaining('隐私政策');
@@ -72,49 +59,16 @@ void main() {
       );
     });
 
-    testWidgets('NanoRegisterPage does NOT render legal footer', (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-          ],
-          child: const MaterialApp(
-            home: NanoRegisterPage(),
-          ),
-        ),
-      );
-
-      expect(findRichTextContaining('用户协议'), findsNothing);
-      expect(findRichTextContaining('隐私政策'), findsNothing);
-    });
-
-    testWidgets('NanoResetPage does NOT render legal footer', (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-          ],
-          child: const MaterialApp(
-            home: NanoResetPage(),
-          ),
-        ),
-      );
-
-      expect(findRichTextContaining('用户协议'), findsNothing);
-      expect(findRichTextContaining('隐私政策'), findsNothing);
+    testWidgets('NanoRegisterPage and NanoResetPage do NOT render legal footer', (tester) async {
+      for (final page in const [NanoRegisterPage(), NanoResetPage()]) {
+        await pumpAuthPage(tester, page);
+        expect(findRichTextContaining('用户协议'), findsNothing);
+        expect(findRichTextContaining('隐私政策'), findsNothing);
+      }
     });
 
     testWidgets('NanoAuthScaffold hides LogoWithOrbits on desktop and shows on non-desktop', (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-          ],
-          child: const MaterialApp(
-            home: NanoLoginPage(),
-          ),
-        ),
-      );
+      await pumpAuthPage(tester, const NanoLoginPage());
 
       expect(
         find.byType(LogoWithOrbits),
@@ -123,16 +77,7 @@ void main() {
     });
 
     testWidgets('NanoLoginPage password toggle switches obscureText state', (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-          ],
-          child: const MaterialApp(
-            home: NanoLoginPage(),
-          ),
-        ),
-      );
+      await pumpAuthPage(tester, const NanoLoginPage());
 
       final passwordFieldFinder = find.descendant(
         of: find.byType(NanoFloatingInputField).at(1),
@@ -181,6 +126,22 @@ void main() {
         validateNanoEmailInput('alice@gmail.com', config: config),
         isNull,
       );
+    });
+
+    testWidgets('NanoAuthScaffold caps card and submit button width on compact desktop panes (580px)', (tester) async {
+      tester.view.physicalSize = const Size(580, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await pumpAuthPage(tester, const NanoLoginPage());
+      await tester.pump();
+
+      final btnRect = tester.getRect(find.byType(NanoGradientArrowButton));
+      expect(btnRect.width, lessThanOrEqualTo(460.0));
+      expect(tester.takeException(), isNull);
     });
   });
 }

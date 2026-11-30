@@ -520,7 +520,9 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           final isDesktopDevice = PlatformUtils.isDesktop;
-                          final isWide = constraints.maxWidth >= 680;
+                          // 对齐商城/局域网共享双栏阈值（kNanoStoreSplitBreakpoint = 640），
+                          // 确保大屏手机横屏扣除 240px 侧栏后仍能进入双列布局。
+                          final isWide = constraints.maxWidth >= 640;
 
                           return SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
@@ -626,28 +628,31 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
     final horizontalPadding =
         (constraints.maxWidth * 0.04).clamp(16.0, 28.0);
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 580),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: horizontalPadding,
-            vertical: 20,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildDesktopHeader(context),
-              const SizedBox(height: 16),
-              _buildMainCheckinCard(isDesktop: true),
-              const SizedBox(height: 14),
-              _buildRewardsSection(isDesktop: true),
-              const SizedBox(height: 14),
-              _buildStatsSection(isDesktop: true),
-              const SizedBox(height: 14),
-              _buildDesktopRulesCard(),
-              const SizedBox(height: 24),
-            ],
+    return SafeArea(
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 580),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: 20,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildDesktopHeader(context),
+                const SizedBox(height: 16),
+                _buildMainCheckinCard(isDesktop: true),
+                const SizedBox(height: 14),
+                _buildRewardsSection(isDesktop: true),
+                const SizedBox(height: 14),
+                _buildStatsSection(isDesktop: true),
+                const SizedBox(height: 14),
+                _buildDesktopRulesCard(),
+                const SizedBox(height: 24),
+              ],
+            ),
           ),
         ),
       ),
@@ -662,60 +667,63 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
     final horizontalPad = isCompact ? 18.0 : 28.0;
     final colGap = isCompact ? 14.0 : 20.0;
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1000),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(horizontalPad, 20, horizontalPad, 36),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 桌面端顶栏通栏 Banner（全圆角卡片，不紧贴边缘）
-              _buildDesktopHeader(context),
-              SizedBox(height: isCompact ? 16 : 20),
+    return SafeArea(
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(horizontalPad, 20, horizontalPad, 36),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 桌面端顶栏通栏 Banner（全圆角卡片，不紧贴边缘）
+                _buildDesktopHeader(context),
+                SizedBox(height: isCompact ? 16 : 20),
 
-              // 双列并排排版（弹性比例，自适应宽屏缩放）
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 左列：签到大卡片 + 连续/累计天数小卡片（占 5 份）
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildMainCheckinCard(
-                          isDesktop: true,
-                          isCompact: isCompact,
-                        ),
-                        SizedBox(height: isCompact ? 12 : 16),
-                        _buildStatsSection(
-                          isDesktop: true,
-                          isCompact: isCompact,
-                        ),
-                      ],
+                // 双列并排排版（弹性比例，自适应宽屏缩放）
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 左列：签到大卡片 + 连续/累计天数小卡片（占 5 份）
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildMainCheckinCard(
+                            isDesktop: true,
+                            isCompact: isCompact,
+                          ),
+                          SizedBox(height: isCompact ? 12 : 16),
+                          _buildStatsSection(
+                            isDesktop: true,
+                            isCompact: isCompact,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  SizedBox(width: colGap),
+                    SizedBox(width: colGap),
 
-                  // 右列：连续签到奖励网格 + 规则说明卡片（占 7 份）
-                  Expanded(
-                    flex: 7,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildRewardsSection(
-                          isDesktop: true,
-                          isCompact: isCompact,
-                        ),
-                        SizedBox(height: isCompact ? 12 : 16),
-                        _buildDesktopRulesCard(isCompact: isCompact),
-                      ],
+                    // 右列：连续签到奖励网格 + 规则说明卡片（占 7 份）
+                    Expanded(
+                      flex: 7,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildRewardsSection(
+                            isDesktop: true,
+                            isCompact: isCompact,
+                          ),
+                          SizedBox(height: isCompact ? 12 : 16),
+                          _buildDesktopRulesCard(isCompact: isCompact),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1090,35 +1098,38 @@ class _NanoDailyCheckinPageState extends ConsumerState<NanoDailyCheckinPage>
       ),
       child: Column(
         children: [
-          // 环形进度条与中心圆形大按钮
-          SizedBox(
-            width: 196,
-            height: 196,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // 外圈进度环（隔离重绘）
-                RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _progressController,
-                    builder: (context, _) {
-                      return CustomPaint(
-                        size: const Size(196, 196),
-                        painter: _RingPainter(
-                          progress: _progressController.value,
-                          bgColor: const Color(0xFFEEE9FF),
-                          startColor: const Color(0xFFC6B8FF),
-                          endColor: const Color(0xFF8A6EFF),
-                          strokeWidth: 9.0,
-                        ),
-                      );
-                    },
+          // 环形进度条与中心圆形大按钮（紧凑宽度下等比缩放，避免窄安全区溢出）
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: 196,
+              height: 196,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // 外圈进度环（隔离重绘）
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _progressController,
+                      builder: (context, _) {
+                        return CustomPaint(
+                          size: const Size(196, 196),
+                          painter: _RingPainter(
+                            progress: _progressController.value,
+                            bgColor: const Color(0xFFEEE9FF),
+                            startColor: const Color(0xFFC6B8FF),
+                            endColor: const Color(0xFF8A6EFF),
+                            strokeWidth: 9.0,
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
 
-                // 中心圆形交互按钮
-                _buildCenterButton(signed),
-              ],
+                  // 中心圆形交互按钮
+                  _buildCenterButton(signed),
+                ],
+              ),
             ),
           ),
 

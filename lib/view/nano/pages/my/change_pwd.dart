@@ -402,51 +402,59 @@ class _NanoChangePwdPageState extends ConsumerState<NanoChangePwdPage> {
                         const SizedBox(height: 14),
 
                         // HTML .cta.pcta 紫蓝渐变保存按钮
-                        AnimatedOpacity(
-                          duration: const Duration(milliseconds: 220),
-                          opacity: (isReady || _isLoading) ? 1.0 : 0.52,
-                          child: SizedBox(
-                            height: 46,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: NanoColors.storeBtnGradient,
-                                borderRadius: BorderRadius.circular(999),
-                                boxShadow: isReady
-                                    ? const [
-                                        BoxShadow(
-                                          color: NanoColors.storeBtnShadow,
-                                          blurRadius: 20,
-                                          offset: Offset(0, 8),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: ElevatedButton(
-                                onPressed: _isLoading ? null : _submit,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.transparent,
-                                  disabledBackgroundColor: Colors.transparent,
-                                  shadowColor: Colors.transparent,
-                                  shape: const StadiumBorder(),
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: isDesktop ? 360.0 : double.infinity,
+                            ),
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 220),
+                              opacity: (isReady || _isLoading) ? 1.0 : 0.52,
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: 46,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: NanoColors.storeBtnGradient,
+                                    borderRadius: BorderRadius.circular(999),
+                                    boxShadow: isReady
+                                        ? const [
+                                            BoxShadow(
+                                              color: NanoColors.storeBtnShadow,
+                                              blurRadius: 20,
+                                              offset: Offset(0, 8),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: ElevatedButton(
+                                    onPressed: _isLoading ? null : _submit,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      disabledBackgroundColor: Colors.transparent,
+                                      shadowColor: Colors.transparent,
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    child: _isLoading
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : Text(
+                                            pwdT.saveChanges,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 1.0,
+                                            ),
+                                          ),
+                                  ),
                                 ),
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : Text(
-                                        pwdT.saveChanges,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 1.0,
-                                        ),
-                                      ),
                               ),
                             ),
                           ),

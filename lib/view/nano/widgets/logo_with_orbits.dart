@@ -7,7 +7,7 @@ import 'package:phantom/config/brand_ui_config.dart';
 /// - 双层同心淡紫宇宙轨道环（0x0E6B45E8 / 0x186B45E8）
 /// - 环绕微型行星微粒子点（0x406B45E8 / 0x596B45E8 / 0x336B45E8）
 /// - 白紫双色漫反射高光球体底座（渐变 [Colors.white, Color(0xFFF3F2FF)]）
-/// - 核心嵌置 Nano 官方原生图标（连续超圆角 Squircle 徽章 + 晶莹微边框与柔光投影）
+/// - 核心嵌置 Nano 官方原生图标（连续超圆角 Squircle 徽章 + 柔光投影）
 class LogoWithOrbits extends StatelessWidget {
   final double size;
   final String? imagePath;
@@ -123,6 +123,9 @@ class _GlossySquircleSphere extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badgeSize = size * 0.58;
+    final badgeRadius = BorderRadius.circular(size * 0.16);
+
     return Container(
       width: size,
       height: size,
@@ -152,15 +155,10 @@ class _GlossySquircleSphere extends StatelessWidget {
       ),
       child: Center(
         child: Container(
-          width: size * 0.58,
-          height: size * 0.58,
+          width: badgeSize,
+          height: badgeSize,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(size * 0.16),
-            border: Border.all(
-              color: const Color(0xFFEBE9F6),
-              width: 1.2 * scale,
-            ),
+            borderRadius: badgeRadius,
             boxShadow: [
               BoxShadow(
                 color: const Color(0x1A6F32E8),
@@ -169,14 +167,23 @@ class _GlossySquircleSphere extends StatelessWidget {
               ),
             ],
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Image.asset(
-            imagePath,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Icon(
-              Icons.shield_outlined,
-              color: const Color(0xFF6F32E8),
-              size: size * 0.3,
+          child: ClipRRect(
+            borderRadius: badgeRadius,
+            child: Image.asset(
+              imagePath,
+              width: badgeSize,
+              height: badgeSize,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => ColoredBox(
+                color: Colors.white,
+                child: Center(
+                  child: Icon(
+                    Icons.shield_outlined,
+                    color: const Color(0xFF6F32E8),
+                    size: size * 0.3,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

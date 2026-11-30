@@ -39,9 +39,7 @@ final deviceInfoProvider = Provider<Future<AppDeviceInfo> Function()>((ref) {
 final operatingSystemProvider = Provider<String>(
   (ref) => Platform.operatingSystem,
 );
-final tunSupportedProvider = Provider<bool>(
-  (ref) => ref.watch(operatingSystemProvider) != 'macos',
-);
+final tunSupportedProvider = Provider<bool>((ref) => true);
 final portProbeProvider = Provider<Future<bool> Function(int)>(
   (ref) => isPortInUse,
 );
@@ -140,7 +138,10 @@ final ChangeNotifierProvider<SessionController> sessionControllerProvider =
       ),
     );
 final singboxServiceProvider = Provider<SingboxService>(
-  (ref) => createSingboxService(ref.watch(operatingSystemProvider)),
+  (ref) => createSingboxService(
+    ref.watch(operatingSystemProvider),
+    brand: ref.watch(brandConfigProvider),
+  ),
 );
 final perAppProxyServiceProvider = Provider<PerAppProxyService>(
   (ref) => AndroidPerAppProxyService(),

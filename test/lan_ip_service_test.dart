@@ -81,88 +81,84 @@ void main() {
       expect(LanIpService.isCellularInterface('bridge100'), isFalse);
     });
 
-    test('pickBestLanIp selects Wi-Fi IP over cellular IP (iOS reproduction)', () {
-      // 现场还原：iOS pdp_ip0 蜂窝分配 10.71.115.162，en0 Wi-Fi 分配 172.20.10.5
-      // 蜂窝接口排在前面
-      final interfaces = [
-        _FakeNetworkInterface(
-          name: 'pdp_ip0',
-          addresses: [_FakeInternetAddress('10.71.115.162')],
+    test('pickBestLanIp prefers Wi-Fi or hotspot IP over cellular interface', () {
+      final cases = [
+        (
+          desc: 'iOS cellular + Wi-Fi',
+          interfaces: [
+            _FakeNetworkInterface(
+              name: 'pdp_ip0',
+              addresses: [_FakeInternetAddress('10.71.115.162')],
+            ),
+            _FakeNetworkInterface(
+              name: 'en0',
+              addresses: [_FakeInternetAddress('172.20.10.5')],
+            ),
+          ],
+          expected: '172.20.10.5',
         ),
-        _FakeNetworkInterface(
-          name: 'en0',
-          addresses: [_FakeInternetAddress('172.20.10.5')],
+        (
+          desc: 'Android Qualcomm cellular + Wi-Fi',
+          interfaces: [
+            _FakeNetworkInterface(
+              name: 'rmnet_data0',
+              addresses: [_FakeInternetAddress('10.71.115.162')],
+            ),
+            _FakeNetworkInterface(
+              name: 'wlan0',
+              addresses: [_FakeInternetAddress('172.20.10.5')],
+            ),
+          ],
+          expected: '172.20.10.5',
         ),
-      ];
-
-      final ip = LanIpService.pickBestLanIp(interfaces);
-      expect(ip, equals('172.20.10.5'));
-    });
-
-    test('pickBestLanIp selects Wi-Fi IP over cellular IP (Android reproduction)', () {
-      // 现场还原：Android 高通 rmnet_data0 分配 10.71.115.162，wlan0 分配 172.20.10.5
-      final interfaces = [
-        _FakeNetworkInterface(
-          name: 'rmnet_data0',
-          addresses: [_FakeInternetAddress('10.71.115.162')],
+        (
+          desc: 'Android MediaTek cellular + Wi-Fi',
+          interfaces: [
+            _FakeNetworkInterface(
+              name: 'ccmni0',
+              addresses: [_FakeInternetAddress('10.88.99.100')],
+            ),
+            _FakeNetworkInterface(
+              name: 'wlan0',
+              addresses: [_FakeInternetAddress('192.168.31.50')],
+            ),
+          ],
+          expected: '192.168.31.50',
         ),
-        _FakeNetworkInterface(
-          name: 'wlan0',
-          addresses: [_FakeInternetAddress('172.20.10.5')],
+        (
+          desc: 'iOS personal hotspot',
+          interfaces: [
+            _FakeNetworkInterface(
+              name: 'pdp_ip0',
+              addresses: [_FakeInternetAddress('10.71.115.162')],
+            ),
+            _FakeNetworkInterface(
+              name: 'bridge100',
+              addresses: [_FakeInternetAddress('172.20.10.1')],
+            ),
+          ],
+          expected: '172.20.10.1',
         ),
-      ];
-
-      final ip = LanIpService.pickBestLanIp(interfaces);
-      expect(ip, equals('172.20.10.5'));
-    });
-
-    test('pickBestLanIp selects Wi-Fi IP over MediaTek Android cellular IP', () {
-      final interfaces = [
-        _FakeNetworkInterface(
-          name: 'ccmni0',
-          addresses: [_FakeInternetAddress('10.88.99.100')],
-        ),
-        _FakeNetworkInterface(
-          name: 'wlan0',
-          addresses: [_FakeInternetAddress('192.168.31.50')],
-        ),
-      ];
-
-      final ip = LanIpService.pickBestLanIp(interfaces);
-      expect(ip, equals('192.168.31.50'));
-    });
-
-    test('pickBestLanIp selects iOS personal hotspot IP when on mobile hotspot', () {
-      // 手机开启热点，仅有蜂窝和 bridge100 热点网关
-      final interfaces = [
-        _FakeNetworkInterface(
-          name: 'pdp_ip0',
-          addresses: [_FakeInternetAddress('10.71.115.162')],
-        ),
-        _FakeNetworkInterface(
-          name: 'bridge100',
-          addresses: [_FakeInternetAddress('172.20.10.1')],
-        ),
-      ];
-
-      final ip = LanIpService.pickBestLanIp(interfaces);
-      expect(ip, equals('172.20.10.1'));
-    });
-
-    test('pickBestLanIp selects Android softap hotspot IP when hotspot enabled', () {
-      final interfaces = [
-        _FakeNetworkInterface(
-          name: 'rmnet0',
-          addresses: [_FakeInternetAddress('10.71.115.162')],
-        ),
-        _FakeNetworkInterface(
-          name: 'ap0',
-          addresses: [_FakeInternetAddress('192.168.43.1')],
+        (
+          desc: 'Android softap hotspot',
+          interfaces: [
+            _FakeNetworkInterface(
+              name: 'rmnet0',
+              addresses: [_FakeInternetAddress('10.71.115.162')],
+            ),
+            _FakeNetworkInterface(
+              name: 'ap0',
+              addresses: [_FakeInternetAddress('192.168.43.1')],
+            ),
+          ],
+          expected: '192.168.43.1',
         ),
       ];
 
-      final ip = LanIpService.pickBestLanIp(interfaces);
-      expect(ip, equals('192.168.43.1'));
+      for (final c in cases) {
+        expect(LanIpService.pickBestLanIp(c.interfaces), equals(c.expected),
+            reason: c.desc);
+      }
     });
 
     test('getAvailableLanCandidates returns sorted candidates by priority', () {

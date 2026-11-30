@@ -39,6 +39,7 @@ import 'package:phantom/view/nano/pages/more/index.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
 import 'package:phantom/view/shared/widgets/app_scroll_behavior.dart';
+import 'package:phantom/view/shared/widgets/app_ticker_lifecycle_gate.dart';
 import 'package:phantom/view/shared/widgets/custom_title_bar.dart';
 import 'package:phantom/view/shared/widgets/fade_transition_page.dart';
 
@@ -135,19 +136,19 @@ class _NanoAppState extends ConsumerState<NanoApp> {
             throw ('No child in NanoApp .router constructor builder');
           }
 
-          if (PlatformUtils.isDesktop) {
-            return Column(
-              children: [
-                CustomTitleBar(
-                  title: BrandConfig.nano.appName,
-                  centerTitle: Platform.isMacOS,
-                ),
-                Expanded(child: child),
-              ],
-            );
-          }
+          final content = PlatformUtils.isDesktop
+              ? Column(
+                  children: [
+                    CustomTitleBar(
+                      title: BrandConfig.nano.appName,
+                      centerTitle: Platform.isMacOS,
+                    ),
+                    Expanded(child: child),
+                  ],
+                )
+              : child;
 
-          return child;
+          return AppTickerLifecycleGate(child: content);
         },
         routerConfig: _router,
       ),
@@ -431,11 +432,13 @@ class _NanoAppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final store = ref.watch(globalStoreProvider);
+    final isOfflineMode = ref.watch(
+      globalStoreProvider.select((s) => s.isOfflineMode),
+    );
     return NanoResponsiveLayout(
       selectedIndex: selectedIndex,
       currentPath: currentPath,
-      disableNav: store.isOfflineMode,
+      disableNav: isOfflineMode,
       child: child,
     );
   }

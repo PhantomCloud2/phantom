@@ -52,10 +52,12 @@ class AppDelegate: FlutterAppDelegate {
     }
   }
 
-  /// 线程安全、幂等地通过 libcore C API 同步停止内核并恢复系统代理
+  /// 线程安全、幂等地通过 libcore C API 同步停止内核并恢复系统代理（含 Helper TUN）
   private static func stopSingbox() {
     cleanupLock.lock()
     defer { cleanupLock.unlock() }
+
+    stopHelperIfRunning()
 
     typealias StopFunc = @convention(c) () -> UnsafeMutablePointer<CChar>?
     typealias FreeStringFunc = @convention(c) (UnsafeMutablePointer<CChar>?) -> Void
@@ -82,6 +84,49 @@ class AppDelegate: FlutterAppDelegate {
       let freeString = unsafeBitCast(freeSym, to: FreeStringFunc.self)
       freeString(errPtr)
     }
+  }
+
+  /// 若存在运行中的特权 Helper，则通过 Unix Domain Socket 同步下发停止指令以清理 TUN 与路由
+  private static func stopHelperIfRunning() {
+    let bundleId = Bundle.main.bundleIdentifier ?? "com.phantom"
+    let socketPath = "/var/run/\(bundleId).helper.sock"
+    guard access(socketPath, F_OK) == 0 else { return }
+
+    let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+    guard fd >= 0 else { return }
+    defer { close(fd) }
+
+    var timeout = timeval(tv_sec: 1, tv_usec: 500_000)
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+
+    var addr = sockaddr_un()
+    addr.sun_family = sa_family_t(AF_UNIX)
+    let maxLen = MemoryLayout.size(ofValue: addr.sun_path)
+    guard socketPath.utf8.count < maxLen else { return }
+    _ = socketPath.withCString { cStr in
+      withUnsafeMutablePointer(to: &addr.sun_path) { ptr in
+        ptr.withMemoryRebound(to: CChar.self, capacity: maxLen) { dst in
+          strncpy(dst, cStr, maxLen - 1)
+        }
+      }
+    }
+
+    let addrLen = socklen_t(MemoryLayout<sockaddr_un>.size)
+    let connectResult = withUnsafePointer(to: &addr) { ptr in
+      ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockPtr in
+        Darwin.connect(fd, sockPtr, addrLen)
+      }
+    }
+    guard connectResult == 0 else { return }
+
+    let cmd = "{\"id\":\"app_exit\",\"cmd\":\"stop\"}\n"
+    _ = cmd.withCString { cStr in
+      write(fd, cStr, strlen(cStr))
+    }
+
+    var buf = [UInt8](repeating: 0, count: 512)
+    _ = read(fd, &buf, buf.count)
   }
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

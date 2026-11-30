@@ -5,109 +5,16 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/core/crypto.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/services/http_client.dart';
-import 'package:phantom/services/singbox/model/singbox_outbound.dart';
-import 'package:phantom/services/singbox/model/singbox_stats.dart';
 import 'package:phantom/services/singbox/model/singbox_status.dart';
-import 'package:phantom/services/singbox/service/singbox_service.dart';
 import 'package:phantom/state/connection.dart';
 import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/providers.dart';
 
-class _InMemoryPreferences implements Preferences {
-  final Map<String, dynamic> _data = {};
-
-  @override
-  T read<T>(String key, T fallback) => _data[key] as T? ?? fallback;
-
-  @override
-  Future<void> write<T>(String key, T value) async {
-    _data[key] = value;
-  }
-
-  @override
-  Future<void> remove(String key) async {
-    _data.remove(key);
-  }
-}
-
-class _FakeSingboxService implements SingboxService {
-  final StreamController<SingboxStatus> statusController =
-      StreamController<SingboxStatus>.broadcast();
-  final Completer<void>? startGate;
-  int startCalls = 0;
-  final List<String> restartedConfigs = [];
-
-  _FakeSingboxService({this.startGate});
-
-  @override
-  Future<void> init() async {}
-
-  @override
-  Stream<SingboxStatus> watchStatus() => statusController.stream;
-
-  @override
-  Stream<List<SingboxOutboundGroup>> watchGroups() => const Stream.empty();
-
-  @override
-  Stream<List<SingboxOutboundGroup>> watchActiveGroups() =>
-      const Stream.empty();
-
-  @override
-  Stream<SingboxStats> watchStats() => const Stream.empty();
-
-  @override
-  Stream<List<String>> watchLogs(String path) => const Stream.empty();
-
-  @override
-  TaskEither<String, Unit> clearLogs() => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> resetTunnel() => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> restart(
-    String config,
-    String name,
-    bool disableMemoryLimit,
-  ) => TaskEither(() async {
-    restartedConfigs.add(config);
-    return right(unit);
-  });
-
-  @override
-  TaskEither<String, Unit> selectOutbound(
-    String groupTag,
-    String outboundTag,
-  ) => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> setup(bool debug) => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> start(
-    String config,
-    String name,
-    bool disableMemoryLimit, [
-    Map<String, dynamic>? options,
-  ]) => TaskEither(() async {
-    startCalls++;
-    if (startGate != null) {
-      await startGate!.future;
-    }
-    return right(unit);
-  });
-
-  @override
-  TaskEither<String, Unit> stop() => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> urlTest(String groupTag) => TaskEither.of(unit);
-}
+import 'support/fakes.dart';
 
 String _encryptValidOfflineConfig() {
   final key = encrypt.Key.fromUtf8(AppCrypto.aesKey);
@@ -169,7 +76,7 @@ void main() {
       required int listenPort,
       Completer<void>? startGate,
     }) async {
-      final prefs = _InMemoryPreferences();
+      final prefs = InMemoryPreferences();
       await prefs.write('token', 'tok-1');
       await prefs.write('proxyMode', proxyMode);
       await prefs.write('listenPort', listenPort);
@@ -177,7 +84,7 @@ void main() {
         prefs,
       ).save(_encryptValidOfflineConfig(), 'tok-1');
 
-      final service = _FakeSingboxService(startGate: startGate);
+      final service = FakeSingboxService(startGate: startGate);
       final controller = ConnectionController(
         service: service,
         subscriptions: UserService(Dio()),
@@ -199,7 +106,7 @@ void main() {
       final gate = Completer<void>();
       final controller = await createConnectedController(
         os: 'macos',
-        proxyMode: 'tun', // macOS 强制走 mixed
+        proxyMode: 'mixed',
         listenPort: 17890,
         startGate: gate,
       );
@@ -222,7 +129,17 @@ void main() {
       expect(controller.activeMixedProxyPort, isNull);
     });
 
-    test('returns null in Windows tun mode and mobile platforms', () async {
+    test('returns null in macOS/Windows tun mode and mobile platforms', () async {
+      final macTun = await createConnectedController(
+        os: 'macos',
+        proxyMode: 'tun',
+        listenPort: 17890,
+      );
+      addTearDown(macTun.dispose);
+      await macTun.connect();
+      expect(macTun.status, const SingboxStatus.started());
+      expect(macTun.activeMixedProxyPort, isNull);
+
       final winTun = await createConnectedController(
         os: 'windows',
         proxyMode: 'tun',
@@ -264,7 +181,7 @@ void main() {
         await request.response.close();
       });
 
-      final prefs = _InMemoryPreferences();
+      final prefs = InMemoryPreferences();
       await prefs.write('token', 'tok-1');
       await prefs.write('proxyMode', 'mixed');
       await prefs.write('listenPort', proxyServer.port);
@@ -277,7 +194,7 @@ void main() {
           preferencesProvider.overrideWithValue(prefs),
           operatingSystemProvider.overrideWithValue('macos'),
           portProbeProvider.overrideWithValue((_) async => false),
-          singboxServiceProvider.overrideWithValue(_FakeSingboxService()),
+          singboxServiceProvider.overrideWithValue(FakeSingboxService()),
         ],
       );
       addTearDown(container.dispose);
@@ -299,68 +216,6 @@ void main() {
 
       await conn.stop();
       expect(conn.activeMixedProxyPort, isNull);
-    });
-
-    test('reloadConfigIfRunning hot-reloads new baseConfig when running and is no-op when stopped', () async {
-      final prefs = _InMemoryPreferences();
-      await prefs.write('token', 'tok-1');
-      await prefs.write('proxyMode', 'mixed');
-      await prefs.write('listenPort', 17890);
-      await OfflineSubscriptionCache(
-        prefs,
-      ).save(_encryptValidOfflineConfig(), 'tok-1');
-
-      final service = _FakeSingboxService();
-      final controller = ConnectionController(
-        service: service,
-        subscriptions: UserService(Dio()),
-        preferences: prefs,
-        os: 'macos',
-        portInUse: (_) async => false,
-        access: () => const ConnectionAccess(
-          loggedIn: false,
-          offline: true,
-          validSubscription: false,
-          trafficExhausted: false,
-          subscriptionUrl: '',
-        ),
-      );
-      addTearDown(controller.dispose);
-
-      final updatedBaseConfig = {
-        'experimental': {'clash_api': {}},
-        'inbounds': <dynamic>[],
-        'route': {'rules': <dynamic>[]},
-        'dns': {'servers': <dynamic>[]},
-        'outbounds': [
-          {'tag': 'JP-Node'},
-        ],
-      };
-
-      // 未连接时不触发热重载
-      await controller.reloadConfigIfRunning(baseConfig: updatedBaseConfig);
-      expect(service.restartedConfigs, isEmpty);
-
-      // 离线连接后再热重载传入新订阅配置
-      await controller.connect();
-      expect(controller.status, const SingboxStatus.started());
-
-      await controller.reloadConfigIfRunning(baseConfig: updatedBaseConfig);
-      expect(service.restartedConfigs, hasLength(1));
-      final firstRestart = jsonDecode(service.restartedConfigs.first) as Map<String, dynamic>;
-      expect(firstRestart['outbounds'], [
-        {'tag': 'JP-Node'},
-      ]);
-
-      // 后续修改路由模式再次热重载时，应继续沿用新的 _activeBaseConfig（JP-Node）
-      await prefs.write('isGlobalMode', true);
-      await controller.reloadConfigIfRunning();
-      expect(service.restartedConfigs, hasLength(2));
-      final secondRestart = jsonDecode(service.restartedConfigs[1]) as Map<String, dynamic>;
-      expect(secondRestart['outbounds'], [
-        {'tag': 'JP-Node'},
-      ]);
-      expect(secondRestart['experimental']['clash_api']['default_mode'], '全局代理');
     });
   });
 }

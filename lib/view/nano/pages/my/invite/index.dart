@@ -156,22 +156,24 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
       ),
       body: Stack(
         children: [
-          SafeArea(
-            top: false,
-            bottom: false,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isDesktop = constraints.maxWidth >= 680;
-                final isCompact = isDesktop && constraints.maxWidth < 860;
-                final maxContentWidth = isDesktop ? 1040.0 : 480.0;
-                final horizontalPadding = isDesktop
-                    ? (isCompact ? 16.0 : 24.0)
-                    : 16.0;
-                final colGap = isCompact ? 14.0 : 20.0;
-                final safeBottom = MediaQuery.paddingOf(context).bottom;
-                final bottomPadding = isDesktop ? 40.0 : (safeBottom + 24.0);
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // 对齐商城/局域网共享双栏阈值（640），并在 SafeArea 外测量内容区宽度，
+              // 避免手机横屏刘海/圆角安全区边距导致未能进入双列布局。
+              final isDesktop = constraints.maxWidth >= 640;
+              final isCompact = isDesktop && constraints.maxWidth < 860;
+              final maxContentWidth = isDesktop ? 1040.0 : 480.0;
+              final horizontalPadding = isDesktop
+                  ? (isCompact ? 16.0 : 24.0)
+                  : 16.0;
+              final colGap = isCompact ? 14.0 : 20.0;
+              final safeBottom = MediaQuery.paddingOf(context).bottom;
+              final bottomPadding = isDesktop ? 40.0 : (safeBottom + 24.0);
 
-                return Center(
+              return SafeArea(
+                top: false,
+                bottom: false,
+                child: Center(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: maxContentWidth),
                     child: SingleChildScrollView(
@@ -234,9 +236,9 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                             ),
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
           // 悬浮 Toast 提示，严格对齐 .toast 视觉与动效
           NanoFloatingToast(
@@ -548,18 +550,23 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                 ),
               ],
             ),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             alignment: Alignment.center,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const LinkOutlineIcon(size: 19, color: Colors.white),
                 const SizedBox(width: 8),
-                Text(
-                  t.invite.copyInviteLink,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                Flexible(
+                  child: Text(
+                    t.invite.copyInviteLink,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -705,18 +712,23 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
                 ),
               ],
             ),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             alignment: Alignment.center,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const DownloadOutlineIcon(size: 19, color: Colors.white),
                 const SizedBox(width: 8),
-                Text(
-                  t.invite.copyDownloadLink,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                Flexible(
+                  child: Text(
+                    t.invite.copyDownloadLink,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],

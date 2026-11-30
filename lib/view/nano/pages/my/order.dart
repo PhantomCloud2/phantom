@@ -10,6 +10,7 @@ import 'package:phantom/view/nano/pages/store/payment.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_floating_toast.dart';
+import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/nano/widgets/nano_status_dialog.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
@@ -491,9 +492,7 @@ class _NanoMyOrderPageState extends ConsumerState<NanoMyOrderPage> {
       await ref.read(orderListControllerProvider).refresh();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(describeError(error))));
+        showNanoSnackBar(context, describeError(error), isError: true);
       }
     }
   }
@@ -571,9 +570,7 @@ class _NanoMyOrderPageState extends ConsumerState<NanoMyOrderPage> {
       await ref.read(orderListControllerProvider).cancel(tradeNo);
       await fetchOrders();
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(t.order.cancelSuccess)));
+        showNanoSnackBar(context, t.order.cancelSuccess);
       }
     } catch (error) {
       if (mounted) showErrorDialog(context, error: error);

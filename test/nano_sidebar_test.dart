@@ -7,7 +7,6 @@ import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/plan.dart';
 import 'package:phantom/models/user.dart';
-import 'package:phantom/state/app_state.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/pages/my/my_effects.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
@@ -15,57 +14,7 @@ import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_sidebar.dart';
 import 'package:phantom/view/shared/widgets/user_avatar.dart';
 
-class _FakeGlobalStore extends ChangeNotifier implements GlobalStore {
-  final bool _isLogin;
-  final bool _isOffline;
-  final bool _isPermanent;
-  final int? _subRemainingDays;
-  final UserInfo? _userInfo;
-  final Subscribe? _subscribe;
-  final Map<String, double> _flowData;
-
-  _FakeGlobalStore({
-    bool isLogin = true,
-    bool isOffline = false,
-    bool isPermanent = false,
-    int? subRemainingDays,
-    UserInfo? userInfo,
-    Subscribe? subscribe,
-    Map<String, double>? flowData,
-  }) : _isLogin = isLogin,
-       _isOffline = isOffline,
-       _isPermanent = isPermanent,
-       _subRemainingDays = subRemainingDays,
-       _userInfo = userInfo,
-       _subscribe = subscribe,
-       _flowData =
-           flowData ??
-           const {'totalFlow': 31.5, 'usedFlow': 8.5, 'remainFlow': 23.0};
-
-  @override
-  bool get isLogin => _isLogin;
-
-  @override
-  bool get isOfflineMode => _isOffline;
-
-  @override
-  bool get isSubPermanent => _isPermanent;
-
-  @override
-  int? get subRemainingDays => _subRemainingDays;
-
-  @override
-  Map<String, double> get flowData => _flowData;
-
-  @override
-  UserInfo? get userInfo => _userInfo;
-
-  @override
-  Subscribe? get sub => _subscribe;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
+import 'support/fakes.dart';
 
 Plan _makePlan({int id = 1, String name = '白羊座', int? deviceLimit = 5}) {
   return Plan(
@@ -138,10 +87,10 @@ void main() {
         final futureExp =
             DateTime(2028, 10, 29, 12).millisecondsSinceEpoch ~/ 1000;
         final plan = _makePlan(name: '白羊座', deviceLimit: 5);
-        final store = _FakeGlobalStore(
+        final store = FakeGlobalStore(
           isLogin: true,
           subRemainingDays: 120,
-          subscribe: _makeSubscribe(
+          sub: _makeSubscribe(
             plan: plan,
             expiredAt: futureExp,
             resetDay: 3,
@@ -267,9 +216,9 @@ void main() {
         final futureExp =
             DateTime(2028, 10, 29, 12).millisecondsSinceEpoch ~/ 1000;
         final plan = _makePlan(name: '白羊座');
-        final store = _FakeGlobalStore(
+        final store = FakeGlobalStore(
           isLogin: true,
-          subscribe: _makeSubscribe(plan: plan, expiredAt: futureExp),
+          sub: _makeSubscribe(plan: plan, expiredAt: futureExp),
         );
 
         final router = GoRouter(
@@ -353,7 +302,7 @@ void main() {
         addTearDown(() => tester.view.resetPhysicalSize());
 
         // 1. Logged-out state
-        final loggedOutStore = _FakeGlobalStore(
+        final loggedOutStore = FakeGlobalStore(
           isLogin: false,
           flowData: const {'totalFlow': 0.0, 'usedFlow': 0.0, 'remainFlow': 0.0},
         );
@@ -391,9 +340,9 @@ void main() {
 
         // 2. Expired + very long plan name at minimum 800x500 window
         final longPlan = _makePlan(name: '超级无敌至尊全球加速超大流量不限速白羊座旗舰版');
-        final expiredStore = _FakeGlobalStore(
+        final expiredStore = FakeGlobalStore(
           isLogin: true,
-          subscribe: _makeSubscribe(
+          sub: _makeSubscribe(
             plan: longPlan,
             expiredAt: 1600000000,
             resetDay: null,
@@ -433,9 +382,9 @@ void main() {
         expect(tester.takeException(), isNull);
 
         // 3. Offline mode
-        final offlineStore = _FakeGlobalStore(
+        final offlineStore = FakeGlobalStore(
           isLogin: false,
-          isOffline: true,
+          isOfflineMode: true,
         );
         await tester.pumpWidget(
           ProviderScope(

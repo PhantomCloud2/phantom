@@ -893,17 +893,17 @@ class NanoProxyModeDialog {
     return _showNanoSettingsSheetDialog<NanoProxyMode>(
       context: context,
       child: _NanoOptionPickerContent<NanoProxyMode>(
-        headerIcon: Icons.account_tree_outlined,
+        headerIcon: Icons.cable_rounded,
         title: t.settings.connection.proxyMode.dialogTitle,
         initialValue: current,
         items: NanoProxyMode.values,
         leadingBuilder: (mode) => _NanoGradientIconBadge(
           icon: mode == NanoProxyMode.mixed
               ? Icons.tune_rounded
-              : Icons.vpn_lock_rounded,
+              : Icons.memory_rounded,
           gradientColors: mode == NanoProxyMode.mixed
-              ? const [Color(0xFFA47FF8), Color(0xFF7A6CF4)]
-              : const [Color(0xFF7AB6FF), Color(0xFF4F86F0)],
+              ? const [Color(0xFF7AB6FF), Color(0xFF4F86F0)]
+              : const [Color(0xFF34D399), Color(0xFF12A083)],
         ),
         titleBuilder: (mode) => mode.title,
         subtitleBuilder: (mode) => mode.description,

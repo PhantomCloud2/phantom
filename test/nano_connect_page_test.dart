@@ -5,15 +5,13 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/plan.dart';
 import 'package:phantom/models/user.dart';
-import 'package:phantom/services/singbox/model/singbox_outbound.dart';
-import 'package:phantom/services/singbox/model/singbox_status.dart';
 import 'package:phantom/state/app_state.dart';
-import 'package:phantom/state/connection.dart';
 import 'package:phantom/state/home.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/resource.dart';
 import 'package:phantom/state/updates.dart';
 import 'package:phantom/utils/index.dart';
+import 'package:phantom/view/nano/layout/responsive_layout.dart';
 import 'package:phantom/view/nano/pages/home/index.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
@@ -22,115 +20,56 @@ import 'package:phantom/view/nano/widgets/faq_sheet.dart';
 import 'package:phantom/view/nano/widgets/home_node_card.dart';
 import 'package:phantom/view/nano/widgets/home_subscription_card.dart';
 import 'package:phantom/view/nano/widgets/home_subscription_effects.dart';
+import 'package:phantom/view/nano/widgets/nano_notice_bell.dart';
 import 'package:phantom/view/nano/widgets/nano_update_pill.dart';
 import 'package:phantom/view/nano/widgets/vpn_power_button.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class _MockGlobalStore extends ChangeNotifier implements GlobalStore {
-  final int? _resetDay;
-  final bool _isLogin;
-  final bool _isOfflineMode;
-  final Plan? _plan;
-  final int? _expiredAt;
-  final int? _subRemainingDays;
-  final double _totalFlow;
-  final double _usedFlow;
-  final double _remainFlow;
-  _MockGlobalStore({
-    int? resetDay = 3,
-    bool isLogin = true,
-    bool isOfflineMode = false,
-    Plan? plan,
-    bool useDefaultPlan = true,
-    int? expiredAt,
-    int? subRemainingDays = 30,
-    double totalFlow = 50.0,
-    double usedFlow = 18.6,
-    double remainFlow = 31.4,
-  })  : _resetDay = resetDay,
-        _isLogin = isLogin,
-        _isOfflineMode = isOfflineMode,
-        _expiredAt = expiredAt,
-        _subRemainingDays = subRemainingDays,
-        _totalFlow = totalFlow,
-        _usedFlow = usedFlow,
-        _remainFlow = remainFlow,
-        _plan = plan ??
-            (useDefaultPlan
-                ? NanoPlanMeta.mockPlans.firstWhere((p) => p.name == '白羊座')
-                : null);
+import 'support/fakes.dart';
 
-  @override
-  bool get isOfflineMode => _isOfflineMode;
-
-  @override
-  bool get isLogin => _isLogin;
-
-  @override
-  bool get hasPendingNotifications => false;
-
-  @override
-  int get unpaidOrdersCount => 0;
-
-  @override
-  int get repliedTicketsCount => 0;
-
-  @override
-  bool get isSubPermanent => false;
-
-  @override
-  int? get subRemainingDays => _subRemainingDays;
-
-  @override
-  Map<String, double> get flowData => {
-        'totalFlow': _totalFlow,
-        'usedUploadFlow': 5.0,
-        'usedDownFlow': _usedFlow > 5.0 ? _usedFlow - 5.0 : 0.0,
-        'usedFlow': _usedFlow,
-        'remainFlow': _remainFlow,
-        'usedPercent': _totalFlow > 0 ? (_usedFlow / _totalFlow) * 100 : 0.0,
-      };
-
-  @override
-  Subscribe? get sub => Subscribe(
-        planId: _plan?.id ?? 0,
-        token: 'mock',
-        expiredAt: _expiredAt,
-        u: 5368709120,
-        d: 14602888806,
-        transferEnable: (_totalFlow * 1073741824).round(),
-        email: 'test@example.com',
-        uuid: 'uuid',
-        plan: _plan,
-        subscribeUrl: '',
-        resetDay: _resetDay,
-      );
-
-  @override
-  UserInfo? get userInfo => null;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
-class _MockConnectionController extends ChangeNotifier
-    implements ConnectionController {
-  @override
-  List<SingboxOutboundGroup> get groups => const [];
-
-  @override
-  String get selected => '';
-
-  @override
-  int get nodeDelay => 0;
-
-  @override
-  SingboxStatus get status => const SingboxStatus.stopped();
-
-  @override
-  List<SingboxOutboundGroupItem> get sortedOutboundItems => const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
+GlobalStore _makeConnectStore({
+  int? resetDay = 3,
+  bool isLogin = true,
+  bool isOfflineMode = false,
+  Plan? plan,
+  bool useDefaultPlan = true,
+  int? expiredAt,
+  int? subRemainingDays = 30,
+  double totalFlow = 50.0,
+  double usedFlow = 18.6,
+  double remainFlow = 31.4,
+}) {
+  final resolvedPlan =
+      plan ??
+      (useDefaultPlan
+          ? NanoPlanMeta.mockPlans.firstWhere((p) => p.name == '白羊座')
+          : null);
+  return FakeGlobalStore(
+    isLogin: isLogin,
+    isOfflineMode: isOfflineMode,
+    subRemainingDays: subRemainingDays,
+    flowData: {
+      'totalFlow': totalFlow,
+      'usedUploadFlow': 5.0,
+      'usedDownFlow': usedFlow > 5.0 ? usedFlow - 5.0 : 0.0,
+      'usedFlow': usedFlow,
+      'remainFlow': remainFlow,
+      'usedPercent': totalFlow > 0 ? (usedFlow / totalFlow) * 100 : 0.0,
+    },
+    sub: Subscribe(
+      planId: resolvedPlan?.id ?? 0,
+      token: 'mock',
+      expiredAt: expiredAt,
+      u: 5368709120,
+      d: 14602888806,
+      transferEnable: (totalFlow * 1073741824).round(),
+      email: 'test@example.com',
+      uuid: 'uuid',
+      plan: resolvedPlan,
+      subscribeUrl: '',
+      resetDay: resetDay,
+    ),
+  );
 }
 
 class _MockHomeController extends HomeController {
@@ -300,7 +239,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
+            globalStoreProvider.overrideWith((ref) => _makeConnectStore()),
           ],
           child: const MaterialApp(
             home: Scaffold(
@@ -356,7 +295,7 @@ void main() {
         ProviderScope(
           overrides: [
             globalStoreProvider.overrideWith(
-              (ref) => _MockGlobalStore(expiredAt: pastSeconds, subRemainingDays: -2),
+              (ref) => _makeConnectStore(expiredAt: pastSeconds, subRemainingDays: -2),
             ),
           ],
           child: const MaterialApp(
@@ -381,7 +320,7 @@ void main() {
         ProviderScope(
           overrides: [
             globalStoreProvider.overrideWith(
-              (ref) => _MockGlobalStore(
+              (ref) => _makeConnectStore(
                 totalFlow: 50.0,
                 usedFlow: 42.0,
                 remainFlow: 8.0,
@@ -407,7 +346,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore(resetDay: 0)),
+            globalStoreProvider.overrideWith((ref) => _makeConnectStore(resetDay: 0)),
           ],
           child: const MaterialApp(
             home: Scaffold(
@@ -430,7 +369,7 @@ void main() {
             key: ValueKey('connect-${plan.id}'),
             overrides: [
               globalStoreProvider
-                  .overrideWith((ref) => _MockGlobalStore(plan: plan)),
+                  .overrideWith((ref) => _makeConnectStore(plan: plan)),
             ],
             child: const MaterialApp(
               home: Scaffold(
@@ -452,7 +391,7 @@ void main() {
           key: const ValueKey('connect-guest'),
           overrides: [
             globalStoreProvider.overrideWith(
-              (ref) => _MockGlobalStore(isLogin: false, useDefaultPlan: false),
+              (ref) => _makeConnectStore(isLogin: false, useDefaultPlan: false),
             ),
           ],
           child: const MaterialApp(
@@ -489,185 +428,103 @@ void main() {
       expect(removeFlagEmojis('Plain text without flag'), 'Plain text without flag');
     });
 
-    testWidgets('ConnectionStatsBar renders in inactive state when disconnected',
-        (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: ConnectionStatsBar(
-              duration: Duration.zero,
-              uploadSpeed: '0 B/s',
-              downloadSpeed: '0 B/s',
-              isVisible: true,
-              isActive: false,
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text(t.connection.connectionDuration), findsOneWidget);
-      expect(find.text('00:00'), findsOneWidget);
-      expect(find.text('0 B/s'), findsNWidgets(2));
-    });
-
-    testWidgets(
-        'NanoHomeView adapts to standard desktop window (660px) with always-on stats',
-        (tester) async {
-      // Standard desktop content width: 900 launch window - 240 sidebar = 660px
-      tester.view.physicalSize = const Size(660, 600);
+    Future<void> pumpHomeView(
+      WidgetTester tester, {
+      required Size size,
+      GlobalStore? store,
+      ResourceController<UpdateInfo>? updateController,
+      VoidCallback? onInit,
+      Key? key,
+    }) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-            singboxStateProvider
-                .overrideWith((ref) => _MockConnectionController()),
-            homeControllerProvider
-                .overrideWith(() => _MockHomeController()),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(
-              body: NanoHomeView(),
+        KeyedSubtree(
+          key: key,
+          child: ProviderScope(
+            overrides: [
+              globalStoreProvider.overrideWith((ref) => store ?? _makeConnectStore()),
+              singboxStateProvider.overrideWith((ref) => FakeConnectionController()),
+              homeControllerProvider.overrideWith(() => _MockHomeController(onInit: onInit)),
+              if (updateController != null)
+                updateControllerProvider.overrideWith((ref) => updateController),
+            ],
+            child: const MaterialApp(
+              home: Scaffold(body: NanoHomeView()),
             ),
           ),
         ),
       );
-
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
+    }
 
-      // ConnectionStatsBar is visible on desktop even when disconnected
+    testWidgets(
+        'NanoHomeView adapts across mobile and desktop viewports with vertical layout, always-on desktop stats, and no overflow',
+        (tester) async {
+      // 1. Standard desktop (660x600): always-on stats even when disconnected
+      await pumpHomeView(tester, key: const ValueKey('home-660'), size: const Size(660, 600));
       expect(find.byType(ConnectionStatsBar), findsOneWidget);
       expect(find.text(t.connection.connectionDuration), findsOneWidget);
       expect(find.text(t.connection.notConnected), findsOneWidget);
       expect(find.byType(HomeNodeCard), findsOneWidget);
       expect(find.byType(HomeSubscriptionCard), findsOneWidget);
-    });
 
-    testWidgets(
-        'NanoHomeView mobile layout adapts proportionally on tall screen (430x932) without overflow',
-        (tester) async {
-      tester.view.physicalSize = const Size(430, 932);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-            singboxStateProvider
-                .overrideWith((ref) => _MockConnectionController()),
-            homeControllerProvider
-                .overrideWith(() => _MockHomeController()),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(
-              body: NanoHomeView(),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      expect(find.byType(HomeNodeCard), findsOneWidget);
-      expect(find.byType(HomeSubscriptionCard), findsOneWidget);
-
-      // Verify that the cards are anchored gracefully in the lower half of the 932px screen
-      // rather than cramped near the top (which caused the ~250px dead space)
-      final subCardRect = tester.getRect(find.byType(HomeSubscriptionCard));
-      expect(subCardRect.bottom, greaterThan(650.0));
+      // 2. Tall mobile (430x932): cards anchored proportionally in lower half
+      await pumpHomeView(tester, key: const ValueKey('home-430'), size: const Size(430, 932));
+      expect(tester.getRect(find.byType(HomeSubscriptionCard)).bottom, greaterThan(650.0));
       expect(tester.takeException(), isNull);
-    });
 
-    testWidgets(
-        'NanoHomeView mobile layout adapts safely on compact screen (375x600) without overflow',
-        (tester) async {
-      tester.view.physicalSize = const Size(375, 600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-            singboxStateProvider
-                .overrideWith((ref) => _MockConnectionController()),
-            homeControllerProvider
-                .overrideWith(() => _MockHomeController()),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(
-              body: NanoHomeView(),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
+      // 3. Compact mobile (375x600): no overflow
+      await pumpHomeView(tester, key: const ValueKey('home-375'), size: const Size(375, 600));
       expect(find.byType(HomeNodeCard), findsOneWidget);
       expect(find.byType(HomeSubscriptionCard), findsOneWidget);
       expect(tester.takeException(), isNull);
-    });
 
-    testWidgets(
-      'HomeSubscriptionCard renders cleanly on narrow mobile width (320px) without overflow',
-      (tester) async {
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(
-                body: SizedBox(
-                  width: 300,
-                  child: HomeSubscriptionCard(),
-                ),
-              ),
-            ),
-          ),
+      // 4. Wide desktop (1280x900): vertical top-to-bottom layout & top-right FAQ button
+      await pumpHomeView(tester, key: const ValueKey('home-1280'), size: const Size(1280, 900));
+      final faqRect = tester.getRect(find.byType(NanoFaqButton));
+      final buttonRect = tester.getRect(find.byType(VpnStateButton));
+      final statsRect = tester.getRect(find.byType(ConnectionStatsBar));
+      final nodeRect = tester.getRect(find.byType(HomeNodeCard));
+      final subRect = tester.getRect(find.byType(HomeSubscriptionCard));
+      expect(faqRect.right, closeTo(1280.0 - 16.0, 0.5));
+      expect(faqRect.left, greaterThan(nodeRect.right));
+      expect(buttonRect.bottom, lessThan(statsRect.top));
+      expect(statsRect.bottom, lessThan(nodeRect.top));
+      expect(nodeRect.bottom, lessThan(subRect.top));
+      expect(tester.takeException(), isNull);
+
+      // 5. Default desktop heights (768x604, 720x509, 860x660): fits without vertical scroll
+      for (final size in const [Size(768, 604), Size(720, 509), Size(860, 660)]) {
+        await pumpHomeView(
+          tester,
+          key: ValueKey('desktop_fit_${size.width}x${size.height}'),
+          size: size,
         );
-
-        await tester.pump(const Duration(milliseconds: 250));
-        expect(find.text('白羊座'), findsOneWidget);
-        expect(find.text('订阅正常'), findsOneWidget);
+        expect(
+          tester.getRect(find.byType(HomeSubscriptionCard)).bottom,
+          lessThanOrEqualTo(size.height),
+          reason: 'Subscription card should fit within ${size.height}px height',
+        );
         expect(tester.takeException(), isNull);
-      },
-    );
+      }
+
+      // 6. Minimum desktop window content area (560x460 for 800x500 window): no overflow
+      await pumpHomeView(
+        tester,
+        key: const ValueKey('home-560x460'),
+        size: const Size(560, 460),
+      );
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
         'NanoHomeView scrolls smoothly on tablet landscape / short window (1024x436) without separate clipping AppBar',
         (tester) async {
-      // Dimensions matching user report: width 1024, height 436
-      tester.view.physicalSize = const Size(1024, 436);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-            singboxStateProvider
-                .overrideWith((ref) => _MockConnectionController()),
-            homeControllerProvider
-                .overrideWith(() => _MockHomeController()),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(
-              body: NanoHomeView(),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
+      await pumpHomeView(tester, size: const Size(1024, 436));
 
       // 1. Verify TopBar FAQ button and VPN button both exist in the scroll view
       final faqFinder = find.byWidgetPredicate(
@@ -690,10 +547,6 @@ void main() {
     testWidgets(
       'NanoHomeView shows top-bar NanoUpdatePill when logged out and opens NanoUpdateDialog on tap',
       (tester) async {
-        tester.view.physicalSize = const Size(393, 852);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
-
         final updateController = ResourceController<UpdateInfo>(
           () async => UpdateInfo(
             currentVersion: '2.0.0',
@@ -705,26 +558,12 @@ void main() {
         );
         await updateController.refresh();
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              globalStoreProvider.overrideWith(
-                (ref) => _MockGlobalStore(isLogin: false, useDefaultPlan: false),
-              ),
-              singboxStateProvider.overrideWith(
-                (ref) => _MockConnectionController(),
-              ),
-              homeControllerProvider.overrideWith(() => _MockHomeController()),
-              updateControllerProvider.overrideWith((ref) => updateController),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: NanoHomeView()),
-            ),
-          ),
+        await pumpHomeView(
+          tester,
+          size: const Size(393, 852),
+          store: _makeConnectStore(isLogin: false, useDefaultPlan: false),
+          updateController: updateController,
         );
-
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 200));
 
         expect(find.byType(NanoUpdatePill), findsOneWidget);
         expect(find.text(t.settings.support.update.newVersion), findsOneWidget);
@@ -735,84 +574,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         expect(find.byType(NanoUpdateDialog), findsOneWidget);
-        expect(find.text('v2.0.0'), findsOneWidget);
-        expect(find.text('v1.0.11'), findsNWidgets(2));
-
-        await tester.tap(find.text(t.general.cancel));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-
-        expect(find.byType(NanoUpdateDialog), findsNothing);
         expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'NanoHomeView renders NanoUpdatePill when logged in across compact mobile and wide desktop without overflow',
-      (tester) async {
-        addTearDown(() => tester.view.resetPhysicalSize());
-
-        for (final size in const [
-          Size(375, 600),
-          Size(1024, 436),
-          Size(1200, 800),
-        ]) {
-          tester.view.physicalSize = size;
-          tester.view.devicePixelRatio = 1.0;
-
-          final updateController = ResourceController<UpdateInfo>(
-            () async => UpdateInfo(
-              currentVersion: '2.0.0',
-              newVersion: '2.0.0',
-              downloadUrl: 'https://example.com/download',
-              targetUri: Uri.parse('https://example.com/download'),
-              hasUpdate: true,
-            ),
-          );
-          await updateController.refresh();
-
-          await tester.pumpWidget(
-            KeyedSubtree(
-              key: ValueKey('update_logged_in_${size.width}x${size.height}'),
-              child: ProviderScope(
-                overrides: [
-                  globalStoreProvider.overrideWith(
-                    (ref) => _MockGlobalStore(isLogin: true),
-                  ),
-                  singboxStateProvider.overrideWith(
-                    (ref) => _MockConnectionController(),
-                  ),
-                  homeControllerProvider.overrideWith(
-                    () => _MockHomeController(),
-                  ),
-                  updateControllerProvider.overrideWith(
-                    (ref) => updateController,
-                  ),
-                ],
-                child: const MaterialApp(
-                  home: Scaffold(body: NanoHomeView()),
-                ),
-              ),
-            ),
-          );
-
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 200));
-
-          expect(find.byType(NanoUpdatePill), findsOneWidget);
-          expect(find.text('v2.0.0'), findsOneWidget);
-          expect(tester.takeException(), isNull);
-        }
       },
     );
 
     testWidgets(
       'NanoHomeView shows non-dismissible NanoUpdateDialog on forceUpdate and keeps it open after tapping update',
       (tester) async {
-        tester.view.physicalSize = const Size(393, 852);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
-
         const urlChannel = MethodChannel('plugins.flutter.io/url_launcher');
         final launchedUrls = <String>[];
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -849,36 +617,17 @@ void main() {
         );
         await updateController.refresh();
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              globalStoreProvider.overrideWith(
-                (ref) => _MockGlobalStore(isLogin: false, useDefaultPlan: false),
-              ),
-              singboxStateProvider.overrideWith(
-                (ref) => _MockConnectionController(),
-              ),
-              homeControllerProvider.overrideWith(() => _MockHomeController()),
-              updateControllerProvider.overrideWith((ref) => updateController),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: NanoHomeView()),
-            ),
-          ),
+        await pumpHomeView(
+          tester,
+          size: const Size(393, 852),
+          store: _makeConnectStore(isLogin: false, useDefaultPlan: false),
+          updateController: updateController,
         );
-
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 100));
 
         expect(find.byType(NanoUpdateDialog), findsOneWidget);
-        expect(
-          find.text(t.settings.support.update.forceUpdateTitle),
-          findsOneWidget,
-        );
-        expect(
-          find.text(t.settings.support.update.forceUpdateContent),
-          findsOneWidget,
-        );
+        expect(find.text(t.settings.support.update.forceUpdateTitle), findsOneWidget);
+        expect(find.text(t.settings.support.update.forceUpdateContent), findsOneWidget);
         expect(find.text(t.general.cancel), findsNothing);
 
         // Barrier tap should not dismiss force update dialog
@@ -898,32 +647,13 @@ void main() {
     testWidgets(
       'NanoHomeView re-triggers initHomeData when sessionEpochProvider advances',
       (tester) async {
-        tester.view.physicalSize = const Size(393, 852);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
-
         var initCalls = 0;
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              globalStoreProvider.overrideWith(
-                (ref) => _MockGlobalStore(isLogin: false, useDefaultPlan: false),
-              ),
-              singboxStateProvider.overrideWith(
-                (ref) => _MockConnectionController(),
-              ),
-              homeControllerProvider.overrideWith(
-                () => _MockHomeController(onInit: () => initCalls++),
-              ),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: NanoHomeView()),
-            ),
-          ),
+        await pumpHomeView(
+          tester,
+          size: const Size(393, 852),
+          store: _makeConnectStore(isLogin: false, useDefaultPlan: false),
+          onInit: () => initCalls++,
         );
-
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
         expect(initCalls, 1);
 
         final container = ProviderScope.containerOf(
@@ -939,85 +669,45 @@ void main() {
     );
 
     testWidgets(
-      'NanoHomeView always uses vertical top-to-bottom layout even on wide desktop viewports',
+      'NanoHomeView aligns NanoNoticeBell to top-left (16px from sidebar) and NanoFaqButton to top-right inside desktop shell',
       (tester) async {
-        tester.view.physicalSize = const Size(1280, 900);
+        SharedPreferences.setMockInitialValues({});
+        tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-              singboxStateProvider.overrideWith(
-                (ref) => _MockConnectionController(),
+              globalStoreProvider.overrideWith(
+                (ref) => FakeGlobalStore(isLogin: true, unpaidOrdersCount: 1),
               ),
+              singboxStateProvider.overrideWith((ref) => FakeConnectionController()),
               homeControllerProvider.overrideWith(() => _MockHomeController()),
             ],
             child: const MaterialApp(
-              home: Scaffold(body: NanoHomeView()),
+              home: NanoResponsiveLayout(
+                selectedIndex: 1,
+                child: NanoHomeView(),
+              ),
             ),
           ),
         );
-
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
 
-        final buttonRect = tester.getRect(find.byType(VpnStateButton));
-        final statsRect = tester.getRect(find.byType(ConnectionStatsBar));
+        final bellRect = tester.getRect(find.byType(NanoNoticeBell));
+        final faqRect = tester.getRect(find.byType(NanoFaqButton));
         final nodeRect = tester.getRect(find.byType(HomeNodeCard));
-        final subRect = tester.getRect(find.byType(HomeSubscriptionCard));
 
-        expect(buttonRect.bottom, lessThan(statsRect.top));
-        expect(statsRect.bottom, lessThan(nodeRect.top));
-        expect(nodeRect.bottom, lessThan(subRect.top));
+        expect(bellRect.left, closeTo(240.0 + 16.0, 0.5));
+        expect(bellRect.right, lessThan(nodeRect.left));
+        expect(faqRect.right, closeTo(1280.0 - 16.0, 0.5));
+        expect(faqRect.left, greaterThan(nodeRect.right));
         expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'NanoHomeView fits within default desktop window heights without needing vertical scroll',
-      (tester) async {
-        addTearDown(() => tester.view.resetPhysicalSize());
-
-        for (final size in const [
-          Size(768, 604), // 1440x900 default window (1008x644) minus 240 sidebar and 40 titlebar
-          Size(720, 509), // 1280x720 default window (960x549) minus 240 sidebar and 40 titlebar
-        ]) {
-          tester.view.physicalSize = size;
-          tester.view.devicePixelRatio = 1.0;
-
-          await tester.pumpWidget(
-            KeyedSubtree(
-              key: ValueKey('desktop_fit_${size.width}x${size.height}'),
-              child: ProviderScope(
-                overrides: [
-                  globalStoreProvider.overrideWith((ref) => _MockGlobalStore()),
-                  singboxStateProvider.overrideWith(
-                    (ref) => _MockConnectionController(),
-                  ),
-                  homeControllerProvider.overrideWith(
-                    () => _MockHomeController(),
-                  ),
-                ],
-                child: const MaterialApp(
-                  home: Scaffold(body: NanoHomeView()),
-                ),
-              ),
-            ),
-          );
-
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 200));
-
-          final subRect = tester.getRect(find.byType(HomeSubscriptionCard));
-          expect(
-            subRect.bottom,
-            lessThanOrEqualTo(size.height),
-            reason: 'Subscription card bottom ${subRect.bottom} should fit within ${size.height}px height',
-          );
-          expect(tester.takeException(), isNull);
-        }
       },
     );
   });

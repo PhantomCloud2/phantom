@@ -1,10 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/user.dart';
-import 'package:phantom/state/app_state.dart';
 import 'package:phantom/state/commerce.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/pages/my/my_effects.dart';
@@ -12,10 +10,27 @@ import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_bottom_nav.dart';
 import 'package:phantom/view/nano/widgets/nano_layout_helpers.dart';
+import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 import 'package:phantom/view/nano/widgets/nano_traffic_progress_bar.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
 import 'package:phantom/view/shared/presentation/links.dart';
-import 'package:phantom/view/shared/widgets/user_avatar.dart';
+
+typedef _MyPageSnapshot = ({
+  bool isLogin,
+  bool isOffline,
+  bool isPermanent,
+  bool hasValidSubscription,
+  int? subRemainingDays,
+  String displayPlanName,
+  String? avatarUrl,
+  String? userEmail,
+  int? userExpiredAt,
+  int? userPlanId,
+  Subscribe? sub,
+  double? totalFlow,
+  double? usedFlow,
+  double? remainFlow,
+});
 
 /// Nano 专属个人中心页面（与 用户中心.html 视觉完全对齐，并深度自适应移动端与桌面端）
 class NanoMyInfoPage extends ConsumerStatefulWidget {
@@ -25,11 +40,14 @@ class NanoMyInfoPage extends ConsumerStatefulWidget {
   ConsumerState<NanoMyInfoPage> createState() => _NanoMyInfoPageState();
 }
 
-class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
-    with SingleTickerProviderStateMixin {
-  /// 动效统一时钟（秒）。各绘制器通过 `repaint:` 监听，仅重绘自身图层。
-  final ValueNotifier<double> _clock = ValueNotifier<double>(0);
-  late final Ticker _ticker;
+class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
+  /// 动效统一 20fps 共享节流时钟（秒）。各绘制器通过 `repaint:` 监听，仅重绘自身图层。
+  late final NanoThrottledClock _clock;
+  late final PlanEdgePainter _planEdgePainter;
+  late final QuickCardFxPainter _checkinFxPainter;
+  late final QuickCardFxPainter _inviteFxPainter;
+  ExpireDotFxPainter? _expireDotPainter;
+  ExpireDotStatus? _expireDotStatus;
 
   static const _checkinFx = QuickCardStyle(
     c1: Color(0xFF2DD4B0),
@@ -49,31 +67,51 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker(
-      (elapsed) => _clock.value = elapsed.inMicroseconds / 1e6,
-    )..start();
+    _clock = NanoThrottledClock(targetFps: 20);
+    final c = _clock.listenable;
+    _planEdgePainter = PlanEdgePainter(c);
+    _checkinFxPainter = QuickCardFxPainter(c, _checkinFx);
+    _inviteFxPainter = QuickCardFxPainter(c, _inviteFx);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // 系统开启「减少动态效果」时暂停所有装饰动效（保持静态外观）
-    _ticker.muted = MediaQuery.disableAnimationsOf(context);
+    // 系统开启「减少动态效果」或 TickerMode 关闭时停止所有装饰动效（保持静态外观）
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final tickersEnabled = TickerMode.valuesOf(context).enabled;
+    _clock.setEnabled(!disableAnimations && tickersEnabled);
   }
 
   @override
   void dispose() {
-    _ticker.dispose();
     _clock.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = ref.watch(globalStoreProvider);
-    final UserInfo? u = store.userInfo;
-    final Subscribe? sub = store.sub;
-    final avatar = store.displayAvatarUrl;
+    final snap = ref.watch(
+      globalStoreProvider.select((s) {
+        final f = s.flowData;
+        return (
+          isLogin: s.isLogin,
+          isOffline: s.isOfflineMode,
+          isPermanent: s.isSubPermanent,
+          hasValidSubscription: s.hasValidSubscription,
+          subRemainingDays: s.subRemainingDays,
+          displayPlanName: s.displayPlanName,
+          avatarUrl: s.displayAvatarUrl,
+          userEmail: s.userInfo?.email,
+          userExpiredAt: s.userInfo?.expiredAt,
+          userPlanId: s.userInfo?.planId,
+          sub: s.sub,
+          totalFlow: f['totalFlow'],
+          usedFlow: f['usedFlow'],
+          remainFlow: f['remainFlow'],
+        );
+      }),
+    );
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F3FC),
@@ -97,14 +135,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // ── 顶部紫白梦幻渐变 Hero 用户信息区 ──
-                      _buildHeroHeader(
-                        context,
-                        store,
-                        u,
-                        sub,
-                        avatar,
-                        isWide: isWide,
-                      ),
+                      _buildHeroHeader(context, snap, isWide: isWide),
 
                       // ── 浮动订阅套餐卡片（与 Hero 底部自然重叠融合，真实消除幽灵占位） ──
                       NanoOverlapShift(
@@ -115,7 +146,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
                           ),
                           child: Column(
                             children: [
-                              _buildPlanCard(context, store, sub),
+                              _buildPlanCard(context, snap),
                               const SizedBox(height: 10),
 
                               // ── 快捷功能入口（每日签到 & 邀请赚钱） ──
@@ -123,7 +154,11 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
                               const SizedBox(height: 10),
 
                               // ── 下半部分功能列表（桌面与移动统一：单卡片，一行一个） ──
-                              _buildFunctionList(context, store, isWide: isWide),
+                              _buildFunctionList(
+                                context,
+                                isLogin: snap.isLogin,
+                                isWide: isWide,
+                              ),
                             ],
                           ),
                         ),
@@ -144,10 +179,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
   // ===========================================================================
   Widget _buildHeroHeader(
     BuildContext context,
-    GlobalStore store,
-    UserInfo? u,
-    Subscribe? sub,
-    String? avatar, {
+    _MyPageSnapshot snap, {
     required bool isWide,
   }) {
     final topInset = MediaQuery.paddingOf(context).top;
@@ -207,8 +239,14 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
             ),
             child: Row(
               children: [
-                // 头像区（外层旋转流光星环 + 圆形头像 + 斜角王冠）
-                _buildAvatarWithHalo(avatar, email: u?.email),
+                // 头像区（复用统一 NanoAvatarHalo，共享本页时钟零额外 Ticker）
+                NanoAvatarHalo(
+                  avatarUrl: snap.avatarUrl,
+                  seed: snap.userEmail,
+                  avatarSize: 84.0,
+                  showCrown: true,
+                  clock: _clock.listenable,
+                ),
                 const SizedBox(width: 20),
 
                 // 用户邮箱与到期信息
@@ -218,10 +256,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        store.isOfflineMode
+                        snap.isOffline
                             ? t.splash.offlineMode
-                            : (store.isLogin
-                                  ? (u?.email ?? t.auth.notLogin)
+                            : (snap.isLogin
+                                  ? (snap.userEmail ?? t.auth.notLogin)
                                   : t.menu.needLogin),
                         style: const TextStyle(
                           color: Colors.white,
@@ -242,7 +280,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
                       const SizedBox(height: 8),
 
                       // 到期时间胶囊（.exp2）
-                      _buildExpirePill(context, store),
+                      _buildExpirePill(context, snap),
                     ],
                   ),
                 ),
@@ -254,150 +292,21 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
     );
   }
 
-  /// 带幻彩磨砂流光环、轨道星芒挂件与弧底王冠的头像容器（对齐 头像特效+信息布局.html .av）
-  Widget _buildAvatarWithHalo(String? avatar, {String? email}) {
-    return SizedBox(
-      width: 84,
-      height: 84,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          // 1. 外层磨砂玻璃光圈 (.gring：inset:-6px → 96×96)
-          Positioned(
-            left: -6,
-            top: -6,
-            width: 96,
-            height: 96,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0x29FFFFFF),
-                  border: Border.all(
-                    color: const Color(0xD9FFFFFF),
-                    width: 0.7,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x999673FF),
-                      blurRadius: 18,
-                    ),
-                    BoxShadow(
-                      color: Color(0x38461EAA),
-                      blurRadius: 14,
-                      offset: Offset(0, 6),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // 2. 旋转幻彩流光环 (.cr) + 贴边白细环 (.cr2) + 静态高光弧 (.hl)
-          Positioned(
-            left: -22,
-            top: -22,
-            width: 128,
-            height: 128,
-            child: IgnorePointer(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  RepaintBoundary(
-                    child: CustomPaint(painter: AvatarHaloFxPainter(_clock)),
-                  ),
-                  const RepaintBoundary(
-                    child: CustomPaint(painter: AvatarHaloPainter()),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // 3. 核心圆形头像 (.img：inset:0 → 84×84)
-          Container(
-            width: 84,
-            height: 84,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x4D461EAA),
-                  blurRadius: 20,
-                  offset: Offset(0, 8),
-                ),
-              ],
-            ),
-            child: UserAvatar(
-              avatarUrl: avatar,
-              seed: email,
-              radius: 39,
-              backgroundColor: Colors.white.withValues(alpha: 0.2),
-              fallback: const Icon(
-                Icons.person_rounded,
-                size: 42,
-                color: Colors.white,
-              ),
-            ),
-          ),
-
-          // 4. 外围挂件特效 (.pd：inset:-22px → 128×128，8s 旋转轨道+彗星点+6 星芒+3 气泡)
-          Positioned(
-            left: -22,
-            top: -22,
-            width: 128,
-            height: 128,
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(painter: AvatarPendantFxPainter(_clock)),
-              ),
-            ),
-          ),
-
-          // 5. 斜角紫晶弧底王冠 (.crown：84×84 viewBox，旋转 40°，含扫光、宝石闪耀与星芒)
-          Positioned(
-            left: 0,
-            top: 0,
-            width: 84,
-            height: 84,
-            child: IgnorePointer(
-              child: Stack(
-                fit: StackFit.expand,
-                clipBehavior: Clip.none,
-                children: [
-                  const RepaintBoundary(
-                    child: CustomPaint(painter: AvatarCrownPainter()),
-                  ),
-                  RepaintBoundary(
-                    child: CustomPaint(painter: AvatarCrownFxPainter(_clock)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// 到期时间药丸胶囊（.exp2：动态外放着火 / 呼吸扩散光环 + 到期变红）
   Widget _buildExpirePill(
     BuildContext context,
-    GlobalStore store,
+    _MyPageSnapshot snap,
   ) {
-    final bool isLogin = store.isLogin;
-    final bool isOffline = store.isOfflineMode;
-    final bool isPermanent = store.isSubPermanent;
-    final bool hasValid = store.hasValidSubscription;
-    final sub = store.sub;
-    final u = store.userInfo;
+    final bool isLogin = snap.isLogin;
+    final bool isOffline = snap.isOffline;
+    final bool isPermanent = snap.isPermanent;
+    final bool hasValid = snap.hasValidSubscription;
+    final sub = snap.sub;
 
-    final int? rawExpiredAt = sub?.expiredAt ?? u?.expiredAt;
+    final int? rawExpiredAt = sub?.expiredAt ?? snap.userExpiredAt;
     final bool hasPlan = (sub?.plan?.name.isNotEmpty ?? false) ||
         (sub?.planId ?? 0) > 0 ||
-        (u?.planId ?? 0) > 0;
+        (snap.userPlanId ?? 0) > 0;
     final bool hasPositiveExpiredAt = rawExpiredAt != null && rawExpiredAt > 0;
 
     // 仅当存在历史正向到期时间戳已过期，或已持有套餐但 expiredAt <= 0 时才视为「已到期」；
@@ -452,6 +361,14 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
       dotStatus = ExpireDotStatus.inactive;
     }
 
+    if (_expireDotPainter == null || _expireDotStatus != dotStatus) {
+      _expireDotStatus = dotStatus;
+      _expireDotPainter = ExpireDotFxPainter(
+        clock: _clock.listenable,
+        status: dotStatus,
+      );
+    }
+
     return GestureDetector(
       onTap: !isLogin ? () => context.push('/auth/login') : null,
       child: Container(
@@ -472,10 +389,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
             RepaintBoundary(
               child: CustomPaint(
                 size: const Size(14, 14),
-                painter: ExpireDotFxPainter(
-                  clock: _clock,
-                  status: dotStatus,
-                ),
+                painter: _expireDotPainter,
               ),
             ),
             const SizedBox(width: 6),
@@ -522,14 +436,14 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
   // ===========================================================================
   Widget _buildPlanCard(
     BuildContext context,
-    GlobalStore store,
-    Subscribe? sub,
+    _MyPageSnapshot snap,
   ) {
-    final isOffline = store.isOfflineMode;
+    final isOffline = snap.isOffline;
+    final sub = snap.sub;
     final planName = isOffline
         ? t.home.offlinePlan
-        : (store.isLogin
-              ? (sub?.plan?.name ?? store.displayPlanName)
+        : (snap.isLogin
+              ? (sub?.plan?.name ?? snap.displayPlanName)
               : t.my.notPurchased);
     final constellation = NanoPlanMeta.resolveIconChar(sub?.plan, planName);
     final catalogPlans = ref.read(catalogControllerProvider.exists)
@@ -537,25 +451,27 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
         : null;
     final int? deviceCount = NanoPlanMeta.resolveDevices(
       sub?.plan,
-      isLogin: store.isLogin,
+      isLogin: snap.isLogin,
       isOffline: isOffline,
       planId: sub?.planId,
       catalogPlans: catalogPlans,
     );
 
     // 流量统计值
-    final flow = store.flowData;
-    final double totalFlow = isOffline ? 50.0 : (flow['totalFlow'] ?? 50.0);
-    final double usedFlow = isOffline ? 0.0 : (flow['usedFlow'] ?? 0.0);
+    final double totalFlow = isOffline ? 50.0 : (snap.totalFlow ?? 50.0);
+    final double usedFlow = isOffline ? 0.0 : (snap.usedFlow ?? 0.0);
     final double remainFlow = isOffline
         ? 50.0
-        : (flow['remainFlow'] != null && flow['remainFlow']! >= 0
-              ? flow['remainFlow']!
+        : (snap.remainFlow != null && snap.remainFlow! >= 0
+              ? snap.remainFlow!
               : 0.0);
     // 进度条与首页一致：按剩余流量 ÷ 总量计算（至少保留最小可见宽度）；离线模式展示全满 (1.0)
     final double remainingFraction = isOffline
         ? 1.0
-        : trafficRemainingFraction(flow);
+        : trafficRemainingFraction({
+            'totalFlow': snap.totalFlow ?? 0.0,
+            'remainFlow': snap.remainFlow ?? 0.0,
+          });
 
     // 重置天数文本（如：11天后 / 今日）
     final int? resetDay = sub?.resetDay;
@@ -565,7 +481,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
           ? t.my.today
           : t.my.daysLater(days: resetDay);
     } else {
-      final days = store.subRemainingDays;
+      final days = snap.subRemainingDays;
       if (days != null && days >= 0) {
         resetText = '$days ${t.my.days}';
       } else {
@@ -725,14 +641,14 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
       ),
     );
 
-    // 流光描边（.plan::before：5s 旋转 conic-gradient）
+    // 流光描边（.plan::before：5s 旋转 conic-gradient，复用缓存绘制器）
     return Stack(
       children: [
         card,
         Positioned.fill(
           child: IgnorePointer(
             child: RepaintBoundary(
-              child: CustomPaint(painter: PlanEdgePainter(_clock)),
+              child: CustomPaint(painter: _planEdgePainter),
             ),
           ),
         ),
@@ -806,6 +722,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
             subtitle: t.my.dailyCheckinSubtitle,
             icon: Icons.event_available_rounded,
             fx: _checkinFx,
+            fxPainter: _checkinFxPainter,
             badgeGradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -828,6 +745,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
             subtitle: t.my.inviteSubtitle,
             icon: Icons.share_rounded,
             fx: _inviteFx,
+            fxPainter: _inviteFxPainter,
             badgeGradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -849,6 +767,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
     required String subtitle,
     required IconData icon,
     required QuickCardStyle fx,
+    required QuickCardFxPainter fxPainter,
     required Gradient badgeGradient,
     required Color badgeShadow,
     required Color tint,
@@ -980,11 +899,11 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
                 ),
               ),
 
-              // 动态斜向扫光（独立重绘层）
+              // 动态斜向扫光（独立重绘层，复用缓存绘制器以保留 Shader 缓存）
               Positioned.fill(
                 child: IgnorePointer(
                   child: RepaintBoundary(
-                    child: CustomPaint(painter: QuickCardFxPainter(_clock, fx)),
+                    child: CustomPaint(painter: fxPainter),
                   ),
                 ),
               ),
@@ -1014,11 +933,11 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
   // 4. 下半部分功能列表（对齐 HTML 中的 .group 与六大行项；一行一个）
   // ===========================================================================
   Widget _buildFunctionList(
-    BuildContext context,
-    GlobalStore store, {
+    BuildContext context, {
+    required bool isLogin,
     bool isWide = false,
   }) {
-    final List<_NanoFunctionItemData> items = store.isLogin
+    final List<_NanoFunctionItemData> items = isLogin
         ? [
             _NanoFunctionItemData(
               title: t.menu.more.finance.order,
@@ -1036,10 +955,18 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
             ),
             _NanoFunctionItemData(
               title: t.menu.more.support.ticket,
+              icon: Icons.confirmation_number_rounded,
+              iconColor: const Color(0xFFF05A28),
+              iconBg: const Color(0x21F05A28),
+              onTap: () => context.push('/ticket'),
+            ),
+            _NanoFunctionItemData(
+              title: t.menu.more.support.cs,
               icon: Icons.support_agent_rounded,
               iconColor: const Color(0xFF0F9D84),
               iconBg: const Color(0x240F9D84),
-              onTap: () => context.push('/ticket'),
+              onTap: () =>
+                  openExternalLink(ref.read(globalStoreProvider).customerServiceUri),
             ),
             _NanoFunctionItemData(
               title: t.menu.more.features.applyAgent,
@@ -1054,7 +981,8 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
               icon: Icons.public_rounded,
               iconColor: const Color(0xFF0A8FC9),
               iconBg: const Color(0x210A8FC9),
-              onTap: () => openExternalLink(store.officialWebsiteUri),
+              onTap: () =>
+                  openExternalLink(ref.read(globalStoreProvider).officialWebsiteUri),
             ),
             _NanoFunctionItemData(
               title: t.my.menu.appSettings,
@@ -1084,21 +1012,24 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage>
               icon: Icons.headset_mic_rounded,
               iconColor: const Color(0xFF0A8FC9),
               iconBg: const Color(0x210A8FC9),
-              onTap: () => openExternalLink(store.customerServiceUri),
+              onTap: () =>
+                  openExternalLink(ref.read(globalStoreProvider).customerServiceUri),
             ),
             _NanoFunctionItemData(
               title: t.menu.more.support.channel,
               icon: Icons.campaign_rounded,
               iconColor: const Color(0xFF6D3DF0),
               iconBg: const Color(0x216D3DF0),
-              onTap: () => openExternalLink(store.telegramUri),
+              onTap: () =>
+                  openExternalLink(ref.read(globalStoreProvider).telegramUri),
             ),
             _NanoFunctionItemData(
               title: t.menu.more.features.officialWebsite,
               icon: Icons.public_rounded,
               iconColor: const Color(0xFFE0357F),
               iconBg: const Color(0x1FE0357F),
-              onTap: () => openExternalLink(store.officialWebsiteUri),
+              onTap: () =>
+                  openExternalLink(ref.read(globalStoreProvider).officialWebsiteUri),
             ),
             _NanoFunctionItemData(
               title: t.my.menu.appSettings,

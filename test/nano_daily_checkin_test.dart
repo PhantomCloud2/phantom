@@ -4,27 +4,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/user.dart';
 import 'package:phantom/state/checkin.dart';
-import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/resource.dart';
 import 'package:phantom/view/nano/pages/daily_checkin/index.dart';
 
-class _FakePreferences implements Preferences {
-  final Map<String, dynamic> _storage = {};
-
-  @override
-  T read<T>(String key, T fallback) => (_storage[key] as T?) ?? fallback;
-
-  @override
-  Future<void> write<T>(String key, T value) async {
-    _storage[key] = value;
-  }
-
-  @override
-  Future<void> remove(String key) async {
-    _storage.remove(key);
-  }
-}
+import 'support/fakes.dart';
 
 class _FakeCheckinController extends ResourceController<CheckStatus>
     implements CheckinController {
@@ -73,36 +57,50 @@ void main() {
   });
 
   group('NanoDailyCheckinPage Tests', () {
-    testWidgets('renders all HTML aligned sections accurately in mobile view', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
+    Future<void> pumpCheckinPage(
+      WidgetTester tester, {
+      required CheckStatus status,
+      Size size = const Size(390, 844),
+      EdgeInsets padding = EdgeInsets.zero,
+      Key? key,
+    }) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      final fakeStatus = CheckStatus(
-        canCheckin: true,
-        checkinDays: 0,
-        lastCheckinAt: 0,
-        nextRewardGb: 1,
-        nextRewardTraffic: '1GB',
-      );
-
-      final fakePrefs = _FakePreferences();
-      final fakeController = _FakeCheckinController(fakeStatus);
-
       await tester.pumpWidget(
         ProviderScope(
+          key: key,
           overrides: [
-            preferencesProvider.overrideWithValue(fakePrefs),
-            checkinControllerProvider.overrideWith((ref) => fakeController),
+            preferencesProvider.overrideWithValue(InMemoryPreferences()),
+            checkinControllerProvider
+                .overrideWith((ref) => _FakeCheckinController(status)),
           ],
-          child: const MaterialApp(
-            home: NanoDailyCheckinPage(),
+          child: MaterialApp(
+            home: padding == EdgeInsets.zero
+                ? const NanoDailyCheckinPage()
+                : MediaQuery(
+                    data: MediaQueryData(size: size, padding: padding),
+                    child: const NanoDailyCheckinPage(),
+                  ),
           ),
         ),
       );
-
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    testWidgets('renders all HTML aligned sections accurately in mobile view', (tester) async {
+      await pumpCheckinPage(
+        tester,
+        status: CheckStatus(
+          canCheckin: true,
+          checkinDays: 0,
+          lastCheckinAt: 0,
+          nextRewardGb: 1,
+          nextRewardTraffic: '1GB',
+        ),
+      );
 
       // 1. Header checks
       expect(find.text('每日签到'), findsOneWidget);
@@ -179,80 +177,60 @@ void main() {
       expect(find.text(t.checkIn.rules), findsOneWidget);
     });
 
-    testWidgets('renders without any RenderFlex overflow on intermediate and narrow widths', (tester) async {
-      final fakeStatus = CheckStatus(
+    testWidgets('renders without overflow across narrow/intermediate widths and uses 2-column layout with landscape SafeArea at 640px', (tester) async {
+      final status = CheckStatus(
         canCheckin: true,
         checkinDays: 0,
         lastCheckinAt: 0,
         nextRewardGb: 1,
         nextRewardTraffic: '1GB',
       );
-      final fakePrefs = _FakePreferences();
-      final fakeController = _FakeCheckinController(fakeStatus);
 
-      final testSizes = [
-        const Size(320, 568), // Ultra-narrow phone (iPhone SE 1st gen)
-        const Size(375, 667), // Standard iPhone SE
-        const Size(600, 800), // Intermediate desktop width where overflow previously occurred
-        const Size(680, 700), // Compact two-column desktop threshold
-        const Size(720, 900), // Compact desktop two-column window
-        const Size(780, 900), // Standard desktop two-column window
+      final testConfigs = [
+        (size: const Size(320, 568), padding: EdgeInsets.zero, expectTwoCol: false),
+        (size: const Size(560, 460), padding: EdgeInsets.zero, expectTwoCol: false),
+        (size: const Size(600, 800), padding: EdgeInsets.zero, expectTwoCol: false),
+        (
+          size: const Size(640, 412),
+          padding: const EdgeInsets.only(right: 36, bottom: 20),
+          expectTwoCol: true,
+        ),
+        (size: const Size(640, 518), padding: EdgeInsets.zero, expectTwoCol: true),
+        (size: const Size(780, 900), padding: EdgeInsets.zero, expectTwoCol: true),
+        (size: const Size(860, 660), padding: EdgeInsets.zero, expectTwoCol: true),
       ];
 
-      for (final size in testSizes) {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              preferencesProvider.overrideWithValue(fakePrefs),
-              checkinControllerProvider.overrideWith((ref) => fakeController),
-            ],
-            child: const MaterialApp(
-              home: NanoDailyCheckinPage(),
-            ),
-          ),
+      for (final c in testConfigs) {
+        await pumpCheckinPage(
+          tester,
+          key: ValueKey('checkin-layout-${c.size.width}x${c.size.height}'),
+          status: status,
+          size: c.size,
+          padding: c.padding,
         );
 
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-
-        // Verify widgets render cleanly without throwing RenderFlex overflow errors
         expect(tester.takeException(), isNull);
         expect(find.text('每日签到'), findsOneWidget);
         expect(find.text('连续签到奖励'), findsOneWidget);
+        if (c.expectTwoCol) {
+          final checkinRect = tester.getRect(find.text('签到'));
+          final rewardsRect = tester.getRect(find.text('连续签到奖励'));
+          expect(rewardsRect.left, greaterThan(checkinRect.right));
+        }
       }
-
-      tester.view.resetPhysicalSize();
     });
 
     testWidgets('check-in action successfully updates UI to signed state and triggers toast', (tester) async {
-      final fakeStatus = CheckStatus(
-        canCheckin: true,
-        checkinDays: 0,
-        lastCheckinAt: 0,
-        nextRewardGb: 1,
-        nextRewardTraffic: '1GB',
-      );
-
-      final fakePrefs = _FakePreferences();
-      final fakeController = _FakeCheckinController(fakeStatus);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            preferencesProvider.overrideWithValue(fakePrefs),
-            checkinControllerProvider.overrideWith((ref) => fakeController),
-          ],
-          child: const MaterialApp(
-            home: NanoDailyCheckinPage(),
-          ),
+      await pumpCheckinPage(
+        tester,
+        status: CheckStatus(
+          canCheckin: true,
+          checkinDays: 0,
+          lastCheckinAt: 0,
+          nextRewardGb: 1,
+          nextRewardTraffic: '1GB',
         ),
       );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
 
       // Tap check-in
       await tester.tap(find.text('签到'));
@@ -278,39 +256,8 @@ void main() {
       expect(find.text(t.checkIn.alreadyCheckedInToast), findsOneWidget);
     });
 
-    Future<void> pumpUnsigned(
-      WidgetTester tester, {
-      required int streak,
-      required String nextTraffic,
-      required double nextGb,
-    }) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-      final yesterday = DateTime.now().subtract(const Duration(days: 1));
-      final status = CheckStatus(
-        canCheckin: true,
-        checkinDays: streak,
-        lastCheckinAt: yesterday.millisecondsSinceEpoch ~/ 1000,
-        nextRewardGb: nextGb,
-        nextRewardTraffic: nextTraffic,
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          key: ValueKey('checkin-$streak'),
-          overrides: [
-            preferencesProvider.overrideWithValue(_FakePreferences()),
-            checkinControllerProvider
-                .overrideWith((ref) => _FakeCheckinController(status)),
-          ],
-          child: const MaterialApp(home: NanoDailyCheckinPage()),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-
     testWidgets('7-day reward cycle highlights day 2, day 7, and wraps after day 7', (tester) async {
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
       final cases = [
         (streak: 1, nextTraffic: '1.5GB', nextGb: 1.5, roundLabel: '本轮 1/7', cta: '领 1.5GB 流量'),
         (streak: 6, nextTraffic: '10GB', nextGb: 10.0, roundLabel: '本轮 6/7', cta: '领 10GB 流量'),
@@ -318,11 +265,16 @@ void main() {
       ];
 
       for (final c in cases) {
-        await pumpUnsigned(
+        await pumpCheckinPage(
           tester,
-          streak: c.streak,
-          nextTraffic: c.nextTraffic,
-          nextGb: c.nextGb,
+          key: ValueKey('checkin-${c.streak}'),
+          status: CheckStatus(
+            canCheckin: true,
+            checkinDays: c.streak,
+            lastCheckinAt: yesterday.millisecondsSinceEpoch ~/ 1000,
+            nextRewardGb: c.nextGb,
+            nextRewardTraffic: c.nextTraffic,
+          ),
         );
         expect(find.text(c.roundLabel), findsOneWidget);
         expect(find.text(c.cta), findsOneWidget);
@@ -332,37 +284,18 @@ void main() {
       }
     });
 
-    testWidgets('displays claimed traffic from checkin_traffic field accurately and updates on check-in', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      final fakeStatus = CheckStatus(
-        canCheckin: true,
-        checkinDays: 2,
-        lastCheckinAt: 0,
-        nextRewardGb: 2,
-        nextRewardTraffic: '2GB',
-        checkinTraffic: '2.5GB',
-      );
-
-      final fakePrefs = _FakePreferences();
-      final fakeController = _FakeCheckinController(fakeStatus);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            preferencesProvider.overrideWithValue(fakePrefs),
-            checkinControllerProvider.overrideWith((ref) => fakeController),
-          ],
-          child: const MaterialApp(
-            home: NanoDailyCheckinPage(),
-          ),
+    testWidgets('displays claimed traffic from checkin_traffic field accurately', (tester) async {
+      await pumpCheckinPage(
+        tester,
+        status: CheckStatus(
+          canCheckin: true,
+          checkinDays: 2,
+          lastCheckinAt: 0,
+          nextRewardGb: 2,
+          nextRewardTraffic: '2GB',
+          checkinTraffic: '2.5GB',
         ),
       );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
 
       // Header should display 2.5 and GB from checkinTraffic
       expect(find.text('2.5'), findsOneWidget);

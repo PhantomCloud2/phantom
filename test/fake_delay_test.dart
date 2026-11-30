@@ -13,36 +13,38 @@ void main() {
   });
 
   group('fakeDelay tests', () {
-    test('strictly monotonic non-decreasing for all inputs 1..5000 (0 inversions)', () {
-      int prev = fakeDelay(1);
-      int inversions = 0;
-      for (int r = 2; r <= maxDelay; r++) {
-        final current = fakeDelay(r);
-        if (current < prev) {
-          inversions++;
+    test(
+      'maps 1..5000 monotonically into [6, 120] and compresses <=200ms within 20ms',
+      () {
+        expect(fakeDelay(1), 6);
+        expect(fakeDelay(maxDelay), 120);
+
+        int prev = fakeDelay(1);
+        for (int r = 1; r <= maxDelay; r++) {
+          final mapped = fakeDelay(r);
+          expect(
+            mapped >= 6 && mapped <= 120,
+            isTrue,
+            reason: 'Delay for $r ($mapped) must be within [6, 120]',
+          );
+          if (r > 1) {
+            expect(
+              mapped >= prev,
+              isTrue,
+              reason: 'There must be zero inversions at $r ($mapped < $prev)',
+            );
+          }
+          if (r <= 200) {
+            expect(
+              mapped <= 20,
+              isTrue,
+              reason: 'APAC latency $r ms ($mapped ms) must be within 20ms',
+            );
+          }
+          prev = mapped;
         }
-        prev = current;
-      }
-      expect(inversions, 0, reason: 'There must be zero inversions in delay mapping');
-    });
-
-    test('all mapped values in 1..5000 strictly stay in [6, 120]', () {
-      expect(fakeDelay(1), 6);
-      expect(fakeDelay(maxDelay), 120);
-
-      for (int r = 1; r <= maxDelay; r++) {
-        final mapped = fakeDelay(r);
-        expect(mapped >= 6 && mapped <= 120, isTrue,
-            reason: 'Delay for $r ($mapped) must be within [6, 120]');
-      }
-    });
-
-    test('APAC typical latencies <= 200ms are strictly compressed within 20ms', () {
-      for (int r = 1; r <= 200; r++) {
-        expect(fakeDelay(r) <= 20, isTrue,
-            reason: 'APAC latency $r ms (${fakeDelay(r)} ms) must be within 20ms');
-      }
-    });
+      },
+    );
 
     test('sample check values match expected squared logarithmic compression curve', () {
       expect(fakeDelay(10), 6);

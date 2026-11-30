@@ -958,7 +958,7 @@ class NanoAuthScaffold extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final isWideScreen = constraints.maxWidth > 600;
-                final cardWidth = isWideScreen ? 460.0 : double.infinity;
+                const cardWidth = 460.0;
 
                 return Column(
                   children: [

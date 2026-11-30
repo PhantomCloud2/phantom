@@ -89,6 +89,7 @@ class NanoBrandConfig extends AppBrandConfig {
         'https://47.76.194.59/u.json',
         'https://nanoapi.oss-ap-northeast-1.aliyuncs.com/u.json',
         'http://47.76.194.59:8080/u.json',
+        'https://[2406:da14:1301:700:8c29:3f1a:6020:3062]/u.json',
         'https://54.37.159.199/u_nano.json',
       ];
 
@@ -98,7 +99,7 @@ class NanoBrandConfig extends AppBrandConfig {
       ];
 
   @override
-  String get defaultChatUrl => 'http://35.73.13.150/chat';
+  String get defaultChatUrl => 'https://35.73.13.150/chat';
 
   @override
   String get telegramChannelUrl => 'https://t.me/+pQJCwoibS-pmOWI1';

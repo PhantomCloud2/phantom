@@ -1,8 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:phantom/view/nano/widgets/nano_sparkler_effect.dart';
+import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 
 /// 套餐卡动态背景特效（磨砂柔光 + 右上角渐变点阵 + 三重信号波纹 + 斜向流光）
 /// 完全对齐 `连接页(套餐卡片).html` 的 `.pa-bg`
@@ -13,34 +14,37 @@ class PlanCardBackground extends StatefulWidget {
   State<PlanCardBackground> createState() => _PlanCardBackgroundState();
 }
 
-class _PlanCardBackgroundState extends State<PlanCardBackground>
-    with SingleTickerProviderStateMixin {
-  final ValueNotifier<double> _clock = ValueNotifier<double>(0.0);
-  late final Ticker _ticker;
+class _PlanCardBackgroundState extends State<PlanCardBackground> {
+  late final NanoThrottledClock _clock;
+  late _PlanAnimatedBgPainter _bgPainter;
   bool _disableAnimations = false;
+  bool _tickersEnabled = true;
 
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker((elapsed) {
-      _clock.value = elapsed.inMicroseconds / 1e6;
-    });
+    _clock = NanoThrottledClock(targetFps: 20);
+    _bgPainter = _PlanAnimatedBgPainter(clock: _clock.listenable, calm: false);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _disableAnimations = MediaQuery.disableAnimationsOf(context);
-    if (_disableAnimations) {
-      if (_ticker.isActive) _ticker.stop();
-    } else if (!_ticker.isActive) {
-      _ticker.start();
+    final disable = MediaQuery.disableAnimationsOf(context);
+    final tickersEnabled = TickerMode.valuesOf(context).enabled;
+    _tickersEnabled = tickersEnabled;
+    if (_disableAnimations != disable) {
+      _disableAnimations = disable;
+      _bgPainter = _PlanAnimatedBgPainter(
+        clock: _clock.listenable,
+        calm: _disableAnimations,
+      );
     }
+    _clock.setEnabled(!_disableAnimations && _tickersEnabled);
   }
 
   @override
   void dispose() {
-    _ticker.dispose();
     _clock.dispose();
     super.dispose();
   }
@@ -57,10 +61,7 @@ class _PlanCardBackgroundState extends State<PlanCardBackground>
               gradient: LinearGradient(
                 begin: Alignment(-0.92, -0.38),
                 end: Alignment(0.92, 0.38),
-                colors: [
-                  Color(0xF2FFFFFF),
-                  Color(0x00FFFFFF),
-                ],
+                colors: [Color(0xF2FFFFFF), Color(0x00FFFFFF)],
                 stops: [0.0, 0.42],
               ),
             ),
@@ -112,19 +113,12 @@ class _PlanCardBackgroundState extends State<PlanCardBackground>
 
           // .dots: 静态右上角点阵纹理（独立 RepaintBoundary 仅绘制一次）
           const RepaintBoundary(
-            child: CustomPaint(
-              painter: _PlanDotsPainter(),
-            ),
+            child: CustomPaint(painter: _PlanDotsPainter()),
           ),
 
-          // .rp1 / .rp2 / .rp3 + .sheen
+          // .rp1 / .rp2 / .rp3 + .sheen（24fps 节流 + 单位圆 Shader 复用）
           RepaintBoundary(
-            child: CustomPaint(
-              painter: _PlanAnimatedBgPainter(
-                clock: _clock,
-                calm: _disableAnimations,
-              ),
-            ),
+            child: CustomPaint(painter: _bgPainter),
           ),
         ],
       ),
@@ -184,12 +178,35 @@ class _PlanAnimatedBgPainter extends CustomPainter {
     Color(0x00A587FF),
   ];
 
+  // 静态单位圆波纹 Shader，通过画布缩放与 Paint.color 透明度复用，消除逐帧 createShader 分配
+  static final Shader _purpleRippleShader = const RadialGradient(
+    colors: [
+      Color(0x00A082FF),
+      Color(0x00A082FF),
+      Color(0x1FA082FF), // alpha ≈ 0.12
+    ],
+    stops: _rippleStops,
+  ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.0));
+
+  static final Shader _tealRippleShader = const RadialGradient(
+    colors: [
+      Color(0x0012A594),
+      Color(0x0012A594),
+      Color(0x1A12A594), // alpha ≈ 0.10
+    ],
+    stops: _rippleStops,
+  ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.0));
+
   final Paint _fillPaint = Paint()..style = PaintingStyle.fill;
   final Paint _strokePaint = Paint()..style = PaintingStyle.stroke;
   final Paint _sheenPaint = Paint()..style = PaintingStyle.fill;
 
+  Size? _cachedSheenSize;
+  Rect? _cachedSheenBand;
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final t = clock.value;
 
     // 三重信号波纹（center: right -23 + 75 = width - 52, top -41 + 75 = 34）
@@ -205,9 +222,7 @@ class _PlanAnimatedBgPainter extends CustomPainter {
         0.35,
         const Color(0xFF8C6EF0),
         0.42,
-        const Color(0xFFA082FF),
-        const Color(0x00A082FF),
-        0.12,
+        _purpleRippleShader,
       );
       return;
     }
@@ -231,9 +246,7 @@ class _PlanAnimatedBgPainter extends CustomPainter {
           opacity,
           const Color(0xFF12A594),
           0.40,
-          const Color(0xFF12A594),
-          const Color(0x0012A594),
-          0.10,
+          _tealRippleShader,
         );
       } else {
         _drawRipple(
@@ -244,29 +257,40 @@ class _PlanAnimatedBgPainter extends CustomPainter {
           opacity,
           const Color(0xFF8C6EF0),
           0.42,
-          const Color(0xFFA082FF),
-          const Color(0x00A082FF),
-          0.12,
+          _purpleRippleShader,
         );
       }
     }
 
-    // .sheen 斜向流光（延迟 1.5s，周期 7s，55%~100% 区间扫过）
+    // .sheen 斜向流光（延迟 1.5s，周期 7s，55%~100% 区间扫过；按尺寸缓存 Shader 与带状矩形）
     final sheenElapsed = t - 1.5;
     if (sheenElapsed >= 0) {
       final sp = (sheenElapsed % _sheenPeriod) / _sheenPeriod;
       if (sp >= 0.55) {
         final u = Curves.easeInOut.transform((sp - 0.55) / 0.45);
+        final bandW = size.width * 0.24;
         final tx = (-1.2 + 2.4 * u) * size.width;
-        final bandW = size.width * 0.20;
-        final rect = Rect.fromLTWH(tx - bandW * 0.5, 0, bandW, size.height);
-        _sheenPaint.shader = const LinearGradient(
-          begin: Alignment(-0.966, -0.259),
-          end: Alignment(0.966, 0.259),
-          colors: _sheenColors,
-          stops: _sheenStops,
-        ).createShader(rect);
-        canvas.drawRect(Offset.zero & size, _sheenPaint);
+        if (tx + bandW >= 0 && tx - bandW <= size.width) {
+          if (_cachedSheenSize != size || _cachedSheenBand == null) {
+            _cachedSheenSize = size;
+            _cachedSheenBand = Rect.fromLTWH(
+              -bandW * 0.5,
+              0,
+              bandW,
+              size.height,
+            );
+            _sheenPaint.shader = const LinearGradient(
+              begin: Alignment(-0.966, -0.259),
+              end: Alignment(0.966, 0.259),
+              colors: _sheenColors,
+              stops: _sheenStops,
+            ).createShader(_cachedSheenBand!);
+          }
+          canvas.save();
+          canvas.translate(tx, 0);
+          canvas.drawRect(_cachedSheenBand!, _sheenPaint);
+          canvas.restore();
+        }
       }
     }
   }
@@ -279,20 +303,17 @@ class _PlanAnimatedBgPainter extends CustomPainter {
     double opacity,
     Color borderColor,
     double maxBorderAlpha,
-    Color fillColor,
-    Color fillClearColor,
-    double maxFillAlpha,
+    Shader unitFillShader,
   ) {
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    _fillPaint.shader = RadialGradient(
-      colors: [
-        fillClearColor,
-        fillClearColor,
-        fillColor.withValues(alpha: maxFillAlpha * opacity),
-      ],
-      stops: _rippleStops,
-    ).createShader(rect);
-    canvas.drawCircle(center, radius, _fillPaint);
+    if (radius <= 0) return;
+    _fillPaint
+      ..shader = unitFillShader
+      ..color = Color.fromRGBO(255, 255, 255, opacity.clamp(0.0, 1.0));
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(radius);
+    canvas.drawCircle(Offset.zero, 1.0, _fillPaint);
+    canvas.restore();
 
     _strokePaint
       ..color = borderColor.withValues(alpha: maxBorderAlpha * opacity)
@@ -305,7 +326,7 @@ class _PlanAnimatedBgPainter extends CustomPainter {
       oldDelegate.clock != clock || oldDelegate.calm != calm;
 }
 
-/// 脉冲状态圆点（对齐 HTML `.pa-st i` 的 6px 呼吸脉冲光环，基于 CustomPaint 零重建绘制）
+/// 脉冲状态圆点（对齐 HTML `.pa-st i` 的 6px 呼吸脉冲光环，24fps 节流 + 静默段零重绘）
 class PulsingStatusDot extends StatefulWidget {
   final Color color;
   final bool animate;
@@ -320,17 +341,31 @@ class PulsingStatusDot extends StatefulWidget {
   State<PulsingStatusDot> createState() => _PulsingStatusDotState();
 }
 
-class _PulsingStatusDotState extends State<PulsingStatusDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+class _PulsingStatusDotState extends State<PulsingStatusDot> {
+  static const double _periodSec = 2.4;
+
+  late final NanoThrottledTicker _ticker;
+  final ValueNotifier<double> _phase = ValueNotifier<double>(0.0);
   bool _disableAnimations = false;
+  bool _tickersEnabled = true;
+  bool _emittedQuietFrame = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
+    _ticker = NanoThrottledTicker(
+      targetFps: 20,
+      onStep: (elapsed, _) {
+        final v = (elapsed.inMicroseconds / (_periodSec * 1e6)) % 1.0;
+        if (v <= 0.7) {
+          _emittedQuietFrame = false;
+          _phase.value = v;
+        } else if (!_emittedQuietFrame) {
+          // 周期末 30% 无波纹显示，仅发出一次清除帧后跳过重绘
+          _emittedQuietFrame = true;
+          _phase.value = 1.0;
+        }
+      },
     );
   }
 
@@ -338,6 +373,7 @@ class _PulsingStatusDotState extends State<PulsingStatusDot>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _sync();
   }
 
@@ -348,16 +384,13 @@ class _PulsingStatusDotState extends State<PulsingStatusDot>
   }
 
   void _sync() {
-    if (_disableAnimations || !widget.animate) {
-      if (_controller.isAnimating) _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
+    _ticker.setEnabled(!_disableAnimations && _tickersEnabled && widget.animate);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _ticker.dispose();
+    _phase.dispose();
     super.dispose();
   }
 
@@ -367,7 +400,7 @@ class _PulsingStatusDotState extends State<PulsingStatusDot>
       child: CustomPaint(
         size: const Size(8, 8),
         painter: _PulsingDotPainter(
-          animation: _controller,
+          phase: _phase,
           color: widget.color,
           animate: widget.animate && !_disableAnimations,
         ),
@@ -377,15 +410,15 @@ class _PulsingStatusDotState extends State<PulsingStatusDot>
 }
 
 class _PulsingDotPainter extends CustomPainter {
-  final Animation<double> animation;
+  final ValueListenable<double> phase;
   final Color color;
   final bool animate;
 
   _PulsingDotPainter({
-    required this.animation,
+    required this.phase,
     required this.color,
     required this.animate,
-  }) : super(repaint: animate ? animation : null);
+  }) : super(repaint: animate ? phase : null);
 
   final Paint _paint = Paint()..style = PaintingStyle.fill;
 
@@ -393,7 +426,7 @@ class _PulsingDotPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width * 0.5, size.height * 0.5);
     if (animate) {
-      final v = animation.value;
+      final v = phase.value;
       if (v <= 0.7) {
         final p = Curves.easeOut.transform(v / 0.7);
         final radius = 3.0 + 6.0 * p;
@@ -476,7 +509,7 @@ class PlanMetaIconPainter extends CustomPainter {
 }
 
 /// 套餐卡进度条 + 仙女棒火花画布（对齐 `连接页(套餐卡片).html` `.pa-bar` & `#paFx`）
-/// 合并单 Ticker 同时驱动斜纹流动与火花粒子仿真。
+/// 合并单 30fps 节流 Ticker 同时驱动斜纹流动与火花粒子仿真。
 class PlanSparklerProgressBar extends StatefulWidget {
   final double factor;
   final bool isLow;
@@ -494,15 +527,15 @@ class PlanSparklerProgressBar extends StatefulWidget {
       _PlanSparklerProgressBarState();
 }
 
-class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar>
-    with SingleTickerProviderStateMixin {
-  late final Ticker _fxTicker;
+class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
+  late final NanoThrottledTicker _fxTicker;
   final NanoSparkSimulation _sparkSim = NanoSparkSimulation();
   final ValueNotifier<double> _stripePhase = ValueNotifier<double>(0.0);
   final ValueNotifier<int> _sparkFrame = ValueNotifier<int>(0);
+  late final _DiagonalStripePainter _stripePainter;
   double _currentFillX = 0.0;
   bool _disableAnimations = false;
-  Duration? _lastElapsed;
+  bool _tickersEnabled = true;
 
   static const _normalFillGradient = LinearGradient(
     colors: [
@@ -556,21 +589,19 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar>
   @override
   void initState() {
     super.initState();
-    _fxTicker = createTicker(_onTick);
+    _stripePainter = _DiagonalStripePainter(phase: _stripePhase);
+    _fxTicker = NanoThrottledTicker(
+      targetFps: 20,
+      onStep: _onStep,
+    );
   }
 
-  void _onTick(Duration elapsed) {
-    final prev = _lastElapsed;
-    _lastElapsed = elapsed;
-
+  void _onStep(Duration elapsed, double dt) {
     if (widget.factor > 0) {
       _stripePhase.value = (elapsed.inMicroseconds / 1600000.0) % 1.0;
     }
 
     if (widget.showSparkler && widget.factor > 0) {
-      final dt = prev == null
-          ? 0.016
-          : ((elapsed - prev).inMicroseconds / 1e6).clamp(0.0, 0.05);
       _sparkSim.step(dt, elapsed.inMilliseconds.toDouble(), _currentFillX, 5.0);
       _sparkFrame.value++;
     }
@@ -580,6 +611,7 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _syncAnimations();
   }
 
@@ -593,18 +625,15 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar>
   }
 
   void _syncAnimations() {
-    if (_disableAnimations || widget.factor <= 0 || !widget.showSparkler) {
+    if (_disableAnimations ||
+        !_tickersEnabled ||
+        widget.factor <= 0 ||
+        !widget.showSparkler) {
       _sparkSim.sparks.clear();
     }
-    final needsTicker = !_disableAnimations && widget.factor > 0;
-    if (needsTicker) {
-      if (!_fxTicker.isActive) {
-        _lastElapsed = null;
-        _fxTicker.start();
-      }
-    } else if (_fxTicker.isActive) {
-      _fxTicker.stop();
-    }
+    _fxTicker.setEnabled(
+      !_disableAnimations && _tickersEnabled && widget.factor > 0,
+    );
   }
 
   @override
@@ -692,9 +721,7 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar>
                                       if (!_disableAnimations)
                                         RepaintBoundary(
                                           child: CustomPaint(
-                                            painter: _DiagonalStripePainter(
-                                              phase: _stripePhase,
-                                            ),
+                                            painter: _stripePainter,
                                           ),
                                         ),
                                       _fillTopHighlight,
@@ -760,27 +787,33 @@ class _DiagonalStripePainter extends CustomPainter {
 
   _DiagonalStripePainter({required this.phase}) : super(repaint: phase);
 
+  // 单次重复线性渐变替代 ~80 段 drawPath，彻底消除 CPU SoftwarePathRenderer
+  // 水平周期 7.0，斜率 dxTop = height * 0.46 -> 垂直周期矢量 (5.7775, 2.6577)
   static final Paint _stripePaint = Paint()
-    ..color = const Color(0x3DFFFFFF)
-    ..strokeWidth = 2.2
-    ..style = PaintingStyle.stroke;
+    ..shader = ui.Gradient.linear(
+      Offset.zero,
+      const Offset(5.7775, 2.6577),
+      const [
+        Color(0x3DFFFFFF),
+        Color(0x3DFFFFFF),
+        Color(0x00FFFFFF),
+        Color(0x00FFFFFF),
+      ],
+      const [0.0, 0.30, 0.36, 1.0],
+      ui.TileMode.repeated,
+    );
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
-    const period = 14.0;
-    final offset = phase.value * period;
-    final dxTop = size.height * 0.46;
-
-    for (double x = -size.height - period + offset;
-        x < size.width + size.height;
-        x += 7.0) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + dxTop, 0),
-        _stripePaint,
-      );
-    }
+    final offset = phase.value * 14.0;
+    canvas.save();
+    canvas.translate(offset, 0);
+    canvas.drawRect(
+      Rect.fromLTWH(-offset, 0, size.width, size.height),
+      _stripePaint,
+    );
+    canvas.restore();
   }
 
   @override

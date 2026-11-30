@@ -1,122 +1,14 @@
-import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/singbox/model/singbox_outbound.dart';
 import 'package:phantom/services/singbox/model/singbox_proxy_type.dart';
-import 'package:phantom/services/singbox/model/singbox_stats.dart';
 import 'package:phantom/services/singbox/model/singbox_status.dart';
-import 'package:phantom/services/singbox/service/singbox_service.dart';
-import 'package:phantom/state/connection.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/pages/home/nodes.dart';
 
-class _MockConnectionController extends ChangeNotifier
-    implements ConnectionController {
-  final SingboxStatus currentStatus;
-  final List<SingboxOutboundGroup> currentGroups;
-  final SingboxService currentService;
-
-  _MockConnectionController({
-    required this.currentStatus,
-    required this.currentGroups,
-    required this.currentService,
-  });
-
-  @override
-  SingboxStatus get status => currentStatus;
-
-  @override
-  List<SingboxOutboundGroup> get groups => currentGroups;
-
-  @override
-  SingboxService get service => currentService;
-
-  @override
-  String get selected =>
-      currentGroups.isNotEmpty ? (currentGroups.first.selected ?? '') : '';
-
-  @override
-  List<SingboxOutboundGroupItem> get sortedOutboundItems =>
-      currentGroups.isNotEmpty ? currentGroups.first.items : const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
-class _FakeSingboxService implements SingboxService {
-  final StreamController<SingboxStatus> statusController =
-      StreamController<SingboxStatus>.broadcast();
-  final StreamController<List<SingboxOutboundGroup>> groupsController =
-      StreamController<List<SingboxOutboundGroup>>.broadcast();
-
-  int urlTestCallCount = 0;
-  String? lastTestedGroup;
-
-  @override
-  Future<void> init() async {}
-
-  @override
-  Stream<SingboxStatus> watchStatus() => statusController.stream;
-
-  @override
-  Stream<List<SingboxOutboundGroup>> watchGroups() => groupsController.stream;
-
-  @override
-  Stream<List<SingboxOutboundGroup>> watchActiveGroups() =>
-      groupsController.stream;
-
-  @override
-  Stream<SingboxStats> watchStats() => const Stream.empty();
-
-  @override
-  Stream<List<String>> watchLogs(String path) => const Stream.empty();
-
-  @override
-  TaskEither<String, Unit> clearLogs() => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> resetTunnel() => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> restart(
-    String config,
-    String name,
-    bool disableMemoryLimit,
-  ) =>
-      TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> selectOutbound(
-    String groupTag,
-    String outboundTag,
-  ) =>
-      TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> setup(bool debug) => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> start(
-    String config,
-    String name,
-    bool disableMemoryLimit, [
-    Map<String, dynamic>? options,
-  ]) =>
-      TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> stop() => TaskEither.of(unit);
-
-  @override
-  TaskEither<String, Unit> urlTest(String groupTag) {
-    urlTestCallCount++;
-    lastTestedGroup = groupTag;
-    return TaskEither.of(unit);
-  }
-}
+import 'support/fakes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -126,20 +18,24 @@ void main() {
   });
 
   group('NanoNodesPage Latency Button Integration Tests', () {
-    late _FakeSingboxService fakeService;
+    late FakeSingboxService fakeService;
 
     setUp(() {
-      fakeService = _FakeSingboxService();
+      fakeService = FakeSingboxService();
+    });
+
+    tearDown(() async {
+      await fakeService.dispose();
     });
 
     Widget buildTestWidget({
       SingboxStatus status = const SingboxStatus.stopped(),
       List<SingboxOutboundGroup> groups = const [],
     }) {
-      final mock = _MockConnectionController(
-        currentStatus: status,
-        currentGroups: groups,
-        currentService: fakeService,
+      final mock = FakeConnectionController(
+        status: status,
+        groups: groups,
+        service: fakeService,
       );
       return ProviderScope(
         overrides: [

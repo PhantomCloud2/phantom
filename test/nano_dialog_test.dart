@@ -13,20 +13,24 @@ void main() {
   });
 
   group('Unified Nano dialog styling tests', () {
-    testWidgets('showErrorDialog uses NanoStatusAlertDialog when BrandConfig.current is Nano', (tester) async {
+    Future<void> pumpErrorDialogTrigger(
+      WidgetTester tester, {
+      required AppBrandConfig brand,
+      required String message,
+      ThemeData? theme,
+    }) async {
       final prevBrand = BrandConfig.current;
-      BrandConfig.current = BrandConfig.nano;
+      BrandConfig.current = brand;
       addTearDown(() => BrandConfig.current = prevBrand);
 
       await tester.pumpWidget(
         MaterialApp(
+          key: UniqueKey(),
+          theme: theme,
           home: Builder(
             builder: (context) => Scaffold(
               body: ElevatedButton(
-                onPressed: () => showErrorDialog(
-                  context,
-                  message: t.proxies.offlineConfigEmpty,
-                ),
+                onPressed: () => showErrorDialog(context, message: message),
                 child: const Text('Trigger'),
               ),
             ),
@@ -36,7 +40,15 @@ void main() {
 
       await tester.tap(find.text('Trigger'));
       await tester.pumpAndSettle();
+    }
 
+    testWidgets('showErrorDialog selects NanoStatusAlertDialog for Nano brand/theme and AlertDialog for Phantom', (tester) async {
+      // 1. Nano brand -> NanoStatusAlertDialog + dismiss
+      await pumpErrorDialogTrigger(
+        tester,
+        brand: BrandConfig.nano,
+        message: t.proxies.offlineConfigEmpty,
+      );
       expect(find.byType(NanoStatusAlertDialog), findsOneWidget);
       expect(find.byType(NanoHaloIcon), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
@@ -45,58 +57,28 @@ void main() {
 
       await tester.tap(find.text(t.general.confirm));
       await tester.pumpAndSettle();
-
       expect(find.byType(NanoStatusAlertDialog), findsNothing);
-    });
 
-    testWidgets('showErrorDialog uses NanoStatusAlertDialog when NanoTheme.light() is active', (tester) async {
-      final prevBrand = BrandConfig.current;
-      BrandConfig.current = BrandConfig.phantom;
-      addTearDown(() => BrandConfig.current = prevBrand);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: NanoTheme.light(),
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: ElevatedButton(
-                onPressed: () => showErrorDialog(context, message: 'Nano themed error'),
-                child: const Text('Trigger'),
-              ),
-            ),
-          ),
-        ),
+      // 2. Phantom brand with NanoTheme.light() -> NanoStatusAlertDialog
+      await pumpErrorDialogTrigger(
+        tester,
+        brand: BrandConfig.phantom,
+        theme: NanoTheme.light(),
+        message: 'Nano themed error',
       );
-
-      await tester.tap(find.text('Trigger'));
-      await tester.pumpAndSettle();
-
       expect(find.byType(NanoStatusAlertDialog), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Nano themed error'), findsOneWidget);
-    });
 
-    testWidgets('showErrorDialog keeps Material AlertDialog for Phantom brand', (tester) async {
-      final prevBrand = BrandConfig.current;
-      BrandConfig.current = BrandConfig.phantom;
-      addTearDown(() => BrandConfig.current = prevBrand);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: ElevatedButton(
-                onPressed: () => showErrorDialog(context, message: 'Phantom error'),
-                child: const Text('Trigger'),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Trigger'));
+      await tester.tap(find.text(t.general.confirm));
       await tester.pumpAndSettle();
 
+      // 3. Phantom brand without NanoTheme -> Material AlertDialog
+      await pumpErrorDialogTrigger(
+        tester,
+        brand: BrandConfig.phantom,
+        message: 'Phantom error',
+      );
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.byType(NanoStatusAlertDialog), findsNothing);
       expect(find.text('Phantom error'), findsOneWidget);

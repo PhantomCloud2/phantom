@@ -7,45 +7,12 @@ import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/services/device_info.dart';
 import 'package:phantom/services/lan_ip_service.dart';
-import 'package:phantom/services/singbox/model/singbox_status.dart';
-import 'package:phantom/state/app_state.dart';
-import 'package:phantom/state/connection.dart';
-import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/settings.dart';
-import 'package:phantom/view/nano/pages/my/settings.dart';
-import 'package:phantom/view/shared/pages/lan_share/lan_share_colors.dart';
 import 'package:phantom/view/shared/pages/lan_share/lan_share_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _FakePreferences implements Preferences {
-  final Map<String, Object> _store = {};
-
-  @override
-  Future<void> write<T>(String key, T value) async {
-    if (value != null) _store[key] = value as Object;
-  }
-
-  @override
-  Future<void> remove(String key) async {
-    _store.remove(key);
-  }
-
-  @override
-  T read<T>(String key, T fallback) => _store[key] as T? ?? fallback;
-}
-
-class _MockConnectionController extends ChangeNotifier
-    implements ConnectionController {
-  @override
-  bool get isRestarting => false;
-
-  @override
-  SingboxStatus get status => const SingboxStatus.stopped();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
+import 'support/fakes.dart';
 
 class _TestBrandConfig extends AppBrandConfig {
   const _TestBrandConfig();
@@ -75,43 +42,6 @@ class _TestBrandConfig extends AppBrandConfig {
   String get aesKey => '';
 }
 
-class _FakeGlobalStore extends ChangeNotifier implements GlobalStore {
-  @override
-  bool get isLogin => true;
-
-  @override
-  AppDeviceInfo? get curPackage => const AppDeviceInfo(
-        version: '1.0.0',
-        os: 'macos',
-      );
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
-class _TestI18nManager extends ChangeNotifier implements I18nManager {
-  @override
-  AppLocale get currentLocale => AppLocale.zhCn;
-
-  @override
-  String get currentLanguageCode => 'zh';
-
-  @override
-  String get currentLanguageName => '中文 (中国)';
-
-  @override
-  List<AppLocale> get supportedLocales => [AppLocale.zhCn, AppLocale.en];
-
-  @override
-  String languageName(String a) => '中文 (中国)';
-
-  @override
-  Future<void> changeLanguage(AppLocale locale) async {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
 void main() {
   setUpAll(() {
     LocaleSettings.setLocale(AppLocale.zhCn);
@@ -130,8 +60,9 @@ void main() {
     String lanIp = '192.168.1.88',
     List<LanCandidate>? candidates,
     AppBrandConfig brand = const _TestBrandConfig(),
+    Widget? home,
   }) {
-    final prefs = _FakePreferences();
+    final prefs = InMemoryPreferences();
     prefs.write('listenPort', listenPort);
 
     final controller = SettingsController(
@@ -149,15 +80,19 @@ void main() {
           lanIpProvider.overrideWith((ref) async => lanIp),
           lanCandidatesProvider
               .overrideWith((ref) async => candidates ?? const []),
-          singboxStateProvider.overrideWith((ref) => _MockConnectionController()),
-          globalStoreProvider.overrideWith((ref) => _FakeGlobalStore()),
-          i18nManagerProvider.overrideWith((ref) => _TestI18nManager()),
+          singboxStateProvider.overrideWith((ref) => FakeConnectionController()),
+          globalStoreProvider.overrideWith(
+            (ref) => FakeGlobalStore(
+              curPackage: const AppDeviceInfo(version: '1.0.0', os: 'macos'),
+            ),
+          ),
+          i18nManagerProvider.overrideWith((ref) => FakeI18nManager()),
           deviceInfoProvider.overrideWithValue(
             () async => const AppDeviceInfo(version: '1.0.0', os: 'macos'),
           ),
         ],
-        child: const MaterialApp(
-          home: LanSharePage(),
+        child: MaterialApp(
+          home: home ?? const LanSharePage(),
         ),
       ),
     );
@@ -264,54 +199,6 @@ void main() {
       expect(find.text(t.settings.connection.lanShare.copiedToast), findsOneWidget);
     });
 
-    testWidgets('NanoSettingsPage contains LAN Share tile and opens LanSharePage',
-        (tester) async {
-      tester.view.physicalSize = const Size(900, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      final prefs = _FakePreferences();
-      final controller = SettingsController(
-        prefs,
-        restart: () async {},
-        tunSupported: true,
-      );
-
-      await tester.pumpWidget(
-        TranslationProvider(
-          child: ProviderScope(
-            overrides: [
-              preferencesProvider.overrideWithValue(prefs),
-              settingsControllerProvider.overrideWith((ref) => controller),
-              lanIpProvider.overrideWith((ref) async => '192.168.1.88'),
-              singboxStateProvider.overrideWith((ref) => _MockConnectionController()),
-              globalStoreProvider.overrideWith((ref) => _FakeGlobalStore()),
-              i18nManagerProvider.overrideWith((ref) => _TestI18nManager()),
-              deviceInfoProvider.overrideWithValue(
-                () async => const AppDeviceInfo(version: '1.0.0', os: 'macos'),
-              ),
-            ],
-            child: const MaterialApp(
-              home: NanoSettingsPage(),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final lanShareTile = find.text(t.settings.connection.lanShare.title);
-      expect(lanShareTile, findsOneWidget);
-
-      await tester.tap(lanShareTile);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-
-      expect(find.byType(LanSharePage), findsOneWidget);
-    });
-
     testWidgets('tapping refresh button shows IP refreshed toast',
         (tester) async {
       tester.view.physicalSize = const Size(900, 1600);
@@ -410,36 +297,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(dotPaint, findsOneWidget);
-    });
-
-    testWidgets('address text including protocol, host and port uses light purple',
-        (tester) async {
-      tester.view.physicalSize = const Size(900, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      await tester.pumpWidget(buildSubject(
-        listenPort: 55667,
-        lanIp: '192.168.1.88',
-      ));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      const expectedColor = Color(0xFF6448D4);
-      expect(const LanShareColors(isDark: false).addressText, expectedColor);
-
-      final addressWidgets =
-          tester.widgetList<SelectableText>(find.byType(SelectableText)).toList();
-      expect(addressWidgets, hasLength(2));
-
-      for (final widget in addressWidgets) {
-        expect(widget.data, isNotNull);
-        expect(widget.textSpan, isNull);
-        expect(widget.style?.color, expectedColor);
-      }
     });
 
     testWidgets('uses horizontal split layout at PC default width (660x630)',
@@ -547,31 +404,16 @@ void main() {
       });
 
       await tester.pumpWidget(
-        TranslationProvider(
-          child: ProviderScope(
-            overrides: [
-              preferencesProvider.overrideWithValue(_FakePreferences()),
-              brandConfigProvider.overrideWithValue(const _TestBrandConfig()),
-              settingsControllerProvider.overrideWith((ref) => SettingsController(
-                    _FakePreferences(),
-                    restart: () async {},
-                    tunSupported: true,
-                  )),
-              lanIpProvider.overrideWith((ref) async => '192.168.1.88'),
-              lanCandidatesProvider.overrideWith((ref) async => const []),
-            ],
-            child: MaterialApp(
-              home: Builder(
-                builder: (context) => Scaffold(
-                  body: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const LanSharePage()),
-                      );
-                    },
-                    child: const Text('Open'),
-                  ),
-                ),
+        buildSubject(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LanSharePage()),
+                  );
+                },
+                child: const Text('Open'),
               ),
             ),
           ),

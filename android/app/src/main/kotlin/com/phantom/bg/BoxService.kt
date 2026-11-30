@@ -132,10 +132,12 @@ class BoxService(
         this.commandServer = commandServer
     }
 
-    private suspend fun startService() {
+    private suspend fun startService(isReload: Boolean = false) {
         try {
-            withContext(Dispatchers.Main) {
-                notification.show(activeProfileName, R.string.status_starting)
+            if (!isReload) {
+                withContext(Dispatchers.Main) {
+                    notification.show(activeProfileName, R.string.status_starting)
+                }
             }
 
             val selectedConfig = Settings.activeConfig
@@ -146,8 +148,10 @@ class BoxService(
 
             activeProfileName = Settings.activeProfileName
 
-            withContext(Dispatchers.Main) {
-                notification.show(activeProfileName, R.string.status_starting)
+            if (!isReload) {
+                withContext(Dispatchers.Main) {
+                    notification.show(activeProfileName, R.string.status_starting)
+                }
             }
 
             DefaultNetworkMonitor.start()
@@ -182,10 +186,12 @@ class BoxService(
                 service.startHeartbeat()
             }
 
-            withContext(Dispatchers.Main) {
-                notification.show(activeProfileName, R.string.status_started)
+            if (!isReload) {
+                withContext(Dispatchers.Main) {
+                    notification.show(activeProfileName, R.string.status_started)
+                }
+                notification.start()
             }
-            notification.start()
         } catch (e: Exception) {
             stopAndAlert(Alert.StartService, e.message)
         }
@@ -219,11 +225,7 @@ class BoxService(
                 // Double-check inside the lock: stopService() may have set Stopping
                 // on the main thread after our pre-launch check above passed.
                 if (status.value == Status.Stopped || status.value == Status.Stopping) return@withLock
-                withContext(Dispatchers.Main) {
-                    notification.close()
-                }
-                status.postValue(Status.Starting)
-                startService()
+                startService(isReload = true)
             }
         }
     }

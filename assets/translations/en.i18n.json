@@ -212,6 +212,10 @@
       {
         "q": "Introduction to Routing Modes",
         "a": "- Automatic Mode (Recommended): Only proxies overseas traffic; domestic sites connect directly via local network.\n- Global Mode: All network traffic is routed through proxy nodes.\n\nNote: In Global Mode, domestic apps (e.g. Douyin, Xiaohongshu) may display your IP location as the proxy node region, and domestic browsing latency may increase."
+      },
+      {
+        "q": "Account Security Reminder",
+        "a": "If you notice abnormal data consumption, a significant increase in traffic usage, or an unexpected number of online devices, your account password may have been leaked or used by others.\n\nTo protect your account security, please change your login password immediately.\n\nSecurity Recommendations:\nDo not share your account or password with others.\nDo not reuse the same password on other platforms.\nWe recommend setting a unique, strong login password."
       }
     ]
   },
@@ -673,7 +677,6 @@
     "subject": "Subject",
     "subjectHint": "Briefly describe your issue",
     "priority": "Level",
-    "description": "Description",
     "descriptionHint": "Describe when and how the issue occurred (optional)",
     "descriptionOptional": "Description (optional)",
     "submit": "Submit Ticket",

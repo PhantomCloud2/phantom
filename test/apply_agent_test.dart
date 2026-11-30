@@ -11,14 +11,16 @@ import 'package:phantom/services/apis/invite.dart';
 import 'package:phantom/services/apis/ticket.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/state/account.dart';
-import 'package:phantom/state/app_state.dart';
 import 'package:phantom/state/invites.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/resource.dart';
+import 'package:phantom/view/nano/layout/responsive_layout.dart';
 import 'package:phantom/view/nano/pages/more/apply_agent.dart';
 import 'package:phantom/view/phantom/pages/more/features/apply_agent.dart'
     as classic;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fakes.dart';
 
 UserInfo _makeUserInfo({
   int? commissionType = 0,
@@ -107,53 +109,34 @@ class _FakeInviteController extends ResourceController<InviteCodeRes>
   }
 }
 
-class _FakeGlobalStore extends ChangeNotifier implements GlobalStore {
-  UserInfo? _userInfo;
-  Subscribe? _sub;
-
-  _FakeGlobalStore({
-    UserInfo? userInfo,
-    Subscribe? sub,
-  })  : _userInfo = userInfo,
-        _sub = sub;
-
-  @override
-  bool get isAgent => _userInfo?.isAgent ?? false;
-
-  @override
-  bool get isOfflineMode => false;
-
-  @override
-  bool get isLogin => true;
-
-  @override
-  UserInfo? get userInfo => _userInfo;
-
-  @override
-  Subscribe? get sub => _sub;
+class _FakeGlobalStore extends FakeGlobalStore {
+  _FakeGlobalStore({super.userInfo, super.sub})
+    : super(
+        isLogin: true,
+        isOfflineMode: false,
+        subRemainingDays: 30,
+        flowData: const {'totalFlow': 10.0, 'usedFlow': 0.0, 'remainFlow': 10.0},
+      );
 
   void updateTrafficReset({required int resetTrafficTimes}) {
-    final user = _userInfo;
-    if (user != null) {
-      _userInfo = _makeUserInfo(
-        commissionType: user.commissionType,
-        expiredAt: user.expiredAt,
+    final currentUser = userInfo;
+    if (currentUser != null) {
+      userInfo = _makeUserInfo(
+        commissionType: currentUser.commissionType,
+        expiredAt: currentUser.expiredAt,
         resetTrafficTimes: resetTrafficTimes,
       );
     }
-    final sub = _sub;
-    if (sub != null) {
-      _sub = _makeSubscribe(
+    final currentSub = sub;
+    if (currentSub != null) {
+      sub = _makeSubscribe(
         u: 0,
         d: 0,
-        expiredAt: sub.expiredAt,
+        expiredAt: currentSub.expiredAt,
       );
     }
     notifyListeners();
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
 class _FakeTicketService implements TicketService {
@@ -825,10 +808,8 @@ void main() {
     });
 
     testWidgets(
-        'renders responsive 2-column layout on wide desktop screens (1200px)',
+        'renders 2-column layout across compact (720px) and wide (1200px) desktop widths without overflow',
         (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
-      tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       final initialData = InviteCodeRes(
@@ -836,32 +817,47 @@ void main() {
         stat: [50, 0, 0, 40, 0, 50],
       );
 
-      final fakeController = _FakeInviteController(initialData);
-      final fakeStore = _FakeGlobalStore(
-        userInfo: _makeUserInfo(commissionType: 0),
-      );
+      for (final size in const [
+        Size(640, 518),
+        Size(720, 700),
+        Size(860, 660),
+        Size(1200, 900),
+      ]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
 
-      await tester.pumpWidget(
-        buildTestPage(
-          controller: fakeController,
-          store: fakeStore,
-          ticketService: _FakeTicketService(),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: ValueKey('apply-agent-${size.width}'),
+            child: buildTestPage(
+              controller: _FakeInviteController(initialData),
+              store: _FakeGlobalStore(userInfo: _makeUserInfo(commissionType: 0)),
+              ticketService: _FakeTicketService(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // All sections render without layout overflow
-      expect(find.text(t.applyAgent.progress.title), findsOneWidget);
-      expect(find.text(t.applyAgent.exclusiveBenefits.title), findsOneWidget);
-      expect(find.text(t.applyAgent.trafficReset.title), findsOneWidget);
-      expect(find.text(t.applyAgent.instructions.title), findsOneWidget);
-      expect(tester.takeException(), isNull);
+        expect(find.text(t.applyAgent.progress.title), findsOneWidget);
+        expect(find.text(t.applyAgent.exclusiveBenefits.title), findsOneWidget);
+        expect(find.text(t.applyAgent.trafficReset.title), findsOneWidget);
+        expect(find.text(t.applyAgent.instructions.title), findsOneWidget);
+
+        final progressRect = tester.getRect(
+          find.text(t.applyAgent.progress.title),
+        );
+        final benefitsRect = tester.getRect(
+          find.text(t.applyAgent.exclusiveBenefits.title),
+        );
+        expect(benefitsRect.left, greaterThan(progressRect.right));
+        expect(tester.takeException(), isNull);
+      }
     });
 
     testWidgets(
-        'renders compact 2-column layout at 720px width without overflow',
+        'renders 2-column layout on 6.82" landscape phone with sidebar and SafeArea insets',
         (tester) async {
-      tester.view.physicalSize = const Size(720, 700);
+      tester.view.physicalSize = const Size(900, 412);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
@@ -876,13 +872,33 @@ void main() {
       );
 
       await tester.pumpWidget(
-        buildTestPage(
-          controller: fakeController,
-          store: fakeStore,
-          ticketService: _FakeTicketService(),
+        ProviderScope(
+          overrides: [
+            inviteControllerProvider.overrideWith((ref) => fakeController),
+            globalStoreProvider.overrideWith((ref) => fakeStore),
+            ticketServiceProvider.overrideWithValue(_FakeTicketService()),
+          ],
+          child: TranslationProvider(
+            child: const MaterialApp(
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: Size(900, 412),
+                  padding: EdgeInsets.only(left: 44, right: 32, bottom: 20),
+                ),
+                child: NanoResponsiveLayout(
+                  selectedIndex: 11,
+                  currentPath: '/apply-agent',
+                  child: NanoApplyAgentPage(),
+                ),
+              ),
+            ),
+          ),
         ),
       );
-      await tester.pumpAndSettle();
+      // NanoSidebar avatar halo runs a continuous ticker, so advance fixed frames.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
 
       final progressRect = tester.getRect(
         find.text(t.applyAgent.progress.title),

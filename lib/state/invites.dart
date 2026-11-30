@@ -191,8 +191,7 @@ class InviteController extends ResourceController<InviteCodeRes> {
       if (account.state.config == null) account.fetchUserCommonConfig(),
     ]);
     if (isDisposed) throw const OperationException(FailureKind.cancelled);
-    if ((account.state.user?.commissionBalance ?? 0) <= 0 ||
-        destination.trim().isEmpty ||
+    if (destination.trim().isEmpty ||
         method.isEmpty ||
         method == '支付宝' && surname.trim().isEmpty ||
         account.state.config?.withdrawClose == 1 ||

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 
 /// Nano HTML 视觉规范的多彩瓷贴调色盘 (k1 ~ k7)
 enum NanoTilePalette {
@@ -614,7 +616,7 @@ class NanoVersionBadge extends StatelessWidget {
   }
 }
 
-/// 带有 RepaintBoundary 渲染隔离的脉冲圆点（兼容旧单元测试）
+/// 带有 RepaintBoundary 渲染隔离的脉冲圆点（20fps 共享时钟 CustomPaint，响应减少动态效果）
 class NanoPulsingDot extends StatefulWidget {
   final Color color;
   const NanoPulsingDot({
@@ -626,70 +628,75 @@ class NanoPulsingDot extends StatefulWidget {
   State<NanoPulsingDot> createState() => _NanoPulsingDotState();
 }
 
-class _NanoPulsingDotState extends State<NanoPulsingDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+class _NanoPulsingDotState extends State<NanoPulsingDot> {
+  late final NanoThrottledClock _clock;
+  bool _disableAnimations = false;
+  bool _tickersEnabled = true;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat();
+    _clock = NanoThrottledClock(targetFps: 20);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _tickersEnabled = TickerMode.valuesOf(context).enabled;
+    _clock.setEnabled(!_disableAnimations && _tickersEnabled);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _clock.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final t = _controller.value;
-          return SizedBox(
-            width: 12,
-            height: 12,
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [
-                Transform.scale(
-                  scale: 0.6 + 0.8 * t,
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: widget.color.withValues(alpha: 0.45 * (1.0 - t)),
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: widget.color,
-                    boxShadow: [
-                      BoxShadow(
-                        color: widget.color,
-                        blurRadius: 4,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+      child: CustomPaint(
+        size: const Size(12, 12),
+        painter: _NanoPulsingDotPainter(
+          clock: (_disableAnimations || !_tickersEnabled)
+              ? null
+              : _clock.listenable,
+          color: widget.color,
+        ),
       ),
     );
   }
+}
+
+class _NanoPulsingDotPainter extends CustomPainter {
+  final ValueListenable<double>? clock;
+  final Color color;
+
+  _NanoPulsingDotPainter({required this.clock, required this.color})
+      : super(repaint: clock);
+
+  final Paint _paint = Paint()..style = PaintingStyle.fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.5, size.height * 0.5);
+    if (clock != null) {
+      final t = (clock!.value / 1.5) % 1.0;
+      final rippleRadius = 6.0 * (0.6 + 0.8 * t);
+      final alpha = 0.45 * (1.0 - t);
+      if (alpha > 0.01) {
+        _paint.color = color.withValues(alpha: alpha);
+        canvas.drawCircle(center, rippleRadius, _paint);
+      }
+    }
+    _paint.color = color.withValues(alpha: 0.28);
+    canvas.drawCircle(center, 4.5, _paint);
+    _paint.color = color;
+    canvas.drawCircle(center, 3.0, _paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NanoPulsingDotPainter oldDelegate) =>
+      oldDelegate.clock != clock || oldDelegate.color != color;
 }

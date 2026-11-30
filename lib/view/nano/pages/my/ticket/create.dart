@@ -194,7 +194,7 @@ class _NanoCreateTicketPageState extends ConsumerState<NanoCreateTicketPage> {
                     const SizedBox(height: 28),
 
                     // 7. 提交按钮
-                    _buildSubmitButton(),
+                    _buildSubmitButton(isDesktop: isDesktop),
                   ],
                 ),
               ),
@@ -319,7 +319,7 @@ class _NanoCreateTicketPageState extends ConsumerState<NanoCreateTicketPage> {
     );
   }
 
-  Widget _buildSubmitButton() {
+  Widget _buildSubmitButton({required bool isDesktop}) {
     final buttonChild = _isSubmitting
         ? const SizedBox(
             width: 22,
@@ -343,33 +343,40 @@ class _NanoCreateTicketPageState extends ConsumerState<NanoCreateTicketPage> {
       child: buttonChild,
       builder: (context, value, child) {
         final canSubmit = value.text.trim().isNotEmpty && !_isSubmitting;
-        return NanoScaleTap(
-          onTap: canSubmit ? _submit : null,
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 180),
-            opacity: canSubmit ? 1.0 : 0.4,
-            child: Container(
-              width: double.infinity,
-              height: 54,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                gradient: NanoColors.storeBtnGradient,
-                border: Border.all(
-                  color: const Color(0x59FFFFFF), // 对齐 HTML inset 0 1px 0 rgba(255,255,255,.35)
-                  width: 1,
+        return Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: isDesktop ? 360.0 : double.infinity,
+            ),
+            child: NanoScaleTap(
+              onTap: canSubmit ? _submit : null,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 180),
+                opacity: canSubmit ? 1.0 : 0.4,
+                child: Container(
+                  width: double.infinity,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: NanoColors.storeBtnGradient,
+                    border: Border.all(
+                      color: const Color(0x59FFFFFF), // 对齐 HTML inset 0 1px 0 rgba(255,255,255,.35)
+                      width: 1,
+                    ),
+                    boxShadow: canSubmit
+                        ? const [
+                            BoxShadow(
+                              color: NanoColors.storeBtnShadow,
+                              blurRadius: 20,
+                              offset: Offset(0, 8),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: child,
                 ),
-                boxShadow: canSubmit
-                    ? const [
-                        BoxShadow(
-                          color: NanoColors.storeBtnShadow,
-                          blurRadius: 20,
-                          offset: Offset(0, 8),
-                        ),
-                      ]
-                    : null,
               ),
-              alignment: Alignment.center,
-              child: child,
             ),
           ),
         );

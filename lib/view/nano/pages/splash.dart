@@ -9,8 +9,10 @@ import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/state/bootstrap.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/updates.dart';
+import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/faq_sheet.dart';
 import 'package:phantom/view/nano/widgets/logo_with_orbits.dart';
 import 'package:phantom/view/nano/widgets/nano_update_pill.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
@@ -137,6 +139,8 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
       splashUpdateControllerProvider.select((controller) => controller.state.data),
     );
     final showUpdatePill = updateInfo?.hasUpdate == true;
+    final isDesktop =
+        PlatformUtils.isDesktop || MediaQuery.sizeOf(context).width >= 540;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -311,11 +315,15 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 4, left: 8, right: 8),
+                    padding: EdgeInsets.only(
+                      top: isDesktop ? 12 : 14,
+                      left: 20,
+                      right: 20,
+                    ),
                     child: Row(
                       children: [
                         // 左侧占位与右侧问号按钮等宽，确保更新胶囊水平居中
-                        const SizedBox(width: 48, height: 48),
+                        const SizedBox(width: 36, height: 36),
                         Expanded(
                           child: Center(
                             child: showUpdatePill
@@ -334,14 +342,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                                 : const SizedBox.shrink(),
                           ),
                         ),
-                        IconButton(
-                          tooltip: t.questions.pageTitle,
-                          onPressed: () => context.push('/questions'),
-                          icon: const Icon(
-                            Icons.help_outline_rounded,
-                            color: NanoColors.primaryPurple,
-                          ),
-                        ),
+                        const NanoFaqButton(),
                       ],
                     ),
                   ),

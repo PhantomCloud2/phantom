@@ -8,16 +8,16 @@ import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/index.dart';
 import 'package:phantom/models/order.dart';
 import 'package:phantom/models/plan.dart';
-import 'package:phantom/models/user.dart';
 import 'package:phantom/services/apis/order.dart';
 import 'package:phantom/services/apis/plan.dart';
-import 'package:phantom/state/app_state.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/pages/store/create_order.dart';
 import 'package:phantom/view/nano/pages/store/payment.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_status_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fakes.dart';
 
 class _MockPlanService implements PlanService {
   final Future<NyaResponse<String>> Function()? onCreateOrder;
@@ -84,6 +84,7 @@ class _MockOrderService implements OrderService {
   final int? detailPaymentId;
   final List<Payment>? paymentMethods;
   final Future<List<Payment>> Function()? onGetPaymentMethod;
+  final Future<CheckOrderResponse> Function()? onCheckOrder;
 
   _MockOrderService({
     required this.orders,
@@ -95,6 +96,7 @@ class _MockOrderService implements OrderService {
     this.detailPaymentId,
     this.paymentMethods,
     this.onGetPaymentMethod,
+    this.onCheckOrder,
   });
 
   @override
@@ -157,30 +159,11 @@ class _MockOrderService implements OrderService {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
-class _MockGlobalStore extends ChangeNotifier implements GlobalStore {
-  final int _unpaidCount;
-  bool fetchStatCalled = false;
-
-  _MockGlobalStore({int unpaidCount = 0}) : _unpaidCount = unpaidCount;
-
-  @override
-  int get unpaidOrdersCount => _unpaidCount;
-
-  @override
-  Subscribe? get sub => null;
-
-  @override
-  bool get isLogin => true;
-
-  @override
-  UserCommonConfig? get uC => null;
-
-  @override
-  Future<void> fetchStat() async {
-    fetchStatCalled = true;
+  Future<CheckOrderResponse> checkOrder(String tradeNo, int paymentId) async {
+    if (onCheckOrder != null) {
+      return await onCheckOrder!();
+    }
+    return CheckOrderResponse(data: null, type: 1);
   }
 
   @override
@@ -239,7 +222,7 @@ void main() {
   Future<void> pumpCreateOrderPage(
     WidgetTester tester, {
     required _MockPlanService planService,
-    required _MockGlobalStore globalStore,
+    required FakeGlobalStore globalStore,
     _MockOrderService? orderService,
     RouterConfig<Object>? routerConfig,
     String? initialCycle,
@@ -271,28 +254,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('NanoCreateOrderPage does NOT display handling fee (手续费)', (tester) async {
+  testWidgets('NanoCreateOrderPage uses two-column layout on PC wide window without handling fee', (tester) async {
     await pumpCreateOrderPage(
       tester,
       planService: _MockPlanService(),
-      globalStore: _MockGlobalStore(),
+      globalStore: FakeGlobalStore(),
     );
 
-    // 确认界面渲染了订单确认信息
     expect(find.text('确认订单'), findsOneWidget);
     expect(find.text('极速黄金套餐'), findsWidgets);
-
-    // 重点验证 1：二级界面尚未选择支付方式，严禁展示“支付手续费”
     expect(find.textContaining('手续费'), findsNothing);
     expect(find.textContaining('支付手续费'), findsNothing);
-  });
-
-  testWidgets('NanoCreateOrderPage uses two-column layout on PC wide window', (tester) async {
-    await pumpCreateOrderPage(
-      tester,
-      planService: _MockPlanService(),
-      globalStore: _MockGlobalStore(),
-    );
 
     // 创建订单按钮固定在右栏，位于左栏优惠券输入框右侧，且在视口内
     final submitRect = tester.getRect(find.byType(ElevatedButton).last);
@@ -328,7 +300,7 @@ void main() {
     await pumpCreateOrderPage(
       tester,
       planService: mockPlanService,
-      globalStore: _MockGlobalStore(),
+      globalStore: FakeGlobalStore(),
       routerConfig: router,
     );
 
@@ -380,7 +352,7 @@ void main() {
         makeOrder('OLD_COMPLETED_002', 3),
       ],
     );
-    final mockGlobalStore = _MockGlobalStore();
+    final mockGlobalStore = FakeGlobalStore();
 
     await pumpCreateOrderPage(
       tester,
@@ -429,7 +401,7 @@ void main() {
       tester,
       planService: mockPlanService,
       orderService: mockOrderService,
-      globalStore: _MockGlobalStore(),
+      globalStore: FakeGlobalStore(),
     );
 
     await tester.tap(find.widgetWithText(ElevatedButton, '创建订单 ¥300.00'));
@@ -496,7 +468,7 @@ void main() {
     await pumpCreateOrderPage(
       tester,
       planService: _MockPlanService(),
-      globalStore: _MockGlobalStore(),
+      globalStore: FakeGlobalStore(),
       initialCycle: 'month',
       now: DateTime(2026, 11, 20),
     );
@@ -507,7 +479,7 @@ void main() {
     await pumpCreateOrderPage(
       tester,
       planService: _MockPlanService(),
-      globalStore: _MockGlobalStore(),
+      globalStore: FakeGlobalStore(),
       initialCycle: 'month',
       now: DateTime(2025, 2, 14),
     );
@@ -526,7 +498,7 @@ void main() {
       orders: const [],
       detailStatus: 3, // 已完成支付，触发 _showSuccessSheet
     );
-    final mockGlobalStore = _MockGlobalStore();
+    final mockGlobalStore = FakeGlobalStore();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -593,7 +565,7 @@ void main() {
       ProviderScope(
         overrides: [
           orderServiceProvider.overrideWithValue(mockOrderService),
-          globalStoreProvider.overrideWith((_) => _MockGlobalStore()),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
         ],
         child: MaterialApp(
           home: NanoPaymentPage(
@@ -657,7 +629,7 @@ void main() {
       ProviderScope(
         overrides: [
           orderServiceProvider.overrideWithValue(mockOrderService),
-          globalStoreProvider.overrideWith((_) => _MockGlobalStore()),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
         ],
         child: MaterialApp(
           home: NanoPaymentPage(
@@ -706,7 +678,7 @@ void main() {
     await pumpCreateOrderPage(
       tester,
       planService: planService,
-      globalStore: _MockGlobalStore(),
+      globalStore: FakeGlobalStore(),
       orderService: orderService,
       initialCycle: 'year',
     );
@@ -751,7 +723,7 @@ void main() {
       ProviderScope(
         overrides: [
           orderServiceProvider.overrideWithValue(mockOrderService),
-          globalStoreProvider.overrideWith((_) => _MockGlobalStore()),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
         ],
         child: MaterialApp(
           home: NanoPaymentPage(
@@ -784,6 +756,65 @@ void main() {
     expect(find.text(t.store.cashier.loadingPayMethods), findsNothing);
     expect(find.text('字节跳动'), findsOneWidget);
 
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoPaymentPage submittingRedirect snackbar floats above the bottom pay button', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    final checkoutCompleter = Completer<CheckOrderResponse>();
+    final mockOrderService = _MockOrderService(
+      plan: testPlan,
+      orders: const [],
+      detailStatus: 0,
+      detailPeriod: 'year_price',
+      detailTotalAmount: 30000,
+      onCheckOrder: () => checkoutCompleter.future,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'REDIRECT_SNACKBAR_001',
+            plan: testPlan,
+            cycleLabel: '年付',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final payBtnFinder = find.byType(ElevatedButton);
+    expect(payBtnFinder, findsOneWidget);
+    final payBtnRect = tester.getRect(payBtnFinder);
+
+    await tester.tap(payBtnFinder);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final snackFinder = find.text(t.store.cashier.submittingRedirect);
+    expect(snackFinder, findsOneWidget);
+    final snackCardFinder = find.ancestor(
+      of: snackFinder,
+      matching: find.byType(Material),
+    ).first;
+    final snackRect = tester.getRect(snackCardFinder);
+
+    // 提示窗应位于底部支付按钮上方，留出清晰间距且不遮挡按钮
+    expect(snackRect.bottom, lessThan(payBtnRect.top - 8));
+
+    checkoutCompleter.complete(
+      CheckOrderResponse(data: null, type: 1),
+    );
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });

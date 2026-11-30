@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_single_instance/flutter_single_instance.dart';
@@ -15,23 +16,6 @@ import 'package:phantom/services/tray.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
-
-Future<void> runWithAdminPrivileges() async {
-  if (Platform.isMacOS && !PlatformUtils.isMacOS26OrAbove) {
-    try {
-      final result = await Process.run('id', ['-u']);
-      if (result.stdout.toString().trim() != '0') {
-        final script = '''
-    do shell script "${Platform.resolvedExecutable} > /dev/null 2>&1 &" with administrator privileges
-    ''';
-        await Process.run('osascript', ['-e', script]);
-        exit(0);
-      }
-    } catch (e) {
-      debugPrint('Error checking admin privileges: $e');
-    }
-  }
-}
 
 Future<Size?> _getActiveDisplayLogicalSize() async {
   try {
@@ -118,8 +102,6 @@ Future<void> bootstrapApplication({
     exit(0);
   }
 
-  // await runWithAdminPrivileges();
-
   // 初始化国际化并注入当前品牌名称
   await I18nManager().initialize(appName: brand.appName);
 
@@ -129,10 +111,14 @@ Future<void> bootstrapApplication({
 
     final displaySize = await _getActiveDisplayLogicalSize();
     final launchSize = uiConfig.resolveLaunchSizeForDisplay(displaySize);
+    final effectiveMinSize = Size(
+      math.min(uiConfig.windowMinSize.width, launchSize.width),
+      math.min(uiConfig.windowMinSize.height, launchSize.height),
+    );
 
     final windowOptions = WindowOptions(
       size: launchSize,
-      minimumSize: uiConfig.windowMinSize,
+      minimumSize: effectiveMinSize,
       center: true,
       backgroundColor: Colors.transparent,
       skipTaskbar: false,

@@ -13,9 +13,12 @@ abstract class AppBrandUiConfig {
   String get logoTitle;
 
   /// 根据当前显示器的可用尺寸（逻辑像素）计算默认启动窗口大小。
-  /// - 侧边栏固定 240px，签到/邀请/代理申请双栏阈值为 680px（即窗口 >= 920px）；
-  ///   在屏幕宽度允许时默认至少保证 960px（内容区 720px），保持适度收窄又可默认进入左右结构；
-  /// - 在主流桌面屏幕上按可用区约 70% 宽 × 80% 高计算，并约束在安全边距与上限 `1280×860` 内；
+  /// - 侧边栏固定 240px，商城 / 邀请 / 签到 / 申请代理双栏阈值为 640px（即窗口 >= 880px）；
+  ///   在屏幕宽度允许时，优先保证 >= 960px（内容区 720px），极端紧凑横屏至少争取 >= 900px（内容区 660px），
+  ///   使四大核心页面默认即进入双列布局；
+  /// - 在中小屏（<= 1360×780）按比例舒适缩放；在 1080p / 2K / 4K 等高分屏上采用平方根缓坡渐进放大并封顶 `1100×700`，
+  ///   避免高分屏默认窗口过大导致首页、设置等页面四周留白太空；
+  /// - 始终约束在屏幕可用区 94% 与宽高比 `[1.45, 1.72]` 内，防止在极端或竖屏分辨率下越界；
   /// - 若无法获取有效的显示器尺寸，则回退至 [windowLaunchSize]。
   Size resolveLaunchSizeForDisplay(Size? displaySize) {
     if (displaySize == null ||
@@ -26,14 +29,21 @@ abstract class AppBrandUiConfig {
       return windowLaunchSize;
     }
 
-    const widthRatio = 0.70;
-    const heightRatio = 0.80;
-    const twoColumnLaunchWidth = 960.0;
-    const maxLaunchWidth = 1280.0;
-    const maxLaunchHeight = 860.0;
+    const pivotDisplayWidth = 1360.0;
+    const pivotDisplayHeight = 780.0;
+    const baseWidthRatio = 0.72;
+    const baseHeightRatio = 0.79;
+    const pivotWidth = 980.0;
+    const pivotHeight = 616.0;
+    const comfortableTwoColumnWidth = 960.0;
+    const minTwoColumnWidth = 900.0;
+    const maxLaunchWidth = 1100.0;
+    const maxLaunchHeight = 700.0;
+    const highResSpanWidth = 2200.0;
+    const highResSpanHeight = 1332.0;
     const maxScreenCoverage = 0.94;
     const minAspectRatio = 1.45;
-    const maxAspectRatio = 1.75;
+    const maxAspectRatio = 1.72;
 
     final safeMaxWidth = (displaySize.width * maxScreenCoverage).floorToDouble();
     final safeMaxHeight = (displaySize.height * maxScreenCoverage).floorToDouble();
@@ -42,16 +52,37 @@ abstract class AppBrandUiConfig {
     if (upperWidth <= 0 || upperHeight <= 0) {
       return windowLaunchSize;
     }
-    final lowerWidth = upperWidth >= twoColumnLaunchWidth
-        ? twoColumnLaunchWidth
-        : math.min(windowMinSize.width, upperWidth);
+
+    final double lowerWidth;
+    if (upperWidth >= comfortableTwoColumnWidth) {
+      lowerWidth = comfortableTwoColumnWidth;
+    } else if (upperWidth >= minTwoColumnWidth) {
+      lowerWidth = minTwoColumnWidth;
+    } else {
+      lowerWidth = math.min(windowMinSize.width, upperWidth);
+    }
     final lowerHeight = math.min(windowMinSize.height, upperHeight);
 
-    var width = (displaySize.width * widthRatio).clamp(lowerWidth, upperWidth);
-    var height = (displaySize.height * heightRatio).clamp(
-      lowerHeight,
-      upperHeight,
-    );
+    final double targetWidth;
+    if (displaySize.width <= pivotDisplayWidth) {
+      targetWidth = displaySize.width * baseWidthRatio;
+    } else {
+      final t = ((displaySize.width - pivotDisplayWidth) / highResSpanWidth)
+          .clamp(0.0, 1.0);
+      targetWidth = pivotWidth + (maxLaunchWidth - pivotWidth) * math.sqrt(t);
+    }
+
+    final double targetHeight;
+    if (displaySize.height <= pivotDisplayHeight) {
+      targetHeight = displaySize.height * baseHeightRatio;
+    } else {
+      final t = ((displaySize.height - pivotDisplayHeight) / highResSpanHeight)
+          .clamp(0.0, 1.0);
+      targetHeight = pivotHeight + (maxLaunchHeight - pivotHeight) * math.sqrt(t);
+    }
+
+    var width = targetWidth.clamp(lowerWidth, upperWidth);
+    var height = targetHeight.clamp(lowerHeight, upperHeight);
 
     final ratio = width / height;
     if (ratio > maxAspectRatio) {

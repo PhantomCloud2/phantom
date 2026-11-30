@@ -10,9 +10,10 @@ if [[ $# -lt 1 || $# -gt 3 ]]; then
 fi
 
 VOLNAME="$1"
+VOLNAME_LOWER="$(printf '%s' "$VOLNAME" | tr '[:upper:]' '[:lower:]')"
 RELEASE_DIR="build/macos/Build/Products/Release"
 APP_PATH="${2:-$RELEASE_DIR/${VOLNAME}.app}"
-DMG_PATH="${3:-$RELEASE_DIR/${VOLNAME}-macOS-universal.dmg}"
+DMG_PATH="${3:-$RELEASE_DIR/${VOLNAME_LOWER}-macos-universal.dmg}"
 
 if [[ ! -d "$APP_PATH" ]]; then
   echo "Error: App bundle not found at $APP_PATH" >&2

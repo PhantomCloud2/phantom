@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/index.dart';
 import 'package:phantom/models/ticket.dart';
@@ -7,8 +8,16 @@ import 'package:phantom/models/ticket_quota.dart';
 import 'package:phantom/services/apis/ticket.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/state/account.dart';
+import 'package:phantom/state/providers.dart';
+import 'package:phantom/view/nano/layout/responsive_layout.dart';
+import 'package:phantom/view/nano/pages/my/ticket/create.dart';
 import 'package:phantom/view/nano/pages/my/ticket/nano_ticket_ui.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fakes.dart';
 
 class _FakeUserStatService implements UserService {
   final List<int> stat;
@@ -268,5 +277,115 @@ void main() {
       expect(ticketService.called, true);
       expect(controller.state.repliedTicketsCount, 1);
     });
+  });
+
+  testWidgets('NanoCreateTicketPage constrains submit button width on desktop', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ticketServiceProvider.overrideWith(
+            (ref) => _FakeTicketListService(const []),
+          ),
+        ],
+        child: const MaterialApp(home: NanoCreateTicketPage()),
+      ),
+    );
+    await tester.pump();
+
+    final submitTextFinder = find.text(t.ticket.submit);
+    final submitBtnRect = tester.getRect(
+      find.ancestor(of: submitTextFinder, matching: find.byType(Container)).first,
+    );
+    expect(submitBtnRect.width, closeTo(360.0, 0.5));
+    expect((submitBtnRect.center.dx - 640.0).abs(), lessThan(1.0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('showNanoSnackBar adapts width to content and centers within desktop content pane avoiding sidebar', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          globalStoreProvider.overrideWith((ref) => FakeGlobalStore(isLogin: false)),
+        ],
+        child: MaterialApp(
+          theme: NanoTheme.light(),
+          home: NanoResponsiveLayout(
+            selectedIndex: 11,
+            child: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ElevatedButton(
+                        onPressed: () => showNanoSnackBar(
+                          context,
+                          t.ticket.quotaExhaustedToast,
+                          isError: true,
+                        ),
+                        child: const Text('short'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () => showNanoSnackBar(
+                          context,
+                          '这是一条很长的错误提示文案，用于在桌面端宽屏窗口下验证最大宽度限制以及双行自动换行表现是否正常',
+                          isError: true,
+                        ),
+                        child: const Text('long'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // 1. Short message -> compact pill centered in right pane (x: 240..1280 -> center 760)
+    await tester.tap(find.text('short'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final shortCardFinder = find.ancestor(
+      of: find.text(t.ticket.quotaExhaustedToast),
+      matching: find.byType(Material),
+    ).first;
+    final shortRect = tester.getRect(shortCardFinder);
+    expect(shortRect.width, lessThan(360.0));
+    expect(shortRect.left, greaterThanOrEqualTo(240.0));
+    expect((shortRect.center.dx - 760.0).abs(), lessThan(2.0));
+
+    // 2. Long message -> capped at maxWidth 440
+    await tester.tap(find.text('long'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final longCardFinder = find.ancestor(
+      of: find.textContaining('这是一条很长的错误提示文案'),
+      matching: find.byType(Material),
+    ).first;
+    final longRect = tester.getRect(longCardFinder);
+    expect(longRect.width, closeTo(440.0, 0.5));
+    expect(longRect.left, greaterThanOrEqualTo(240.0));
+    expect((longRect.center.dx - 760.0).abs(), lessThan(2.0));
+    expect(tester.takeException(), isNull);
   });
 }

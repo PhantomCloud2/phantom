@@ -272,7 +272,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: phantom-macos
-          path: build/macos/Build/Products/Release/Phantom-macOS-universal.dmg
+          path: build/macos/Build/Products/Release/phantom-macos-universal.dmg
           retention-days: 3
 
   # ============================================================================
@@ -301,5 +301,5 @@ jobs:
           files: |
             dist/phantom-android-apk/*.apk
             dist/phantom-windows/phantom_win_amd64_setup.exe
-            dist/phantom-macos/Phantom-macOS-universal.dmg
+            dist/phantom-macos/phantom-macos-universal.dmg
           generate_release_notes: true

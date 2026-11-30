@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 
 /// Live connection statistics bar matching `.stats` in 连接页面V20.html
 class ConnectionStatsBar extends StatefulWidget {
@@ -26,56 +28,48 @@ class ConnectionStatsBar extends StatefulWidget {
   State<ConnectionStatsBar> createState() => _ConnectionStatsBarState();
 }
 
-class _ConnectionStatsBarState extends State<ConnectionStatsBar>
-    with TickerProviderStateMixin {
-  late final AnimationController _liveDotController;
-  late final AnimationController _floatArrowController;
-  late final Animation<double> _floatArrowAnimation;
+class _ConnectionStatsBarState extends State<ConnectionStatsBar> {
+  late final NanoThrottledClock _clock;
+  late final _LiveDotPainter _liveDotPainter;
+  bool _disableAnimations = false;
+  bool _tickersEnabled = true;
 
   @override
   void initState() {
     super.initState();
-    _liveDotController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    );
+    _clock = NanoThrottledClock(targetFps: 20);
+    _liveDotPainter = _LiveDotPainter(clock: _clock.listenable);
+  }
 
-    _floatArrowController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    );
-    _floatArrowAnimation = CurvedAnimation(
-      parent: _floatArrowController,
-      curve: Curves.easeInOut,
-    );
-
-    final shouldAnimate = widget.isVisible && widget.isActive;
-    if (shouldAnimate) {
-      _liveDotController.repeat();
-      _floatArrowController.repeat(reverse: true);
-    }
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _tickersEnabled = TickerMode.valuesOf(context).enabled;
+    _syncClock();
   }
 
   @override
   void didUpdateWidget(covariant ConnectionStatsBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final shouldAnimate = widget.isVisible && widget.isActive;
-    final wasAnimating = oldWidget.isVisible && oldWidget.isActive;
-    if (shouldAnimate != wasAnimating) {
-      if (shouldAnimate) {
-        _liveDotController.repeat();
-        _floatArrowController.repeat(reverse: true);
-      } else {
-        _liveDotController.stop();
-        _floatArrowController.stop();
-      }
+    if (oldWidget.isVisible != widget.isVisible ||
+        oldWidget.isActive != widget.isActive) {
+      _syncClock();
     }
+  }
+
+  void _syncClock() {
+    final shouldAnimate =
+        widget.isVisible &&
+        widget.isActive &&
+        !_disableAnimations &&
+        _tickersEnabled;
+    _clock.setEnabled(shouldAnimate);
   }
 
   @override
   void dispose() {
-    _liveDotController.dispose();
-    _floatArrowController.dispose();
+    _clock.dispose();
     super.dispose();
   }
 
@@ -281,57 +275,26 @@ class _ConnectionStatsBarState extends State<ConnectionStatsBar>
         ),
       );
     }
-    return AnimatedBuilder(
-      animation: _liveDotController,
-      builder: (context, _) {
-        final t = _liveDotController.value;
-        final rippleScale = 0.7 + 1.1 * t;
-        final rippleOpacity = (1.0 - t).clamp(0.0, 1.0) * 0.7;
-
-        return SizedBox(
-          width: 14,
-          height: 14,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Ripple ring
-              Transform.scale(
-                scale: rippleScale,
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFF7958E8).withValues(alpha: rippleOpacity),
-                      width: 1.0,
-                    ),
-                  ),
-                ),
-              ),
-              // Core dot
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFF7958E8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x337958E8),
-                      spreadRadius: 2,
-                    ),
-                    BoxShadow(
-                      color: Color(0x597958E8),
-                      blurRadius: 5,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    if (_disableAnimations) {
+      return const SizedBox(
+        width: 14,
+        height: 14,
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0xFF7958E8),
+            ),
+            child: SizedBox(width: 6, height: 6),
           ),
-        );
-      },
+        ),
+      );
+    }
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: const Size(14, 14),
+        painter: _liveDotPainter,
+      ),
     );
   }
 
@@ -366,66 +329,103 @@ class _ConnectionStatsBarState extends State<ConnectionStatsBar>
         ),
       );
     }
-    return AnimatedBuilder(
-      animation: _floatArrowAnimation,
-      builder: (context, _) {
-        final double t = _floatArrowAnimation.value;
-        final double offset = isUpload ? -2.0 * t : 2.0 * t;
-        final double blur = 5.0 + 4.0 * t;
-        final double shadowOffsetY = 2.0 + 2.0 * t;
-        final double shadowAlpha = 0.10 + 0.10 * t;
-        final shadowColor = (isUpload
-                ? const Color(0xFF4388E8)
-                : const Color(0xFFE05252))
-            .withValues(alpha: shadowAlpha);
-        final arrowColor = isUpload
-            ? const Color(0xFF4388E8)
-            : const Color(0xFFDF666B);
 
-        return Transform.translate(
-          offset: Offset(0, offset),
-          child: Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: const Alignment(-0.6, -0.8),
-                end: const Alignment(0.6, 0.8),
-                colors: isUpload
-                    ? const [Color(0xFFEDF5FF), Color(0xFFE5F0FF)]
-                    : const [Color(0xFFFFF1F1), Color(0xFFFFEBED)],
-              ),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: isUpload
-                    ? const Color(0x214388E8)
-                    : const Color(0x21E05252),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: shadowColor,
-                  blurRadius: blur,
-                  offset: Offset(0, shadowOffsetY),
-                ),
-              ],
+    final arrowColor = isUpload
+        ? const Color(0xFF4388E8)
+        : const Color(0xFFDF666B);
+    final staticBadge = RepaintBoundary(
+      child: Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: const Alignment(-0.6, -0.8),
+            end: const Alignment(0.6, 0.8),
+            colors: isUpload
+                ? const [Color(0xFFEDF5FF), Color(0xFFE5F0FF)]
+                : const [Color(0xFFFFF1F1), Color(0xFFFFEBED)],
+          ),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: isUpload
+                ? const Color(0x214388E8)
+                : const Color(0x21E05252),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: (isUpload
+                      ? const Color(0xFF4388E8)
+                      : const Color(0xFFE05252))
+                  .withValues(alpha: 0.14),
+              blurRadius: 6.5,
+              offset: const Offset(0, 3),
             ),
-            alignment: Alignment.center,
-            child: SizedBox(
-              width: 18,
-              height: 18,
-              child: CustomPaint(
-                painter: StatArrowPainter(
-                  isUpload: isUpload,
-                  color: arrowColor,
-                ),
-              ),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: SizedBox(
+          width: 18,
+          height: 18,
+          child: CustomPaint(
+            painter: StatArrowPainter(
+              isUpload: isUpload,
+              color: arrowColor,
             ),
           ),
+        ),
+      ),
+    );
+
+    if (_disableAnimations) return staticBadge;
+
+    // 静态缓存图标与阴影，仅做纯 GPU Transform.translate，避免逐帧重建动态 blurRadius
+    return ValueListenableBuilder<double>(
+      valueListenable: _clock.listenable,
+      child: staticBadge,
+      builder: (context, sec, child) {
+        final phase = sec % 2.0;
+        final raw = phase <= 1.0 ? phase : 2.0 - phase;
+        final t = Curves.easeInOut.transform(raw);
+        final offset = isUpload ? -2.0 * t : 2.0 * t;
+        return Transform.translate(
+          offset: Offset(0, offset),
+          child: child,
         );
       },
     );
   }
+}
+
+class _LiveDotPainter extends CustomPainter {
+  final ValueListenable<double> clock;
+
+  _LiveDotPainter({required this.clock}) : super(repaint: clock);
+
+  static final Paint _ringPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.0;
+  static final Paint _haloPaint = Paint()..color = const Color(0x337958E8);
+  static final Paint _corePaint = Paint()..color = const Color(0xFF7958E8);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.5, size.height * 0.5);
+    final t = (clock.value / 1.8) % 1.0;
+    final rippleRadius = 5.0 * (0.7 + 1.1 * t);
+    final rippleOpacity = (1.0 - t).clamp(0.0, 1.0) * 0.7;
+
+    if (rippleOpacity > 0.01) {
+      _ringPaint.color = const Color(0xFF7958E8).withValues(alpha: rippleOpacity);
+      canvas.drawCircle(center, rippleRadius, _ringPaint);
+    }
+    canvas.drawCircle(center, 5.0, _haloPaint);
+    canvas.drawCircle(center, 3.0, _corePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiveDotPainter oldDelegate) =>
+      oldDelegate.clock != clock;
 }
 
 /// Custom vector painter matching `.stat-arrow` in 连接页面V20.html

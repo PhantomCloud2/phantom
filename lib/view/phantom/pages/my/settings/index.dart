@@ -63,7 +63,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final isRestarting = sb.isRestarting || settings.state.applying;
     final colorScheme = Theme.of(context).colorScheme;
     final isDesktop = PlatformUtils.isDesktop;
-    final isMacOS = ref.watch(operatingSystemProvider) == 'macos';
     final i18n = ref.watch(i18nManagerProvider);
     final t = context.t;
 
@@ -96,7 +95,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsSectionHeader(title: t.settings.connection.sectionTitle),
           SettingsCard(
             children: [
-              if (isDesktop && !isMacOS)
+              if (isDesktop)
                 SettingsTile(
                   title: t.settings.connection.proxyMode.listTitle,
                   subtitle: ProxyMode.fromString(connection.proxyMode).title,

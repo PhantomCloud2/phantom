@@ -1,10 +1,13 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:phantom/view/nano/widgets/nano_sparkler_effect.dart';
+import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 
 /// Nano 个人中心流量进度条（`#F0EAFF` 圆角轨道、`#A78BFA -> #7C5CF5` 渐变填充、
 /// 1s 循环左移斜纹流光，以及对齐首页套餐卡的末端仙女棒火花特效）。
+/// 合并单 30fps 节流 Ticker 同时驱动斜纹流光与火花粒子仿真。
 class NanoTrafficProgressBar extends StatefulWidget {
   /// 进度占比，范围 0.0 ~ 1.0
   final double factor;
@@ -30,38 +33,37 @@ class NanoTrafficProgressBar extends StatefulWidget {
   State<NanoTrafficProgressBar> createState() => _NanoTrafficProgressBarState();
 }
 
-class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar>
-    with TickerProviderStateMixin {
+class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar> {
   static const double _barHeight = 6.0;
   static const double _canvasHeight = 16.0;
   static const double _barTop = (_canvasHeight - _barHeight) / 2;
 
-  late final AnimationController _flowController;
-  late final Ticker _fxTicker;
+  late final NanoThrottledTicker _fxTicker;
   final NanoSparkSimulation _sparkSim = NanoSparkSimulation();
+  final ValueNotifier<double> _flowPhase = ValueNotifier<double>(0.0);
   final ValueNotifier<int> _sparkFrame = ValueNotifier<int>(0);
+  late final ProgressFlowStripePainter _stripePainter;
   double _currentFillX = 0.0;
-  Duration? _lastElapsed;
   bool _disableAnimations = false;
+  bool _tickersEnabled = true;
 
   @override
   void initState() {
     super.initState();
-    _flowController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
+    _stripePainter = ProgressFlowStripePainter(progress: _flowPhase);
+    _fxTicker = NanoThrottledTicker(
+      targetFps: 20,
+      onStep: _onStep,
     );
-    _fxTicker = createTicker(_onTick);
   }
 
-  void _onTick(Duration elapsed) {
-    final prev = _lastElapsed;
-    _lastElapsed = elapsed;
+  void _onStep(Duration elapsed, double dt) {
+    final hasProgress = _clampedFactor > 0 || _currentFillX > 0;
+    if (hasProgress) {
+      _flowPhase.value = (elapsed.inMicroseconds / 1000000.0) % 1.0;
+    }
 
-    if (widget.showSparkler && (_clampedFactor > 0 || _currentFillX > 0)) {
-      final dt = prev == null
-          ? 0.016
-          : ((elapsed - prev).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    if (widget.showSparkler && hasProgress) {
       _sparkSim.step(
         dt,
         elapsed.inMilliseconds.toDouble(),
@@ -76,6 +78,7 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _syncAnimations(allowStopOnZero: true);
   }
 
@@ -93,38 +96,24 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar>
       widget.factor.isNaN ? 0.0 : widget.factor.clamp(0.0, 1.0);
 
   void _syncAnimations({required bool allowStopOnZero}) {
-    if (_disableAnimations) {
-      if (_flowController.isAnimating) _flowController.stop();
-      if (_fxTicker.isActive) _fxTicker.stop();
+    if (_disableAnimations || !_tickersEnabled) {
+      _fxTicker.stop();
       _sparkSim.sparks.clear();
       return;
     }
 
     final hasFactor = _clampedFactor > 0;
-    if (hasFactor) {
-      if (!_flowController.isAnimating) _flowController.repeat();
-    } else if (allowStopOnZero) {
-      if (_flowController.isAnimating) _flowController.stop();
-    }
-
-    final needsSparkler =
-        widget.showSparkler &&
-        (hasFactor || (!allowStopOnZero && _currentFillX > 0));
-    if (needsSparkler) {
-      if (!_fxTicker.isActive) {
-        _lastElapsed = null;
-        _fxTicker.start();
-      }
-    } else {
-      if (_fxTicker.isActive) _fxTicker.stop();
+    final hasVisibleFill = hasFactor || (!allowStopOnZero && _currentFillX > 0);
+    if (!widget.showSparkler || !hasVisibleFill) {
       _sparkSim.sparks.clear();
     }
+    _fxTicker.setEnabled(hasVisibleFill);
   }
 
   @override
   void dispose() {
-    _flowController.dispose();
     _fxTicker.dispose();
+    _flowPhase.dispose();
     _sparkFrame.dispose();
     super.dispose();
   }
@@ -193,11 +182,7 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar>
                                 ),
                               ),
                               child: RepaintBoundary(
-                                child: CustomPaint(
-                                  painter: ProgressFlowStripePainter(
-                                    progress: _flowController,
-                                  ),
-                                ),
+                                child: CustomPaint(painter: _stripePainter),
                               ),
                             ),
                           ),
@@ -233,35 +218,37 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar>
 
 /// 进度条 115° 斜纹流光绘制器（对应 `.bar i` 的 12×6 重复斜纹与 `@keyframes flow`）
 class ProgressFlowStripePainter extends CustomPainter {
-  final Animation<double> progress;
+  final ValueListenable<double> progress;
 
   ProgressFlowStripePainter({required this.progress}) : super(repaint: progress);
 
+  // 115deg 梯度方向（垂直于 25° 斜角），水平周期 6.0 -> 垂直周期矢量 (4.9284, 2.2981)
   static final Paint _stripePaint = Paint()
-    ..color = const Color(0x4DFFFFFF) // rgba(255, 255, 255, 0.3)
-    ..style = PaintingStyle.fill;
-
-  // 115deg 梯度方向（垂直于 25° 斜角），底边相对顶边向左偏移 height * tan(25°)
-  static final double _tan25 = math.tan(25 * math.pi / 180);
+    ..shader = ui.Gradient.linear(
+      Offset.zero,
+      const Offset(4.9284, 2.2981),
+      const [
+        Color(0x00FFFFFF),
+        Color(0x4DFFFFFF),
+        Color(0x4DFFFFFF),
+        Color(0x00FFFFFF),
+      ],
+      const [0.0, 0.04, 0.48, 0.52],
+      ui.TileMode.repeated,
+    );
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
 
     final double shift = -12.0 * progress.value;
-    final double slant = size.height * _tan25;
-    final Path path = Path();
-
-    for (double x = shift; x < size.width + slant; x += 6.0) {
-      path
-        ..moveTo(x, 0)
-        ..lineTo(x + 3.0, 0)
-        ..lineTo(x + 3.0 - slant, size.height)
-        ..lineTo(x - slant, size.height)
-        ..close();
-    }
-
-    canvas.drawPath(path, _stripePaint);
+    canvas.save();
+    canvas.translate(shift, 0);
+    canvas.drawRect(
+      Rect.fromLTWH(-shift, 0, size.width, size.height),
+      _stripePaint,
+    );
+    canvas.restore();
   }
 
   @override

@@ -1,21 +1,17 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/config/brand_ui_config.dart';
-import 'package:phantom/core/errors/app_exception.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/services/device_info.dart';
-import 'package:phantom/services/singbox/model/singbox_status.dart';
-import 'package:phantom/state/app_state.dart';
-import 'package:phantom/state/connection.dart';
 import 'package:phantom/state/connection_config.dart';
 import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/resource.dart';
-import 'package:phantom/state/session.dart';
 import 'package:phantom/state/settings.dart';
 import 'package:phantom/state/updates.dart';
 import 'package:phantom/view/nano/pages/legal/privacy.dart';
@@ -30,110 +26,7 @@ import 'package:phantom/view/nano/pages/my/settings/settings_dialogs.dart';
 import 'package:phantom/view/phantom/pages/my/settings/index.dart' as phantom_settings;
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _FakeGlobalStore extends ChangeNotifier implements GlobalStore {
-  final bool _isLogin;
-  final AppDeviceInfo? _curPackage;
-
-  _FakeGlobalStore({
-    bool isLogin = true,
-    AppDeviceInfo? curPackage,
-  })  : _isLogin = isLogin,
-        _curPackage = curPackage;
-
-  @override
-  bool get isLogin => _isLogin;
-
-  @override
-  AppDeviceInfo? get curPackage => _curPackage;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
-class _TestI18nManager extends ChangeNotifier implements I18nManager {
-  AppLocale _locale = AppLocale.zhCn;
-
-  @override
-  AppLocale get currentLocale => _locale;
-
-  @override
-  String get currentLanguageCode => _locale.languageCode;
-
-  @override
-  String get currentLanguageName => '中文 (中国)';
-
-  @override
-  List<AppLocale> get supportedLocales => [AppLocale.zhCn, AppLocale.en];
-
-  @override
-  String languageName(String a) =>
-      a == 'zh' || a == 'zhCn' || a == 'zh_CN' ? '中文 (中国)' : 'English';
-
-  @override
-  Future<void> changeLanguage(AppLocale locale) async {
-    _locale = locale;
-    notifyListeners();
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
-class _FakePreferences implements Preferences {
-  final Map<String, Object> _store = {};
-
-  @override
-  Future<void> write<T>(String key, T value) async {
-    if (value != null) {
-      _store[key] = value as Object;
-    }
-  }
-
-  @override
-  Future<void> remove(String key) async {
-    _store.remove(key);
-  }
-
-  @override
-  T read<T>(String key, T fallback) => _store[key] as T? ?? fallback;
-}
-
-class _MockConnectionController extends ChangeNotifier
-    implements ConnectionController {
-  @override
-  bool get isRestarting => false;
-
-  @override
-  SingboxStatus get status => const SingboxStatus.stopped();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
-class _FakeSessionController extends ChangeNotifier
-    implements SessionController {
-  int logoutCalls = 0;
-  String? lastOldPwd;
-  String? lastNewPwd;
-  Object? changePwdError;
-
-  @override
-  Future<void> logout({AuthExpiredException? expiration}) async {
-    logoutCalls++;
-  }
-
-  @override
-  Future<void> changePassword(String oldPassword, String password) async {
-    if (changePwdError != null) {
-      throw changePwdError!;
-    }
-    lastOldPwd = oldPassword;
-    lastNewPwd = password;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
+import 'support/fakes.dart';
 
 void main() {
   setUpAll(() {
@@ -148,15 +41,15 @@ void main() {
     bool isLogin = true,
     AppDeviceInfo? curPackage,
     SettingsController? settingsController,
-    _TestI18nManager? i18nManager,
-    _FakeSessionController? sessionController,
+    FakeI18nManager? i18nManager,
+    FakeSessionController? sessionController,
     ResourceController<UpdateInfo>? updateController,
     ThemeMode themeMode = ThemeMode.light,
     String? operatingSystem,
     Widget? home,
     RouterConfig<Object>? routerConfig,
   }) {
-    final fakeStore = _FakeGlobalStore(
+    final fakeStore = FakeGlobalStore(
       isLogin: isLogin,
       curPackage: curPackage ??
           const AppDeviceInfo(
@@ -165,21 +58,21 @@ void main() {
           ),
     );
 
-    final prefs = _FakePreferences();
+    final prefs = InMemoryPreferences();
     final controller = settingsController ??
         SettingsController(
           prefs,
           restart: () async {},
           tunSupported: true,
         );
-    final i18n = i18nManager ?? _TestI18nManager();
-    final session = sessionController ?? _FakeSessionController();
+    final i18n = i18nManager ?? FakeI18nManager();
+    final session = sessionController ?? FakeSessionController();
 
     return ProviderScope(
       overrides: [
         preferencesProvider.overrideWithValue(prefs),
         globalStoreProvider.overrideWith((ref) => fakeStore),
-        singboxStateProvider.overrideWith((ref) => _MockConnectionController()),
+        singboxStateProvider.overrideWith((ref) => FakeConnectionController()),
         settingsControllerProvider.overrideWith((ref) => controller),
         i18nManagerProvider.overrideWith((ref) => i18n),
         sessionControllerProvider.overrideWith((ref) => session),
@@ -273,7 +166,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final prefs = _FakePreferences();
+      final prefs = InMemoryPreferences();
       int restartCount = 0;
       final controller = SettingsController(
         prefs,
@@ -472,7 +365,7 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final prefs = _FakePreferences();
+        final prefs = InMemoryPreferences();
         var restartCount = 0;
         final controller = SettingsController(
           prefs,
@@ -542,7 +435,7 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final prefs = _FakePreferences();
+        final prefs = InMemoryPreferences();
         var restartCount = 0;
         final controller = SettingsController(
           prefs,
@@ -615,7 +508,7 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final i18n = _TestI18nManager();
+        final i18n = FakeI18nManager();
         await tester.pumpWidget(createSubject(i18nManager: i18n));
         await tester.pumpAndSettle();
 
@@ -654,7 +547,7 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final prefs = _FakePreferences();
+        final prefs = InMemoryPreferences();
         final controller = SettingsController(
           prefs,
           restart: () async {},
@@ -755,7 +648,7 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final session = _FakeSessionController();
+        final session = FakeSessionController();
         await tester.pumpWidget(
           createSubject(
             sessionController: session,
@@ -765,6 +658,8 @@ void main() {
         await tester.pumpAndSettle();
 
         final pwdT = t.settings.account.resetPwd;
+        final saveBtnRect = tester.getRect(find.byType(ElevatedButton));
+        expect(saveBtnRect.width, closeTo(360.0, 0.5));
         expect(find.byType(NanoHaloIcon), findsOneWidget);
         expect(find.text(pwdT.securityNoteTitle), findsOneWidget);
         expect(find.text(pwdT.ruleMinLength), findsOneWidget);
@@ -904,7 +799,7 @@ void main() {
         expect(find.byType(NanoUpdateDialog), findsNothing);
 
         // 3) Logout dialog (cancel then confirm navigates to /home)
-        final session = _FakeSessionController();
+        final session = FakeSessionController();
         final router = GoRouter(
           initialLocation: '/settings',
           routes: [
@@ -948,67 +843,47 @@ void main() {
       },
     );
 
-    testWidgets(
-      'hides proxyMode setting on macOS while keeping localPort and other connection tiles',
-      (tester) async {
-        tester.view.physicalSize = const Size(900, 1400);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
-
-        await tester.pumpWidget(createSubject(operatingSystem: 'macos'));
-        await tester.pumpAndSettle();
-
-        expect(find.text(t.settings.connection.proxyMode.listTitle), findsNothing);
-        expect(find.text(t.settings.connection.localPort), findsOneWidget);
-        expect(find.text(t.settings.connection.routeMode.listTitle), findsOneWidget);
-        expect(find.text(t.settings.connection.safeDns.title), findsOneWidget);
-      },
-    );
-
-    test('macOS forces default mixed proxyMode even when tun was previously persisted', () async {
-      final prefs = _FakePreferences();
+    test('macOS supports tun proxyMode and patches tun-in with empty interface_name', () async {
+      final prefs = InMemoryPreferences();
       await prefs.write('proxyMode', 'tun');
 
       final controller = SettingsController(
         prefs,
         restart: () async {},
-        tunSupported: false,
+        tunSupported: true,
       );
 
+      expect(controller.state.connection.proxyMode, 'tun');
+      await controller.update(proxyMode: 'mixed');
       expect(controller.state.connection.proxyMode, 'mixed');
-      await expectLater(
-        () => controller.update(proxyMode: 'tun'),
-        throwsA(
-          isA<OperationException>().having(
-            (e) => e.kind,
-            'kind',
-            FailureKind.unsupportedMode,
-          ),
-        ),
-      );
+      await controller.update(proxyMode: 'tun');
+      expect(controller.state.connection.proxyMode, 'tun');
 
-      final patched = patchConnectionConfig(
-        {
-          'experimental': {'clash_api': {'default_mode': 'auto'}},
-          'route': {
-            'rules': [
-              {'inbound': ['tun-in', 'mixed-in']},
-            ],
+      final patched = jsonDecode(
+        patchConnectionConfig(
+          {
+            'experimental': {'clash_api': {'default_mode': 'auto'}},
+            'route': {
+              'rules': [
+                {'inbound': ['tun-in', 'mixed-in']},
+              ],
+            },
+            'inbounds': [],
+            'dns': {'servers': []},
           },
-          'inbounds': [],
-          'dns': {'servers': []},
-        },
-        const ConnectionSettings(proxyMode: 'tun', listenPort: 65532),
-        'macos',
-      );
-      expect(patched, contains('"tag":"mixed-in"'));
-      expect(patched, isNot(contains('"tag":"tun-in"')));
+          const ConnectionSettings(proxyMode: 'tun', listenPort: 65532),
+          'macos',
+        ),
+      ) as Map<String, dynamic>;
+      final inbounds = patched['inbounds'] as List<dynamic>;
+      expect(inbounds, hasLength(1));
+      final tunInbound = inbounds.first as Map<String, dynamic>;
+      expect(tunInbound['tag'], 'tun-in');
+      expect(tunInbound['type'], 'tun');
+      expect(tunInbound['interface_name'], '');
     });
     testWidgets(
-      'Phantom SettingsPage hides proxyMode on macOS while showing it on Windows',
+      'Phantom SettingsPage shows proxyMode on both macOS and Windows',
       (tester) async {
         tester.view.physicalSize = const Size(900, 1400);
         tester.view.devicePixelRatio = 1.0;
@@ -1027,7 +902,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text(t.settings.connection.proxyMode.listTitle), findsNothing);
+        expect(find.text(t.settings.connection.proxyMode.listTitle), findsOneWidget);
         expect(find.text(t.settings.connection.localPort), findsOneWidget);
 
         await tester.pumpWidget(

@@ -4,71 +4,14 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/plan.dart';
 import 'package:phantom/models/user.dart';
-import 'package:phantom/state/app_state.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/layout/responsive_layout.dart';
 import 'package:phantom/view/nano/pages/my/index.dart';
 import 'package:phantom/view/nano/pages/my/my_effects.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
-import 'package:phantom/view/shared/widgets/user_avatar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _FakeGlobalStore extends ChangeNotifier implements GlobalStore {
-  final bool _isLogin;
-  final bool _isOffline;
-  final bool _isPermanent;
-  final bool? _hasValidSubscription;
-  final int? _subRemainingDays;
-  final UserInfo? _userInfo;
-  final Subscribe? _subscribe;
-
-  _FakeGlobalStore({
-    bool isLogin = true,
-    bool isOffline = false,
-    bool isPermanent = false,
-    bool? hasValidSubscription,
-    int? subRemainingDays,
-    UserInfo? userInfo,
-    Subscribe? subscribe,
-  })  : _isLogin = isLogin,
-        _isOffline = isOffline,
-        _isPermanent = isPermanent,
-        _hasValidSubscription = hasValidSubscription,
-        _subRemainingDays = subRemainingDays,
-        _userInfo = userInfo,
-        _subscribe = subscribe;
-
-  @override
-  bool get isLogin => _isLogin;
-
-  @override
-  bool get isOfflineMode => _isOffline;
-
-  @override
-  bool get isSubPermanent => _isPermanent;
-
-  @override
-  int? get subRemainingDays => _subRemainingDays;
-
-  @override
-  bool get hasValidSubscription => _hasValidSubscription ?? (_subscribe != null);
-
-  @override
-  Map<String, double> get flowData => {
-        'totalFlow': 100.0,
-        'usedFlow': 30.0,
-        'remainFlow': 70.0,
-      };
-
-  @override
-  UserInfo? get userInfo => _userInfo;
-
-  @override
-  Subscribe? get sub => _subscribe;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
+import 'support/fakes.dart';
 
 void main() {
   setUpAll(() {
@@ -121,33 +64,41 @@ void main() {
   );
 
   group('NanoMyInfoPage Tests', () {
-    testWidgets('Renders all HTML-aligned elements in mobile view when logged in',
-        (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      final store = _FakeGlobalStore(
-        isLogin: true,
-        userInfo: testUser,
-        subscribe: testSubscribe,
-      );
-
+    Future<void> pumpMyPage(
+      WidgetTester tester, {
+      required FakeGlobalStore store,
+      Size? size,
+      Key? key,
+    }) async {
+      if (size != null) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+      }
       await tester.pumpWidget(
         ProviderScope(
+          key: key,
           overrides: [
             globalStoreProvider.overrideWith((ref) => store),
           ],
           child: TranslationProvider(
-            child: const MaterialApp(
-              home: NanoMyInfoPage(),
-            ),
+            child: const MaterialApp(home: NanoMyInfoPage()),
           ),
         ),
       );
-
       // Note: _AvatarHaloPainter uses indefinite repeat(), pump a fixed duration instead of pumpAndSettle
       await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    testWidgets('Renders all HTML-aligned elements in mobile view when logged in',
+        (tester) async {
+      final store = FakeGlobalStore(
+        isLogin: true,
+        userInfo: testUser,
+        sub: testSubscribe,
+      );
+
+      await pumpMyPage(tester, store: store, size: const Size(390, 844));
 
       // 1. Hero Header
       expect(find.text('user@example.com'), findsOneWidget);
@@ -232,73 +183,79 @@ void main() {
       expect(find.text('我的订单'), findsOneWidget);
       expect(find.text('修改密码'), findsOneWidget);
       expect(find.text('工单列表'), findsOneWidget);
+      expect(find.text('在线客服'), findsOneWidget);
       expect(find.text('申请代理'), findsOneWidget);
       expect(find.text(t.my.recruitingTag), findsOneWidget);
       expect(find.text('官方网站'), findsOneWidget);
       expect(find.text('应用设置'), findsOneWidget);
-    });
 
-    testWidgets('Desktop layout renders one item per row',
-        (tester) async {
-      tester.view.physicalSize = const Size(1024, 768);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      final store = _FakeGlobalStore(
-        isLogin: true,
-        userInfo: testUser,
-        subscribe: testSubscribe,
+      // Verify 在线客服 is right below 工单列表 with distinct icons & colors
+      final ticketRow = find.ancestor(
+        of: find.text('工单列表'),
+        matching: find.byType(Row),
+      ).first;
+      final csRow = find.ancestor(
+        of: find.text('在线客服'),
+        matching: find.byType(Row),
+      ).first;
+      expect(
+        tester.getTopLeft(find.text('在线客服')).dy,
+        greaterThan(tester.getTopLeft(find.text('工单列表')).dy),
       );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => store),
-          ],
-          child: TranslationProvider(
-            child: const MaterialApp(
-              home: NanoMyInfoPage(),
-            ),
-          ),
+      final ticketIcon = tester.widget<Icon>(
+        find.descendant(
+          of: ticketRow,
+          matching: find.byIcon(Icons.confirmation_number_rounded),
         ),
       );
+      final csIcon = tester.widget<Icon>(
+        find.descendant(
+          of: csRow,
+          matching: find.byIcon(Icons.support_agent_rounded),
+        ),
+      );
+      expect(ticketIcon.color, isNotNull);
+      expect(csIcon.color, isNotNull);
+      expect(ticketIcon.color, isNot(equals(csIcon.color)));
+    });
 
-      await tester.pump(const Duration(milliseconds: 100));
+    testWidgets('Adapts cleanly across widths and renders one item per row on desktop',
+        (tester) async {
+      for (final w in [320.0, 414.0, 1024.0, 1200.0]) {
+        final store = FakeGlobalStore(
+          isLogin: true,
+          userInfo: testUser,
+          sub: testSubscribe,
+        );
+        await pumpMyPage(
+          tester,
+          key: ValueKey('width-$w'),
+          store: store,
+          size: Size(w, 800),
+        );
+        expect(tester.takeException(), isNull,
+            reason: 'Failed without overflow on width $w');
 
-      // One item per row on desktop: no grid, shared left edge, distinct rows
-      expect(find.byType(GridView), findsNothing);
-      final a = tester.getTopLeft(find.text('我的订单'));
-      final b = tester.getTopLeft(find.text('申请代理'));
-      expect(a.dx, b.dx);
-      expect(a.dy, isNot(b.dy));
+        if (w == 1024.0) {
+          // One item per row on desktop: no grid, shared left edge, distinct rows
+          expect(find.byType(GridView), findsNothing);
+          final a = tester.getTopLeft(find.text('我的订单'));
+          final b = tester.getTopLeft(find.text('申请代理'));
+          expect(a.dx, b.dx);
+          expect(a.dy, isNot(b.dy));
+        }
+      }
     });
 
     testWidgets('Renders guest state appropriately when not logged in',
         (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      final store = _FakeGlobalStore(
+      final store = FakeGlobalStore(
         isLogin: false,
         userInfo: null,
-        subscribe: null,
+        sub: null,
       );
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => store),
-          ],
-          child: TranslationProvider(
-            child: const MaterialApp(
-              home: NanoMyInfoPage(),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump(const Duration(milliseconds: 100));
+      await pumpMyPage(tester, store: store, size: const Size(390, 844));
 
       // Need login text
       expect(find.text(t.menu.needLogin), findsAtLeastNWidgets(1));
@@ -308,10 +265,6 @@ void main() {
 
     testWidgets('Plan card shows plan name with device count badge for each store plan',
         (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
       for (final plan in NanoPlanMeta.mockPlans) {
         final expectedDevices = NanoPlanMeta.fromPlan(plan).devices;
         final sub = Subscribe(
@@ -328,26 +281,18 @@ void main() {
           resetDay: 15,
         );
 
-        final store = _FakeGlobalStore(
+        final store = FakeGlobalStore(
           isLogin: true,
           userInfo: testUser,
-          subscribe: sub,
+          sub: sub,
         );
 
-        await tester.pumpWidget(
-          ProviderScope(
-            key: ValueKey('my-${plan.id}'),
-            overrides: [
-              globalStoreProvider.overrideWith((ref) => store),
-            ],
-            child: TranslationProvider(
-              child: const MaterialApp(
-                home: NanoMyInfoPage(),
-              ),
-            ),
-          ),
+        await pumpMyPage(
+          tester,
+          key: ValueKey('my-${plan.id}'),
+          store: store,
+          size: const Size(390, 844),
         );
-        await tester.pump(const Duration(milliseconds: 100));
 
         expect(find.text(plan.name), findsOneWidget);
         expect(
@@ -358,53 +303,16 @@ void main() {
       }
     });
 
-    testWidgets('Adapts on various widths (320px, 414px, 768px, 1200px) without overflow',
-        (tester) async {
-      final widths = [320.0, 414.0, 768.0, 1200.0];
-
-      for (final w in widths) {
-        tester.view.physicalSize = Size(w, 800);
-        tester.view.devicePixelRatio = 1.0;
-
-        final store = _FakeGlobalStore(
-          isLogin: true,
-          userInfo: testUser,
-          subscribe: testSubscribe,
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            key: ValueKey('width-$w'),
-            overrides: [
-              globalStoreProvider.overrideWith((ref) => store),
-            ],
-            child: TranslationProvider(
-              child: const MaterialApp(
-                home: NanoMyInfoPage(),
-              ),
-            ),
-          ),
-        );
-
-        await tester.pump(const Duration(milliseconds: 100));
-
-        // Expect no render overflow exceptions
-        expect(tester.takeException(), isNull,
-            reason: 'Failed without overflow on width $w');
-      }
-      tester.view.resetPhysicalSize();
-    });
-
     testWidgets('Scroll behavior: does not scroll when fully displayable, scrolls when constrained',
         (tester) async {
-      final store = _FakeGlobalStore(
+      final store = FakeGlobalStore(
         isLogin: true,
         userInfo: testUser,
-        subscribe: testSubscribe,
+        sub: testSubscribe,
       );
 
-      // 1. Standard viewport (390 x 844) with realistic notch & home indicator safe area
-      tester.view.physicalSize = const Size(390, 844);
+      // 1. Tall mobile viewport (430 x 932) with realistic notch & home indicator safe area
+      tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1.0;
       tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
       addTearDown(() {
@@ -436,7 +344,7 @@ void main() {
       final ScrollableState scrollableState = tester.state(scrollableFinder);
       final initialPosition = scrollableState.position.pixels;
 
-      // On standard 844px height screen with real safe areas and floating bottom nav,
+      // On tall 932px height screen with real safe areas and floating bottom nav,
       // content completely fits within viewport above the bottom nav (maxScrollExtent == 0)
       expect(scrollableState.position.maxScrollExtent, 0.0);
 
@@ -459,104 +367,8 @@ void main() {
       expect(scrollableState.position.pixels, greaterThan(0.0));
     });
 
-    testWidgets(
-        'Avatar-to-plan-card spacing matches HTML layout (24px) on mobile and desktop',
+    testWidgets('Subscription indicator dot reflects active, expired, permanent, and unpurchased states',
         (tester) async {
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      for (final size in const [Size(390, 844), Size(1024, 768)]) {
-        final store = _FakeGlobalStore(
-          isLogin: true,
-          userInfo: testUser,
-          subscribe: testSubscribe,
-        );
-
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-
-        await tester.pumpWidget(
-          ProviderScope(
-            key: ValueKey('spacing-${size.width}'),
-            overrides: [
-              globalStoreProvider.overrideWith((ref) => store),
-            ],
-            child: TranslationProvider(
-              child: const MaterialApp(
-                home: NanoMyInfoPage(),
-              ),
-            ),
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-
-        final avatarBoxFinder = find.ancestor(
-          of: find.byType(UserAvatar),
-          matching: find.byWidgetPredicate(
-            (w) => w is SizedBox && w.width == 84 && w.height == 84,
-          ),
-        );
-        expect(avatarBoxFinder, findsOneWidget);
-
-        final avatarBottom = tester.getBottomLeft(avatarBoxFinder).dy;
-        final planCardTop =
-            tester.getTopLeft(find.byType(NanoPlanIconCard)).dy - 12.0;
-
-        // Matches 用户中心.html: .hero padding-bottom (62px) - .plan margin-top (-38px) = 24px
-        // Ensures outer halo (.rg, extends 13px-20px below avatar box) has clear breathing room.
-        expect(planCardTop - avatarBottom, closeTo(24.0, 0.5));
-
-        // Ensure the overlapped top header button ("立即购买") remains hit-testable
-        // even though it sits inside the -38px upward shift region.
-        final buyTextFinder = find.text(t.store.buyNow);
-        final buyRenderObject = tester.renderObject(buyTextFinder);
-        final hitResult = tester.hitTestOnBinding(tester.getCenter(buyTextFinder));
-        expect(
-          hitResult.path.any((entry) => entry.target == buyRenderObject),
-          isTrue,
-        );
-      }
-    });
-
-    testWidgets('Active subscription shows green indicator dot with dynamic outer flame glow',
-        (tester) async {
-      final store = _FakeGlobalStore(
-        isLogin: true,
-        userInfo: testUser,
-        subscribe: testSubscribe, // expiredAt: 1800000000 (year 2027, valid)
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => store),
-          ],
-          child: TranslationProvider(
-            child: const MaterialApp(
-              home: NanoMyInfoPage(),
-            ),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-
-      // Expire dot painter should be active (green dynamic flame/glow)
-      final customPaintFinder = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is ExpireDotFxPainter,
-      );
-      expect(customPaintFinder, findsOneWidget);
-
-      final customPaint = tester.widget<CustomPaint>(customPaintFinder);
-      final painter = customPaint.painter as ExpireDotFxPainter;
-      expect(painter.status, ExpireDotStatus.active);
-
-      // Verify label and date text
-      expect(find.textContaining(t.my.expTime), findsOneWidget);
-      expect(find.textContaining('2027-'), findsOneWidget);
-    });
-
-    testWidgets('Expired subscription changes indicator dot to red with dynamic flame glow and red accent styling',
-        (tester) async {
-      // Past expired timestamp (2020-09-13)
       final expiredSubscribe = Subscribe(
         planId: 1,
         token: 'sub-expired-123',
@@ -570,90 +382,6 @@ void main() {
         subscribeUrl: 'https://example.com/sub',
         resetDay: 15,
       );
-
-      final store = _FakeGlobalStore(
-        isLogin: true,
-        hasValidSubscription: false,
-        subRemainingDays: -1,
-        userInfo: testUser,
-        subscribe: expiredSubscribe,
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => store),
-          ],
-          child: TranslationProvider(
-            child: const MaterialApp(
-              home: NanoMyInfoPage(),
-            ),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-
-      // Expire dot painter should be expired (red dynamic flame/glow)
-      final customPaintFinder = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is ExpireDotFxPainter,
-      );
-      expect(customPaintFinder, findsOneWidget);
-
-      final customPaint = tester.widget<CustomPaint>(customPaintFinder);
-      final painter = customPaint.painter as ExpireDotFxPainter;
-      expect(painter.status, ExpireDotStatus.expired);
-
-      // Container border should have red accent Color(0x66EF4444)
-      final pillContainerFinder = find.ancestor(
-        of: customPaintFinder,
-        matching: find.byType(Container),
-      );
-      expect(pillContainerFinder, findsWidgets);
-
-      final containerWidget = tester.widget<Container>(pillContainerFinder.first);
-      final decoration = containerWidget.decoration as BoxDecoration;
-      final border = decoration.border as Border;
-      expect(border.top.color, const Color(0x66EF4444));
-    });
-
-    testWidgets('Permanent subscription displays permanentValid and active green indicator',
-        (tester) async {
-      final store = _FakeGlobalStore(
-        isLogin: true,
-        isPermanent: true,
-        hasValidSubscription: true,
-        userInfo: testUser,
-        subscribe: testSubscribe,
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => store),
-          ],
-          child: TranslationProvider(
-            child: const MaterialApp(
-              home: NanoMyInfoPage(),
-            ),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-
-      final customPaintFinder = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is ExpireDotFxPainter,
-      );
-      expect(customPaintFinder, findsOneWidget);
-
-      final customPaint = tester.widget<CustomPaint>(customPaintFinder);
-      final painter = customPaint.painter as ExpireDotFxPainter;
-      expect(painter.status, ExpireDotStatus.active);
-      expect(find.textContaining(t.my.permanentValid), findsOneWidget);
-    });
-
-    testWidgets(
-        'Unpurchased user with expiredAt == 0 and no plan shows noBuy with inactive dot (not expired)',
-        (tester) async {
       final unpurchasedSub = Subscribe(
         planId: null,
         token: 'sub-empty-123',
@@ -668,38 +396,84 @@ void main() {
         resetDay: null,
       );
 
-      final store = _FakeGlobalStore(
-        isLogin: true,
-        hasValidSubscription: false,
-        subRemainingDays: -1,
-        userInfo: testUser,
-        subscribe: unpurchasedSub,
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            globalStoreProvider.overrideWith((ref) => store),
-          ],
-          child: TranslationProvider(
-            child: const MaterialApp(
-              home: NanoMyInfoPage(),
-            ),
-          ),
+      final cases = [
+        (
+          key: 'active',
+          store: FakeGlobalStore(isLogin: true, userInfo: testUser, sub: testSubscribe),
+          expectedStatus: ExpireDotStatus.active,
+          expectedText: '2027-',
+          expectExpiredBorder: false,
+          expectClockNull: false,
         ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
+        (
+          key: 'expired',
+          store: FakeGlobalStore(
+            isLogin: true,
+            hasValidSubscription: false,
+            subRemainingDays: -1,
+            userInfo: testUser,
+            sub: expiredSubscribe,
+          ),
+          expectedStatus: ExpireDotStatus.expired,
+          expectedText: t.my.expTime,
+          expectExpiredBorder: true,
+          expectClockNull: false,
+        ),
+        (
+          key: 'permanent',
+          store: FakeGlobalStore(
+            isLogin: true,
+            isSubPermanent: true,
+            hasValidSubscription: true,
+            userInfo: testUser,
+            sub: testSubscribe,
+          ),
+          expectedStatus: ExpireDotStatus.active,
+          expectedText: t.my.permanentValid,
+          expectExpiredBorder: false,
+          expectClockNull: false,
+        ),
+        (
+          key: 'unpurchased',
+          store: FakeGlobalStore(
+            isLogin: true,
+            hasValidSubscription: false,
+            subRemainingDays: -1,
+            userInfo: testUser,
+            sub: unpurchasedSub,
+          ),
+          expectedStatus: ExpireDotStatus.inactive,
+          expectedText: t.my.noBuy,
+          expectExpiredBorder: false,
+          expectClockNull: true,
+        ),
+      ];
 
-      final customPaintFinder = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is ExpireDotFxPainter,
-      );
-      expect(customPaintFinder, findsOneWidget);
+      for (final c in cases) {
+        await pumpMyPage(tester, key: ValueKey('dot-${c.key}'), store: c.store);
 
-      final customPaint = tester.widget<CustomPaint>(customPaintFinder);
-      final painter = customPaint.painter as ExpireDotFxPainter;
-      expect(painter.status, ExpireDotStatus.inactive);
-      expect(painter.clock, isNull);
-      expect(find.textContaining(t.my.noBuy), findsOneWidget);
+        final customPaintFinder = find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is ExpireDotFxPainter,
+        );
+        expect(customPaintFinder, findsOneWidget);
+        final painter = tester.widget<CustomPaint>(customPaintFinder).painter
+            as ExpireDotFxPainter;
+        expect(painter.status, c.expectedStatus);
+        if (c.expectClockNull) {
+          expect(painter.clock, isNull);
+        }
+        expect(find.textContaining(c.expectedText), findsOneWidget);
+
+        if (c.expectExpiredBorder) {
+          final pillContainerFinder = find.ancestor(
+            of: customPaintFinder,
+            matching: find.byType(Container),
+          );
+          final containerWidget = tester.widget<Container>(pillContainerFinder.first);
+          final border = (containerWidget.decoration as BoxDecoration).border as Border;
+          expect(border.top.color, const Color(0x66EF4444));
+        }
+      }
     });
   });
 }

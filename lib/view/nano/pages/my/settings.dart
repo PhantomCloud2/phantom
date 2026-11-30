@@ -80,7 +80,6 @@ class _NanoSettingsPageState extends ConsumerState<NanoSettingsPage> {
     final isLogin = ref.watch(globalStoreProvider.select((s) => s.isLogin));
     final isDesktopPlatform = PlatformUtils.isDesktop;
     final operatingSystem = ref.watch(operatingSystemProvider);
-    final isMacOS = operatingSystem == 'macos';
     final isAndroid = operatingSystem == 'android';
 
     return Scaffold(
@@ -146,45 +145,44 @@ class _NanoSettingsPageState extends ConsumerState<NanoSettingsPage> {
                         children: [
                           // 桌面专属网络模式
                           if (isDesktopPlatform) ...[
-                            // 代理模式 (Desktop only, macOS 平台隐藏并使用默认模式)
-                            if (!isMacOS)
-                              Consumer(
-                                builder: (context, ref, _) {
-                                  final proxyMode = ref.watch(
-                                    settingsControllerProvider.select(
-                                      (s) => s.state.connection.proxyMode,
-                                    ),
-                                  );
-                                  final isRestarting = _watchConnectionBusy(ref);
+                            // 代理模式 (Desktop only)
+                            Consumer(
+                              builder: (context, ref, _) {
+                                final proxyMode = ref.watch(
+                                  settingsControllerProvider.select(
+                                    (s) => s.state.connection.proxyMode,
+                                  ),
+                                );
+                                final isRestarting = _watchConnectionBusy(ref);
 
-                                  return NanoSettingsTile.palette(
-                                    palette: NanoTilePalette.k1,
-                                    icon: Icons.account_tree_rounded,
-                                    title: t.settings.connection.proxyMode.listTitle,
-                                    value: NanoProxyMode.fromString(proxyMode).title,
-                                    disabled: isRestarting,
-                                    onTap: isRestarting
-                                        ? null
-                                        : () async {
-                                            final settings =
-                                                ref.read(settingsControllerProvider);
-                                            final mode = await NanoProxyModeDialog.show(
-                                              context,
-                                              current:
-                                                  NanoProxyMode.fromString(proxyMode),
-                                              tunSupported: settings.tunSupported,
+                                return NanoSettingsTile.palette(
+                                  palette: NanoTilePalette.k4,
+                                  icon: Icons.cable_rounded,
+                                  title: t.settings.connection.proxyMode.listTitle,
+                                  value: NanoProxyMode.fromString(proxyMode).title,
+                                  disabled: isRestarting,
+                                  onTap: isRestarting
+                                      ? null
+                                      : () async {
+                                          final settings =
+                                              ref.read(settingsControllerProvider);
+                                          final mode = await NanoProxyModeDialog.show(
+                                            context,
+                                            current:
+                                                NanoProxyMode.fromString(proxyMode),
+                                            tunSupported: settings.tunSupported,
+                                          );
+                                          if (mode != null && mounted) {
+                                            await _applySettings(
+                                              () => settings.update(
+                                                proxyMode: mode.value,
+                                              ),
                                             );
-                                            if (mode != null && mounted) {
-                                              await _applySettings(
-                                                () => settings.update(
-                                                  proxyMode: mode.value,
-                                                ),
-                                              );
-                                            }
-                                          },
-                                  );
-                                },
-                              ),
+                                          }
+                                        },
+                                );
+                              },
+                            ),
 
                             // 本地端口 (Desktop only)
                             Consumer(

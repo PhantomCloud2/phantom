@@ -27,6 +27,14 @@ class FFISingboxService implements SingboxService {
               void Function(Pointer<Char>)
             >('freeString')
       : null;
+  static final Pointer<Char> Function(Pointer<Char>, int)? _reload =
+      _lib.providesSymbol('reload')
+      ? _lib
+            .lookupFunction<
+              Pointer<Char> Function(Pointer<Char>, Uint8),
+              Pointer<Char> Function(Pointer<Char>, int)
+            >('reload')
+      : null;
 
   late final ValueStream<SingboxStatus> _status;
   late final ReceivePort _statusReceiver;
@@ -150,10 +158,12 @@ class FFISingboxService implements SingboxService {
   ) {
     return TaskEither(() async {
       final configPtr = config.toNativeUtf8();
+      final limitFlag = disableMemoryLimit ? 1 : 0;
       try {
-        final err = _consumeError(
-          _box.restart(configPtr.cast(), disableMemoryLimit ? 1 : 0),
-        );
+        final rawErr = _reload != null
+            ? _reload!(configPtr.cast(), limitFlag)
+            : _box.restart(configPtr.cast(), limitFlag);
+        final err = _consumeError(rawErr);
         if (err.isNotEmpty) {
           return left(err);
         }

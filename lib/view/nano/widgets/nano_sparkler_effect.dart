@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,8 +57,8 @@ class NanoSparkSimulation {
       flareLen = 2.2 + _rng.nextDouble() * 2.4;
     }
 
-    double n = dt * 118.0 * heat;
-    while (n > 0 && sparks.length < 96) {
+    double n = dt * 48.0 * heat;
+    while (n > 0 && sparks.length < 28) {
       if (_rng.nextDouble() < math.min(1.0, n)) {
         _spawn(originX, originY);
       }
@@ -70,7 +71,7 @@ class NanoSparkSimulation {
       s.age += dt;
       final u = s.age / s.life;
       if (u >= 1.0) {
-        sparks.removeAt(i);
+        _removeAtUnordered(i);
         continue;
       }
       if (s.canFork && !s.forked && u > 0.42) {
@@ -88,9 +89,18 @@ class NanoSparkSimulation {
         (s.y - (originY - 15.0)) / 6.0,
       );
       if (band <= 0.0) {
-        sparks.removeAt(i);
+        _removeAtUnordered(i);
       }
     }
+  }
+
+  /// O(1) 无序移除，避免 `removeAt` 逐帧搬移数组元素。
+  void _removeAtUnordered(int index) {
+    final last = sparks.length - 1;
+    if (index != last) {
+      sparks[index] = sparks[last];
+    }
+    sparks.removeLast();
   }
 
   void _spawn(double ox, double oy) {
@@ -104,7 +114,7 @@ class NanoSparkSimulation {
         vy: math.sin(ang) * sp,
         life: _rnd(0.28, 0.66),
         width: _rnd(0.7, 1.1),
-        canFork: _rng.nextDouble() < 0.36,
+        canFork: _rng.nextDouble() < 0.34,
         forked: false,
         isChild: false,
       ),
@@ -114,7 +124,7 @@ class NanoSparkSimulation {
   void _fork(NanoSpark parent) {
     final count = 2 + (_rng.nextDouble() < 0.5 ? 1 : 0);
     for (int i = 0; i < count; i++) {
-      if (sparks.length >= 110) break;
+      if (sparks.length >= 34) break;
       final ang = _rnd(0.0, math.pi * 2.0);
       final sp = _rnd(18.0, 48.0);
       sparks.add(
@@ -135,6 +145,8 @@ class NanoSparkSimulation {
 }
 
 /// 进度条末端仙女棒火花绘制器（白芯燃点 + 柔紫/琥珀光晕 + 细小星芒 + 飞散拖尾粒子）。
+/// 使用分桶 [Float32List] + `drawRawPoints(PointMode.lines)` 批量提交线段，
+/// 将每帧数十次 `drawLine` FFI 与 Skia DrawOp 压缩为最多 5 次批量调用。
 class NanoSparklerPainter extends CustomPainter {
   final ValueListenable<int> frame;
   final NanoSparkSimulation sim;
@@ -150,12 +162,62 @@ class NanoSparklerPainter extends CustomPainter {
     required this.fallbackX,
   }) : super(repaint: calm ? null : frame);
 
+  static const int _maxSparkCap = 34;
+  static const int _bufLen = _maxSparkCap * 4;
   static const List<double> _haloStops = [0.0, 0.25, 0.6, 1.0];
 
-  final Paint _strokePaint = Paint()
+  static final Shader _normalGlowShader = const RadialGradient(
+    colors: [
+      Color(0xF2FFFFFF),
+      Color(0xB3CDBEFF),
+      Color(0x388C6CFA),
+      Color(0x008C6CFA),
+    ],
+    stops: _haloStops,
+  ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.0));
+
+  static final Shader _lowGlowShader = const RadialGradient(
+    colors: [
+      Color(0xF2FFFFFF),
+      Color(0xB3FDC464),
+      Color(0x38F59E0B),
+      Color(0x00F59E0B),
+    ],
+    stops: _haloStops,
+  ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.0));
+
+  static final Paint _whiteCorePaint = Paint()..color = Colors.white;
+
+  // 预分配复用缓冲区，零帧内列表/Offset 对象分配
+  final Float32List _haloBright = Float32List(_bufLen);
+  final Float32List _haloMid = Float32List(_bufLen);
+  final Float32List _haloFaint = Float32List(_bufLen);
+  final Float32List _coreBright = Float32List(_bufLen);
+  final Float32List _coreMid = Float32List(_bufLen);
+
+  final Paint _batchPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.butt;
+  final Paint _flarePaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
-  final Paint _fillPaint = Paint()..style = PaintingStyle.fill;
+  final Paint _glowPaint = Paint()..style = PaintingStyle.fill;
+
+  static int _appendSegment(
+    Float32List buf,
+    int count,
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+  ) {
+    if (count + 4 > buf.length) return count;
+    buf[count] = x1;
+    buf[count + 1] = y1;
+    buf[count + 2] = x2;
+    buf[count + 3] = y2;
+    return count + 4;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -166,58 +228,137 @@ class NanoSparklerPainter extends CustomPainter {
         isLow ? const Color(0xFFF59E0B) : const Color(0xFF8C6CFA);
     final coreColor =
         isLow ? const Color(0xFFE5902A) : const Color(0xFFAA92FF);
-    final midColor =
-        isLow ? const Color(0xFFFDC464) : const Color(0xFFCDBEFF);
 
-    if (!calm) {
+    if (!calm && sim.sparks.isNotEmpty) {
+      int nHaloBright = 0;
+      int nHaloMid = 0;
+      int nHaloFaint = 0;
+      int nCoreBright = 0;
+      int nCoreMid = 0;
+
       for (final s in sim.sparks) {
         final u = (s.age / s.life).clamp(0.0, 1.0);
         final band = math
             .min((oy + 14.0 - s.y) / 6.0, (s.y - (oy - 15.0)) / 6.0)
             .clamp(0.0, 1.0);
         if (band <= 0.0) continue;
+
         final fade = 1.0 - u;
         final a = fade * (1.0 - 0.1 * u) * band;
         final len = s.isChild ? 0.045 : 0.04;
-        final tail = Offset(s.x - s.vx * len, s.y - s.vy * len);
-        final head = Offset(s.x, s.y);
+        final tailX = s.x - s.vx * len;
+        final tailY = s.y - s.vy * len;
+        final coreTailX = s.x - s.vx * len * 0.6;
+        final coreTailY = s.y - s.vy * len * 0.6;
 
-        _strokePaint
-          ..color = haloColor.withValues(alpha: 0.22 * a)
-          ..strokeWidth = s.width * 2.6;
-        canvas.drawLine(tail, head, _strokePaint);
+        if (a >= 0.65) {
+          nHaloBright = _appendSegment(
+            _haloBright,
+            nHaloBright,
+            tailX,
+            tailY,
+            s.x,
+            s.y,
+          );
+          nCoreBright = _appendSegment(
+            _coreBright,
+            nCoreBright,
+            coreTailX,
+            coreTailY,
+            s.x,
+            s.y,
+          );
+        } else if (a >= 0.30) {
+          nHaloMid = _appendSegment(
+            _haloMid,
+            nHaloMid,
+            tailX,
+            tailY,
+            s.x,
+            s.y,
+          );
+          nCoreMid = _appendSegment(
+            _coreMid,
+            nCoreMid,
+            coreTailX,
+            coreTailY,
+            s.x,
+            s.y,
+          );
+        } else {
+          nHaloFaint = _appendSegment(
+            _haloFaint,
+            nHaloFaint,
+            tailX,
+            tailY,
+            s.x,
+            s.y,
+          );
+        }
+      }
 
-        _strokePaint
-          ..color = coreColor.withValues(alpha: 0.95 * a)
-          ..strokeWidth = s.width;
-        canvas.drawLine(tail, head, _strokePaint);
-
-        _strokePaint
-          ..color = Colors.white.withValues(alpha: a)
-          ..strokeWidth = s.width * 0.75;
-        canvas.drawLine(
-          Offset(s.x - s.vx * len * 0.55, s.y - s.vy * len * 0.55),
-          head,
-          _strokePaint,
+      if (nHaloFaint > 0) {
+        _batchPaint
+          ..color = coreColor.withValues(alpha: 0.14)
+          ..strokeWidth = 1.4;
+        canvas.drawRawPoints(
+          ui.PointMode.lines,
+          Float32List.sublistView(_haloFaint, 0, nHaloFaint),
+          _batchPaint,
+        );
+      }
+      if (nHaloMid > 0) {
+        _batchPaint
+          ..color = coreColor.withValues(alpha: 0.34)
+          ..strokeWidth = 1.7;
+        canvas.drawRawPoints(
+          ui.PointMode.lines,
+          Float32List.sublistView(_haloMid, 0, nHaloMid),
+          _batchPaint,
+        );
+      }
+      if (nHaloBright > 0) {
+        _batchPaint
+          ..color = coreColor.withValues(alpha: 0.56)
+          ..strokeWidth = 1.9;
+        canvas.drawRawPoints(
+          ui.PointMode.lines,
+          Float32List.sublistView(_haloBright, 0, nHaloBright),
+          _batchPaint,
+        );
+      }
+      if (nCoreMid > 0) {
+        _batchPaint
+          ..color = Colors.white.withValues(alpha: 0.50)
+          ..strokeWidth = 0.7;
+        canvas.drawRawPoints(
+          ui.PointMode.lines,
+          Float32List.sublistView(_coreMid, 0, nCoreMid),
+          _batchPaint,
+        );
+      }
+      if (nCoreBright > 0) {
+        _batchPaint
+          ..color = Colors.white.withValues(alpha: 0.88)
+          ..strokeWidth = 0.85;
+        canvas.drawRawPoints(
+          ui.PointMode.lines,
+          Float32List.sublistView(_coreBright, 0, nCoreBright),
+          _batchPaint,
         );
       }
     }
 
-    // 燃点：白芯 + 紫色/琥珀色柔光 + 细小星芒
+    // 燃点：复用静态单位圆 Shader + 画布缩放，零帧内分配
     final f = calm ? 1.0 : sim.glowFlicker;
     final r = 9.0 * f;
     final origin = Offset(ox, oy);
-    _fillPaint.shader = RadialGradient(
-      colors: [
-        Colors.white.withValues(alpha: 0.95),
-        midColor.withValues(alpha: 0.7),
-        haloColor.withValues(alpha: 0.22),
-        haloColor.withValues(alpha: 0.0),
-      ],
-      stops: _haloStops,
-    ).createShader(Rect.fromCircle(center: origin, radius: r));
-    canvas.drawCircle(origin, r, _fillPaint);
-    _fillPaint.shader = null;
+    _glowPaint.shader = isLow ? _lowGlowShader : _normalGlowShader;
+    canvas.save();
+    canvas.translate(ox, oy);
+    canvas.scale(r);
+    canvas.drawCircle(Offset.zero, 1.0, _glowPaint);
+    canvas.restore();
 
     if (!calm && sim.showFlare) {
       final ra = sim.flareAngle;
@@ -228,19 +369,18 @@ class NanoSparklerPainter extends CustomPainter {
         final dy = math.sin(aa) * len;
         final p1 = Offset(ox - dx, oy - dy);
         final p2 = Offset(ox + dx, oy + dy);
-        _strokePaint
+        _flarePaint
           ..color = haloColor.withValues(alpha: 0.3)
           ..strokeWidth = 1.4;
-        canvas.drawLine(p1, p2, _strokePaint);
-        _strokePaint
+        canvas.drawLine(p1, p2, _flarePaint);
+        _flarePaint
           ..color = Colors.white.withValues(alpha: 0.85)
           ..strokeWidth = 0.7;
-        canvas.drawLine(p1, p2, _strokePaint);
+        canvas.drawLine(p1, p2, _flarePaint);
       }
     }
 
-    _fillPaint.color = Colors.white;
-    canvas.drawCircle(origin, 1.7, _fillPaint);
+    canvas.drawCircle(origin, 1.7, _whiteCorePaint);
   }
 
   @override
