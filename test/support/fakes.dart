@@ -8,6 +8,7 @@ import 'package:phantom/core/errors/app_exception.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/models/index.dart';
+import 'package:phantom/models/plan.dart';
 import 'package:phantom/models/user.dart';
 import 'package:phantom/services/device_info.dart';
 import 'package:phantom/services/singbox/model/singbox_outbound.dart';
@@ -426,6 +427,78 @@ ResponseBody jsonResponse(dynamic data, {int statusCode = 200}) {
     },
   );
 }
+
+/// Sample plans fixture for Nano widget and unit tests.
+final List<Plan> sampleNanoPlans = List<Plan>.unmodifiable([
+  Plan(
+    id: 101,
+    groupId: 1,
+    transferEnable: 120,
+    name: '猎户座',
+    speedLimit: 200,
+    show: 1,
+    sort: 1,
+    renew: 1,
+    content: '基础款 · 无售后保障\n同时在线2台设备',
+    monthPrice: 1800,
+    yearPrice: 17280,
+    resetPrice: 1000,
+    resetTrafficMethod: 0,
+    createdAt: 0,
+    updatedAt: 0,
+  ),
+  Plan(
+    id: 102,
+    groupId: 1,
+    transferEnable: 280,
+    name: '白羊座',
+    speedLimit: 500,
+    show: 1,
+    sort: 2,
+    renew: 1,
+    content: '性价比最高 · 稳定好用\n同时在线4台设备',
+    monthPrice: 2800,
+    yearPrice: 26880,
+    resetPrice: 1500,
+    resetTrafficMethod: 0,
+    createdAt: 0,
+    updatedAt: 0,
+  ),
+  Plan(
+    id: 103,
+    groupId: 1,
+    transferEnable: 600,
+    name: '双鱼座',
+    speedLimit: 1000,
+    show: 1,
+    sort: 3,
+    renew: 1,
+    content: '进阶版 · 更多设备流量\n同时在线6台设备',
+    monthPrice: 4800,
+    yearPrice: 46080,
+    resetPrice: 2500,
+    resetTrafficMethod: 0,
+    createdAt: 0,
+    updatedAt: 0,
+  ),
+  Plan(
+    id: 104,
+    groupId: 1,
+    transferEnable: 1500,
+    name: '射手座',
+    speedLimit: 0,
+    show: 1,
+    sort: 4,
+    renew: 1,
+    content: '旗舰版 · AI首选 · 不限速\n同时在线10台设备',
+    monthPrice: 8800,
+    yearPrice: 84480,
+    resetPrice: 4500,
+    resetTrafficMethod: 0,
+    createdAt: 0,
+    updatedAt: 0,
+  ),
+]);
 
 /// Builds a plain-text [ResponseBody] for [MockHttpAdapter].
 ResponseBody plainResponse(String body, {int statusCode = 200}) {

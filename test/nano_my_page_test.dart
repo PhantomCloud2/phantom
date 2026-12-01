@@ -265,7 +265,7 @@ void main() {
 
     testWidgets('Plan card shows plan name with device count badge for each store plan',
         (tester) async {
-      for (final plan in NanoPlanMeta.mockPlans) {
+      for (final plan in sampleNanoPlans) {
         final expectedDevices = NanoPlanMeta.fromPlan(plan).devices;
         final sub = Subscribe(
           planId: plan.id,

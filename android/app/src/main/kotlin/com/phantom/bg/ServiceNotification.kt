@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
@@ -80,7 +81,12 @@ class ServiceNotification(
             .setContentTitle(profileName.takeIf { it.isNotBlank() } ?: service.getString(R.string.app_name))
             .setContentText(service.getString(contentTextId))
             .build()
-        service.startForeground(NOTIFICATION_ID, notification)
+        val foregroundServiceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
+        ServiceCompat.startForeground(service, NOTIFICATION_ID, notification, foregroundServiceType)
     }
 
     private fun createNotificationChannelIfNeeded() {

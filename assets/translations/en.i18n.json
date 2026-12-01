@@ -319,6 +319,9 @@
     "soldOut": "Sold Out",
     "nanoServiceCenter": "Nano Service Store",
     "rules": "Rules & Terms",
+    "emptyPlans": "No plans available",
+    "emptyPlansDesc": "There are currently no plans available for purchase. Please try again later.",
+    "refresh": "Refresh",
     "steps": {
       "step1": "1. Select Payment Cycle",
       "step2": "2. Choose Plan",
@@ -392,6 +395,8 @@
       "goodsAmount": "Item Amount",
       "couponDeduct": "Coupon",
       "planDeduct": "Current Plan Deduction",
+      "balanceDeduct": "Balance Deduction",
+      "refundToBalance": "Refund (to Balance)",
       "actualPay": "Total Due",
       "createOrder": "Create Order ${amount}",
       "soldOutBlocked": "This plan is sold out, unable to create order",
@@ -424,9 +429,6 @@
       "payMethodLabel": "Payment Method: ${method}",
       "actualPaidLabel": "Amount Paid: ",
       "backToStore": "Back to Store",
-      "alipay": "Alipay",
-      "wechat": "WeChat Pay",
-      "union": "UnionPay",
       "loadingPayMethods": "Loading payment methods…",
       "noPayMethods": "No payment methods available"
     },

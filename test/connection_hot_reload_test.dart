@@ -688,4 +688,54 @@ void main() {
       ]);
     });
   });
+
+  group('patchConnectionConfig desktop TUN and LAN Share', () {
+    test('desktop TUN mode handles configs without dns.rules gracefully', () {
+      final minimal = {
+        'experimental': {
+          'clash_api': {'default_mode': '规则模式'},
+        },
+        'route': {'rules': <dynamic>[]},
+        'inbounds': <dynamic>[],
+        'dns': {'servers': <dynamic>[]},
+      };
+
+      final patched = jsonDecode(
+        patchConnectionConfig(
+          minimal,
+          const ConnectionSettings(proxyMode: 'tun', listenPort: 65532),
+          'macos',
+        ),
+      ) as Map<String, dynamic>;
+
+      expect(patched['inbounds'], hasLength(2));
+      expect((patched['dns'] as Map).containsKey('rules'), isFalse);
+    });
+
+    test('desktop mixed mode emits single mixed-in with system proxy and does not inject TUN DNS rule', () {
+      final patched = jsonDecode(
+        patchConnectionConfig(
+          _sampleBaseConfig(),
+          const ConnectionSettings(proxyMode: 'mixed', listenPort: 65533),
+          'macos',
+        ),
+      ) as Map<String, dynamic>;
+
+      expect(patched['inbounds'], [
+        {
+          'type': 'mixed',
+          'tag': 'mixed-in',
+          'listen': '0.0.0.0',
+          'listen_port': 65533,
+          'set_system_proxy': true,
+        },
+      ]);
+
+      final dnsRules = patched['dns']['rules'] as List<dynamic>;
+      expect(
+        dnsRules.any((r) => r is Map && r['action'] == 'predefined'),
+        isFalse,
+      );
+    });
+  });
 }

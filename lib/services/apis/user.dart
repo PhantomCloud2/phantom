@@ -67,16 +67,18 @@ class UserService {
     String subUrl,
   ) async {
     try {
-      // 获取 baseUrl 的域名部分
+      // 用 baseUrl 的协议/主机/端口替换 subUrl 的域名部分（Uri 会自动保留 IPv6 的方括号）
       final originalUrl = _http.options.baseUrl;
       final baseUri = Uri.parse(originalUrl);
-      final baseDomain =
-          '${baseUri.scheme}://${baseUri.host}${baseUri.hasPort ? ':${baseUri.port}' : ''}';
-
-      // 解析 subUrl 并替换域名部分
       final subUri = Uri.parse(subUrl);
-      final newSubUrl =
-          '$baseDomain${subUri.path}${subUri.hasQuery ? '?${subUri.query}' : ''}';
+      final newSubUrl = Uri(
+        scheme: baseUri.scheme,
+        userInfo: baseUri.userInfo.isNotEmpty ? baseUri.userInfo : null,
+        host: baseUri.host,
+        port: baseUri.hasPort ? baseUri.port : null,
+        path: subUri.path,
+        query: subUri.hasQuery ? subUri.query : null,
+      ).toString();
 
       debugPrint('开始获取配置请求：$newSubUrl');
 

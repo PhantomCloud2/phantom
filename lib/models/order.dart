@@ -83,11 +83,33 @@ class Order {
 
   Map<String, dynamic> toJson() => _$OrderToJson(this);
 
+  static double _dynamicCentsToYuan(dynamic value) {
+    if (value == null) return 0.0;
+    final cents = value is num
+        ? value.toDouble()
+        : (double.tryParse(value.toString()) ?? 0.0);
+    return (cents / 100.0).clamp(0.0, double.infinity);
+  }
+
   /// 订单总金额（分转元，totalAmount / 100）
   double get amountInYuan => totalAmount / 100.0;
 
   /// 余额抵扣金额（分转元，balanceAmount / 100）
-  double get balanceAmountInYuan => (balanceAmount ?? 0) / 100.0;
+  double get balanceAmountInYuan =>
+      ((balanceAmount ?? 0) / 100.0).clamp(0.0, double.infinity);
+
+  /// 优惠券抵扣金额（分转元，discountAmount / 100）
+  double get discountAmountInYuan =>
+      ((discountAmount ?? 0) / 100.0).clamp(0.0, double.infinity);
+
+  /// 原套餐抵扣金额（分转元，surplusAmount / 100）
+  double get surplusAmountInYuan => _dynamicCentsToYuan(surplusAmount);
+
+  /// 退款至余额金额（分转元，refundAmount / 100）
+  double get refundAmountInYuan => _dynamicCentsToYuan(refundAmount);
+
+  /// 商品原价（分转元，按套餐与周期定价）
+  double? get goodsAmountInYuan => plan.getPriceInYuan(period);
 
   /// 待支付状态 (status == 0)
   bool get isPending => status == 0;

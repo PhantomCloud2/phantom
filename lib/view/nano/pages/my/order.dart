@@ -586,7 +586,9 @@ class _NanoMyOrderPageState extends ConsumerState<NanoMyOrderPage> {
           tradeNo: order.tradeNo,
           plan: order.plan,
           cycleLabel: order.periodLabel,
-          basePrice: order.amountInYuan,
+          basePrice: order.goodsAmountInYuan,
+          couponDiscount:
+              order.discountAmount != null ? order.discountAmountInYuan : null,
           totalAmount: order.amountInYuan,
         ),
       ),

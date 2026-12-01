@@ -42,7 +42,7 @@ GlobalStore _makeConnectStore({
   final resolvedPlan =
       plan ??
       (useDefaultPlan
-          ? NanoPlanMeta.mockPlans.firstWhere((p) => p.name == '白羊座')
+          ? sampleNanoPlans.firstWhere((p) => p.name == '白羊座')
           : null);
   return FakeGlobalStore(
     isLogin: isLogin,
@@ -362,7 +362,7 @@ void main() {
     testWidgets(
         'HomeSubscriptionCard displays plan name and available devices for each plan and handles unpurchased/guest',
         (tester) async {
-      for (final plan in NanoPlanMeta.mockPlans) {
+      for (final plan in sampleNanoPlans) {
         final expectedDevices = NanoPlanMeta.fromPlan(plan).devices;
         await tester.pumpWidget(
           ProviderScope(

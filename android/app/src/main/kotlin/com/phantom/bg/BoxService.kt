@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.MutableLiveData
@@ -34,6 +35,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 class BoxService(
     private val service: Service,
@@ -42,17 +44,22 @@ class BoxService(
 
     companion object {
         private var initializeOnce = false
-        private lateinit var workingDir: File
+
+        private fun ensureDirectories(): Triple<File, File, File> {
+            val baseDir = Application.application.filesDir
+            val workingDir = File(baseDir, "working")
+            val tempDir = Application.application.cacheDir
+            for (dir in arrayOf(baseDir, workingDir, tempDir)) {
+                if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
+                    error("failed to create directory: ${dir.path}")
+                }
+            }
+            return Triple(baseDir, workingDir, tempDir)
+        }
 
         private fun initialize() {
+            val (baseDir, workingDir, tempDir) = ensureDirectories()
             if (initializeOnce) return
-            val baseDir = Application.application.filesDir
-            baseDir.mkdirs()
-            workingDir = Application.application.getExternalFilesDir(null)
-                ?: error("external files dir unavailable")
-            workingDir.mkdirs()
-            val tempDir = Application.application.cacheDir
-            tempDir.mkdirs()
             val setupOptions = io.nekohasekai.libbox.SetupOptions().apply {
                 basePath = baseDir.path
                 workingPath = workingDir.path
@@ -161,6 +168,7 @@ class BoxService(
             // already running the cleanup path - just return and let it finish.
             val cs = commandServer ?: return
             try {
+                if (isReload) ensureDirectories()
                 cs.startOrReloadService(selectedConfig, buildOverrideOptions())
             } catch (e: Exception) {
                 stopAndAlert(Alert.CreateService, e.message)
@@ -193,8 +201,25 @@ class BoxService(
                 notification.start()
             }
         } catch (e: Exception) {
-            stopAndAlert(Alert.StartService, e.message)
+            stopAndAlert(Alert.StartService, formatStartServiceError(e))
         }
+    }
+
+    private fun formatStartServiceError(e: Exception): String? {
+        val raw = e.message
+        val isFgsPermissionError = e is SecurityException && (
+            raw?.contains("FOREGROUND_SERVICE", ignoreCase = true) == true ||
+                raw?.contains("specialUse", ignoreCase = true) == true
+            )
+        if (isFgsPermissionError) {
+            Log.e("BoxService", "Failed to start foreground service", e)
+            return if (Locale.getDefault().language == "zh") {
+                "系统前台服务权限异常（可能由覆盖安装、系统升级或系统权限限制引起），请彻底卸载当前应用后重新安装最新版本，或在系统设置中允许应用后台运行。"
+            } else {
+                "Foreground service permission denied by the system (often caused by an overwrite install, OS upgrade, or ROM restrictions). Please uninstall the app completely and reinstall the latest version, or allow background running in system settings."
+            }
+        }
+        return raw
     }
 
     private fun buildOverrideOptions(): io.nekohasekai.libbox.OverrideOptions {

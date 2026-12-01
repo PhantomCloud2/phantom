@@ -1,9 +1,12 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <Foundation/Foundation.h>
-#include <mach-o/dyld.h>
+#import <SystemConfiguration/SystemConfiguration.h>
+#include <arpa/inet.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <ifaddrs.h>
+#include <mach-o/dyld.h>
 #include <signal.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -102,6 +105,8 @@ static dispatch_queue_t gStateQueue = nil;
 static int gListenFd = -1;
 static _Atomic bool gCoreRunning = false;
 static int gControlOwnerFd = -1;
+static SCDynamicStoreRef gDnsStore = NULL;
+static NSString *gDnsKey = nil;
 
 @interface HelperClientConn : NSObject
 @property(nonatomic, assign) int fd;
@@ -332,9 +337,220 @@ static void StopAllCommandClientsOnCoreQueue(void) {
   }
 }
 
+static void FlushMacosDnsCache(void) {
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    @autoreleasepool {
+      NSTask *task = [[NSTask alloc] init];
+      task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/dscacheutil"];
+      task.arguments = @[ @"-flushcache" ];
+      NSError *err = nil;
+      if ([task launchAndReturnError:&err]) {
+        [task waitUntilExit];
+      }
+    }
+  });
+}
+
+static NSString *TunServiceIdFromSocketPath(NSString *socketPath) {
+  NSString *base = [[socketPath lastPathComponent] stringByDeletingPathExtension];
+  if (base.length == 0) {
+    base = @"com.phantom.helper";
+  }
+  return [base stringByAppendingString:@".tun"];
+}
+
+static NSArray<NSString *> *StringsFromScalarOrArray(id value) {
+  NSMutableArray<NSString *> *result = [NSMutableArray array];
+  if ([value isKindOfClass:[NSString class]]) {
+    NSString *str = (NSString *)value;
+    if (str.length > 0) [result addObject:str];
+  } else if ([value isKindOfClass:[NSArray class]]) {
+    for (id item in (NSArray *)value) {
+      if ([item isKindOfClass:[NSString class]] && [(NSString *)item length] > 0) {
+        [result addObject:item];
+      }
+    }
+  }
+  return result;
+}
+
+static BOOL ExtractTunIpv4InfoFromConfig(NSString *configJson,
+                                          NSString *__autoreleasing *localIpOut,
+                                          NSArray<NSString *> *__autoreleasing *dnsServersOut) {
+  if (configJson.length == 0) return NO;
+  NSData *data = [configJson dataUsingEncoding:NSUTF8StringEncoding];
+  if (!data) return NO;
+  id obj = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+  if (![obj isKindOfClass:[NSDictionary class]]) return NO;
+
+  id inboundsObj = ((NSDictionary *)obj)[@"inbounds"];
+  if (![inboundsObj isKindOfClass:[NSArray class]]) return NO;
+
+  NSDictionary *tunInbound = nil;
+  for (id item in (NSArray *)inboundsObj) {
+    if ([item isKindOfClass:[NSDictionary class]] &&
+        [item[@"type"] isKindOfClass:[NSString class]] &&
+        [item[@"type"] isEqualToString:@"tun"]) {
+      tunInbound = (NSDictionary *)item;
+      break;
+    }
+  }
+  if (!tunInbound) return NO;
+  if ([tunInbound[@"dns_mode"] isKindOfClass:[NSString class]] &&
+      [tunInbound[@"dns_mode"] isEqualToString:@"disabled"]) {
+    return NO;
+  }
+
+  NSString *localIp = nil;
+  NSString *computedDnsIp = nil;
+  for (NSString *cidr in StringsFromScalarOrArray(tunInbound[@"address"])) {
+    NSArray<NSString *> *parts = [cidr componentsSeparatedByString:@"/"];
+    NSString *ipPart = parts.firstObject;
+    if (ipPart.length == 0) continue;
+
+    struct in_addr addr;
+    if (inet_pton(AF_INET, ipPart.UTF8String, &addr) != 1) {
+      continue;
+    }
+    localIp = ipPart;
+    if (parts.count >= 2) {
+      long prefixLen = strtol([parts[1] UTF8String], NULL, 10);
+      if (prefixLen >= 0 && prefixLen < 32) {
+        uint32_t hostAddr = ntohl(addr.s_addr);
+        uint32_t mask = prefixLen == 0 ? 0 : (~0u << (32 - prefixLen));
+        uint32_t nextHost = hostAddr + 1;
+        if ((nextHost & mask) == (hostAddr & mask)) {
+          struct in_addr nextAddr;
+          nextAddr.s_addr = htonl(nextHost);
+          char buf[INET_ADDRSTRLEN] = {0};
+          if (inet_ntop(AF_INET, &nextAddr, buf, sizeof(buf)) != NULL) {
+            computedDnsIp = [NSString stringWithUTF8String:buf];
+          }
+        }
+      }
+    }
+    break;
+  }
+
+  NSArray<NSString *> *explicitDns = StringsFromScalarOrArray(tunInbound[@"dns_address"]);
+  NSArray<NSString *> *dnsServers = nil;
+  if (explicitDns.count > 0) {
+    dnsServers = explicitDns;
+  } else if (computedDnsIp.length > 0) {
+    dnsServers = @[ computedDnsIp ];
+  } else {
+    dnsServers = @[ @"172.19.0.2" ];
+  }
+
+  if (localIpOut) *localIpOut = localIp;
+  if (dnsServersOut) *dnsServersOut = dnsServers;
+  return YES;
+}
+
+static NSString *FindUtunInterfaceForIpv4(NSString *ipv4Addr) {
+  if (ipv4Addr.length == 0) return nil;
+  struct in_addr targetAddr;
+  if (inet_pton(AF_INET, ipv4Addr.UTF8String, &targetAddr) != 1) {
+    return nil;
+  }
+
+  struct ifaddrs *ifap = NULL;
+  if (getifaddrs(&ifap) != 0 || ifap == NULL) {
+    return nil;
+  }
+
+  NSString *matched = nil;
+  for (struct ifaddrs *ifa = ifap; ifa != NULL; ifa = ifa->ifa_next) {
+    if (!ifa->ifa_name || !ifa->ifa_addr) continue;
+    if (strncmp(ifa->ifa_name, "utun", 4) != 0) continue;
+    if (ifa->ifa_addr->sa_family != AF_INET) continue;
+    struct sockaddr_in *sin = (struct sockaddr_in *)ifa->ifa_addr;
+    if (sin->sin_addr.s_addr == targetAddr.s_addr) {
+      matched = [NSString stringWithUTF8String:ifa->ifa_name];
+      break;
+    }
+  }
+  freeifaddrs(ifap);
+  return matched;
+}
+
+static void ClearTunDnsOnCoreQueue(BOOL flushCache) {
+  BOOL hadKey = (gDnsKey.length > 0);
+  if (gDnsStore != NULL) {
+    CFRelease(gDnsStore);
+    gDnsStore = NULL;
+  }
+  gDnsKey = nil;
+  if (flushCache && hadKey) {
+    FlushMacosDnsCache();
+  }
+}
+
+static void ApplyTunDnsOnCoreQueue(NSString *configJson) {
+  BOOL hadPreviousDns = (gDnsKey.length > 0);
+  ClearTunDnsOnCoreQueue(NO);
+
+  NSString *localIp = nil;
+  NSArray<NSString *> *dnsServers = nil;
+  if (!ExtractTunIpv4InfoFromConfig(configJson, &localIp, &dnsServers) || dnsServers.count == 0) {
+    if (hadPreviousDns) {
+      FlushMacosDnsCache();
+    }
+    return;
+  }
+
+  gDnsStore = SCDynamicStoreCreate(kCFAllocatorDefault,
+                                   CFSTR("com.phantom.helper.tun.dns"),
+                                   NULL,
+                                   NULL);
+  if (gDnsStore == NULL) {
+    fprintf(stderr, "SCDynamicStoreCreate failed: %s\n", SCErrorString(SCError()));
+    if (hadPreviousDns) {
+      FlushMacosDnsCache();
+    }
+    return;
+  }
+
+  NSString *serviceId = TunServiceIdFromSocketPath(gSocketPath);
+  NSString *key = [NSString stringWithFormat:@"State:/Network/Service/%@/DNS", serviceId];
+
+  NSMutableDictionary *dnsDict = [NSMutableDictionary dictionaryWithDictionary:@{
+    @"ServerAddresses" : dnsServers,
+    @"SupplementalMatchDomains" : @[ @"" ],
+    @"SupplementalMatchDomainsNoSearch" : @1,
+    @"SupplementalMatchOrders" : @[ @1000 ],
+    @"SearchOrder" : @1000,
+  }];
+  NSString *utunName = FindUtunInterfaceForIpv4(localIp);
+  if (utunName.length > 0) {
+    dnsDict[@"InterfaceName"] = utunName;
+  }
+
+  SCDynamicStoreRemoveValue(gDnsStore, (__bridge CFStringRef)key);
+  if (SCDynamicStoreAddTemporaryValue(gDnsStore,
+                                      (__bridge CFStringRef)key,
+                                      (__bridge CFDictionaryRef)dnsDict)) {
+    gDnsKey = key;
+    fprintf(stderr, "Applied temporary TUN DNS %s -> %s (iface=%s)\n",
+            key.UTF8String,
+            [dnsServers componentsJoinedByString:@","].UTF8String,
+            utunName ? utunName.UTF8String : "none");
+    FlushMacosDnsCache();
+  } else {
+    fprintf(stderr, "SCDynamicStoreAddTemporaryValue failed for %s: %s\n",
+            key.UTF8String, SCErrorString(SCError()));
+    CFRelease(gDnsStore);
+    gDnsStore = NULL;
+    if (hadPreviousDns) {
+      FlushMacosDnsCache();
+    }
+  }
+}
+
 static NSString *StopCoreOnCoreQueue(void) {
   if (!gLibHandle || !gFnStop) {
     atomic_store(&gCoreRunning, false);
+    ClearTunDnsOnCoreQueue(YES);
     return @"";
   }
   StopAllCommandClientsOnCoreQueue();
@@ -343,6 +559,7 @@ static NSString *StopCoreOnCoreQueue(void) {
     err = ConsumeCoreString(gFnStop());
     atomic_store(&gCoreRunning, false);
   }
+  ClearTunDnsOnCoreQueue(YES);
   return err;
 }
 
@@ -450,6 +667,9 @@ static void HandleRequest(HelperClientConn *client, NSDictionary *req) {
       NSString *err = ConsumeCoreString(gFnStart(config.UTF8String, disableMemoryLimit));
       BOOL ok = (err.length == 0);
       atomic_store(&gCoreRunning, ok);
+      if (ok) {
+        ApplyTunDnsOnCoreQueue(config);
+      }
       dispatch_sync(gStateQueue, ^{
         gControlOwnerFd = ok ? client.fd : -1;
       });
@@ -474,6 +694,12 @@ static void HandleRequest(HelperClientConn *client, NSDictionary *req) {
               : NO;
       FnRestart fn = gFnReload != NULL ? gFnReload : gFnRestart;
       NSString *err = ConsumeCoreString(fn(config.UTF8String, disableMemoryLimit));
+      if (err.length == 0) {
+        ApplyTunDnsOnCoreQueue(config);
+      } else {
+        atomic_store(&gCoreRunning, false);
+        ClearTunDnsOnCoreQueue(YES);
+      }
       SendResponse(client, reqId, err.length == 0, err);
       return;
     }

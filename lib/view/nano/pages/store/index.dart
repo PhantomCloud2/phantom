@@ -10,6 +10,7 @@ import 'package:phantom/view/nano/pages/store/widget/rules_sheet.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_split_layout.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_bottom_nav.dart';
+import 'package:phantom/view/nano/widgets/nano_empty_state.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
 
@@ -26,10 +27,8 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
   String _cycle = 'year'; // 'year' | 'month'
   int _selectedIndex = 0;
 
-  List<Plan> get _apiPlans => ref.read(catalogControllerProvider).state.data ?? [];
-  bool get _isLoading => ref.read(catalogControllerProvider).state.loading;
-
-  List<Plan> get _plans => _apiPlans.isNotEmpty ? _apiPlans : NanoPlanMeta.mockPlans;
+  List<Plan> get _apiPlans =>
+      ref.read(catalogControllerProvider).state.data ?? const [];
 
   @override
   void initState() {
@@ -42,16 +41,16 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
   Future<void> fetchPlans() async {
     try {
       await ref.read(catalogControllerProvider).refresh();
-      if (mounted && _plans.isNotEmpty && _selectedIndex == 0) {
-        final ariesIdx = _plans.indexWhere(
-      (p) => p.name.contains('白羊') || p.name.toLowerCase().contains('aries'),
-    );
+      if (mounted && _apiPlans.isNotEmpty && _selectedIndex == 0) {
+        final ariesIdx = _apiPlans.indexWhere(
+          (p) => p.name.contains('白羊') || p.name.toLowerCase().contains('aries'),
+        );
         if (ariesIdx != -1) {
           setState(() => _selectedIndex = ariesIdx);
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && _apiPlans.isNotEmpty) {
         showNanoSnackBar(context, describeError(e), isError: true);
       }
     }
@@ -59,26 +58,18 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(catalogControllerProvider);
+    final catalogState = ref.watch(catalogControllerProvider).state;
     final sub = ref.watch(globalStoreProvider.select((s) => s.sub));
     final currencySymbol = ref.watch(
       globalStoreProvider.select((s) => s.uC?.currencySymbol),
     );
     final cs = (currencySymbol != null && currencySymbol.isNotEmpty) ? currencySymbol : '¥';
 
-    final plans = _plans;
+    final apiPlans = catalogState.data;
+    final plans = apiPlans ?? const <Plan>[];
     if (_selectedIndex >= plans.length) {
       _selectedIndex = 0;
     }
-
-    final selectedPlan = plans.isNotEmpty ? plans[_selectedIndex] : null;
-    final selectedMeta = selectedPlan != null ? NanoPlanMeta.fromPlan(selectedPlan) : null;
-    final isYear = _cycle == 'year';
-    final isSelectedSoldOut = selectedPlan?.isSoldOutFor(currentPlanId: sub?.planId) ?? false;
-    final isSelectedRenew = !isSelectedSoldOut &&
-        sub?.planId != null &&
-        sub?.planId == selectedPlan?.id &&
-        selectedPlan?.renew == 1;
 
     return Container(
       decoration: const BoxDecoration(
@@ -145,15 +136,51 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
           onRefresh: fetchPlans,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              if (_isLoading && _apiPlans.isEmpty) {
+              final tokens = PhantomTokens.of(context);
+              final isWide = MediaQuery.sizeOf(context).width >= tokens.breakpointWide;
+              final bottomPadding = isWide ? 32.0 : getFloatingBottomNavPadding(context, extra: 20.0);
+
+              if (plans.isEmpty &&
+                  (catalogState.loading ||
+                      (apiPlans == null && catalogState.error == null))) {
                 return const Center(
                   child: CircularProgressIndicator(color: NanoStoreTheme.primaryDeep),
                 );
               }
 
-              final tokens = PhantomTokens.of(context);
-              final isWide = MediaQuery.sizeOf(context).width >= tokens.breakpointWide;
-              final bottomPadding = isWide ? 32.0 : getFloatingBottomNavPadding(context, extra: 20.0);
+              if (plans.isEmpty && catalogState.error != null) {
+                return _buildStatePlaceholder(
+                  constraints: constraints,
+                  bottomPadding: bottomPadding,
+                  icon: Icons.wifi_off_rounded,
+                  title: t.general.loadFailed,
+                  subtitle: describeError(catalogState.error),
+                  actionLabel: t.general.retry,
+                  onAction: fetchPlans,
+                );
+              }
+
+              if (plans.isEmpty) {
+                return _buildStatePlaceholder(
+                  constraints: constraints,
+                  bottomPadding: bottomPadding,
+                  icon: Icons.inventory_2_outlined,
+                  title: t.store.emptyPlans,
+                  subtitle: t.store.emptyPlansDesc,
+                  actionLabel: t.store.refresh,
+                  onAction: fetchPlans,
+                );
+              }
+
+              final selectedPlan = plans[_selectedIndex];
+              final selectedMeta = NanoPlanMeta.fromPlan(selectedPlan);
+              final isYear = _cycle == 'year';
+              final isSelectedSoldOut = selectedPlan.isSoldOutFor(currentPlanId: sub?.planId);
+              final isSelectedRenew = !isSelectedSoldOut &&
+                  sub?.planId != null &&
+                  sub?.planId == selectedPlan.id &&
+                  selectedPlan.renew == 1;
+
               final banner = (sub != null && sub.plan != null) ? _buildUserBanner(sub) : null;
               final pickerWidgets = _buildPlanPicker(
                 plans,
@@ -162,19 +189,20 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                 cs,
                 currentPlanId: sub?.planId,
               );
-              final specCard = selectedMeta == null
-                  ? null
-                  : _buildSpecCard(selectedMeta, isYear, cs, isSoldOut: isSelectedSoldOut);
-              final ctaButton = selectedMeta == null
-                  ? null
-                  : _buildCtaButton(
-                      selectedPlan!,
-                      selectedMeta,
-                      isYear,
-                      cs,
-                      isSoldOut: isSelectedSoldOut,
-                      isRenew: isSelectedRenew,
-                    );
+              final specCard = _buildSpecCard(
+                selectedMeta,
+                isYear,
+                cs,
+                isSoldOut: isSelectedSoldOut,
+              );
+              final ctaButton = _buildCtaButton(
+                selectedPlan,
+                selectedMeta,
+                isYear,
+                cs,
+                isSoldOut: isSelectedSoldOut,
+                isRenew: isSelectedRenew,
+              );
 
               // PC 宽屏（内容区 ≥ 640px）：「左选右看」双栏，右侧规格随选择联动，结账按钮固定在右栏底部
               if (nanoStoreUseSplit(constraints.maxWidth)) {
@@ -184,12 +212,10 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                   header: banner,
                   left: pickerWidgets,
                   right: [
-                    if (selectedMeta != null && specCard != null) ...[
-                      _buildSectionTitle(
-                        t.store.currentPlan.detailTitle(name: selectedMeta.name),
-                      ),
-                      specCard,
-                    ],
+                    _buildSectionTitle(
+                      t.store.currentPlan.detailTitle(name: selectedMeta.name),
+                    ),
+                    specCard,
                   ],
                   footer: ctaButton,
                 );
@@ -207,17 +233,44 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                     children: [
                       banner ?? const SizedBox(height: 4),
                       ...pickerWidgets,
-                      if (selectedMeta != null && specCard != null && ctaButton != null) ...[
-                        _buildPlanDetailDivider(selectedMeta.name),
-                        specCard,
-                        const SizedBox(height: 18),
-                        ctaButton,
-                      ],
+                      _buildPlanDetailDivider(selectedMeta.name),
+                      specCard,
+                      const SizedBox(height: 18),
+                      ctaButton,
                     ],
                   ),
                 ),
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatePlaceholder({
+    required BoxConstraints constraints,
+    required double bottomPadding,
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomPadding),
+          child: NanoEmptyState(
+            icon: icon,
+            title: title,
+            subtitle: subtitle,
+            action: NanoStoreRetryButton(
+              label: actionLabel,
+              onPressed: onAction,
+            ),
           ),
         ),
       ),
@@ -348,6 +401,11 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
     final planName = sub.plan?.name ?? t.store.currentPlan.defaultName;
     final remainingBytes = (sub.transferEnable ?? 0) - (sub.u ?? 0) - (sub.d ?? 0);
     final remainingGB = (remainingBytes / (1024 * 1024 * 1024)).clamp(0, 99999).toStringAsFixed(0);
+    final resetPlan = sub.plan is Plan ? (sub.plan as Plan) : null;
+    final canResetTraffic =
+        resetPlan != null &&
+        resetPlan.resetPrice != null &&
+        resetPlan.resetPrice! > 0;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 4),
@@ -391,30 +449,30 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          InkWell(
-            onTap: () {
-              final activePlan = sub.plan is Plan ? (sub.plan as Plan) : _plans.first;
-              context.push(
-                '/create-order',
-                extra: {
-                  'plan': activePlan,
-                  'cycle': 'month',
-                  'reset': true,
-                },
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Text(
-                t.store.currentPlan.resetTraffic,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: NanoStoreTheme.primaryDeep,
+          if (canResetTraffic)
+            InkWell(
+              onTap: () {
+                context.push(
+                  '/create-order',
+                  extra: {
+                    'plan': resetPlan,
+                    'cycle': 'month',
+                    'reset': true,
+                  },
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  t.store.currentPlan.resetTraffic,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: NanoStoreTheme.primaryDeep,
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

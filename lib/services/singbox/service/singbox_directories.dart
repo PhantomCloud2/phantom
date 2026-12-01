@@ -48,12 +48,10 @@ class AppDirectories {
 
   Future<Directories> _getOtherPlatformDirectories() async {
     final baseDir = await getApplicationSupportDirectory();
-    final workingDir =
-        Platform.isAndroid ? await getExternalStorageDirectory() : baseDir;
     final tempDir = await getTemporaryDirectory();
     return (
       baseDir: baseDir,
-      workingDir: workingDir!,
+      workingDir: baseDir,
       tempDir: tempDir,
     );
   }

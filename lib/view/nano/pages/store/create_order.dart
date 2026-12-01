@@ -62,7 +62,8 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
     } else {
       _cycle = widget.initialCycle ?? (hasYear ? 'year' : 'month');
     }
-    _pick = widget.isReset ? 'reset' : _cycle;
+    final hasReset = widget.plan.resetPrice != null && widget.plan.resetPrice! > 0;
+    _pick = widget.isReset && hasReset ? 'reset' : _cycle;
     _couponInputController = TextEditingController();
 
     _pulseController = AnimationController(
@@ -147,28 +148,12 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
         ? meta.yearPrice
         : (_pick == 'reset' ? meta.resetPrice : meta.monthPrice);
 
-    double ded = 0;
-    if (sub != null && sub.plan != null && sub.planId != widget.plan.id && _pick != 'reset') {
-      final subMonthPrice = ((sub.plan?.monthPrice ?? 0) / 100.0);
-      final expSec = sub.expiredAt ?? 0;
-      // 100% 对齐 Xboard 后端 OrderService::getSurplusValueByPeriod 折抵算法：
-      // surplusMonths = (int)(($user->expired_at - time()) / (86400 * 30));
-      // surplus_amount = floor(min(surplusMonths * month_price * 0.8, paidValue));
-      final surplusMonths = (expSec - nowSec) ~/ (86400 * 30);
-      if (surplusMonths > 0 && subMonthPrice > 0) {
-        ded = (surplusMonths * subMonthPrice * 0.8).clamp(0.0, basePrice);
-      } else if (NanoPlanMeta.isMockPlan(widget.plan.id)) {
-        // 离线原型测试模拟抵扣
-        ded = (subMonthPrice * 0.8).clamp(0.0, basePrice);
-      }
-    }
-
     final double apiDiscount = _checkout.discount / 100.0;
-    final double cp = apiDiscount.clamp(0.0, basePrice - ded);
+    final double cp = apiDiscount.clamp(0.0, basePrice);
 
-    final double subTotal = (basePrice - ded - cp).clamp(0.0, double.infinity);
-    // 二级界面尚未选择支付方式，不展示渠道手续费，手续费在后续支付收银台根据真实渠道联动
-    final double total = subTotal;
+    // 原套餐抵扣依赖服务端历史实付订单核算，二级确认页不本地估算，创建订单后在收银台展示服务端真实抵扣；
+    // 二级界面尚未选择支付方式，同样不展示渠道手续费
+    final double total = (basePrice - cp).clamp(0.0, double.infinity);
 
     return Container(
       decoration: const BoxDecoration(
@@ -226,7 +211,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
             final submitButton = _buildSubmitButton(
               meta: meta,
               basePrice: basePrice,
-              ded: ded,
               cp: cp,
               total: total,
               cs: cs,
@@ -246,7 +230,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                   _buildPaymentItemsBox(meta, canReset, cs),
                   _buildCouponBox(cs),
                 ],
-                right: [_buildBillBox(meta, basePrice, ded, cp, total, cs)],
+                right: [_buildBillBox(meta, basePrice, cp, total, cs)],
                 footer: submitButton,
               );
             }
@@ -264,7 +248,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                     _buildSummaryBox(meta),
                     _buildPaymentItemsBox(meta, canReset, cs),
                     _buildCouponBox(cs),
-                    _buildBillBox(meta, basePrice, ded, cp, total, cs),
+                    _buildBillBox(meta, basePrice, cp, total, cs),
                     const SizedBox(height: 18),
                     submitButton,
                   ],
@@ -392,31 +376,33 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                 onTap: () => _updatePick('month'),
               ),
 
-            // 重置包选项
-            if (canReset)
-              _buildOptionRow(
-                title: t.store.orderConfirm.resetPack,
-                pillText: t.store.orderConfirm.resetPill,
-                subtitle: t.store.orderConfirm.resetPackDesc(traffic: meta.trafficGB),
-                price: meta.resetPrice,
-                isSelected: _pick == 'reset',
-                cs: cs,
-                onTap: () => _updatePick('reset'),
-              )
-            else
-              _buildOptionRow(
-                title: t.store.orderConfirm.resetPack,
-                pillText: t.store.orderConfirm.resetNotAllowed,
-                isPillOff: true,
-                subtitle: t.store.orderConfirm.resetOnlyCurrent,
-                price: meta.resetPrice,
-                isSelected: false,
-                isDisabled: true,
-                cs: cs,
-                onTap: () {
-                  showNanoSnackBar(context, t.store.orderConfirm.resetOnlyCurrentToast);
-                },
-              ),
+            // 重置包选项（仅当后端配置了 reset_price 时展示）
+            if (meta.hasResetPrice) ...[
+              if (canReset)
+                _buildOptionRow(
+                  title: t.store.orderConfirm.resetPack,
+                  pillText: t.store.orderConfirm.resetPill,
+                  subtitle: t.store.orderConfirm.resetPackDesc(traffic: meta.trafficGB),
+                  price: meta.resetPrice,
+                  isSelected: _pick == 'reset',
+                  cs: cs,
+                  onTap: () => _updatePick('reset'),
+                )
+              else
+                _buildOptionRow(
+                  title: t.store.orderConfirm.resetPack,
+                  pillText: t.store.orderConfirm.resetNotAllowed,
+                  isPillOff: true,
+                  subtitle: t.store.orderConfirm.resetOnlyCurrent,
+                  price: meta.resetPrice,
+                  isSelected: false,
+                  isDisabled: true,
+                  cs: cs,
+                  onTap: () {
+                    showNanoSnackBar(context, t.store.orderConfirm.resetOnlyCurrentToast);
+                  },
+                ),
+            ],
 
             // 重置流量包重要警示框
             if (_pick == 'reset') ...[
@@ -797,7 +783,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
   Widget _buildBillBox(
     NanoPlanMeta meta,
     double basePrice,
-    double ded,
     double cp,
     double total,
     String cs,
@@ -839,9 +824,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
 
           if (cp > 0)
             _buildBillLine(t.store.bill.couponDeduct, '-$cs${cp.toStringAsFixed(2)}', isGreen: true),
-
-          if (ded > 0)
-            _buildBillLine(t.store.bill.planDeduct, '-$cs${ded.toStringAsFixed(2)}', isGreen: true),
 
           const Divider(height: 18, color: NanoStoreTheme.primaryLine),
 
@@ -936,7 +918,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
   Widget _buildSubmitButton({
     required NanoPlanMeta meta,
     required double basePrice,
-    required double ded,
     required double cp,
     required double total,
     required String cs,
@@ -978,7 +959,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
               : () => _submitOrder(
                     meta: meta,
                     basePrice: basePrice,
-                    ded: ded,
                     cp: cp,
                     isSoldOut: isSoldOut,
                   ),
@@ -1020,7 +1000,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
   Future<void> _showUnpaidOrderDialog({
     required NanoPlanMeta meta,
     required double basePrice,
-    required double ded,
     required double cp,
   }) async {
     final action = await NanoStatusAlertDialog.show(
@@ -1036,7 +1015,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
       await _cancelOldOrdersAndResubmit(
         meta: meta,
         basePrice: basePrice,
-        ded: ded,
         cp: cp,
       );
     } else if (action == false) {
@@ -1052,7 +1030,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
   Future<void> _cancelOldOrdersAndResubmit({
     required NanoPlanMeta meta,
     required double basePrice,
-    required double ded,
     required double cp,
   }) async {
     if (_isLoading) return;
@@ -1078,7 +1055,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
       await _submitOrder(
         meta: meta,
         basePrice: basePrice,
-        ded: ded,
         cp: cp,
         allowUnpaidDialog: false,
       );
@@ -1095,7 +1071,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
   Future<void> _submitOrder({
     required NanoPlanMeta meta,
     required double basePrice,
-    required double ded,
     required double cp,
     bool isSoldOut = false,
     bool allowUnpaidDialog = true,
@@ -1105,25 +1080,15 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
       return;
     }
     try {
-      String tradeNo;
-      try {
-        _syncPeriodWithController(strict: true);
-        tradeNo = await _controller.submit();
-        ref.read(globalStoreProvider).fetchStat().catchError((_) {});
-      } catch (e) {
-        if (NanoPlanMeta.isMockPlan(widget.plan.id) &&
-            !(e is OperationException && e.kind == FailureKind.invalidPeriod)) {
-          tradeNo = 'N${DateTime.now().millisecondsSinceEpoch.toString().substring(3)}';
-        } else {
-          rethrow;
-        }
-      }
+      _syncPeriodWithController(strict: true);
+      final tradeNo = await _controller.submit();
+      ref.read(globalStoreProvider).fetchStat().catchError((_) {});
 
       if (!mounted) return;
       final cycleLabel = _pick == 'year'
           ? t.store.billingPeriods.year
           : (_pick == 'reset' ? t.store.billingPeriods.resetShort : t.store.billingPeriods.month);
-      final double totalAmount = (basePrice - ded - cp).clamp(0.0, double.infinity);
+      final double totalAmount = (basePrice - cp).clamp(0.0, double.infinity);
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -1132,7 +1097,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
             plan: widget.plan,
             cycleLabel: cycleLabel,
             basePrice: basePrice,
-            dedAmount: ded,
             couponDiscount: cp,
             totalAmount: totalAmount,
           ),
@@ -1148,7 +1112,6 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
         _showUnpaidOrderDialog(
           meta: meta,
           basePrice: basePrice,
-          ded: ded,
           cp: cp,
         );
       } else {

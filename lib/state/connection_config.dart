@@ -32,16 +32,6 @@ String patchConnectionConfig(
       // 桌面平台覆写规则
       final isTun = settings.proxyMode == "tun";
 
-      if (!isTun) {
-        // 遍历所有规则
-        for (var rule in config["route"]["rules"]) {
-          if (rule["inbound"] is List) {
-            // 移除 "tun-in"
-            (rule["inbound"] as List).remove("tun-in");
-          }
-        }
-      }
-
       if (isTun) {
         config['inbounds'] = [
           {
@@ -50,19 +40,25 @@ String patchConnectionConfig(
             "stack": "system",
             "mtu": 9000,
             "interface_name": os == 'macos' ? "" : BrandConfig.appName,
-            "address": ["172.19.0.0/30", "fdfe:dcba:9876::0/126"],
+            "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
             "auto_route": true,
             "strict_route": true,
-            "platform": {
-              "http_proxy": {
-                "enabled": true,
-                "server": "0.0.0.0",
-                "server_port": settings.listenPort,
-              },
-            },
+          },
+          {
+            "type": "mixed",
+            "tag": "mixed-in",
+            "listen": "0.0.0.0",
+            "listen_port": settings.listenPort,
+            "set_system_proxy": false,
           },
         ];
       } else {
+        // 遍历所有规则，移除 "tun-in"
+        for (var rule in config["route"]["rules"]) {
+          if (rule["inbound"] is List) {
+            (rule["inbound"] as List).remove("tun-in");
+          }
+        }
         config['inbounds'] = [
           {
             "type": "mixed",
@@ -160,3 +156,6 @@ void _patchLocalDns(Map<String, dynamic> config) {
 
   dns['servers'] = patchedServers;
 }
+
+const _tunSuppressedQueryTypes = ['HTTPS', 'SVCB'];
+

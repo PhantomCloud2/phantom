@@ -876,11 +876,20 @@ void main() {
         ),
       ) as Map<String, dynamic>;
       final inbounds = patched['inbounds'] as List<dynamic>;
-      expect(inbounds, hasLength(1));
-      final tunInbound = inbounds.first as Map<String, dynamic>;
+      expect(inbounds, hasLength(2));
+      final tunInbound = inbounds[0] as Map<String, dynamic>;
       expect(tunInbound['tag'], 'tun-in');
       expect(tunInbound['type'], 'tun');
       expect(tunInbound['interface_name'], '');
+      expect(tunInbound['address'], ['172.19.0.1/30', 'fdfe:dcba:9876::1/126']);
+      expect(tunInbound.containsKey('platform'), isFalse);
+
+      final mixedInbound = inbounds[1] as Map<String, dynamic>;
+      expect(mixedInbound['tag'], 'mixed-in');
+      expect(mixedInbound['type'], 'mixed');
+      expect(mixedInbound['listen'], '0.0.0.0');
+      expect(mixedInbound['listen_port'], 65532);
+      expect(mixedInbound['set_system_proxy'], isFalse);
     });
     testWidgets(
       'Phantom SettingsPage shows proxyMode on both macOS and Windows',

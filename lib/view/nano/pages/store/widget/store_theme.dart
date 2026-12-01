@@ -136,6 +136,55 @@ class NanoBrandLogo extends StatelessWidget {
   }
 }
 
+/// 商城空态 / 错误态通用的渐变胶囊重试按钮
+class NanoStoreRetryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+
+  const NanoStoreRetryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: NanoStoreTheme.btnGradient,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: [
+          BoxShadow(
+            color: NanoStoreTheme.primary.withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          minimumSize: const Size(0, 44),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(999)),
+          ),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 虚线边框绘制器（还原 HTML .swap 的 1.5px dashed var(--p) 边框）
 class DashedBorderPainter extends NanoDashedRRectPainter {
   const DashedBorderPainter({
@@ -543,12 +592,7 @@ class NanoPlanMeta {
     return plan.firstAvailablePrice?.priceInYuan ?? 0.0;
   }
 
-  double get resetPrice {
-    if (plan.resetPrice != null && plan.resetPrice! > 0) {
-      return plan.resetPrice! / 100.0;
-    }
-    return (monthPrice * 0.5 * 100).round() / 100.0;
-  }
+  double get resetPrice => hasResetPrice ? plan.resetPrice! / 100.0 : 0.0;
 
   /// 是否有年付折扣（年付实际金额低于12个月月付原价）
   bool get hasDiscount {
@@ -625,8 +669,6 @@ class NanoPlanMeta {
       }
     }
 
-    final isMock = isMockPlan(plan.id);
-
     // 套餐卡片介绍写死为极简固定一句话（100% 对齐 HTML 原型设计规范，避免后端长文本撑高方卡）
     NanoPlanMeta meta;
     final lowerName = name.toLowerCase();
@@ -643,8 +685,8 @@ class NanoPlanMeta {
         plan: plan,
         iconChar: 'orion',
         tagline: t.store.taglines.orion,
-        devices: isMock ? 2 : dev,
-        speedText: isMock ? '200M' : speed,
+        devices: dev,
+        speedText: speed,
         tip: t.store.taglines.orionTip,
       );
     } else if (name.contains('白羊') || name.contains('牡羊') || lowerName.contains('aries')) {
@@ -653,23 +695,23 @@ class NanoPlanMeta {
         iconChar: 'aries',
         tagline: t.store.taglines.aries,
         hotTag: t.store.taglines.bestValue,
-        devices: isMock ? 4 : dev,
-        speedText: isMock ? '500M' : speed,
+        devices: dev,
+        speedText: speed,
       );
     } else if (name.contains('双鱼') || lowerName.contains('pisces')) {
       meta = NanoPlanMeta(
         plan: plan,
         iconChar: 'pisces',
         tagline: t.store.taglines.pisces,
-        devices: isMock ? 6 : dev,
-        speedText: isMock ? '1000M' : speed,
+        devices: dev,
+        speedText: speed,
       );
     } else if (name.contains('射手') || name.contains('人马') || lowerName.contains('sagittarius')) {
       meta = NanoPlanMeta(
         plan: plan,
         iconChar: 'sagittarius',
         tagline: t.store.taglines.sagittarius,
-        devices: isMock ? 10 : dev,
+        devices: dev,
         speedText: speed,
       );
     } else if (name.contains('金牛') || lowerName.contains('taurus')) {
@@ -764,9 +806,6 @@ class NanoPlanMeta {
     return meta;
   }
 
-  /// 判定当前套餐是否为离线演示/原型套餐
-  static bool isMockPlan(int id) => id >= 101 && id <= 104;
-
   /// 统一解析套餐对应的星座标识（支持 Plan 对象或名称解析，兜底 aries / star）
   static String resolveIconChar(Plan? plan, [String? planName]) {
     if (plan != null) {
@@ -827,78 +866,6 @@ class NanoPlanMeta {
     }
     return null;
   }
-
-  /// 原型测试与离线兜底内置套餐（完全对应 Nano 订购中心.html）
-  static final List<Plan> mockPlans = List<Plan>.unmodifiable([
-    Plan(
-      id: 101,
-      groupId: 1,
-      transferEnable: 120,
-      name: '猎户座',
-      speedLimit: 200,
-      show: 1,
-      sort: 1,
-      renew: 1,
-      content: '基础款 · 无售后保障\n同时在线2台设备',
-      monthPrice: 1800,
-      yearPrice: 17280,
-      resetPrice: 1000,
-      resetTrafficMethod: 0,
-      createdAt: 0,
-      updatedAt: 0,
-    ),
-    Plan(
-      id: 102,
-      groupId: 1,
-      transferEnable: 280,
-      name: '白羊座',
-      speedLimit: 500,
-      show: 1,
-      sort: 2,
-      renew: 1,
-      content: '性价比最高 · 稳定好用\n同时在线4台设备',
-      monthPrice: 2800,
-      yearPrice: 26880,
-      resetPrice: 1500,
-      resetTrafficMethod: 0,
-      createdAt: 0,
-      updatedAt: 0,
-    ),
-    Plan(
-      id: 103,
-      groupId: 1,
-      transferEnable: 600,
-      name: '双鱼座',
-      speedLimit: 1000,
-      show: 1,
-      sort: 3,
-      renew: 1,
-      content: '进阶版 · 更多设备流量\n同时在线6台设备',
-      monthPrice: 4800,
-      yearPrice: 46080,
-      resetPrice: 2500,
-      resetTrafficMethod: 0,
-      createdAt: 0,
-      updatedAt: 0,
-    ),
-    Plan(
-      id: 104,
-      groupId: 1,
-      transferEnable: 1500,
-      name: '射手座',
-      speedLimit: 0,
-      show: 1,
-      sort: 4,
-      renew: 1,
-      content: '旗舰版 · AI首选 · 不限速\n同时在线10台设备',
-      monthPrice: 8800,
-      yearPrice: 84480,
-      resetPrice: 4500,
-      resetTrafficMethod: 0,
-      createdAt: 0,
-      updatedAt: 0,
-    ),
-  ]);
 }
 
 /// Nano 订购中心周期转换工具（全面支持 V2board / Xboard 8大订阅周期）

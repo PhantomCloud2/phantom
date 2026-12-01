@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:phantom/core/errors/app_exception.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/index.dart';
 import 'package:phantom/models/order.dart';
 import 'package:phantom/models/plan.dart';
+import 'package:phantom/models/user.dart';
 import 'package:phantom/services/apis/order.dart';
 import 'package:phantom/services/apis/plan.dart';
 import 'package:phantom/state/providers.dart';
@@ -15,6 +17,7 @@ import 'package:phantom/view/nano/pages/store/create_order.dart';
 import 'package:phantom/view/nano/pages/store/payment.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_status_dialog.dart';
+import 'package:phantom/view/shared/presentation/errors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
@@ -81,10 +84,15 @@ class _MockOrderService implements OrderService {
   final String detailPeriod;
   final double detailTotalAmount;
   final double? detailHandlingAmount;
+  final double? detailDiscountAmount;
+  final double? detailBalanceAmount;
+  final dynamic detailSurplusAmount;
+  final dynamic detailRefundAmount;
   final int? detailPaymentId;
   final List<Payment>? paymentMethods;
   final Future<List<Payment>> Function()? onGetPaymentMethod;
   final Future<CheckOrderResponse> Function()? onCheckOrder;
+  final Future<Order> Function()? onGetOrderDetail;
 
   _MockOrderService({
     required this.orders,
@@ -93,10 +101,15 @@ class _MockOrderService implements OrderService {
     this.detailPeriod = 'year_price',
     this.detailTotalAmount = 30000,
     this.detailHandlingAmount,
+    this.detailDiscountAmount,
+    this.detailBalanceAmount,
+    this.detailSurplusAmount,
+    this.detailRefundAmount,
     this.detailPaymentId,
     this.paymentMethods,
     this.onGetPaymentMethod,
     this.onCheckOrder,
+    this.onGetOrderDetail,
   });
 
   @override
@@ -116,24 +129,31 @@ class _MockOrderService implements OrderService {
 
   @override
   Future<NyaResponse<Order>> getOrderDetail(String tradeNo) async {
+    final order = onGetOrderDetail != null
+        ? await onGetOrderDetail!()
+        : Order(
+            planId: plan.id,
+            paymentId: detailPaymentId,
+            type: 1,
+            period: detailPeriod,
+            tradeNo: tradeNo,
+            totalAmount: detailTotalAmount,
+            handlingAmount: detailHandlingAmount,
+            discountAmount: detailDiscountAmount,
+            balanceAmount: detailBalanceAmount,
+            surplusAmount: detailSurplusAmount,
+            refundAmount: detailRefundAmount,
+            status: detailStatus,
+            commissionStatus: 0,
+            commissionBalance: 0,
+            createdAt: 1700000000,
+            updatedAt: 1700000000,
+            plan: plan,
+          );
     return NyaResponse<Order>(
       status: 'success',
       message: 'ok',
-      data: Order(
-        planId: plan.id,
-        paymentId: detailPaymentId,
-        type: 1,
-        period: detailPeriod,
-        tradeNo: tradeNo,
-        totalAmount: detailTotalAmount,
-        handlingAmount: detailHandlingAmount,
-        status: detailStatus,
-        commissionStatus: 0,
-        commissionBalance: 0,
-        createdAt: 1700000000,
-        updatedAt: 1700000000,
-        plan: plan,
-      ),
+      data: order,
     );
   }
 
@@ -738,9 +758,9 @@ void main() {
     await tester.pump();
 
     expect(find.text(t.store.cashier.loadingPayMethods), findsOneWidget);
-    expect(find.text(t.store.cashier.alipay), findsNothing);
-    expect(find.text(t.store.cashier.wechat), findsNothing);
-    expect(find.text(t.store.cashier.union), findsNothing);
+    expect(find.text('支付宝'), findsNothing);
+    expect(find.text('微信支付'), findsNothing);
+    expect(find.text('银联卡支付'), findsNothing);
 
     methodsCompleter.complete([
       Payment(
@@ -815,6 +835,396 @@ void main() {
     checkoutCompleter.complete(
       CheckOrderResponse(data: null, type: 1),
     );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoCreateOrderPage hides reset pack option when plan.resetPrice is null', (tester) async {
+    await pumpCreateOrderPage(
+      tester,
+      planService: _MockPlanService(),
+      globalStore: FakeGlobalStore(),
+      initialCycle: 'month',
+    );
+
+    expect(find.text(t.store.orderConfirm.resetPack), findsNothing);
+    expect(find.textContaining('15.00'), findsNothing);
+  });
+
+  testWidgets('NanoCreateOrderPage does not fabricate order for plan id 102 on createOrder timeout', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final plan102 = Plan(
+      id: 102,
+      groupId: 1,
+      transferEnable: 280,
+      name: '白羊座',
+      show: 1,
+      sort: 2,
+      renew: 1,
+      content: '4台设备',
+      monthPrice: 2800,
+      yearPrice: 26880,
+      resetTrafficMethod: 0,
+      createdAt: 1700000000,
+      updatedAt: 1700000000,
+    );
+    final mockPlanService = _MockPlanService(
+      onCreateOrder: () async => throw const OperationException(FailureKind.timeout),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          planServiceProvider.overrideWithValue(mockPlanService),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoCreateOrderPage(plan: plan102),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ElevatedButton, '创建订单 ¥268.80'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NanoPaymentPage), findsNothing);
+    expect(
+      find.text(describeError(const OperationException(FailureKind.timeout))),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('NanoPaymentPage shows retry state without default plan or price when order detail times out', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final mockOrderService = _MockOrderService(
+      plan: testPlan,
+      orders: const [],
+      onGetOrderDetail: () async => throw const OperationException(FailureKind.timeout),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
+        ],
+        child: const MaterialApp(
+          home: NanoPaymentPage(tradeNo: 'TIMEOUT_ORDER_001'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.general.loadFailed), findsOneWidget);
+    expect(find.text(t.general.retry), findsOneWidget);
+    expect(find.textContaining('白羊座'), findsNothing);
+    expect(find.textContaining('268.80'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoCreateOrderPage does not display estimated current plan deduction', (tester) async {
+    final currentPlan = Plan(
+      id: 999,
+      groupId: 1,
+      transferEnable: 100,
+      name: '白银套餐',
+      show: 1,
+      sort: 1,
+      renew: 1,
+      content: '基础节点',
+      monthPrice: 1000, // 10.00 元/月
+      yearPrice: 10000,
+      resetTrafficMethod: 0,
+      createdAt: 1700000000,
+      updatedAt: 1700000000,
+    );
+    final futureExpiredAt =
+        DateTime.now().millisecondsSinceEpoch ~/ 1000 + 86400 * 365;
+    final activeSub = Subscribe(
+      planId: currentPlan.id,
+      token: 'sub-token',
+      expiredAt: futureExpiredAt,
+      u: 0,
+      d: 0,
+      transferEnable: 100,
+      email: 'test@example.com',
+      uuid: 'sub-uuid',
+      plan: currentPlan,
+      subscribeUrl: 'https://example.com/sub',
+      resetDay: null,
+    );
+
+    await pumpCreateOrderPage(
+      tester,
+      planService: _MockPlanService(),
+      globalStore: FakeGlobalStore(sub: activeSub),
+    );
+
+    expect(find.text('原套餐抵扣'), findsNothing);
+    expect(find.widgetWithText(ElevatedButton, '创建订单 ¥300.00'), findsOneWidget);
+  });
+
+  testWidgets('NanoPaymentPage displays original goods amount and balance refund when deduction exceeds item price', (tester) async {
+    tester.view.physicalSize = const Size(1000, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    final mockOrderService = _MockOrderService(
+      plan: testPlan, // monthPrice = 3000 (¥30.00)
+      orders: const [],
+      detailStatus: 0,
+      detailPeriod: 'month_price',
+      detailTotalAmount: 0, // 抵扣后实付 ¥0.00
+      detailSurplusAmount: 10200, // 原套餐抵扣 ¥102.00
+      detailRefundAmount: 7200, // 退款至余额 ¥72.00
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'SURPLUS_REFUND_001',
+            plan: testPlan,
+            cycleLabel: '月付',
+            basePrice: 30.0,
+            totalAmount: 30.0,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.store.bill.goodsAmount), findsOneWidget);
+    expect(find.text('¥30.00'), findsOneWidget);
+    expect(find.text(t.store.bill.planDeduct), findsOneWidget);
+    expect(find.text('-¥102.00'), findsOneWidget);
+    expect(find.text(t.store.bill.refundToBalance), findsOneWidget);
+    expect(find.text('+¥72.00'), findsOneWidget);
+    expect(find.text(t.store.bill.actualPay), findsOneWidget);
+    expect(find.text('提交支付 ¥0.00'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoPaymentPage hides refund row when server refund_amount is null and reconstructs goods amount if period price is missing', (tester) async {
+    tester.view.physicalSize = const Size(1000, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    // 1. 当服务端 refund_amount 为 null 或 0 时，不凭空展示退款行
+    final noRefundOrderService = _MockOrderService(
+      plan: testPlan, // monthPrice = 3000 (¥30.00)
+      orders: const [],
+      detailStatus: 0,
+      detailPeriod: 'month_price',
+      detailTotalAmount: 0,
+      detailSurplusAmount: 10200, // ¥102.00
+      detailRefundAmount: null,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(noRefundOrderService),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'NO_REFUND_002',
+            plan: testPlan,
+            cycleLabel: '月付',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('¥30.00'), findsOneWidget);
+    expect(find.text('-¥102.00'), findsOneWidget);
+    expect(find.text(t.store.bill.refundToBalance), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+
+    // 2. 当套餐对应周期原价已移除（goodsAmountInYuan == null）时，仍能根据订单金额与抵扣反推原价 ¥30.00
+    final missingPriceOrderService = _MockOrderService(
+      plan: testPlan, // quarterPrice == null
+      orders: const [],
+      detailStatus: 0,
+      detailPeriod: 'quarter_price',
+      detailTotalAmount: 0,
+      detailSurplusAmount: 10200, // ¥102.00
+      detailRefundAmount: 7200, // ¥72.00
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(missingPriceOrderService),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'RECONSTRUCT_PRICE_002B',
+            plan: testPlan,
+            cycleLabel: '季付',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('¥30.00'), findsOneWidget);
+    expect(find.text('-¥102.00'), findsOneWidget);
+    expect(find.text(t.store.bill.refundToBalance), findsOneWidget);
+    expect(find.text('+¥72.00'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoPaymentPage hides refund row when deduction is less than item price', (tester) async {
+    tester.view.physicalSize = const Size(1000, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    final mockOrderService = _MockOrderService(
+      plan: testPlan, // monthPrice = 3000 (¥30.00)
+      orders: const [],
+      detailStatus: 0,
+      detailPeriod: 'month_price',
+      detailTotalAmount: 2000, // ¥20.00
+      detailSurplusAmount: 1000, // ¥10.00
+      detailRefundAmount: null,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'SURPLUS_PARTIAL_003',
+            plan: testPlan,
+            cycleLabel: '月付',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('¥30.00'), findsOneWidget);
+    expect(find.text('-¥10.00'), findsOneWidget);
+    expect(find.text(t.store.bill.balanceDeduct), findsNothing);
+    expect(find.text(t.store.bill.refundToBalance), findsNothing);
+    expect(find.text('¥20.00'), findsOneWidget);
+    expect(find.text('提交支付 ¥20.00'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoPaymentPage accounts for coupon discount when computing balance refund', (tester) async {
+    tester.view.physicalSize = const Size(1000, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    final mockOrderService = _MockOrderService(
+      plan: testPlan, // monthPrice = 3000 (¥30.00)
+      orders: const [],
+      detailStatus: 0,
+      detailPeriod: 'month_price',
+      detailTotalAmount: 0,
+      detailDiscountAmount: 500, // 优惠券 ¥5.00
+      detailSurplusAmount: 3000, // 原套餐抵扣 ¥30.00
+      detailRefundAmount: 500, // 退款至余额 ¥5.00
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'SURPLUS_COUPON_004',
+            plan: testPlan,
+            cycleLabel: '月付',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('¥30.00'), findsOneWidget);
+    expect(find.text('-¥30.00'), findsOneWidget);
+    expect(find.text('-¥5.00'), findsOneWidget);
+    expect(find.text(t.store.bill.refundToBalance), findsOneWidget);
+    expect(find.text('+¥5.00'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NanoPaymentPage displays balance deduction row when order has balance_amount', (tester) async {
+    tester.view.physicalSize = const Size(1000, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
+    final mockOrderService = _MockOrderService(
+      plan: testPlan, // monthPrice = 3000 (¥30.00)
+      orders: const [],
+      detailStatus: 0,
+      detailPeriod: 'month_price',
+      detailTotalAmount: 1800, // 实付 ¥18.00
+      detailBalanceAmount: 1200, // 余额抵扣 ¥12.00
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderServiceProvider.overrideWithValue(mockOrderService),
+          globalStoreProvider.overrideWith((_) => FakeGlobalStore()),
+        ],
+        child: MaterialApp(
+          home: NanoPaymentPage(
+            tradeNo: 'BALANCE_DEDUCT_005',
+            plan: testPlan,
+            cycleLabel: '月付',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('¥30.00'), findsOneWidget);
+    expect(find.text(t.store.bill.balanceDeduct), findsOneWidget);
+    expect(find.text('-¥12.00'), findsOneWidget);
+    expect(find.text('¥18.00'), findsOneWidget);
+    expect(find.text('提交支付 ¥18.00'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });

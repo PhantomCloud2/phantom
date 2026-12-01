@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:phantom/core/errors/app_exception.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/index.dart';
 import 'package:phantom/models/plan.dart';
@@ -11,6 +12,7 @@ import 'package:phantom/view/nano/layout/responsive_layout.dart';
 import 'package:phantom/view/nano/pages/store/index.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_bottom_nav.dart';
+import 'package:phantom/view/shared/presentation/errors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
@@ -43,14 +45,16 @@ Plan createTestPlan({
 
 class _FakePlanService implements PlanService {
   final List<Plan> _plans;
-  _FakePlanService(this._plans);
+  final Future<List<Plan>> Function()? onGetPlans;
+  _FakePlanService(this._plans, {this.onGetPlans});
 
   @override
   Future<NyaResponse<List<Plan>>> getPlans() async {
+    final data = onGetPlans != null ? await onGetPlans!() : _plans;
     return NyaResponse<List<Plan>>(
       status: 'success',
       message: 'ok',
-      data: _plans,
+      data: data,
     );
   }
 
@@ -134,6 +138,18 @@ void main() {
       expect(metaEn.tagline, 'Stable High Capacity · Rock Solid');
       expect(metaEn.speedText, 'Unlimited');
     });
+
+    test('NanoPlanMeta does not fabricate resetPrice when backend omits it', () {
+      final plan = createTestPlan(
+        id: 201,
+        name: '自定义套餐',
+        monthPrice: 3000,
+        yearPrice: 30000,
+      );
+      final meta = NanoPlanMeta.fromPlan(plan);
+      expect(meta.hasResetPrice, isFalse);
+      expect(meta.resetPrice, 0.0);
+    });
   });
 
   group('NanoStorePage - UI & Sold Out Tests', () {
@@ -170,7 +186,7 @@ void main() {
         tester.view.resetPadding();
       });
 
-      final fakePlanService = _FakePlanService(NanoPlanMeta.mockPlans);
+      final fakePlanService = _FakePlanService(sampleNanoPlans);
       final store = FakeGlobalStore();
 
       await tester.pumpWidget(
@@ -327,6 +343,177 @@ void main() {
       await pumpStorePage(tester, plans: plans, size: const Size(640, 518));
       expect(find.text(t.store.soldOut), findsWidgets);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('first load timeout shows retry state without any default plans or prices, and recovers on retry', (tester) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      int calls = 0;
+      final realPlan = createTestPlan(
+        id: 501,
+        name: '专属云套餐',
+        monthPrice: 5500,
+        yearPrice: 55000,
+      );
+      final fakeService = _FakePlanService(
+        const [],
+        onGetPlans: () async {
+          calls++;
+          if (calls == 1) {
+            throw const OperationException(FailureKind.timeout);
+          }
+          return [realPlan];
+        },
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            planServiceProvider.overrideWithValue(fakeService),
+            globalStoreProvider.overrideWith((ref) => FakeGlobalStore()),
+          ],
+          child: const MaterialApp(home: NanoStorePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.general.loadFailed), findsOneWidget);
+      expect(
+        find.text(describeError(const OperationException(FailureKind.timeout))),
+        findsOneWidget,
+      );
+      expect(find.text(t.general.retry), findsOneWidget);
+
+      for (final forbidden in [
+        '猎户座',
+        '白羊座',
+        '双鱼座',
+        '射手座',
+        '172.80',
+        '268.80',
+        '460.80',
+        '844.80',
+        '18.00',
+        '28.00',
+        '48.00',
+        '88.00',
+      ]) {
+        expect(find.textContaining(forbidden), findsNothing);
+      }
+
+      await tester.tap(find.text(t.general.retry));
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+      expect(find.text('专属云套餐'), findsWidgets);
+      expect(find.widgetWithText(ElevatedButton, '去结算 ¥550.00'), findsOneWidget);
+    });
+
+    testWidgets('empty API plan list shows empty state instead of default plans or prices', (tester) async {
+      await pumpStorePage(tester, plans: const []);
+
+      expect(find.text(t.store.emptyPlans), findsOneWidget);
+      expect(find.text(t.store.emptyPlansDesc), findsOneWidget);
+      expect(find.text(t.store.refresh), findsOneWidget);
+      expect(find.textContaining('猎户座'), findsNothing);
+      expect(find.textContaining('白羊座'), findsNothing);
+      expect(find.textContaining('268.80'), findsNothing);
+    });
+
+    testWidgets('refresh timeout after empty API plan list shows retry error state instead of staying on empty state', (tester) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      int calls = 0;
+      final fakeService = _FakePlanService(
+        const [],
+        onGetPlans: () async {
+          calls++;
+          if (calls == 1) {
+            return const [];
+          }
+          throw const OperationException(FailureKind.timeout);
+        },
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            planServiceProvider.overrideWithValue(fakeService),
+            globalStoreProvider.overrideWith((ref) => FakeGlobalStore()),
+          ],
+          child: const MaterialApp(home: NanoStorePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.store.emptyPlans), findsOneWidget);
+      expect(find.text(t.store.refresh), findsOneWidget);
+
+      await tester.tap(find.text(t.store.refresh));
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+      expect(find.text(t.general.loadFailed), findsOneWidget);
+      expect(
+        find.text(describeError(const OperationException(FailureKind.timeout))),
+        findsOneWidget,
+      );
+      expect(find.text(t.general.retry), findsOneWidget);
+      expect(find.text(t.store.emptyPlans), findsNothing);
+    });
+
+    testWidgets('refresh timeout preserves already-loaded real plans and shows error snackbar', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      int calls = 0;
+      final realPlan = createTestPlan(
+        id: 502,
+        name: '真实套餐A',
+        monthPrice: 3900,
+        yearPrice: 39000,
+      );
+      final fakeService = _FakePlanService(
+        const [],
+        onGetPlans: () async {
+          calls++;
+          if (calls == 1) {
+            return [realPlan];
+          }
+          throw const OperationException(FailureKind.timeout);
+        },
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            planServiceProvider.overrideWithValue(fakeService),
+            globalStoreProvider.overrideWith((ref) => FakeGlobalStore()),
+          ],
+          child: const MaterialApp(home: NanoStorePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('真实套餐A'), findsWidgets);
+      expect(find.widgetWithText(ElevatedButton, '去结算 ¥390.00'), findsOneWidget);
+
+      await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+      expect(find.text('真实套餐A'), findsWidgets);
+      expect(find.widgetWithText(ElevatedButton, '去结算 ¥390.00'), findsOneWidget);
+      expect(
+        find.text(describeError(const OperationException(FailureKind.timeout))),
+        findsOneWidget,
+      );
+      expect(find.textContaining('268.80'), findsNothing);
     });
   });
 }
