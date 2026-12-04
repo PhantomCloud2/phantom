@@ -89,7 +89,6 @@ Map<String, dynamic> _commonConfigJson() => {
 };
 
 Map<String, dynamic> _subscribeJson({
-  int? expiredAt,
   int transferEnable = 10737418240,
   int u = 1024,
   int d = 2048,
@@ -97,7 +96,7 @@ Map<String, dynamic> _subscribeJson({
 }) => {
   'plan_id': 1,
   'token': 'sub-1',
-  'expired_at': expiredAt,
+  'expired_at': null,
   'u': u,
   'd': d,
   'transfer_enable': transferEnable,

@@ -10,6 +10,7 @@ import 'package:phantom/state/providers.dart';
 import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/phantom/pages/my/settings/app/select_lang.dart';
+import 'package:phantom/view/phantom/pages/my/settings/app/select_theme.dart';
 import 'package:phantom/view/phantom/pages/my/settings/connect/proxy_mode.dart';
 import 'package:phantom/view/phantom/pages/my/settings/privacy.dart';
 import 'package:phantom/view/phantom/pages/my/settings/terms.dart';
@@ -64,6 +65,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final colorScheme = Theme.of(context).colorScheme;
     final isDesktop = PlatformUtils.isDesktop;
     final i18n = ref.watch(i18nManagerProvider);
+    final themeMode = ref.watch(
+      themeModeControllerProvider.select((c) => c.state),
+    );
     final t = context.t;
 
     return Scaffold(
@@ -86,6 +90,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   SelectLanguageDialog.show(context);
+                },
+              ),
+              SettingsTile(
+                title: t.settings.general.theme.title,
+                subtitle: SelectThemeDialog.labelOf(themeMode),
+                icon: Icons.dark_mode_outlined,
+                trailing: const Icon(Icons.chevron_right),
+                isLast: true,
+                onTap: () {
+                  SelectThemeDialog.show(context);
                 },
               ),
             ],

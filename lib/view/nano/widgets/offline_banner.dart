@@ -11,32 +11,37 @@ class NanoOfflineBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = NanoPalette.of(context);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.orange.withValues(alpha: 0.08),
+        color: p.isDark
+            ? p.warningBg
+            : Colors.orange.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Colors.orange.withValues(alpha: 0.35),
+          color: p.isDark
+              ? p.warningBorder
+              : Colors.orange.withValues(alpha: 0.35),
           width: 1,
         ),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.cloud_off_rounded,
             size: 20,
-            color: Colors.orange,
+            color: p.isDark ? p.warningFg : Colors.orange,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               t.home.offlineBanner,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: NanoColors.textPrimary,
+                color: p.textPrimary,
               ),
             ),
           ),
@@ -46,7 +51,7 @@ class NanoOfflineBanner extends ConsumerWidget {
               context.go('/');
             },
             style: TextButton.styleFrom(
-              foregroundColor: NanoColors.primaryPurple,
+              foregroundColor: p.brandPrimary,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,

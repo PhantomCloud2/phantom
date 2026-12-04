@@ -16,6 +16,7 @@ import 'support/fakes.dart';
 
 class _FakeOrderService implements OrderService {
   final List<Order> _orders;
+  final List<String> cancelledTradeNos = [];
   _FakeOrderService(this._orders);
 
   @override
@@ -29,6 +30,7 @@ class _FakeOrderService implements OrderService {
 
   @override
   Future<NyaResponse<bool>> cancelOrder(String tradeNo) async {
+    cancelledTradeNos.add(tradeNo);
     return NyaResponse<bool>(status: 'success', message: 'ok', data: true);
   }
 
@@ -204,8 +206,9 @@ void main() {
     Widget buildTestWidget({
       Size size = const Size(400, 800),
       Brightness brightness = Brightness.light,
+      OrderService? orderService,
     }) {
-      final fakeApi = _FakeOrderService(testOrders);
+      final fakeApi = orderService ?? _FakeOrderService(testOrders);
 
       return ProviderScope(
         overrides: [
@@ -224,7 +227,7 @@ void main() {
       );
     }
 
-    testWidgets('Renders all mock orders from HTML, headers and search bar', (
+    testWidgets('Renders all mock orders, headers and search bar', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 800);
@@ -457,6 +460,8 @@ void main() {
       await tester.pumpWidget(buildTestWidget(brightness: Brightness.dark));
       await tester.pumpAndSettle();
 
+      final ctx = tester.element(find.byType(NanoMyOrderPage));
+      expect(Theme.of(ctx).brightness, Brightness.dark);
       expect(find.text('双鱼座'), findsOneWidget);
       expect(find.text('白羊座'), findsOneWidget);
       expect(find.text('流量包 50GB'), findsOneWidget);
@@ -475,10 +480,11 @@ void main() {
       expect(find.text(t.order.orderNoCopied), findsOneWidget);
     });
 
-    testWidgets('Tapping cancel button shows confirmation dialog', (
+    testWidgets('Tapping cancel button shows confirmation dialog and confirms cancellation', (
       tester,
     ) async {
-      await tester.pumpWidget(buildTestWidget());
+      final fakeOrderService = _FakeOrderService(testOrders);
+      await tester.pumpWidget(buildTestWidget(orderService: fakeOrderService));
       await tester.pumpAndSettle();
 
       // Cancel button is visible for pending order
@@ -491,12 +497,18 @@ void main() {
       // Warning dialog appears
       expect(find.text(t.order.cancelWarning), findsOneWidget);
 
-      // Tap cancel in dialog
+      // Tap cancel in dialog to dismiss without calling API
       await tester.tap(find.text(t.general.cancel));
       await tester.pumpAndSettle();
-
-      // Dialog dismissed
       expect(find.text(t.order.cancelWarning), findsNothing);
+      expect(fakeOrderService.cancelledTradeNos, isEmpty);
+
+      // Open dialog again and confirm cancellation
+      await tester.tap(cancelBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.general.confirm));
+      await tester.pumpAndSettle();
+      expect(fakeOrderService.cancelledTradeNos, ['2026110609302145871036254']);
     });
   });
 }

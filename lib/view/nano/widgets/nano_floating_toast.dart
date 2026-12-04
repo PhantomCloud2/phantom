@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 
 /// 页面内悬浮胶囊 Toast 控制器（基于 ValueNotifier 局部刷新，不触发父页重建）。
 class NanoFloatingToastController {
@@ -36,7 +37,7 @@ class NanoFloatingToast extends StatelessWidget {
   final NanoFloatingToastController controller;
   final double bottomPadding;
   final double horizontalMargin;
-  final Color backgroundColor;
+  final Color? backgroundColor;
   final Color textColor;
   final EdgeInsetsGeometry padding;
   final double fontSize;
@@ -49,7 +50,7 @@ class NanoFloatingToast extends StatelessWidget {
     required this.controller,
     this.bottomPadding = 24.0,
     this.horizontalMargin = 16.0,
-    this.backgroundColor = const Color(0xFF1F1640),
+    this.backgroundColor,
     this.textColor = Colors.white,
     this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
     this.fontSize = 14.0,
@@ -78,6 +79,9 @@ class NanoFloatingToast extends StatelessWidget {
           if (state.message.isEmpty && !state.visible) {
             return const SizedBox.shrink();
           }
+          final p = NanoPalette.of(context);
+          final resolvedBg = backgroundColor ??
+              (p.isDark ? p.surfaceElevated : const Color(0xFF1F1640));
           return IgnorePointer(
             ignoring: true,
             child: Center(
@@ -93,8 +97,11 @@ class NanoFloatingToast extends StatelessWidget {
                     constraints: const BoxConstraints(maxWidth: 440),
                     padding: padding,
                     decoration: BoxDecoration(
-                      color: backgroundColor,
+                      color: resolvedBg,
                       borderRadius: BorderRadius.circular(999),
+                      border: p.isDark && backgroundColor == null
+                          ? Border.all(color: p.border, width: 1)
+                          : null,
                       boxShadow: boxShadow,
                     ),
                     child: Text(

@@ -15,6 +15,7 @@ import 'package:phantom/services/singbox/model/singbox_proxy_type.dart';
 import 'package:phantom/services/singbox/model/singbox_stats.dart';
 import 'package:phantom/services/singbox/model/singbox_status.dart';
 import 'package:phantom/services/singbox/service/singbox_service.dart';
+import 'package:phantom/services/system_proxy_bypass.dart';
 import 'package:phantom/utils/index.dart';
 
 class ConnectionAccess {
@@ -58,6 +59,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
   final DeviceService? deviceService;
   final CommonConfig? Function()? getCommonConfig;
   final String Function()? getBackendUrl;
+  final SystemProxyBypassService? systemProxyBypass;
   StreamSubscription<SingboxStatus>? _statusSubscription;
   StreamSubscription<List<SingboxOutboundGroup>>? _groupsSubscription;
   Future<void>? _initialization, _starting, _stopping;
@@ -84,6 +86,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     this.deviceService,
     this.getCommonConfig,
     this.getBackendUrl,
+    this.systemProxyBypass,
   }) : super(ConnectionSnapshot());
 
   SingboxStatus get status => state.status;
@@ -265,6 +268,9 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         _activeBaseConfig = null;
         _stopGroupsSubscription();
         _cancelHeartbeat();
+        if (!wasStopped && _stopping == null) {
+          unawaited(_restoreSystemProxyBypass());
+        }
         if (!wasStopped && _stopping == null && _currentMachineId != null) {
           final mid = _currentMachineId!;
           final token = _currentDeviceToken;
@@ -352,6 +358,120 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     }
   }
 
+  bool _canFallbackToCachedSubscription(Object error, String token) {
+    if (token.isEmpty || preferences.read('token', '') != token) return false;
+    if (error is AuthExpiredException) return false;
+    if (error is OperationException && error.kind == FailureKind.cancelled) {
+      return false;
+    }
+    return true;
+  }
+
+  bool _canFallbackAfterDeviceConnectFailure(Object error, String token) {
+    if (!_canFallbackToCachedSubscription(error, token)) return false;
+    if (error is OperationException) {
+      if (error.originalError is DioException) {
+        final statusCode =
+            (error.originalError as DioException).response?.statusCode;
+        if (statusCode != null && statusCode >= 400 && statusCode < 500) {
+          return false;
+        }
+      } else if (error.kind == FailureKind.request &&
+          error.message.trim().isNotEmpty) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<({Map<String, dynamic> config, String patchedConfig})?>
+  _loadCachedSubscription(
+    OfflineSubscriptionCache cache,
+    String token,
+    ConnectionSettings settings,
+  ) async {
+    final cachedRaw = cache.read(token);
+    if (cachedRaw == null) return null;
+    final decoded = UserService.decryptSubConfig(cachedRaw);
+    if (decoded == null) {
+      try {
+        await cache.clear();
+      } catch (_) {}
+      return null;
+    }
+    try {
+      final patched = patchConnectionConfig(decoded, settings, os);
+      return (config: decoded, patchedConfig: patched);
+    } on OperationException {
+      try {
+        await cache.clear();
+      } catch (_) {}
+      return null;
+    }
+  }
+
+  Future<
+    ({Map<String, dynamic> config, String patchedConfig, String? freshRaw})?
+  >
+  _resolveStartConfig({
+    required int generation,
+    required ConnectionAccess context,
+    required OfflineSubscriptionCache cache,
+    required String token,
+    required ConnectionSettings settings,
+    ({Map<String, dynamic> config, String patchedConfig})? prefetchedFallback,
+  }) async {
+    if (context.offline) {
+      final raw = cache.read(token);
+      if (raw == null) {
+        throw const OperationException(FailureKind.offlineConfigMissing);
+      }
+      final decoded = UserService.decryptSubConfig(raw);
+      if (decoded == null) {
+        await cache.clear();
+        throw const OperationException(FailureKind.offlineConfigBroken);
+      }
+      return (
+        config: decoded,
+        patchedConfig: patchConnectionConfig(decoded, settings, os),
+        freshRaw: null,
+      );
+    }
+    if (prefetchedFallback != null) {
+      return (
+        config: prefetchedFallback.config,
+        patchedConfig: prefetchedFallback.patchedConfig,
+        freshRaw: null,
+      );
+    }
+    try {
+      if (context.subscriptionUrl.trim().isEmpty) {
+        throw const OperationException(FailureKind.invalidConfig);
+      }
+      final result = await subscriptions.getSubConfigWithRaw(
+        context.subscriptionUrl,
+      );
+      if (_aborted(generation)) return null;
+      return (
+        config: result.config,
+        patchedConfig: patchConnectionConfig(result.config, settings, os),
+        freshRaw: result.raw,
+      );
+    } catch (error) {
+      if (_aborted(generation)) return null;
+      if (!_canFallbackToCachedSubscription(error, token)) rethrow;
+      final cached = await _loadCachedSubscription(cache, token, settings);
+      if (_aborted(generation)) return null;
+      if (cached == null) rethrow;
+      debugPrint('获取订阅配置失败，自动使用缓存的订阅配置连接: $error');
+      return (
+        config: cached.config,
+        patchedConfig: cached.patchedConfig,
+        freshRaw: null,
+      );
+    }
+  }
+
   Future<void> _start(int generation) async {
     try {
       final context = access();
@@ -363,20 +483,35 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
       final heartbeatInterval = (commonConfig?.deviceHeartbeatInterval ?? 900)
           .clamp(30, 86400);
 
-      if (isDeviceLimitEnabled && deviceService != null && !context.offline) {
-        final reqToken = preferences.read('token', '');
-        final machineId = await getOrGenerateMachineId();
-        await deviceService!.connect(machineId);
-        // 仅在服务端登记成功后才记录，失败（含超额）时无租约可释放
-        _currentMachineId = machineId;
-        _currentDeviceToken = reqToken;
-        if (_aborted(generation)) return;
-      }
-
+      final token = preferences.read('token', '');
+      final cache = OfflineSubscriptionCache(preferences);
       final settings = ConnectionSettings.read(
         preferences,
         tunSupported: true,
       );
+
+      ({Map<String, dynamic> config, String patchedConfig})?
+      deviceFallbackConfig;
+      if (isDeviceLimitEnabled && deviceService != null && !context.offline) {
+        try {
+          final machineId = await getOrGenerateMachineId();
+          if (_aborted(generation)) return;
+          await deviceService!.connect(machineId);
+          // 仅在服务端登记成功后才记录，失败（含超额）时无租约可释放
+          _currentMachineId = machineId;
+          _currentDeviceToken = token;
+          if (_aborted(generation)) return;
+        } catch (error) {
+          if (_aborted(generation)) return;
+          if (!_canFallbackAfterDeviceConnectFailure(error, token)) rethrow;
+          final cached = await _loadCachedSubscription(cache, token, settings);
+          if (_aborted(generation)) return;
+          if (cached == null) rethrow;
+          debugPrint('设备连接鉴权失败，自动使用缓存的订阅配置连接: $error');
+          deviceFallbackConfig = cached;
+        }
+      }
+
       if (_isDesktop && await portInUse(settings.listenPort)) {
         throw OperationException(
           FailureKind.portInUse,
@@ -395,30 +530,16 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         (_) {},
       );
       if (_aborted(generation)) return;
-      final token = preferences.read('token', '');
-      final cache = OfflineSubscriptionCache(preferences);
-      final Map<String, dynamic> config;
-      String? raw;
-      if (context.offline) {
-        raw = cache.read(token);
-        if (raw == null) {
-          throw const OperationException(FailureKind.offlineConfigMissing);
-        }
-        final decoded = UserService.decryptSubConfig(raw);
-        if (decoded == null) {
-          await cache.clear();
-          throw const OperationException(FailureKind.offlineConfigBroken);
-        }
-        config = decoded;
-      } else {
-        final result = await subscriptions.getSubConfigWithRaw(
-          context.subscriptionUrl,
-        );
-        raw = result.raw;
-        config = result.config;
-      }
-      if (_aborted(generation)) return;
-      _activeBaseConfig = config;
+      final resolved = await _resolveStartConfig(
+        generation: generation,
+        context: context,
+        cache: cache,
+        token: token,
+        settings: settings,
+        prefetchedFallback: deviceFallbackConfig,
+      );
+      if (resolved == null) return;
+      _activeBaseConfig = resolved.config;
 
       final Map<String, dynamic>? nativeOptions;
       if (isDeviceLimitEnabled && _currentMachineId != null && !context.offline) {
@@ -439,7 +560,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
 
       final result = await service
           .start(
-            patchConnectionConfig(config, settings, os),
+            resolved.patchedConfig,
             BrandConfig.appName,
             false,
             nativeOptions,
@@ -465,18 +586,22 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
       if (_aborted(generation)) {
         // A concurrent stop owns cleanup after this start settles.
         if (_stopping == null) {
+          await _restoreSystemProxyBypass();
           await service.stop().run();
           _nativeStarted = false;
         }
         return;
       }
-      _activeMixedProxyPort =
-          _isDesktop && settings.proxyMode != 'tun' ? settings.listenPort : null;
+      final usesMixedSystemProxy = _isDesktop && settings.proxyMode != 'tun';
+      if (usesMixedSystemProxy) {
+        await _applySystemProxyBypass();
+      }
+      _activeMixedProxyPort = usesMixedSystemProxy ? settings.listenPort : null;
       _set(status: const SingboxStatus.started());
       if (_aborted(generation)) return;
       _startGroupsSubscription();
-      if (!context.offline) {
-        await cache.save(raw, token);
+      if (!context.offline && resolved.freshRaw != null) {
+        await cache.save(resolved.freshRaw!, token);
         if (_aborted(generation) || preferences.read('token', '') != token) {
           await cache.clear();
         }
@@ -490,6 +615,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     } catch (error) {
       _activeMixedProxyPort = null;
       _cancelHeartbeat();
+      await _restoreSystemProxyBypass();
       // 启动中途失败（如订阅拉取失败）时释放已占用的设备租约
       final leasedId = _currentMachineId;
       final leasedToken = _currentDeviceToken;
@@ -546,6 +672,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
           (_) => _nativeStarted = false,
         );
       }
+      await _restoreSystemProxyBypass();
       if (_currentMachineId != null && deviceService != null) {
         final mid = _currentMachineId!;
         final token = _currentDeviceToken;
@@ -631,8 +758,13 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
         (_) {},
       );
       _activeBaseConfig = targetBaseConfig;
-      _activeMixedProxyPort =
-          _isDesktop && settings.proxyMode != 'tun' ? settings.listenPort : null;
+      final usesMixedSystemProxy = _isDesktop && settings.proxyMode != 'tun';
+      if (usesMixedSystemProxy) {
+        await _applySystemProxyBypass();
+      } else {
+        await _restoreSystemProxyBypass();
+      }
+      _activeMixedProxyPort = usesMixedSystemProxy ? settings.listenPort : null;
       _set(restarting: false);
       if (_isDesktop) {
         _stopGroupsSubscription();
@@ -736,6 +868,18 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     );
   }
 
+  Future<void> _applySystemProxyBypass() async {
+    try {
+      await systemProxyBypass?.apply();
+    } catch (_) {}
+  }
+
+  Future<void> _restoreSystemProxyBypass() async {
+    try {
+      await systemProxyBypass?.restore();
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     ++_generation;
@@ -744,6 +888,7 @@ class ConnectionController extends StateController<ConnectionSnapshot> {
     _pendingSelectionsToRestore = null;
     _endReloadSuppression();
     _cancelHeartbeat();
+    unawaited(_restoreSystemProxyBypass());
     _statusSubscription?.cancel();
     _stopGroupsSubscription();
     super.dispose();

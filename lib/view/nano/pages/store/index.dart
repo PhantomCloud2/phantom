@@ -65,6 +65,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
     );
     final cs = (currencySymbol != null && currencySymbol.isNotEmpty) ? currencySymbol : '¥';
 
+    final st = NanoStoreTheme.of(context);
     final apiPlans = catalogState.data;
     final plans = apiPlans ?? const <Plan>[];
     if (_selectedIndex >= plans.length) {
@@ -72,8 +73,8 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
     }
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: NanoStoreTheme.pageBackground,
+      decoration: BoxDecoration(
+        gradient: st.pageBackground,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -104,9 +105,9 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                   const SizedBox(height: 2),
                   Text(
                     t.store.nanoServiceCenter,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: NanoStoreTheme.textSub,
+                      color: st.textSub,
                       fontWeight: FontWeight.normal,
                     ),
                   ),
@@ -118,7 +119,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
             TextButton(
               onPressed: () => showNanoStoreRulesSheet(context),
               style: TextButton.styleFrom(
-                foregroundColor: NanoStoreTheme.primaryDeep,
+                foregroundColor: st.primaryDeep,
                 textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               child: Text(t.store.rules),
@@ -126,13 +127,13 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
             IconButton(
               tooltip: t.order.pageTitle,
               onPressed: () => context.push('/order'),
-              icon: const Icon(Icons.receipt_long_rounded, color: NanoStoreTheme.textSub),
+              icon: Icon(Icons.receipt_long_rounded, color: st.textSub),
             ),
             const SizedBox(width: 8),
           ],
         ),
         body: RefreshIndicator(
-          color: NanoStoreTheme.primaryDeep,
+          color: st.primaryDeep,
           onRefresh: fetchPlans,
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -143,8 +144,8 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               if (plans.isEmpty &&
                   (catalogState.loading ||
                       (apiPlans == null && catalogState.error == null))) {
-                return const Center(
-                  child: CircularProgressIndicator(color: NanoStoreTheme.primaryDeep),
+                return Center(
+                  child: CircularProgressIndicator(color: st.primaryDeep),
                 );
               }
 
@@ -181,8 +182,11 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                   sub?.planId == selectedPlan.id &&
                   selectedPlan.renew == 1;
 
-              final banner = (sub != null && sub.plan != null) ? _buildUserBanner(sub) : null;
+              final banner = (sub != null && sub.plan != null)
+                  ? _buildUserBanner(st, sub)
+                  : null;
               final pickerWidgets = _buildPlanPicker(
+                st,
                 plans,
                 selectedMeta,
                 isYear,
@@ -190,12 +194,14 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                 currentPlanId: sub?.planId,
               );
               final specCard = _buildSpecCard(
+                st,
                 selectedMeta,
                 isYear,
                 cs,
                 isSoldOut: isSelectedSoldOut,
               );
               final ctaButton = _buildCtaButton(
+                st,
                 selectedPlan,
                 selectedMeta,
                 isYear,
@@ -213,6 +219,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                   left: pickerWidgets,
                   right: [
                     _buildSectionTitle(
+                      st,
                       t.store.currentPlan.detailTitle(name: selectedMeta.name),
                     ),
                     specCard,
@@ -233,7 +240,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                     children: [
                       banner ?? const SizedBox(height: 4),
                       ...pickerWidgets,
-                      _buildPlanDetailDivider(selectedMeta.name),
+                      _buildPlanDetailDivider(st, selectedMeta.name),
                       specCard,
                       const SizedBox(height: 18),
                       ctaButton,
@@ -279,6 +286,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
 
   /// 左侧选择区：付费周期 + 套餐网格（单列 / 双栏共用）
   List<Widget> _buildPlanPicker(
+    NanoStorePalette st,
     List<Plan> plans,
     NanoPlanMeta? selectedMeta,
     bool isYear,
@@ -286,15 +294,15 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
     int? currentPlanId,
   }) {
     return [
-      _buildSectionTitle(t.store.steps.step1),
-      _buildCycleSegment(selectedMeta, cs),
-      _buildSectionTitle(t.store.steps.step2),
-      _buildPlansGrid(plans, isYear, cs, currentPlanId: currentPlanId),
+      _buildSectionTitle(st, t.store.steps.step1),
+      _buildCycleSegment(st, selectedMeta, cs),
+      _buildSectionTitle(st, t.store.steps.step2),
+      _buildPlansGrid(st, plans, isYear, cs, currentPlanId: currentPlanId),
     ];
   }
 
   /// 分组标题（100% 对齐 HTML .label 规范：带紫粉色圆角小胶囊竖条）
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(NanoStorePalette st, String title) {
     return Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 8),
       child: Row(
@@ -314,10 +322,10 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
           const SizedBox(width: 8),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
-              color: NanoStoreTheme.primaryDeep,
+              color: st.primaryDeep,
             ),
           ),
         ],
@@ -326,7 +334,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
   }
 
   /// 套餐与规格之间的精致分割线（100% 对齐 HTML .dv：左右渐变线 + 45° 菱形星标）
-  Widget _buildPlanDetailDivider(String planName) {
+  Widget _buildPlanDetailDivider(NanoStorePalette st, String planName) {
     return Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 12),
       child: Row(
@@ -338,7 +346,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                 gradient: LinearGradient(
                   colors: [
                     Colors.transparent,
-                    NanoStoreTheme.primary.withValues(alpha: 0.55),
+                    st.primary.withValues(alpha: 0.55),
                   ],
                 ),
               ),
@@ -350,19 +358,19 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
             child: Container(
               width: 5,
               height: 5,
-              decoration: const BoxDecoration(
-                color: NanoStoreTheme.primary,
-                borderRadius: BorderRadius.all(Radius.circular(0.8)),
+              decoration: BoxDecoration(
+                color: st.primary,
+                borderRadius: const BorderRadius.all(Radius.circular(0.8)),
               ),
             ),
           ),
           const SizedBox(width: 6),
           Text(
             t.store.currentPlan.detailTitle(name: planName),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: NanoStoreTheme.textSub,
+              color: st.textSub,
             ),
           ),
           const SizedBox(width: 6),
@@ -371,9 +379,9 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
             child: Container(
               width: 5,
               height: 5,
-              decoration: const BoxDecoration(
-                color: NanoStoreTheme.primary,
-                borderRadius: BorderRadius.all(Radius.circular(0.8)),
+              decoration: BoxDecoration(
+                color: st.primary,
+                borderRadius: const BorderRadius.all(Radius.circular(0.8)),
               ),
             ),
           ),
@@ -384,7 +392,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    NanoStoreTheme.primary.withValues(alpha: 0.55),
+                    st.primary.withValues(alpha: 0.55),
                     Colors.transparent,
                   ],
                 ),
@@ -397,7 +405,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
   }
 
   /// 顶部老用户在用套餐提示条
-  Widget _buildUserBanner(dynamic sub) {
+  Widget _buildUserBanner(NanoStorePalette st, dynamic sub) {
     final planName = sub.plan?.name ?? t.store.currentPlan.defaultName;
     final remainingBytes = (sub.transferEnable ?? 0) - (sub.u ?? 0) - (sub.d ?? 0);
     final remainingGB = (remainingBytes / (1024 * 1024 * 1024)).clamp(0, 99999).toStringAsFixed(0);
@@ -411,14 +419,14 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
       margin: const EdgeInsets.only(bottom: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [
-            NanoStoreTheme.primarySoft,
-            Color(0x298E65F7), // rgba(142,101,247, 0.16)
+            st.primarySoft,
+            const Color(0x298E65F7), // rgba(142,101,247, 0.16)
           ],
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -426,22 +434,22 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: const TextStyle(fontSize: 13, color: NanoStoreTheme.text),
+                style: TextStyle(fontSize: 13, color: st.text),
                 children: [
                   TextSpan(text: t.store.currentPlan.using),
                   TextSpan(
                     text: planName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: NanoStoreTheme.primaryDeep,
+                      color: st.primaryDeep,
                     ),
                   ),
                   TextSpan(text: t.store.currentPlan.remaining),
                   TextSpan(
                     text: '${remainingGB}GB',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: NanoStoreTheme.primaryDeep,
+                      color: st.primaryDeep,
                     ),
                   ),
                 ],
@@ -465,10 +473,10 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: Text(
                   t.store.currentPlan.resetTraffic,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: NanoStoreTheme.primaryDeep,
+                    color: st.primaryDeep,
                   ),
                 ),
               ),
@@ -479,7 +487,11 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
   }
 
   /// 周期切换分段器（按实际计算真实折扣，无折扣则不展示角标）
-  Widget _buildCycleSegment(NanoPlanMeta? meta, String cs) {
+  Widget _buildCycleSegment(
+    NanoStorePalette st,
+    NanoPlanMeta? meta,
+    String cs,
+  ) {
     final isYear = _cycle == 'year';
     final discountChip = meta?.discountChipLabel;
     final save = meta?.yearlySavings ?? 0.0;
@@ -490,14 +502,15 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: NanoStoreTheme.card,
+            color: st.card,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: NanoStoreTheme.primaryLine, width: 1.5),
+            border: Border.all(color: st.primaryLine, width: 1.5),
           ),
           child: Row(
             children: [
               Expanded(
                 child: _buildSegItem(
+                  st: st,
                   title: t.store.billing.month,
                   isSelected: !isYear,
                   onTap: () => setState(() => _cycle = 'month'),
@@ -506,7 +519,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               Container(
                 width: 1,
                 height: 24,
-                color: NanoStoreTheme.primaryLine,
+                color: st.primaryLine,
                 margin: const EdgeInsets.symmetric(horizontal: 2),
               ),
               Expanded(
@@ -514,6 +527,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                   clipBehavior: Clip.none,
                   children: [
                     _buildSegItem(
+                      st: st,
                       title: t.store.billing.year,
                       isSelected: isYear,
                       onTap: () => setState(() => _cycle = 'year'),
@@ -524,9 +538,9 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                         right: 10,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: const BoxDecoration(
-                            color: NanoStoreTheme.red,
-                            borderRadius: BorderRadius.only(
+                          decoration: BoxDecoration(
+                            color: st.red,
+                            borderRadius: const BorderRadius.only(
                               topLeft: Radius.circular(6),
                               topRight: Radius.circular(6),
                               bottomRight: Radius.circular(6),
@@ -559,9 +573,9 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                     )
                   : t.store.billing.yearDesc)
               : t.store.billing.monthDesc,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
-            color: NanoStoreTheme.textSub,
+            color: st.textSub,
           ),
           textAlign: TextAlign.center,
         ),
@@ -570,6 +584,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
   }
 
   Widget _buildSegItem({
+    required NanoStorePalette st,
     required String title,
     required bool isSelected,
     required VoidCallback onTap,
@@ -581,10 +596,10 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
         duration: const Duration(milliseconds: 180),
         height: 42,
         decoration: BoxDecoration(
-          color: isSelected ? NanoStoreTheme.primarySoft : Colors.transparent,
+          color: isSelected ? st.primarySoft : Colors.transparent,
           borderRadius: BorderRadius.circular(11),
           border: isSelected
-              ? Border.all(color: NanoStoreTheme.primary, width: 1.5)
+              ? Border.all(color: st.primary, width: 1.5)
               : null,
         ),
         alignment: Alignment.center,
@@ -593,7 +608,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: isSelected ? NanoStoreTheme.primaryDeep : NanoStoreTheme.textSub,
+            color: isSelected ? st.primaryDeep : st.textSub,
           ),
         ),
       ),
@@ -601,7 +616,13 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
   }
 
   /// 套餐 2x2 方卡网格（采用无损 Column + Row 弹性布局，按内容紧凑排布）
-  Widget _buildPlansGrid(List<Plan> plans, bool isYear, String cs, {int? currentPlanId}) {
+  Widget _buildPlansGrid(
+    NanoStorePalette st,
+    List<Plan> plans,
+    bool isYear,
+    String cs, {
+    int? currentPlanId,
+  }) {
     final rows = <Widget>[];
     for (int i = 0; i < plans.length; i += 2) {
       if (i > 0) rows.add(const SizedBox(height: 10));
@@ -612,12 +633,26 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _buildPlanCardItem(plans[i], i, isYear, cs, currentPlanId: currentPlanId),
+                child: _buildPlanCardItem(
+                  st,
+                  plans[i],
+                  i,
+                  isYear,
+                  cs,
+                  currentPlanId: currentPlanId,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: hasSecond
-                    ? _buildPlanCardItem(plans[i + 1], i + 1, isYear, cs, currentPlanId: currentPlanId)
+                    ? _buildPlanCardItem(
+                        st,
+                        plans[i + 1],
+                        i + 1,
+                        isYear,
+                        cs,
+                        currentPlanId: currentPlanId,
+                      )
                     : const SizedBox.shrink(),
               ),
             ],
@@ -633,6 +668,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
   }
 
   Widget _buildPlanCardItem(
+    NanoStorePalette st,
     Plan plan,
     int index,
     bool isYear,
@@ -651,17 +687,17 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
           duration: const Duration(milliseconds: 180),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: isSelected ? null : NanoStoreTheme.card,
-            gradient: isSelected ? NanoStoreTheme.selectedPlanGradient : null,
+            color: isSelected ? null : st.card,
+            gradient: isSelected ? st.selectedPlanGradient : null,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isSelected ? NanoStoreTheme.primary : NanoStoreTheme.primaryLine,
+              color: isSelected ? st.primary : st.primaryLine,
               width: 1.5,
             ),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: NanoStoreTheme.primary.withValues(alpha: 0.18),
+                      color: st.primary.withValues(alpha: st.isDark ? 0.25 : 0.18),
                       blurRadius: 14,
                       offset: const Offset(0, 4),
                     ),
@@ -693,10 +729,10 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                             ),
                             child: Text(
                               meta.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: NanoStoreTheme.text,
+                                color: st.text,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -708,9 +744,9 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                     const SizedBox(height: 8),
                     Text(
                       meta.tagline,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: NanoStoreTheme.textSub,
+                        color: st.textSub,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -723,10 +759,10 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                         alignment: Alignment.centerLeft,
                         child: RichText(
                           text: TextSpan(
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
-                              color: NanoStoreTheme.primaryDeep,
+                              color: st.primaryDeep,
                             ),
                             children: [
                               TextSpan(text: cs),
@@ -759,17 +795,17 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                   right: 0,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
-                    decoration: const BoxDecoration(
-                      color: NanoStoreTheme.soldOutTagBg,
-                      borderRadius: BorderRadius.only(
+                    decoration: BoxDecoration(
+                      color: st.soldOutTagBg,
+                      borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(10),
                         topRight: Radius.circular(14),
                       ),
                     ),
                     child: Text(
                       t.store.soldOut,
-                      style: const TextStyle(
-                        color: NanoStoreTheme.soldOutTagText,
+                      style: TextStyle(
+                        color: st.soldOutTagText,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -782,9 +818,9 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                   right: 0,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
-                    decoration: const BoxDecoration(
-                      color: NanoStoreTheme.red,
-                      borderRadius: BorderRadius.only(
+                    decoration: BoxDecoration(
+                      color: st.red,
+                      borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(10),
                         topRight: Radius.circular(14),
                       ),
@@ -808,8 +844,8 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                   child: Container(
                     width: 18,
                     height: 18,
-                    decoration: const BoxDecoration(
-                      color: NanoStoreTheme.primary,
+                    decoration: BoxDecoration(
+                      color: st.primary,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.check, size: 11, color: Colors.white),
@@ -824,6 +860,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
 
   /// 规格参数详情面板（清晰展示年付/月付价格）
   Widget _buildSpecCard(
+    NanoStorePalette st,
     NanoPlanMeta meta,
     bool isYear,
     String cs, {
@@ -835,20 +872,22 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            NanoStoreTheme.primarySoft,
-            NanoStoreTheme.card,
+            st.primarySoft,
+            st.card,
           ],
-          stops: [0.0, 0.6],
+          stops: const [0.0, 0.6],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
         boxShadow: [
           BoxShadow(
-            color: NanoStoreTheme.primaryDeep.withValues(alpha: 0.1),
+            color: st.isDark
+                ? const Color(0x40000000)
+                : st.primaryDeep.withValues(alpha: 0.1),
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
@@ -863,20 +902,20 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6.5),
               margin: const EdgeInsets.only(bottom: 10),
               decoration: BoxDecoration(
-                color: NanoStoreTheme.soldOutNoticeBg,
+                color: st.soldOutNoticeBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: NanoStoreTheme.soldOutBorder, width: 1),
+                border: Border.all(color: st.soldOutBorder, width: 1),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, size: 14, color: NanoStoreTheme.soldOutTagText),
+                  Icon(Icons.info_outline, size: 14, color: st.soldOutTagText),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       t.store.card.soldOutNotice,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: NanoStoreTheme.soldOutTagText,
+                        color: st.soldOutTagText,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -906,10 +945,10 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                         meta.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.bold,
-                          color: NanoStoreTheme.text,
+                          color: st.text,
                         ),
                       ),
                     ),
@@ -921,7 +960,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 1.5),
                   decoration: BoxDecoration(
-                    color: NanoStoreTheme.redBg,
+                    color: st.redBg,
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: Text(
@@ -933,10 +972,10 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                         : t.store.billing.saveChip(
                             save: '$cs${save.toStringAsFixed(2)}',
                           ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.bold,
-                      color: NanoStoreTheme.red,
+                      color: st.red,
                     ),
                   ),
                 ),
@@ -955,27 +994,27 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               children: [
                 Text(
                   '$cs${(isYear && meta.hasYearPrice) ? meta.yearPrice.toStringAsFixed(2) : meta.monthPrice.toStringAsFixed(2)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 27,
                     fontWeight: FontWeight.w800,
-                    color: NanoStoreTheme.primaryDeep,
+                    color: st.primaryDeep,
                   ),
                 ),
                 Text(
                   (isYear && meta.hasYearPrice) ? t.store.billing.perYear : t.store.billing.perMonth,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: NanoStoreTheme.textSub,
+                    color: st.textSub,
                   ),
                 ),
                 if (isYear && meta.hasYearPrice && save > 0) ...[
                   const SizedBox(width: 6),
                   Text(
                     '$cs${(meta.monthPrice * 12).toStringAsFixed(2)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: NanoStoreTheme.textMute,
+                      color: st.textMute,
                       decoration: TextDecoration.lineThrough,
                     ),
                   ),
@@ -999,7 +1038,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
                           ))
                     : t.store.billing.monthOnly)
                 : t.store.billing.monthFlexible,
-            style: const TextStyle(fontSize: 11, color: NanoStoreTheme.textSub),
+            style: TextStyle(fontSize: 11, color: st.textSub),
           ),
           const SizedBox(height: 10),
 
@@ -1007,15 +1046,27 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
           Row(
             children: [
               Expanded(
-                child: _buildAttributeItem('${meta.trafficGB}GB', t.store.card.trafficMonthly),
+                child: _buildAttributeItem(
+                  st,
+                  '${meta.trafficGB}GB',
+                  t.store.card.trafficMonthly,
+                ),
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: _buildAttributeItem(t.store.card.devicesCount(n: meta.devices), t.store.card.onlineDevices),
+                child: _buildAttributeItem(
+                  st,
+                  t.store.card.devicesCount(n: meta.devices),
+                  t.store.card.onlineDevices,
+                ),
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: _buildAttributeItem(meta.speedText, t.store.card.maxSpeed),
+                child: _buildAttributeItem(
+                  st,
+                  meta.speedText,
+                  t.store.card.maxSpeed,
+                ),
               ),
             ],
           ),
@@ -1027,14 +1078,14 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6.5),
               decoration: BoxDecoration(
-                color: NanoStoreTheme.redBg,
+                color: st.redBg,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 meta.tip!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: NanoStoreTheme.red,
+                  color: st.red,
                 ),
               ),
             ),
@@ -1044,11 +1095,15 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
     );
   }
 
-  Widget _buildAttributeItem(String value, String label) {
+  Widget _buildAttributeItem(
+    NanoStorePalette st,
+    String value,
+    String label,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: NanoStoreTheme.primarySoft,
+        color: st.primarySoft,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -1059,10 +1114,10 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
-                  color: NanoStoreTheme.primaryDeep,
+                  color: st.primaryDeep,
                 ),
               ),
             ),
@@ -1074,9 +1129,9 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10.5,
-                  color: NanoStoreTheme.textSub,
+                  color: st.textSub,
                 ),
               ),
             ),
@@ -1088,6 +1143,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
 
   /// 底部结算 CTA 按钮
   Widget _buildCtaButton(
+    NanoStorePalette st,
     Plan plan,
     NanoPlanMeta meta,
     bool isYear,
@@ -1112,17 +1168,17 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
       height: 46,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: isSoldOut ? NanoStoreTheme.soldOutBg : null,
-          gradient: isSoldOut ? null : NanoStoreTheme.btnGradient,
+          color: isSoldOut ? st.soldOutBg : null,
+          gradient: isSoldOut ? null : st.btnGradient,
           borderRadius: const BorderRadius.all(Radius.circular(999)),
           border: isSoldOut
-              ? Border.all(color: NanoStoreTheme.soldOutBorder, width: 1.2)
+              ? Border.all(color: st.soldOutBorder, width: 1.2)
               : null,
           boxShadow: isSoldOut
               ? null
               : [
                   BoxShadow(
-                    color: NanoStoreTheme.primary.withValues(alpha: 0.28),
+                    color: st.primary.withValues(alpha: 0.28),
                     blurRadius: 18,
                     offset: const Offset(0, 6),
                   ),
@@ -1133,7 +1189,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
             backgroundColor: Colors.transparent,
             shadowColor: Colors.transparent,
             disabledBackgroundColor: Colors.transparent,
-            disabledForegroundColor: NanoStoreTheme.soldOutText,
+            disabledForegroundColor: st.soldOutText,
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(999)),
             ),
@@ -1158,7 +1214,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: isSoldOut ? NanoStoreTheme.soldOutText : Colors.white,
+                color: isSoldOut ? st.soldOutText : Colors.white,
               ),
             ),
           ),

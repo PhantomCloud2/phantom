@@ -117,6 +117,7 @@ class _MockHelperServer {
   final String socketPath;
   String helperSha256;
   String dylibSha256;
+  bool failRestart = false;
   ServerSocket? _server;
   final List<Socket> _clients = [];
   final List<Map<String, dynamic>> requests = [];
@@ -186,6 +187,17 @@ class _MockHelperServer {
           'data': jsonEncode({'status': 'Stopped'}),
         });
         _send(client, {'type': 'response', 'id': id, 'ok': true, 'error': ''});
+      case 'restart':
+        if (failRestart) {
+          _send(client, {
+            'type': 'response',
+            'id': id,
+            'ok': false,
+            'error': 'mock restart failure',
+          });
+        } else {
+          _send(client, {'type': 'response', 'id': id, 'ok': true, 'error': ''});
+        }
       case 'subscribe':
         final channel = req['channel']?.toString();
         _send(client, {'type': 'response', 'id': id, 'ok': true, 'error': ''});
@@ -290,6 +302,10 @@ void main() {
       );
       expect(script, contains('--socket'));
       expect(script, contains('/var/run/com.phantom.helper.sock'));
+      expect(script, contains('<key>SoftResourceLimits</key>'));
+      expect(script, contains('<key>HardResourceLimits</key>'));
+      expect(script, contains('<key>NumberOfFiles</key>'));
+      expect(script, contains('<integer>65536</integer>'));
     });
   });
 
@@ -621,5 +637,68 @@ void main() {
         (_) => fail('Expected permission failure'),
       );
     });
+
+    test(
+      'disconnects helper and clears backend state when tun restart fails',
+      () async {
+        final paths = buildPaths();
+        final server = _MockHelperServer(
+          socketPath: paths.socketPath,
+          helperSha256: helperSha,
+          dylibSha256: dylibSha,
+        )..failRestart = true;
+        addTearDown(server.dispose);
+
+        final local = _FakeLocalSingboxService();
+        final helper = MacosHelperClient(
+          paths: paths,
+          privilegedRunner: (_) async {
+            await server.start();
+            return const PrivilegedCommandResult(exitCode: 0);
+          },
+        );
+        final service = MacosSingboxService(
+          localService: local,
+          helperClient: helper,
+        );
+        addTearDown(() async {
+          await service.dispose();
+          await local.dispose();
+        });
+
+        await service.init();
+        final statuses = <SingboxStatus>[];
+        final statusSub = service.watchStatus().listen(statuses.add);
+        addTearDown(statusSub.cancel);
+
+        expect(
+          (await service.start(tunConfigJson(), 'Phantom', false).run())
+              .isRight(),
+          isTrue,
+        );
+        expect(helper.isConnected, isTrue);
+
+        final restartRes = await service
+            .restart(tunConfigJson(), 'Phantom', false)
+            .run();
+        expect(restartRes.isLeft(), isTrue);
+        expect(helper.isConnected, isFalse);
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          statuses.any(
+            (s) => s is SingboxStopped && s.alert == SingboxAlert.startService,
+          ),
+          isTrue,
+        );
+
+        // Switching to mixed mode afterwards should cleanly start local FFI.
+        expect(
+          (await service.start(mixedConfigJson(), 'Phantom', false).run())
+              .isRight(),
+          isTrue,
+        );
+        expect(local.startCalls, 1);
+      },
+    );
   });
 }

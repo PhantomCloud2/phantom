@@ -66,7 +66,10 @@ void main() {
     if (size != null) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
     }
 
     await tester.pumpWidget(
@@ -139,7 +142,7 @@ void main() {
     expect(tester.getSize(singleRetryFinder), equals(const Size(144.0, 44.0)));
   });
 
-  group('NanoSplashPage fallback version detection & top update pill', () {
+  group('UserService.getAppVersionFromUrls Tests', () {
     test('UserService.getAppVersionFromUrls tries IPv4 first and falls back to IPv6 in order', () async {
       expect(
         UserService.fallbackAppVersionUrls,
@@ -207,6 +210,9 @@ void main() {
       expect(calls2, equals(UserService.fallbackAppVersionUrls));
       expect(res2.data.first.version, '2.5.0');
     });
+  });
+
+  group('NanoSplashPage fallback version detection & top update pill', () {
 
     testWidgets('NanoSplashPage shows top-centered NanoUpdatePill on failure when update is available and opens NanoUpdateDialog on tap', (tester) async {
       for (final size in const [
@@ -304,12 +310,15 @@ void main() {
       expect(find.byType(NanoUpdateDialog), findsNothing);
       expect(tester.takeException(), isNull);
     });
+  });
 
+  group('NanoUpdateDialog & NanoOnboardingPage Tests', () {
     testWidgets('NanoUpdateDialog renders long version strings and English labels without overflow on compact 320x420 viewport', (tester) async {
       tester.view.physicalSize = const Size(320, 420);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
         tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
         LocaleSettings.setLocale(AppLocale.zhCn);
       });
 

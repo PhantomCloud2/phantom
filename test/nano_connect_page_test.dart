@@ -307,10 +307,11 @@ void main() {
       );
 
       expect(find.text(t.connection.subscriptionExpired), findsOneWidget);
-      expect(find.text('订阅到期'), findsOneWidget);
       expect(find.text(t.connection.subscriptionActive), findsNothing);
 
-      final expiredText = tester.widget<Text>(find.text('订阅到期'));
+      final expiredText = tester.widget<Text>(
+        find.text(t.connection.subscriptionExpired),
+      );
       expect(expiredText.style?.color, const Color(0xFFB42318));
     });
 
@@ -336,8 +337,7 @@ void main() {
       );
 
       expect(find.text(t.connection.trafficLow), findsOneWidget);
-      expect(find.text('流量不足'), findsOneWidget);
-      final lowText = tester.widget<Text>(find.text('流量不足'));
+      final lowText = tester.widget<Text>(find.text(t.connection.trafficLow));
       expect(lowText.style?.color, const Color(0xFFB54708));
     });
 

@@ -12,35 +12,205 @@ import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
 
-/// 代理申请与合作页面专属设计规范色彩（严格对齐 代理合作申请.html）
+/// 代理申请与合作页面专属设计规范色彩（对齐明暗主题规范）
+@immutable
+class _AgentPalette {
+  final bool isDark;
+  final Color bg;
+  final List<Color> topGradColors;
+  final Color card;
+  final Color cardSoft;
+  final Color p1;
+  final Color p4;
+  final Color line;
+  final Color text;
+  final Color muted;
+
+  final Color mint;
+  final Color mintBg;
+  final Color mintBorder;
+  final Color mintDark;
+  final Color mintSub;
+  final List<Color> mintUnlockGrad;
+  final Color mintUnlockOrbBg;
+  final Color mintTrackBg;
+
+  final Color amber;
+  final Color amberBg;
+  final Color amberBorder;
+  final Color amberDeep;
+  final List<Color> amberBannerGrad;
+
+  final Color pink;
+  final Color pinkBg;
+  final Color pinkBorder;
+
+  final Color lockedApplyFill;
+  final Color lockedApplyTrack;
+  final Color lockedApplyBorder;
+  final Color lockedApplyText;
+
+  final Color lockedResetFill;
+  final Color lockedResetTrack;
+  final Color lockedResetBorder;
+  final Color lockedResetText;
+
+  final Color tier1Bg;
+  final Color tier1Fg;
+  final Color tier2Bg;
+  final Color tier2Fg;
+  final Color tier3Bg;
+  final Color tier3Fg;
+
+  const _AgentPalette({
+    required this.isDark,
+    required this.bg,
+    required this.topGradColors,
+    required this.card,
+    required this.cardSoft,
+    required this.p1,
+    required this.p4,
+    required this.line,
+    required this.text,
+    required this.muted,
+    required this.mint,
+    required this.mintBg,
+    required this.mintBorder,
+    required this.mintDark,
+    required this.mintSub,
+    required this.mintUnlockGrad,
+    required this.mintUnlockOrbBg,
+    required this.mintTrackBg,
+    required this.amber,
+    required this.amberBg,
+    required this.amberBorder,
+    required this.amberDeep,
+    required this.amberBannerGrad,
+    required this.pink,
+    required this.pinkBg,
+    required this.pinkBorder,
+    required this.lockedApplyFill,
+    required this.lockedApplyTrack,
+    required this.lockedApplyBorder,
+    required this.lockedApplyText,
+    required this.lockedResetFill,
+    required this.lockedResetTrack,
+    required this.lockedResetBorder,
+    required this.lockedResetText,
+    required this.tier1Bg,
+    required this.tier1Fg,
+    required this.tier2Bg,
+    required this.tier2Fg,
+    required this.tier3Bg,
+    required this.tier3Fg,
+  });
+
+  static const light = _AgentPalette(
+    isDark: false,
+    bg: Color(0xFFFAF9FF),
+    topGradColors: [Color(0xFFEFEAFD), Color(0xFFFAF9FF), Color(0xFFFAF9FF)],
+    card: Colors.white,
+    cardSoft: Color(0xFFFAF9FF),
+    p1: Color(0xFF7C5CF0),
+    p4: Color(0xFFF1EDFF),
+    line: Color(0xFFEBE7F8),
+    text: Color(0xFF241D47),
+    muted: Color(0xFF7B7599),
+    mint: Color(0xFF18B089),
+    mintBg: Color(0xFFE3F7F0),
+    mintBorder: Color(0xFFBFE8DA),
+    mintDark: Color(0xFF0E6B52),
+    mintSub: Color(0xFF4D7D6E),
+    mintUnlockGrad: [Color(0xFFE6F8F1), Color(0xFFD2F0E6)],
+    mintUnlockOrbBg: Colors.white,
+    mintTrackBg: Color(0xD9FFFFFF),
+    amber: Color(0xFFF08A12),
+    amberBg: Color(0xFFFFF2DC),
+    amberBorder: Color(0xFFF5D98F),
+    amberDeep: Color(0xFF8A6A2F),
+    amberBannerGrad: [Color(0xFFFFF1D6), Color(0xFFFFE3B3)],
+    pink: Color(0xFFEC5B9A),
+    pinkBg: Color(0xFFFFE8F2),
+    pinkBorder: Color(0xFFF6B9C3),
+    lockedApplyFill: Color(0xFFD3C7FD),
+    lockedApplyTrack: Color(0xFFF0ECFD),
+    lockedApplyBorder: Color(0xFFD9D0F6),
+    lockedApplyText: Color(0xFF5A4A9E),
+    lockedResetFill: Color(0xFFBFEAD9),
+    lockedResetTrack: Color(0xFFEAF8F2),
+    lockedResetBorder: Color(0xFFC6E8DA),
+    lockedResetText: Color(0xFF2B7A63),
+    tier1Bg: Color(0xFFE3F7F0),
+    tier1Fg: Color(0xFF14A37F),
+    tier2Bg: Color(0xFFFFF3D4),
+    tier2Fg: Color(0xFFD98A06),
+    tier3Bg: Color(0xFFFFE5E9),
+    tier3Fg: Color(0xFFE5546B),
+  );
+
+  static const dark = _AgentPalette(
+    isDark: true,
+    bg: Color(0xFF0E0B1C),
+    topGradColors: [Color(0xFF1C1438), Color(0xFF0E0B1C), Color(0xFF0E0B1C)],
+    card: Color(0xFF1C1732),
+    cardSoft: Color(0xFF241D42),
+    p1: Color(0xFFA78BFF),
+    p4: Color(0xFF2A2246),
+    line: Color(0xFF332B54),
+    text: Color(0xFFF4F1FF),
+    muted: Color(0xFFACA6C8),
+    mint: Color(0xFF34D399),
+    mintBg: Color(0xFF12332B),
+    mintBorder: Color(0xFF1E5C4B),
+    mintDark: Color(0xFF5EEAD4),
+    mintSub: Color(0xFF8CD9C6),
+    mintUnlockGrad: [Color(0xFF13372E), Color(0xFF0F2B24)],
+    mintUnlockOrbBg: Color(0xFF1C473C),
+    mintTrackBg: Color(0xFF0B211C),
+    amber: Color(0xFFF59E0B),
+    amberBg: Color(0xFF332512),
+    amberBorder: Color(0xFF66481F),
+    amberDeep: Color(0xFFFCD34D),
+    amberBannerGrad: [Color(0xFF382714), Color(0xFF2A1D0E)],
+    pink: Color(0xFFF472B6),
+    pinkBg: Color(0xFF36172B),
+    pinkBorder: Color(0xFF6E2852),
+    lockedApplyFill: Color(0xFF473780),
+    lockedApplyTrack: Color(0xFF261E45),
+    lockedApplyBorder: Color(0xFF3A3063),
+    lockedApplyText: Color(0xFFC4B5FD),
+    lockedResetFill: Color(0xFF1B5242),
+    lockedResetTrack: Color(0xFF12332B),
+    lockedResetBorder: Color(0xFF1E5C4B),
+    lockedResetText: Color(0xFF6EE7B7),
+    tier1Bg: Color(0xFF12332B),
+    tier1Fg: Color(0xFF34D399),
+    tier2Bg: Color(0xFF332512),
+    tier2Fg: Color(0xFFFBBF24),
+    tier3Bg: Color(0xFF36172B),
+    tier3Fg: Color(0xFFF472B6),
+  );
+}
+
 class _AgentUiColors {
   const _AgentUiColors._();
 
-  static const Color p1 = Color(0xFF7C5CF0);
-  static const Color p4 = Color(0xFFF1EDFF);
-  static const Color line = Color(0xFFEBE7F8);
-  static const Color text = Color(0xFF241D47);
-  static const Color muted = Color(0xFF7B7599);
-
-  static const Color mint = Color(0xFF18B089);
-  static const Color mintBg = Color(0xFFE3F7F0);
-  static const Color mintBorder = Color(0xFFBFE8DA);
-  static const Color mintDark = Color(0xFF0E6B52);
-  static const Color mintSub = Color(0xFF4D7D6E);
-
-  static const Color amber = Color(0xFFF08A12);
-  static const Color amberBg = Color(0xFFFFF2DC);
-  static const Color amberBorder = Color(0xFFF5D98F);
-  static const Color amberDeep = Color(0xFF8A6A2F);
-
-  static const Color pink = Color(0xFFEC5B9A);
-  static const Color pinkBg = Color(0xFFFFE8F2);
-  static const Color pinkBorder = Color(0xFFF6B9C3);
+  static _AgentPalette of(BuildContext context) {
+    return NanoPalette.of(context).isDark
+        ? _AgentPalette.dark
+        : _AgentPalette.light;
+  }
 
   static const LinearGradient heroGrad = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [Color(0xFF8B6CF5), Color(0xFFB39DFB)],
+  );
+
+  static const LinearGradient heroGradDark = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF6344D4), Color(0xFF8C6DF5)],
   );
 
   static const LinearGradient mintBtnGrad = LinearGradient(
@@ -348,16 +518,17 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   Widget build(BuildContext context) {
     ref.watch(inviteControllerProvider);
     final store = ref.watch(globalStoreProvider);
+    final ap = _AgentUiColors.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9FF),
+      backgroundColor: ap.bg,
       appBar: AppBar(
         title: Text(
           t.applyAgent.pageTitle,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: _AgentUiColors.text,
+            color: ap.text,
           ),
         ),
         elevation: 0,
@@ -367,19 +538,15 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
       ),
       body: Stack(
         children: [
-          // 优雅紫白渐变背景：180deg,#efeafd 0,#faf9ff 280px,#faf9ff
+          // 优雅渐变背景
           Positioned.fill(
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: [0.0, 0.28, 1.0],
-                  colors: [
-                    Color(0xFFEFEAFD),
-                    Color(0xFFFAF9FF),
-                    Color(0xFFFAF9FF),
-                  ],
+                  stops: const [0.0, 0.28, 1.0],
+                  colors: ap.topGradColors,
                 ),
               ),
             ),
@@ -387,8 +554,8 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
 
           // 主体内容区
           if (_isLoading)
-            const Center(
-              child: CircularProgressIndicator(color: _AgentUiColors.p1),
+            Center(
+              child: CircularProgressIndicator(color: ap.p1),
             )
           else if (_errorMessage != null)
             Center(
@@ -423,7 +590,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             )
           else
             RefreshIndicator(
-              color: _AgentUiColors.p1,
+              color: ap.p1,
               onRefresh: _loadData,
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -457,6 +624,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                             children: [
                               // 头部 Hero 卡片
                               _buildHeroHeader(
+                                ap: ap,
                                 isDesktop: isDesktop,
                                 isCompact: isCompact,
                                 isAgent: isAgent,
@@ -473,10 +641,12 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                                       child: Column(
                                         children: [
                                           _buildProgressCard(
+                                            ap: ap,
                                             isCompact: isCompact,
                                           ),
                                           SizedBox(height: isCompact ? 14 : 18),
                                           _buildTrafficResetCard(
+                                            ap: ap,
                                             resetUsed: resetUsed,
                                             isCompact: isCompact,
                                           ),
@@ -489,10 +659,12 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                                       child: Column(
                                         children: [
                                           _buildExclusiveBenefitsCard(
+                                            ap: ap,
                                             isCompact: isCompact,
                                           ),
                                           SizedBox(height: isCompact ? 14 : 18),
                                           _buildInstructionsCard(
+                                            ap: ap,
                                             isCompact: isCompact,
                                           ),
                                         ],
@@ -503,15 +675,16 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                               else
                                 Column(
                                   children: [
-                                    _buildProgressCard(),
+                                    _buildProgressCard(ap: ap),
                                     const SizedBox(height: 14),
-                                    _buildExclusiveBenefitsCard(),
+                                    _buildExclusiveBenefitsCard(ap: ap),
                                     const SizedBox(height: 14),
                                     _buildTrafficResetCard(
+                                      ap: ap,
                                       resetUsed: resetUsed,
                                     ),
                                     const SizedBox(height: 14),
-                                    _buildInstructionsCard(),
+                                    _buildInstructionsCard(ap: ap),
                                   ],
                                 ),
                             ],
@@ -528,7 +701,6 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           NanoFloatingToast(
             controller: _toastController,
             bottomPadding: 24.0,
-            backgroundColor: const Color(0xFF2D2358),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
             animationDuration: const Duration(milliseconds: 240),
             boxShadow: const [
@@ -549,6 +721,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // 1. 头部 Hero 卡片 (对应 .hero)
   // ─────────────────────────────────────────────────────────────
   Widget _buildHeroHeader({
+    required _AgentPalette ap,
     required bool isDesktop,
     bool isCompact = false,
     required bool isAgent,
@@ -559,11 +732,13 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
     final subtitle = t.applyAgent.heroSubtitle(count: _goal);
 
     return _buildCardBase(
+      ap: ap,
       padding: EdgeInsets.symmetric(
         horizontal: isDesktop ? (isCompact ? 24 : 34) : 22,
         vertical: isDesktop ? (isCompact ? 22 : 30) : 22,
       ),
-      gradient: _AgentUiColors.heroGrad,
+      gradient:
+          ap.isDark ? _AgentUiColors.heroGradDark : _AgentUiColors.heroGrad,
       border: Border.all(color: Colors.transparent),
       child: Stack(
         clipBehavior: Clip.none,
@@ -634,20 +809,25 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // ─────────────────────────────────────────────────────────────
   // 2. 申请进度卡片 (对应 html 的申请进度 section)
   // ─────────────────────────────────────────────────────────────
-  Widget _buildProgressCard({bool isCompact = false}) {
+  Widget _buildProgressCard({
+    required _AgentPalette ap,
+    bool isCompact = false,
+  }) {
     final invited = _invited;
     final need = math.max(_goal - invited, 0);
     final progress = (invited / _goal).clamp(0.0, 1.0);
 
     return _buildCardBase(
+      ap: ap,
       padding: EdgeInsets.all(isCompact ? 16.0 : 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCardHeader(
+            ap: ap,
             icon: Icons.group_rounded,
-            iconColor: _AgentUiColors.p1,
-            iconBgColor: _AgentUiColors.p4,
+            iconColor: ap.p1,
+            iconBgColor: ap.p4,
             title: t.applyAgent.progress.title,
           ),
           SizedBox(height: isCompact ? 12 : 14),
@@ -662,9 +842,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                 children: [
                   Text(
                     t.applyAgent.progress.invitedLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: _AgentUiColors.muted,
+                      color: ap.muted,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -677,16 +857,16 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         style: TextStyle(
                           fontSize: isCompact ? 30 : 36,
                           fontWeight: FontWeight.w800,
-                          color: _AgentUiColors.p1,
+                          color: ap.p1,
                           height: 1.1,
                         ),
                       ),
                       Text(
                         ' / $_goal ${t.applyAgent.progress.people}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
-                          color: _AgentUiColors.muted,
+                          color: ap.muted,
                         ),
                       ),
                     ],
@@ -698,9 +878,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                 children: [
                   Text(
                     t.applyAgent.progress.needMore,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: _AgentUiColors.muted,
+                      color: ap.muted,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -710,17 +890,17 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     children: [
                       Text(
                         '$need',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
-                          color: _AgentUiColors.amber,
+                          color: ap.amber,
                         ),
                       ),
                       Text(
                         ' ${t.applyAgent.progress.people}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
-                          color: _AgentUiColors.muted,
+                          color: ap.muted,
                         ),
                       ),
                     ],
@@ -737,7 +917,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             child: Container(
               height: 10,
               width: double.infinity,
-              color: _AgentUiColors.p4,
+              color: ap.p4,
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: progress,
@@ -753,18 +933,21 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
 
           // 准入条件核对项 1
           _buildCheckItem(
+            ap: ap,
             text: t.applyAgent.progress.req1(count: _goal),
           ),
           const SizedBox(height: 10),
 
           // 准入条件核对项 2
           _buildCheckItem(
+            ap: ap,
             text: t.applyAgent.progress.req2,
           ),
           const SizedBox(height: 16),
 
           // 申请按钮
           _buildApplyButton(
+            ap: ap,
             isMeet: _isMeetGoal,
             progress: progress,
           ),
@@ -773,30 +956,33 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
     );
   }
 
-  Widget _buildCheckItem({required String text}) {
+  Widget _buildCheckItem({
+    required _AgentPalette ap,
+    required String text,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
           width: 22,
           height: 22,
-          decoration: const BoxDecoration(
-            color: _AgentUiColors.mintBg,
+          decoration: BoxDecoration(
+            color: ap.mintBg,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.check_rounded,
             size: 14,
-            color: _AgentUiColors.mint,
+            color: ap.mint,
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: _AgentUiColors.text,
+              color: ap.text,
               height: 1.4,
             ),
           ),
@@ -806,6 +992,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   }
 
   Widget _buildApplyButton({
+    required _AgentPalette ap,
     required bool isMeet,
     required double progress,
   }) {
@@ -877,6 +1064,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
         scale: 0.97,
         duration: const Duration(milliseconds: 90),
         curve: Curves.easeInOut,
+        focusBorderRadius: BorderRadius.circular(999),
         onTap: onTapAction,
         child: Container(
           width: double.infinity,
@@ -889,13 +1077,13 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     ? NanoColors.storeBtnGradient
                     : LinearGradient(
                         stops: [progress, progress],
-                        colors: const [
-                          Color(0xFFD3C7FD),
-                          Color(0xFFF0ECFD),
+                        colors: [
+                          ap.lockedApplyFill,
+                          ap.lockedApplyTrack,
                         ],
                       ),
             border: (!isActionable && !isSuccessStyle)
-                ? Border.all(color: const Color(0xFFD9D0F6), width: 1.5)
+                ? Border.all(color: ap.lockedApplyBorder, width: 1.5)
                 : null,
             boxShadow: (isActionable || isSuccessStyle)
                 ? [
@@ -908,11 +1096,13 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                       spreadRadius: -4,
                     ),
                   ]
-                : const [
+                : [
                     BoxShadow(
-                      color: Color(0x1A7C5CF0),
+                      color: ap.isDark
+                          ? const Color(0x3305030D)
+                          : const Color(0x1A7C5CF0),
                       blurRadius: 8,
-                      offset: Offset(0, 4),
+                      offset: const Offset(0, 4),
                     ),
                   ],
           ),
@@ -935,7 +1125,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         if (!isActionable && !isSuccessStyle) ...[
                           _SvgLockIcon(
                             size: 16,
-                            color: const Color(0xFF5A4A9E),
+                            color: ap.lockedApplyText,
                           ),
                           const SizedBox(width: 8),
                         ],
@@ -949,7 +1139,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                               fontWeight: FontWeight.w700,
                               color: (isActionable || isSuccessStyle)
                                   ? Colors.white
-                                  : const Color(0xFF5A4A9E),
+                                  : ap.lockedApplyText,
                               letterSpacing: 0.4,
                             ),
                           ),
@@ -987,16 +1177,21 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // ─────────────────────────────────────────────────────────────
   // 3. 代理专属权益卡片 (对应 html 的代理专属权益 section)
   // ─────────────────────────────────────────────────────────────
-  Widget _buildExclusiveBenefitsCard({bool isCompact = false}) {
+  Widget _buildExclusiveBenefitsCard({
+    required _AgentPalette ap,
+    bool isCompact = false,
+  }) {
     return _buildCardBase(
+      ap: ap,
       padding: EdgeInsets.all(isCompact ? 16.0 : 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCardHeader(
+            ap: ap,
             icon: Icons.star_rounded,
-            iconColor: _AgentUiColors.amber,
-            iconBgColor: _AgentUiColors.amberBg,
+            iconColor: ap.amber,
+            iconBgColor: ap.amberBg,
             title: t.applyAgent.exclusiveBenefits.title,
           ),
           SizedBox(height: isCompact ? 12 : 14),
@@ -1005,11 +1200,14 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           Container(
             padding: EdgeInsets.all(isCompact ? 12 : 16),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFFFF1D6), Color(0xFFFFE3B3)],
+                colors: ap.amberBannerGrad,
               ),
+              border: ap.isDark
+                  ? Border.all(color: ap.amberBorder)
+                  : null,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
@@ -1019,7 +1217,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                   style: TextStyle(
                     fontSize: isCompact ? 34 : 42,
                     fontWeight: FontWeight.w800,
-                    color: _AgentUiColors.amber,
+                    color: ap.amber,
                     height: 1.0,
                   ),
                 ),
@@ -1033,7 +1231,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         style: TextStyle(
                           fontSize: isCompact ? 15 : 16,
                           fontWeight: FontWeight.w800,
-                          color: _AgentUiColors.text,
+                          color: ap.text,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -1041,7 +1239,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         t.applyAgent.exclusiveBenefits.recurringDesc,
                         style: TextStyle(
                           fontSize: isCompact ? 12.5 : 13,
-                          color: _AgentUiColors.amberDeep,
+                          color: ap.amberDeep,
                         ),
                       ),
                     ],
@@ -1059,9 +1257,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
               children: [
                 Expanded(
                   child: _buildBenefitMiniCard(
+                    ap: ap,
                     icon: Icons.card_giftcard_rounded,
-                    iconColor: _AgentUiColors.p1,
-                    iconBg: _AgentUiColors.p4,
+                    iconColor: ap.p1,
+                    iconBg: ap.p4,
                     title: t.applyAgent.exclusiveBenefits.freePlan,
                     desc: t.applyAgent.exclusiveBenefits.freePlanDesc,
                     isCompact: isCompact,
@@ -1070,9 +1269,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                 SizedBox(width: isCompact ? 8 : 10),
                 Expanded(
                   child: _buildBenefitMiniCard(
+                    ap: ap,
                     icon: Icons.notifications_active_rounded,
-                    iconColor: _AgentUiColors.mint,
-                    iconBg: _AgentUiColors.mintBg,
+                    iconColor: ap.mint,
+                    iconBg: ap.mintBg,
                     title: t.applyAgent.exclusiveBenefits.botNotification,
                     desc: t.applyAgent.exclusiveBenefits.botNotificationDesc,
                     isCompact: isCompact,
@@ -1087,9 +1287,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           Container(
             padding: EdgeInsets.all(isCompact ? 11 : 14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFAF9FF),
+              color: ap.cardSoft,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _AgentUiColors.line),
+              border: Border.all(color: ap.line),
             ),
             child: Row(
               children: [
@@ -1097,12 +1297,12 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: _AgentUiColors.pinkBg,
+                    color: ap.pinkBg,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.history_rounded,
-                    color: _AgentUiColors.pink,
+                    color: ap.pink,
                     size: 18,
                   ),
                 ),
@@ -1116,7 +1316,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         style: TextStyle(
                           fontSize: isCompact ? 13.5 : 14.5,
                           fontWeight: FontWeight.w700,
-                          color: _AgentUiColors.text,
+                          color: ap.text,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -1126,7 +1326,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         ),
                         style: TextStyle(
                           fontSize: isCompact ? 12 : 12.5,
-                          color: _AgentUiColors.muted,
+                          color: ap.muted,
                         ),
                       ),
                     ],
@@ -1141,6 +1341,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   }
 
   Widget _buildBenefitMiniCard({
+    required _AgentPalette ap,
     required IconData icon,
     required Color iconColor,
     required Color iconBg,
@@ -1151,9 +1352,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
     return Container(
       padding: EdgeInsets.all(isCompact ? 11 : 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAF9FF),
+        color: ap.cardSoft,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _AgentUiColors.line),
+        border: Border.all(color: ap.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1173,7 +1374,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             style: TextStyle(
               fontSize: isCompact ? 13.5 : 14.5,
               fontWeight: FontWeight.w700,
-              color: _AgentUiColors.text,
+              color: ap.text,
             ),
           ),
           const SizedBox(height: 2),
@@ -1181,7 +1382,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             desc,
             style: TextStyle(
               fontSize: isCompact ? 12 : 12.5,
-              color: _AgentUiColors.muted,
+              color: ap.muted,
               height: 1.4,
             ),
           ),
@@ -1194,6 +1395,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // 4. 流量重置卡片 (对应 html 的流量重置 section)
   // ─────────────────────────────────────────────────────────────
   Widget _buildTrafficResetCard({
+    required _AgentPalette ap,
     required int resetUsed,
     bool isCompact = false,
   }) {
@@ -1231,22 +1433,24 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
     }
 
     return _buildCardBase(
+      ap: ap,
       padding: EdgeInsets.all(isCompact ? 16.0 : 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCardHeader(
+            ap: ap,
             icon: Icons.sync_rounded,
-            iconColor: _AgentUiColors.mint,
-            iconBgColor: _AgentUiColors.mintBg,
+            iconColor: ap.mint,
+            iconBgColor: ap.mintBg,
             title: t.applyAgent.trafficReset.title,
           ),
           const SizedBox(height: 4),
           Text(
             t.applyAgent.trafficReset.desc,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
-              color: _AgentUiColors.muted,
+              color: ap.muted,
             ),
           ),
           const SizedBox(height: 14),
@@ -1255,11 +1459,12 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFE6F8F1), Color(0xFFD2F0E6)],
+                colors: ap.mintUnlockGrad,
               ),
+              border: ap.isDark ? Border.all(color: ap.mintBorder) : null,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
@@ -1268,10 +1473,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: ap.mintUnlockOrbBg,
                     shape: BoxShape.circle,
-                    boxShadow: [
+                    boxShadow: const [
                       BoxShadow(
                         color: Color(0x5512A37E),
                         blurRadius: 8,
@@ -1280,10 +1485,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                       ),
                     ],
                   ),
-                  child: const Center(
+                  child: Center(
                     child: _SvgBoltIcon(
                       size: 20,
-                      color: Color(0xFF18B089),
+                      color: ap.mint,
                     ),
                   ),
                 ),
@@ -1294,19 +1499,19 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     children: [
                       Text(
                         unlockTitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
-                          color: _AgentUiColors.mintDark,
+                          color: ap.mintDark,
                         ),
                       ),
                       const SizedBox(height: 1),
                       Text(
                         unlockSub,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w400,
-                          color: _AgentUiColors.mintSub,
+                          color: ap.mintSub,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -1316,7 +1521,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         child: Container(
                           height: 8,
                           width: double.infinity,
-                          color: const Color(0xD9FFFFFF),
+                          color: ap.mintTrackBg,
                           child: FractionallySizedBox(
                             alignment: Alignment.centerLeft,
                             widthFactor: unlockProgress,
@@ -1346,43 +1551,46 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             children: [
               Expanded(
                 child: _buildTierBox(
+                  ap: ap,
                   tierIndex: 0,
                   requirement: 200,
                   label: t.applyAgent.trafficReset.tier1,
                   times: 1,
                   invited: invited,
                   currentQuota: totalQuota,
-                  tbg: const Color(0xFFE3F7F0),
-                  tbd: _AgentUiColors.mintBorder,
-                  tc: const Color(0xFF14A37F),
+                  tbg: ap.tier1Bg,
+                  tbd: ap.mintBorder,
+                  tc: ap.tier1Fg,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _buildTierBox(
+                  ap: ap,
                   tierIndex: 1,
                   requirement: 500,
                   label: t.applyAgent.trafficReset.tier2,
                   times: 2,
                   invited: invited,
                   currentQuota: totalQuota,
-                  tbg: const Color(0xFFFFF3D4),
-                  tbd: _AgentUiColors.amberBorder,
-                  tc: const Color(0xFFD98A06),
+                  tbg: ap.tier2Bg,
+                  tbd: ap.amberBorder,
+                  tc: ap.tier2Fg,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _buildTierBox(
+                  ap: ap,
                   tierIndex: 2,
                   requirement: 1000,
                   label: t.applyAgent.trafficReset.tier3,
                   times: 3,
                   invited: invited,
                   currentQuota: totalQuota,
-                  tbg: const Color(0xFFFFE5E9),
-                  tbd: _AgentUiColors.pinkBorder,
-                  tc: const Color(0xFFE5546B),
+                  tbg: ap.tier3Bg,
+                  tbd: ap.pinkBorder,
+                  tc: ap.tier3Fg,
                 ),
               ),
             ],
@@ -1396,9 +1604,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
               vertical: isCompact ? 10 : 12,
             ),
             decoration: BoxDecoration(
-              color: const Color(0xFFFAF9FF),
+              color: ap.cardSoft,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _AgentUiColors.line),
+              border: Border.all(color: ap.line),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1409,9 +1617,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     children: [
                       Text(
                         t.applyAgent.trafficReset.remainingThisMonth,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: _AgentUiColors.muted,
+                          color: ap.muted,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -1420,9 +1628,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                           total: totalQuota,
                           used: resetUsed,
                         ),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: _AgentUiColors.muted,
+                          color: ap.muted,
                         ),
                       ),
                     ],
@@ -1436,17 +1644,17 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                   children: [
                     Text(
                       '$leftQuota',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: _AgentUiColors.mint,
+                        color: ap.mint,
                       ),
                     ),
                     Text(
                       ' ${t.applyAgent.trafficReset.timesUnit}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: _AgentUiColors.muted,
+                        color: ap.muted,
                       ),
                     ),
                   ],
@@ -1458,6 +1666,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
 
           // 重置套餐流量按钮
           _buildResetButton(
+            ap: ap,
             totalQuota: totalQuota,
             leftQuota: leftQuota,
             invited: invited,
@@ -1467,9 +1676,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           // 底部说明文字 (.note)
           Text(
             t.applyAgent.trafficReset.note,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
-              color: _AgentUiColors.muted,
+              color: ap.muted,
             ),
           ),
         ],
@@ -1478,6 +1687,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   }
 
   Widget _buildTierBox({
+    required _AgentPalette ap,
     required int tierIndex,
     required int requirement,
     required String label,
@@ -1511,7 +1721,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
 
     if (isLock) {
       // .tier.lock: background 40% tint, border 1.5px solid var(--tbd)
-      bgColor = Color.lerp(Colors.white, tbg, 0.40)!;
+      bgColor = Color.lerp(ap.card, tbg, 0.40)!;
       border = Border.all(color: tbd, width: 1.5);
       boxShadow = null;
       countColor = tc.withValues(alpha: 0.60);
@@ -1531,7 +1741,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
       iconOpacity = 0.80;
     } else {
       // .tier.ok: background 55% tint, border 1.5px solid var(--tbd)
-      bgColor = Color.lerp(Colors.white, tbg, 0.55)!;
+      bgColor = Color.lerp(ap.card, tbg, 0.55)!;
       border = Border.all(color: tbd, width: 1.5);
       boxShadow = null;
       countColor = tc;
@@ -1557,9 +1767,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: _AgentUiColors.muted,
+                    color: ap.muted,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -1629,6 +1839,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   }
 
   Widget _buildResetButton({
+    required _AgentPalette ap,
     required int totalQuota,
     required int leftQuota,
     required int invited,
@@ -1673,6 +1884,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
         scale: 0.97,
         duration: const Duration(milliseconds: 90),
         curve: Curves.easeInOut,
+        focusBorderRadius: BorderRadius.circular(999),
         onTap: _handleResetTraffic,
         child: Container(
           width: double.infinity,
@@ -1683,13 +1895,13 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                 ? _AgentUiColors.mintBtnGrad
                 : LinearGradient(
                     stops: [progress, progress],
-                    colors: const [
-                      Color(0xFFBFEAD9),
-                      Color(0xFFEAF8F2),
+                    colors: [
+                      ap.lockedResetFill,
+                      ap.lockedResetTrack,
                     ],
                   ),
             border: !canReset && !_resetSuccessFlash
-                ? Border.all(color: const Color(0xFFC6E8DA), width: 1.5)
+                ? Border.all(color: ap.lockedResetBorder, width: 1.5)
                 : null,
             boxShadow: (canReset || _resetSuccessFlash)
                 ? const [
@@ -1721,7 +1933,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         if (!canReset && !_resetSuccessFlash) ...[
                           _SvgLockIcon(
                             size: 16,
-                            color: const Color(0xFF2B7A63),
+                            color: ap.lockedResetText,
                           ),
                           const SizedBox(width: 8),
                         ],
@@ -1735,7 +1947,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                               fontWeight: FontWeight.w700,
                               color: (canReset || _resetSuccessFlash)
                                   ? Colors.white
-                                  : const Color(0xFF2B7A63),
+                                  : ap.lockedResetText,
                             ),
                           ),
                         ),
@@ -1751,25 +1963,31 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // ─────────────────────────────────────────────────────────────
   // 5. 代理权益说明卡片 (对应 html 的代理权益说明 section)
   // ─────────────────────────────────────────────────────────────
-  Widget _buildInstructionsCard({bool isCompact = false}) {
+  Widget _buildInstructionsCard({
+    required _AgentPalette ap,
+    bool isCompact = false,
+  }) {
     final stepGap = isCompact ? 12.0 : 14.0;
     return _buildCardBase(
+      ap: ap,
       padding: EdgeInsets.all(isCompact ? 16.0 : 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCardHeader(
+            ap: ap,
             icon: Icons.article_rounded,
-            iconColor: _AgentUiColors.pink,
-            iconBgColor: _AgentUiColors.pinkBg,
+            iconColor: ap.pink,
+            iconBgColor: ap.pinkBg,
             title: t.applyAgent.instructions.title,
           ),
           SizedBox(height: stepGap),
 
           // 步骤 1：代理权限申请
           _buildInstructionStep(
+            ap: ap,
             dotNumber: '1',
-            dotColor: _AgentUiColors.p1,
+            dotColor: ap.p1,
             title: t.applyAgent.instructions.step1Title,
             desc: t.applyAgent.instructions.step1Desc,
           ),
@@ -1777,8 +1995,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
 
           // 步骤 2：代理资格续费
           _buildInstructionStep(
+            ap: ap,
             dotNumber: '2',
-            dotColor: _AgentUiColors.mint,
+            dotColor: ap.mint,
             title: t.applyAgent.instructions.step2Title,
             desc: t.applyAgent.instructions.step2Desc(
               month: _month,
@@ -1788,29 +2007,29 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           const SizedBox(height: 14),
 
           // 步骤 3：代理权益调整
-          _buildAdjustmentStep(),
+          _buildAdjustmentStep(ap: ap),
           const SizedBox(height: 16),
 
           // 温馨提示条
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: _AgentUiColors.p4,
+              color: ap.p4,
               borderRadius: BorderRadius.circular(14),
             ),
             child: RichText(
               text: TextSpan(
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: _AgentUiColors.muted,
+                  color: ap.muted,
                   height: 1.5,
                 ),
                 children: [
                   TextSpan(
                     text: t.applyAgent.instructions.warmTip,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: _AgentUiColors.p1,
+                      color: ap.p1,
                     ),
                   ),
                   TextSpan(
@@ -1826,6 +2045,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   }
 
   Widget _buildInstructionStep({
+    required _AgentPalette ap,
     required String dotNumber,
     required Color dotColor,
     required String title,
@@ -1860,18 +2080,18 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: _AgentUiColors.text,
+                  color: ap.text,
                 ),
               ),
               const SizedBox(height: 3),
               Text(
                 desc,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
-                  color: _AgentUiColors.muted,
+                  color: ap.muted,
                   height: 1.45,
                 ),
               ),
@@ -1882,7 +2102,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
     );
   }
 
-  Widget _buildAdjustmentStep() {
+  Widget _buildAdjustmentStep({required _AgentPalette ap}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1890,8 +2110,8 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           width: 28,
           height: 28,
           margin: const EdgeInsets.only(top: 1),
-          decoration: const BoxDecoration(
-            color: _AgentUiColors.amber,
+          decoration: BoxDecoration(
+            color: ap.amber,
             shape: BoxShape.circle,
           ),
           child: const Center(
@@ -1912,10 +2132,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             children: [
               Text(
                 t.applyAgent.instructions.step3Title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: _AgentUiColors.text,
+                  color: ap.text,
                 ),
               ),
               const SizedBox(height: 8),
@@ -1927,7 +2147,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: _AgentUiColors.mintBg,
+                  color: ap.mintBg,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -1939,7 +2159,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: _AgentUiColors.mint,
+                        color: ap.mint,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -1957,9 +2177,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         t.applyAgent.instructions.rule1Desc(
                           ratio: _ratio,
                         ),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: _AgentUiColors.text,
+                          color: ap.text,
                           height: 1.4,
                         ),
                       ),
@@ -1976,7 +2196,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: _AgentUiColors.amberBg,
+                  color: ap.amberBg,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -1988,7 +2208,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: _AgentUiColors.amber,
+                        color: ap.amber,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -2004,9 +2224,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     Expanded(
                       child: Text(
                         t.applyAgent.instructions.rule2Desc,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: _AgentUiColors.text,
+                          color: ap.text,
                           height: 1.4,
                         ),
                       ),
@@ -2025,6 +2245,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   // 通用组件构建函数
   // ─────────────────────────────────────────────────────────────
   Widget _buildCardBase({
+    required _AgentPalette ap,
     required Widget child,
     EdgeInsetsGeometry padding = const EdgeInsets.all(20),
     Gradient? gradient,
@@ -2034,20 +2255,24 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: gradient == null ? Colors.white : null,
+        color: gradient == null ? ap.card : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(22),
-        border: border ?? Border.all(color: _AgentUiColors.line, width: 1),
-        boxShadow: const [
+        border: border ?? Border.all(color: ap.line, width: 1),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x145032B4),
-            blurRadius: 2,
-            offset: Offset(0, 1),
+            color: ap.isDark
+                ? const Color(0x4005030D)
+                : const Color(0x145032B4),
+            blurRadius: ap.isDark ? 12 : 2,
+            offset: const Offset(0, 1),
           ),
           BoxShadow(
-            color: Color(0x335032B4),
+            color: ap.isDark
+                ? const Color(0x2805030D)
+                : const Color(0x335032B4),
             blurRadius: 24,
-            offset: Offset(0, 10),
+            offset: const Offset(0, 10),
             spreadRadius: -14,
           ),
         ],
@@ -2057,6 +2282,7 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
   }
 
   Widget _buildCardHeader({
+    required _AgentPalette ap,
     required IconData icon,
     required Color iconColor,
     required Color iconBgColor,
@@ -2079,10 +2305,10 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: _AgentUiColors.text,
+              color: ap.text,
               letterSpacing: 0.2,
             ),
           ),

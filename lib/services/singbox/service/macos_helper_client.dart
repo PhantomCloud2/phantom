@@ -599,6 +599,16 @@ fi
   <true/>
   <key>KeepAlive</key>
   <true/>
+  <key>SoftResourceLimits</key>
+  <dict>
+    <key>NumberOfFiles</key>
+    <integer>65536</integer>
+  </dict>
+  <key>HardResourceLimits</key>
+  <dict>
+    <key>NumberOfFiles</key>
+    <integer>65536</integer>
+  </dict>
   <key>StandardOutPath</key>
   <string>${_xmlEscape(paths.logPath)}</string>
   <key>StandardErrorPath</key>

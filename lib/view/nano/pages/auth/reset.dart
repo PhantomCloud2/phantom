@@ -28,6 +28,7 @@ class _NanoResetPageState extends ConsumerState<NanoResetPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     final config = ref.watch(globalStoreProvider.select((s) => s.config));
     final allowedDomains = resolveNanoAllowedDomains(config);
     final currentDomain = (_selectedEmailDomain != null &&
@@ -127,8 +128,8 @@ class _NanoResetPageState extends ConsumerState<NanoResetPage> {
             ),
             child: Text(
               t.auth.reset.backToLogin,
-              style: const TextStyle(
-                color: Color(0xFF8E8EA9),
+              style: TextStyle(
+                color: p.textMuted,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
@@ -141,8 +142,8 @@ class _NanoResetPageState extends ConsumerState<NanoResetPage> {
             ),
             child: Text(
               t.auth.registerNow,
-              style: const TextStyle(
-                color: NanoColors.primaryPurple,
+              style: TextStyle(
+                color: p.brandPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),

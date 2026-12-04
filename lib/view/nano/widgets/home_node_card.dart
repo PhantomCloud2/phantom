@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/singbox/model/singbox_outbound.dart';
 import 'package:phantom/utils/index.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_delay_widgets.dart';
+import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/shared/widgets/country_flag_icon.dart';
 
 /// Smart Home Icon Painter matching the SVG in 连接页面V20.html
@@ -96,6 +98,8 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
     final isSmart = widget.selectedNode.isEmpty ||
         isAutoSelectNodeTag(widget.selectedNode) ||
         widget.selectedNode == t.connection.smartSelect ||
@@ -112,13 +116,10 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
     final delayInfo = isSmart ? null : resolveDelay(widget.nodeDelay);
 
     return RepaintBoundary(
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: NanoFocusable(
+        focusBorderRadius: BorderRadius.circular(18),
         onTap: widget.onTap,
-        onTapDown: (_) => setState(() => _isPressed = true),
-        onTapUp: (_) => setState(() => _isPressed = false),
-        onTapCancel: () => setState(() => _isPressed = false),
+        onPressedChanged: (v) => setState(() => _isPressed = v),
         child: AnimatedScale(
         scale: _isPressed ? 0.985 : 1.0,
         duration: const Duration(milliseconds: 180),
@@ -130,39 +131,65 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
             vertical: widget.verticalPadding,
           ),
           decoration: BoxDecoration(
-            gradient: _isPressed
-                ? const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFFAF8FF), Color(0xFFF1EBFF)],
-                  )
-                : const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white,
-                      Color(0xFFFDFBFF),
-                      Color(0xFFF8F5FF),
-                    ],
-                    stops: [0.0, 0.55, 1.0],
-                  ),
+            gradient: isDark
+                ? (_isPressed
+                      ? const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF251E42), Color(0xFF2C2350)],
+                        )
+                      : const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF1C1732), Color(0xFF221B3D)],
+                        ))
+                : (_isPressed
+                      ? const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFFFAF8FF), Color(0xFFF1EBFF)],
+                        )
+                      : const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.white,
+                            Color(0xFFFDFBFF),
+                            Color(0xFFF8F5FF),
+                          ],
+                          stops: [0.0, 0.55, 1.0],
+                        )),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: _isPressed ? const Color(0xFFCFC0F5) : const Color(0xFFE4DCF7),
+              color: isDark
+                  ? (_isPressed
+                        ? const Color(0xFF6B54BA)
+                        : const Color(0xFF352C5A))
+                  : (_isPressed
+                        ? const Color(0xFFCFC0F5)
+                        : const Color(0xFFE4DCF7)),
               width: 1,
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0E4B3491),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-              BoxShadow(
-                color: Color(0x094B3491),
-                blurRadius: 3,
-                offset: Offset(0, 1),
-              ),
-            ],
+            boxShadow: isDark
+                ? const [
+                    BoxShadow(
+                      color: Color(0x40000000),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                  ]
+                : const [
+                    BoxShadow(
+                      color: Color(0x0E4B3491),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                    BoxShadow(
+                      color: Color(0x094B3491),
+                      blurRadius: 3,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
           ),
           child: Row(
             children: [
@@ -184,7 +211,9 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
                       stops: [0.0, 0.52, 1.0],
                     ),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: isDark
+                          ? const Color(0x52D6C7FF)
+                          : Colors.white.withValues(alpha: 0.9),
                       width: 2,
                     ),
                     boxShadow: const [
@@ -215,9 +244,13 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
                   height: 42,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFFF3EFFF),
+                    color: isDark
+                        ? const Color(0xFF292147)
+                        : const Color(0xFFF3EFFF),
                     border: Border.all(
-                      color: const Color(0xFFE7E0F6),
+                      color: isDark
+                          ? const Color(0xFF3E3368)
+                          : const Color(0xFFE7E0F6),
                       width: 1,
                     ),
                   ),
@@ -240,10 +273,10 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
                   children: [
                     Text(
                       displayName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF292246),
+                        color: p.textPrimary,
                         letterSpacing: -0.2,
                       ),
                       maxLines: 1,
@@ -253,10 +286,12 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
                       const SizedBox(height: 3),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w400,
-                          color: Color(0xFF9188AD),
+                          color: isDark
+                              ? const Color(0xFF968EB6)
+                              : const Color(0xFF9188AD),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -272,16 +307,17 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (delayInfo != null) ...[
-                    NanoSignalBars(level: delayInfo.level),
+                    NanoSignalBars(level: delayInfo.level, isDark: isDark),
                     const SizedBox(width: 6),
                     NanoLatencyBadge(
                       info: delayInfo,
                       height: 27,
                       minWidth: 55,
                       splitUnit: false,
+                      isDark: isDark,
                     ),
                   ] else
-                    _buildSmartBadge(),
+                    _buildSmartBadge(isDark: isDark),
                   const SizedBox(width: 7),
 
                   // Arrow Next Button
@@ -290,31 +326,46 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
                     height: 26,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _isPressed ? const Color(0xFFEAE3FF) : null,
+                      color: _isPressed
+                          ? (isDark
+                                ? const Color(0xFF342A5E)
+                                : const Color(0xFFEAE3FF))
+                          : null,
                       gradient: _isPressed
                           ? null
-                          : const LinearGradient(
+                          : LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [Colors.white, Color(0xFFF0EBFF)],
+                              colors: isDark
+                                  ? const [
+                                      Color(0xFF292147),
+                                      Color(0xFF201A39),
+                                    ]
+                                  : const [Colors.white, Color(0xFFF0EBFF)],
                             ),
                       border: Border.all(
-                        color: const Color(0xE5DCD3F6),
+                        color: isDark
+                            ? const Color(0xFF3E3368)
+                            : const Color(0xE5DCD3F6),
                         width: 1,
                       ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x146542FF),
-                          blurRadius: 6,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
+                      boxShadow: isDark
+                          ? null
+                          : const [
+                              BoxShadow(
+                                color: Color(0x146542FF),
+                                blurRadius: 6,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       Icons.chevron_right_rounded,
                       size: 16,
-                      color: Color(0xFF8066DF),
+                      color: isDark
+                          ? const Color(0xFFB59FFF)
+                          : const Color(0xFF8066DF),
                     ),
                   ),
                 ],
@@ -324,27 +375,29 @@ class _HomeNodeCardState extends State<HomeNodeCard> {
         ),
       ),
     ),
-  ),
   );
 }
 
-  Widget _buildSmartBadge() {
+  Widget _buildSmartBadge({required bool isDark}) {
     return Container(
       height: 27,
       constraints: const BoxConstraints(minWidth: 55),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F0FF),
+        color: isDark ? const Color(0xFF2B224C) : const Color(0xFFF3F0FF),
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: const Color(0xFFE7E0FB), width: 1),
+        border: Border.all(
+          color: isDark ? const Color(0xFF42366F) : const Color(0xFFE7E0FB),
+          width: 1,
+        ),
       ),
       alignment: Alignment.center,
       child: Text(
         t.connection.smartSelectAuto,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: Color(0xFF7259D4),
+          color: isDark ? const Color(0xFFC4B2FF) : const Color(0xFF7259D4),
           letterSpacing: -0.15,
         ),
       ),

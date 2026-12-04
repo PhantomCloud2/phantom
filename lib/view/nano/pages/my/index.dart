@@ -10,6 +10,7 @@ import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_bottom_nav.dart';
 import 'package:phantom/view/nano/widgets/nano_layout_helpers.dart';
+import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 import 'package:phantom/view/nano/widgets/nano_traffic_progress_bar.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
@@ -113,8 +114,9 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
       }),
     );
 
+    final p = NanoPalette.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F3FC),
+      backgroundColor: p.bgCanvas,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 640;
@@ -183,6 +185,8 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
     required bool isWide,
   }) {
     final topInset = MediaQuery.paddingOf(context).top;
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
     final heroRadius = isWide
         ? BorderRadius.circular(28)
         : const BorderRadius.vertical(bottom: Radius.circular(40));
@@ -193,10 +197,20 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
           : EdgeInsets.zero,
       decoration: BoxDecoration(
         borderRadius: heroRadius,
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF7C5CF5), Color(0xFF8F6CF8), Color(0xFFA78BFA)],
+          colors: isDark
+              ? const [
+                  Color(0xFF4A2CB5),
+                  Color(0xFF6341D8),
+                  Color(0xFF7C5CF5),
+                ]
+              : const [
+                  Color(0xFF7C5CF5),
+                  Color(0xFF8F6CF8),
+                  Color(0xFFA78BFA),
+                ],
         ),
         boxShadow: isWide
             ? [
@@ -369,7 +383,9 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
       );
     }
 
-    return GestureDetector(
+    return NanoFocusable(
+      focusBorderRadius: BorderRadius.circular(99),
+      focusRingColor: Colors.white,
       onTap: !isLogin ? () => context.push('/auth/login') : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -457,21 +473,23 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
       catalogPlans: catalogPlans,
     );
 
-    // 流量统计值
-    final double totalFlow = isOffline ? 50.0 : (snap.totalFlow ?? 50.0);
-    final double usedFlow = isOffline ? 0.0 : (snap.usedFlow ?? 0.0);
-    final double remainFlow = isOffline
-        ? 50.0
-        : (snap.remainFlow != null && snap.remainFlow! >= 0
+    // 流量统计值（与首页订阅卡一致：离线或无总量时归零）
+    final bool hasTotalFlow =
+        !isOffline && snap.totalFlow != null && snap.totalFlow! > 0;
+    final double totalFlow = hasTotalFlow ? snap.totalFlow! : 0.0;
+    final double usedFlow = hasTotalFlow ? (snap.usedFlow ?? 0.0) : 0.0;
+    final double remainFlow = hasTotalFlow
+        ? (snap.remainFlow != null && snap.remainFlow! >= 0
               ? snap.remainFlow!
-              : 0.0);
-    // 进度条与首页一致：按剩余流量 ÷ 总量计算（至少保留最小可见宽度）；离线模式展示全满 (1.0)
-    final double remainingFraction = isOffline
-        ? 1.0
-        : trafficRemainingFraction({
-            'totalFlow': snap.totalFlow ?? 0.0,
-            'remainFlow': snap.remainFlow ?? 0.0,
-          });
+              : 0.0)
+        : 0.0;
+    // 进度条与首页一致：按剩余流量 ÷ 总量计算（至少保留最小可见宽度）；离线模式展示空条 (0.0)
+    final double remainingFraction = hasTotalFlow
+        ? trafficRemainingFraction({
+            'totalFlow': totalFlow,
+            'remainFlow': remainFlow,
+          })
+        : 0.0;
 
     // 重置天数文本（如：11天后 / 今日）
     final int? resetDay = sub?.resetDay;
@@ -493,27 +511,32 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
       return '${val.toStringAsFixed(val == val.roundToDouble() ? 0 : 1)} GB';
     }
 
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
     final card = Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.white, Color(0xFFFBF9FF), Color(0xFFF0EAFF)],
-          stops: [0.0, 0.55, 1.0],
+          colors: isDark
+              ? const [Color(0xFF211A3B), Color(0xFF1C1732), Color(0xFF281F4A)]
+              : const [Colors.white, Color(0xFFFBF9FF), Color(0xFFF0EAFF)],
+          stops: const [0.0, 0.55, 1.0],
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x2E7C5CF5),
+            color: isDark ? const Color(0x59000000) : const Color(0x2E7C5CF5),
             blurRadius: 26,
-            offset: Offset(0, 10),
+            offset: const Offset(0, 10),
           ),
-          BoxShadow(
-            color: Color(0x147C5CF5),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
+          if (!isDark)
+            const BoxShadow(
+              color: Color(0x147C5CF5),
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
         ],
       ),
       child: Column(
@@ -536,10 +559,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
                     Flexible(
                       child: Text(
                         planName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16.5,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1C1B2E),
+                          color: p.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -607,31 +630,41 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
               children: [
                 Expanded(
                   child: _buildStatColumn(
+                    context: context,
                     label: t.connection.totalTraffic,
                     value: formatFlow(totalFlow),
-                    valueColor: const Color(0xFF1C1B2E),
+                    valueColor: p.textPrimary,
                     showLeftDivider: false,
                   ),
                 ),
                 Expanded(
                   child: _buildStatColumn(
+                    context: context,
                     label: t.connection.usedTraffic,
                     value: formatFlow(usedFlow),
-                    valueColor: const Color(0xFFE08A00),
+                    valueColor: isDark
+                        ? const Color(0xFFFBBF24)
+                        : const Color(0xFFE08A00),
                   ),
                 ),
                 Expanded(
                   child: _buildStatColumn(
+                    context: context,
                     label: t.connection.remainingTraffic,
                     value: formatFlow(remainFlow),
-                    valueColor: const Color(0xFF0F9D84),
+                    valueColor: isDark
+                        ? const Color(0xFF34D399)
+                        : const Color(0xFF0F9D84),
                   ),
                 ),
                 Expanded(
                   child: _buildStatColumn(
+                    context: context,
                     label: t.my.trafficReset,
                     value: resetText,
-                    valueColor: const Color(0xFF7C5CF5),
+                    valueColor: isDark
+                        ? p.brandPrimary
+                        : const Color(0xFF7C5CF5),
                   ),
                 ),
               ],
@@ -658,11 +691,13 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
 
   /// 统计单列展示项（对齐 HTML `.stats>div`：居中、2px 上下内边距、左侧 1px 分割线）
   Widget _buildStatColumn({
+    required BuildContext context,
     required String label,
     required String value,
     required Color valueColor,
     bool showLeftDivider = true,
   }) {
+    final p = NanoPalette.of(context);
     final content = Padding(
       padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
       child: Column(
@@ -672,9 +707,9 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10.5,
-              color: Color(0xFF8E8CA3),
+              color: p.textMuted,
               fontWeight: FontWeight.w500,
             ),
             maxLines: 1,
@@ -700,9 +735,12 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
     if (!showLeftDivider) return content;
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
-          left: BorderSide(color: Color(0xFFEEEBF7), width: 1),
+          left: BorderSide(
+            color: p.isDark ? const Color(0xFF332B54) : const Color(0xFFEEEBF7),
+            width: 1,
+          ),
         ),
       ),
       child: content,
@@ -713,11 +751,13 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
   // 3. 快捷卡片（对齐 HTML 中的 .quick、.q.a 每日签到与 .q.b 邀请赚钱）
   // ===========================================================================
   Widget _buildQuickCards(BuildContext context) {
+    final isDark = NanoPalette.of(context).isDark;
     return Row(
       children: [
         // 每日签到卡片（.q.a）
         Expanded(
           child: _buildQuickCardItem(
+            context: context,
             title: t.menu.dailyCheckIn,
             subtitle: t.my.dailyCheckinSubtitle,
             icon: Icons.event_available_rounded,
@@ -729,8 +769,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
               colors: [Color(0xFF2DD4B0), Color(0xFF0F9D84)],
             ),
             badgeShadow: const Color(0x4D0F9D84),
-            tint: const Color(0x1F14B896),
-            cardShadow: const Color(0x140F9D84),
+            tint: isDark ? const Color(0xFF172C34) : const Color(0x1F14B896),
+            cardShadow: isDark
+                ? const Color(0x40000000)
+                : const Color(0x140F9D84),
             showDot: true,
             onTap: () => context.push('/account/daily-checkIn'),
           ),
@@ -741,6 +783,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
         // 邀请赚钱卡片（.q.b）
         Expanded(
           child: _buildQuickCardItem(
+            context: context,
             title: t.menu.invite,
             subtitle: t.my.inviteSubtitle,
             icon: Icons.share_rounded,
@@ -752,8 +795,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
               colors: [Color(0xFFA78BFA), Color(0xFF7C5CF5)],
             ),
             badgeShadow: const Color(0x597C5CF5),
-            tint: const Color(0x1F7C5CF5),
-            cardShadow: const Color(0x1F7C5CF5),
+            tint: isDark ? const Color(0xFF271F48) : const Color(0x1F7C5CF5),
+            cardShadow: isDark
+                ? const Color(0x40000000)
+                : const Color(0x1F7C5CF5),
             showDot: false,
             onTap: () => context.push('/account/invite'),
           ),
@@ -763,6 +808,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
   }
 
   Widget _buildQuickCardItem({
+    required BuildContext context,
     required String title,
     required String subtitle,
     required IconData icon,
@@ -775,6 +821,8 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
     required bool showDot,
     required VoidCallback onTap,
   }) {
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
     final radius = BorderRadius.circular(18);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -783,9 +831,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.white, tint],
+          colors: [p.surface, tint],
           stops: const [0.40, 1.0],
         ),
+        border: isDark ? Border.all(color: p.borderSubtle, width: 1) : null,
         boxShadow: [
           BoxShadow(
             color: cardShadow,
@@ -866,10 +915,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
                           children: [
                             Text(
                               title,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF1C1B2E),
+                                color: p.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -877,9 +926,9 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
                             const SizedBox(height: 1),
                             Text(
                               subtitle,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: Color(0xFF8E8CA3),
+                                color: p.textMuted,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -889,9 +938,9 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
                       ),
 
                       // 箭头指示器
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
-                        color: Color(0xFF8E8CA3),
+                        color: p.textMuted,
                         size: 18,
                       ),
                     ],
@@ -1040,20 +1089,25 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
             ),
           ];
 
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+
     // 桌面与移动统一：对齐 HTML .group 单卡片列表（一行一个）与 70px 左缩进分割线
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: const Color(0xFF7C5CF5).withValues(alpha: 0.16),
+          color: isDark
+              ? p.border
+              : const Color(0xFF7C5CF5).withValues(alpha: 0.16),
           width: 1,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x145A37BE),
+            color: isDark ? const Color(0x40000000) : const Color(0x145A37BE),
             blurRadius: 18,
-            offset: Offset(0, 6),
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -1063,14 +1117,16 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
           children: [
             for (int i = 0; i < items.length; i++) ...[
               if (i > 0)
-                const Divider(
+                Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFEEEBF7),
+                  color: isDark
+                      ? const Color(0xFF2D254D)
+                      : const Color(0xFFEEEBF7),
                   indent: 70,
                   endIndent: 16,
                 ),
-              _buildFunctionTile(items[i], isWide: isWide),
+              _buildFunctionTile(context, items[i], isWide: isWide),
             ],
           ],
         ),
@@ -1078,12 +1134,20 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
     );
   }
 
-  Widget _buildFunctionTile(_NanoFunctionItemData item, {bool isWide = false}) {
+  Widget _buildFunctionTile(
+    BuildContext context,
+    _NanoFunctionItemData item, {
+    bool isWide = false,
+  }) {
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: item.onTap,
-        hoverColor: const Color(0xFFF7F5FE),
+        hoverColor: isDark
+            ? const Color(0x148E65F7)
+            : const Color(0xFFF7F5FE),
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: 16,
@@ -1104,10 +1168,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
               Expanded(
                 child: Text(
                   item.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF1C1B2E),
+                    color: p.textPrimary,
                   ),
                 ),
               ),
@@ -1119,23 +1183,23 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0EAFF),
+                    color: p.surfaceSoft,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
                     item.tag!,
-                    style: const TextStyle(
-                      color: Color(0xFF7C5CF5),
+                    style: TextStyle(
+                      color: p.brandPrimary,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ],
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: Color(0xFF8E8CA3),
+                color: p.textMuted,
               ),
             ],
           ),

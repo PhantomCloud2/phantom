@@ -4,6 +4,7 @@ import FlutterMacOS
 @main
 class AppDelegate: FlutterAppDelegate {
   private static let cleanupLock = NSLock()
+  private static var didCleanup = false
   private static var signalSources: [DispatchSourceSignal] = []
 
   override init() {
@@ -56,6 +57,8 @@ class AppDelegate: FlutterAppDelegate {
   private static func stopSingbox() {
     cleanupLock.lock()
     defer { cleanupLock.unlock() }
+    guard !didCleanup else { return }
+    didCleanup = true
 
     stopHelperIfRunning()
 
@@ -74,15 +77,26 @@ class AppDelegate: FlutterAppDelegate {
 
     // 仅在进程已加载 libcore.dylib 时调用，避免未连接时在关机阶段临时加载动态库
     guard let libHandle = handle else { return }
-    defer { dlclose(libHandle) }
 
-    guard let stopSym = dlsym(libHandle, "stop") else { return }
+    guard let stopSym = dlsym(libHandle, "stop") else {
+      dlclose(libHandle)
+      return
+    }
     let stop = unsafeBitCast(stopSym, to: StopFunc.self)
-    let errPtr = stop()
+    let freeSym = dlsym(libHandle, "freeString")
+    let semaphore = DispatchSemaphore(value: 0)
 
-    if let errPtr = errPtr, let freeSym = dlsym(libHandle, "freeString") {
-      let freeString = unsafeBitCast(freeSym, to: FreeStringFunc.self)
-      freeString(errPtr)
+    DispatchQueue.global(qos: .userInitiated).async {
+      let errPtr = stop()
+      if let errPtr = errPtr, let freeSym = freeSym {
+        let freeString = unsafeBitCast(freeSym, to: FreeStringFunc.self)
+        freeString(errPtr)
+      }
+      semaphore.signal()
+    }
+
+    if semaphore.wait(timeout: .now() + .seconds(3)) == .success {
+      dlclose(libHandle)
     }
   }
 

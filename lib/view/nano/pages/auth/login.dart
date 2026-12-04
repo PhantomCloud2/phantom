@@ -25,6 +25,7 @@ class _NanoLoginPageState extends ConsumerState<NanoLoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     return NanoAuthScaffold(
       title: t.auth.login.welcomeBack,
       subtitle: t.auth.login.nextLine,
@@ -92,8 +93,8 @@ class _NanoLoginPageState extends ConsumerState<NanoLoginPage> {
             ),
             child: Text(
               t.auth.forgotPasswordReset,
-              style: const TextStyle(
-                color: Color(0xFF8E8EA9),
+              style: TextStyle(
+                color: p.textMuted,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
@@ -106,8 +107,8 @@ class _NanoLoginPageState extends ConsumerState<NanoLoginPage> {
             ),
             child: Text(
               t.auth.registerNow,
-              style: const TextStyle(
-                color: NanoColors.primaryPurple,
+              style: TextStyle(
+                color: p.brandPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/gen/translations.g.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 
 /// Nano 专属常见问题 (FAQ) 页面（紫白手风琴卡片设计，与连接页面FAQ弹窗对齐）
 class NanoQuestionsPage extends ConsumerStatefulWidget {
@@ -28,19 +29,19 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
   @override
   Widget build(BuildContext context) {
     final faqList = t.questions.faqList;
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: p.bgCanvas,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFF2EDFF),
-            Color(0xFFF9F6FF),
-            Colors.white,
-          ],
-          stops: [0.0, 0.25, 0.6],
+          colors: isDark
+              ? const [Color(0xFF221748), Color(0xFF141026), Color(0xFF0E0B1C)]
+              : const [Color(0xFFF2EDFF), Color(0xFFF9F6FF), Colors.white],
+          stops: const [0.0, 0.25, 0.6],
         ),
       ),
       child: Scaffold(
@@ -50,20 +51,20 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           leading: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
               size: 18,
-              color: Color(0xFF6542D8),
+              color: p.brandPrimary,
             ),
             onPressed: () => Navigator.of(context).pop(),
           ),
           centerTitle: true,
           title: Text(
             t.connection.faqTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF211B39),
+              color: p.textPrimary,
               letterSpacing: -0.3,
             ),
           ),
@@ -84,12 +85,16 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFF1EDFF), Color(0xFFFAF8FF)],
+                      gradient: LinearGradient(
+                        colors: isDark
+                            ? const [Color(0xFF29214A), Color(0xFF221B3D)]
+                            : const [Color(0xFFF1EDFF), Color(0xFFFAF8FF)],
                       ),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: const Color(0xFFE9E2FB),
+                        color: isDark
+                            ? const Color(0xFF3D3268)
+                            : const Color(0xFFE9E2FB),
                         width: 1,
                       ),
                     ),
@@ -99,14 +104,16 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                           width: 20,
                           height: 20,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE7DFFF),
+                            color: isDark
+                                ? const Color(0xFF392E66)
+                                : const Color(0xFFE7DFFF),
                             borderRadius: BorderRadius.circular(7),
                           ),
                           alignment: Alignment.center,
-                          child: const Text(
+                          child: Text(
                             '✦',
                             style: TextStyle(
-                              color: Color(0xFF7958E8),
+                              color: p.brandPrimary,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -116,9 +123,9 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                         Expanded(
                           child: Text(
                             t.connection.faqTip,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF80739F),
+                              color: p.textSecondary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -152,9 +159,9 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                         const SizedBox(width: 7),
                         Text(
                           '${BrandConfig.appName} · ${t.connection.faqFooter}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10,
-                            color: Color(0xFFAAA3B9),
+                            color: p.textMuted,
                           ),
                         ),
                       ],
@@ -168,23 +175,33 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   decoration: BoxDecoration(
-                    color: isOpen ? const Color(0xFFFAF7FF) : Colors.white,
+                    color: isDark
+                        ? (isOpen
+                              ? const Color(0xFF261F45)
+                              : const Color(0xFF1C1732))
+                        : (isOpen ? const Color(0xFFFAF7FF) : Colors.white),
                     borderRadius: BorderRadius.circular(15),
                     border: Border.all(
-                      color: isOpen
-                          ? const Color(0xFFD4C7F4)
-                          : const Color(0xFFEBE6F3),
+                      color: isDark
+                          ? (isOpen
+                                ? const Color(0xFF6B54BA)
+                                : const Color(0xFF332B54))
+                          : (isOpen
+                                ? const Color(0xFFD4C7F4)
+                                : const Color(0xFFEBE6F3)),
                       width: 1,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isOpen
-                            ? const Color(0x136542FF)
-                            : const Color(0x0944317D),
-                        blurRadius: isOpen ? 15 : 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+                    boxShadow: isDark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: isOpen
+                                  ? const Color(0x136542FF)
+                                  : const Color(0x0944317D),
+                              blurRadius: isOpen ? 15 : 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                   ),
                   child: Column(
                     children: [
@@ -204,25 +221,32 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                                 width: 21,
                                 height: 21,
                                 decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFFF1ECFF),
-                                      Color(0xFFE8E0FF),
-                                    ],
+                                  gradient: LinearGradient(
+                                    colors: isDark
+                                        ? const [
+                                            Color(0xFF33285C),
+                                            Color(0xFF2A214C),
+                                          ]
+                                        : const [
+                                            Color(0xFFF1ECFF),
+                                            Color(0xFFE8E0FF),
+                                          ],
                                   ),
                                   borderRadius: BorderRadius.circular(7),
                                   border: Border.all(
-                                    color: const Color(0xFFE4DAFB),
+                                    color: isDark
+                                        ? const Color(0xFF4A3D7D)
+                                        : const Color(0xFFE4DAFB),
                                     width: 1,
                                   ),
                                 ),
                                 alignment: Alignment.center,
-                                child: const Text(
+                                child: Text(
                                   'Q',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF896EE0),
+                                    color: p.brandPrimary,
                                     height: 1.1,
                                   ),
                                 ),
@@ -236,8 +260,8 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: isOpen
-                                        ? const Color(0xFF6542C5)
-                                        : const Color(0xFF39314F),
+                                        ? p.brandPrimary
+                                        : p.textPrimary,
                                     height: 1.4,
                                   ),
                                 ),
@@ -255,17 +279,24 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                                             Color(0xFF7656DF),
                                           ],
                                         )
-                                      : const LinearGradient(
-                                          colors: [
-                                            Color(0xFFF2EDFF),
-                                            Color(0xFFEAE3FF),
-                                          ],
+                                      : LinearGradient(
+                                          colors: isDark
+                                              ? const [
+                                                  Color(0xFF2E2552),
+                                                  Color(0xFF261F45),
+                                                ]
+                                              : const [
+                                                  Color(0xFFF2EDFF),
+                                                  Color(0xFFEAE3FF),
+                                                ],
                                         ),
                                   borderRadius: BorderRadius.circular(8),
                                   border: isOpen
                                       ? null
                                       : Border.all(
-                                          color: const Color(0xCCD8CFFA),
+                                          color: isDark
+                                              ? const Color(0xFF453975)
+                                              : const Color(0xCCD8CFFA),
                                           width: 1,
                                         ),
                                 ),
@@ -277,7 +308,9 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                                     fontWeight: FontWeight.w600,
                                     color: isOpen
                                         ? Colors.white
-                                        : const Color(0xFF8065D9),
+                                        : (isDark
+                                              ? const Color(0xFFB59FFF)
+                                              : const Color(0xFF8065D9)),
                                     height: 1.0,
                                   ),
                                 ),
@@ -300,16 +333,16 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                                 height: 19,
                                 margin: const EdgeInsets.only(top: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEEE8FF),
+                                  color: p.surfaceSoft,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 alignment: Alignment.center,
-                                child: const Text(
+                                child: Text(
                                   'A',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF7958DF),
+                                    color: p.brandPrimary,
                                     height: 1.1,
                                   ),
                                 ),
@@ -318,9 +351,9 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
                               Expanded(
                                 child: Text(
                                   faq.a,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xFF827B98),
+                                    color: p.textSecondary,
                                     height: 1.7,
                                   ),
                                 ),

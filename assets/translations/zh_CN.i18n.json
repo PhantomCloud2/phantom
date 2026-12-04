@@ -891,6 +891,24 @@
       "lang": {
         "title": "语言",
         "dialogTitle": "选择语言"
+      },
+      "theme": {
+        "title": "外观模式",
+        "dialogTitle": "选择外观模式",
+        "mode": {
+          "system": {
+            "name": "跟随系统",
+            "desc": "自动随设备深浅色外观切换"
+          },
+          "light": {
+            "name": "浅色模式",
+            "desc": "始终保持明亮紫白界面"
+          },
+          "dark": {
+            "name": "深色模式",
+            "desc": "深邃星夜紫暗黑护眼界面"
+          }
+        }
       }
     },
     "connection": {

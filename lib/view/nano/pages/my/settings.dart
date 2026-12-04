@@ -131,8 +131,36 @@ class _NanoSettingsPageState extends ConsumerState<NanoSettingsPage> {
                                 icon: Icons.language_rounded,
                                 title: t.settings.general.lang.title,
                                 value: i18n.currentLanguageName,
-                                divider: false,
+                                divider: true,
                                 onTap: () => NanoSelectLangDialog.show(context),
+                              );
+                            },
+                          ),
+                          Consumer(
+                            builder: (context, ref, _) {
+                              final themeMode = ref.watch(
+                                themeModeControllerProvider.select(
+                                  (c) => c.state,
+                                ),
+                              );
+                              return NanoSettingsTile.palette(
+                                palette: NanoTilePalette.k1,
+                                icon: Icons.dark_mode_rounded,
+                                title: t.settings.general.theme.title,
+                                value: NanoThemeModeDialog.labelOf(themeMode),
+                                divider: false,
+                                onTap: () async {
+                                  final selected =
+                                      await NanoThemeModeDialog.show(
+                                        context,
+                                        current: themeMode,
+                                      );
+                                  if (selected != null && mounted) {
+                                    await ref
+                                        .read(themeModeControllerProvider)
+                                        .setThemeMode(selected);
+                                  }
+                                },
                               );
                             },
                           ),

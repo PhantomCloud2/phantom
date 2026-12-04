@@ -32,6 +32,33 @@ import java.net.InetSocketAddress
 import java.net.URL
 
 class VPNService : VpnService(), PlatformInterfaceWrapper {
+    companion object {
+        private val DEFAULT_HTTP_PROXY_BYPASS = listOf(
+            "localhost",
+            "127.0.0.1",
+            "*.local",
+            "10.*",
+            "169.254.*",
+            "172.16.*",
+            "172.17.*",
+            "172.18.*",
+            "172.19.*",
+            "172.20.*",
+            "172.21.*",
+            "172.22.*",
+            "172.23.*",
+            "172.24.*",
+            "172.25.*",
+            "172.26.*",
+            "172.27.*",
+            "172.28.*",
+            "172.29.*",
+            "172.30.*",
+            "172.31.*",
+            "192.168.*"
+        )
+    }
+
     private val service = BoxService(this, this)
     private var heartbeatJob: Job? = null
 
@@ -353,11 +380,24 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         if (options.isHTTPProxyEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             systemProxyAvailable = true
             systemProxyEnabled = Settings.systemProxyEnabled
-            if (systemProxyEnabled) builder.setHttpProxy(
-                ProxyInfo.buildDirectProxy(
-                    options.httpProxyServer, options.httpProxyServerPort
+            if (systemProxyEnabled) {
+                val bypassList = buildList {
+                    val bypassIterator = options.httpProxyBypassDomain
+                    while (bypassIterator.hasNext()) {
+                        val domain = bypassIterator.next().trim()
+                        if (domain.isNotEmpty() && !domain.contains(':') && !domain.contains('/')) {
+                            add(domain)
+                        }
+                    }
+                }.ifEmpty { DEFAULT_HTTP_PROXY_BYPASS }
+                builder.setHttpProxy(
+                    ProxyInfo.buildDirectProxy(
+                        options.httpProxyServer,
+                        options.httpProxyServerPort,
+                        bypassList
+                    )
                 )
-            )
+            }
         } else {
             systemProxyAvailable = false
             systemProxyEnabled = false

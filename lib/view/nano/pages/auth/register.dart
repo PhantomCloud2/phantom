@@ -30,6 +30,7 @@ class _NanoRegisterPageState extends ConsumerState<NanoRegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     final config = ref.watch(globalStoreProvider.select((s) => s.config));
     final allowedDomains = resolveNanoAllowedDomains(config);
     final currentDomain = (_selectedEmailDomain != null &&
@@ -145,9 +146,9 @@ class _NanoRegisterPageState extends ConsumerState<NanoRegisterPage> {
         children: [
           Text(
             t.auth.alreadyHaveAccountPrefix,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: Color(0xFF8E8EA9),
+              color: p.textMuted,
             ),
           ),
           TextButton(
@@ -159,8 +160,8 @@ class _NanoRegisterPageState extends ConsumerState<NanoRegisterPage> {
             ),
             child: Text(
               t.auth.alreadyHaveAccountAction,
-              style: const TextStyle(
-                color: NanoColors.primaryPurple,
+              style: TextStyle(
+                color: p.brandPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),

@@ -46,6 +46,7 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
   Widget build(BuildContext context) {
     final isDesktop =
         PlatformUtils.isDesktop || MediaQuery.sizeOf(context).width >= 540;
+    final p = NanoPalette.of(context);
     final List<Map<String, dynamic>> pages = [
       {
         'title': t.onboarding.step.one.title,
@@ -65,7 +66,7 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9FE),
+      backgroundColor: p.bgCanvas,
       body: Stack(
         children: [
           // ── 背景微紫柔和漫反射环境光晕 ──
@@ -77,7 +78,7 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
               height: 260,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF6F32E8).withValues(alpha: 0.05),
+                color: p.brandPrimary.withValues(alpha: p.isDark ? 0.14 : 0.05),
               ),
             ),
           ),
@@ -89,7 +90,7 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
               height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF6F32E8).withValues(alpha: 0.04),
+                color: p.brandPrimary.withValues(alpha: p.isDark ? 0.10 : 0.04),
               ),
             ),
           ),
@@ -107,7 +108,7 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
                         TextButton(
                           onPressed: _completeOnboarding,
                           style: TextButton.styleFrom(
-                            foregroundColor: NanoColors.textSecondary,
+                            foregroundColor: p.textSecondary,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
@@ -138,6 +139,7 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
                     },
                     itemBuilder: (context, index) {
                       return _buildPage(
+                        p,
                         pages[index]['title'] as String,
                         pages[index]['description'] as String,
                         pages[index]['icon'] as IconData,
@@ -167,8 +169,10 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(4),
                                 color: isActive
-                                    ? NanoColors.primaryPurple
-                                    : const Color(0xFFE2E2F0),
+                                    ? p.brandPrimary
+                                    : (p.isDark
+                                        ? p.border
+                                        : const Color(0xFFE2E2F0)),
                               ),
                             );
                           },
@@ -201,7 +205,12 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
     );
   }
 
-  Widget _buildPage(String title, String description, IconData icon) {
+  Widget _buildPage(
+    NanoPalette p,
+    String title,
+    String description,
+    IconData icon,
+  ) {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
@@ -216,38 +225,45 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
                 height: 140,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const RadialGradient(
-                    center: Alignment(-0.25, -0.25),
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.25, -0.25),
                     radius: 0.9,
-                    colors: [
-                      Color(0xFFFFFFFF),
-                      Color(0xFFF3EFFF),
-                      Color(0xFFE7DFFE),
-                    ],
-                    stops: [0.0, 0.65, 1.0],
+                    colors: p.isDark
+                        ? const [
+                            Color(0xFF2D2450),
+                            Color(0xFF211A3D),
+                            Color(0xFF191330),
+                          ]
+                        : const [
+                            Color(0xFFFFFFFF),
+                            Color(0xFFF3EFFF),
+                            Color(0xFFE7DFFE),
+                          ],
+                    stops: const [0.0, 0.65, 1.0],
                   ),
                   border: Border.all(
-                    color: Colors.white,
-                    width: 3.0,
+                    color: p.isDark ? p.border : Colors.white,
+                    width: p.isDark ? 1.5 : 3.0,
                   ),
-                  boxShadow: const [
+                  boxShadow: [
                     BoxShadow(
-                      color: Color(0x246F32E8),
+                      color: p.shadowColor,
                       blurRadius: 28,
-                      offset: Offset(0, 10),
+                      offset: const Offset(0, 10),
                     ),
-                    BoxShadow(
-                      color: Colors.white,
-                      blurRadius: 10,
-                      offset: Offset(0, -3),
-                    ),
+                    if (!p.isDark)
+                      const BoxShadow(
+                        color: Colors.white,
+                        blurRadius: 10,
+                        offset: Offset(0, -3),
+                      ),
                   ],
                 ),
                 child: Center(
                   child: Icon(
                     icon,
                     size: 60,
-                    color: NanoColors.primaryPurple,
+                    color: p.brandPrimary,
                   ),
                 ),
               ),
@@ -257,10 +273,10 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: NanoColors.textPrimary,
+                  color: p.textPrimary,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -270,9 +286,9 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
               Text(
                 description,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
-                  color: NanoColors.textSecondary,
+                  color: p.textSecondary,
                   height: 1.5,
                 ),
               ),

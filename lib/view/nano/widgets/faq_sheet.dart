@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/utils/platform_utils.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 
 /// Opens [NanoFaqSheet] as a centered modal dialog on desktop/wide screens or
 /// a bottom sheet on mobile.
@@ -40,40 +42,55 @@ class NanoFaqButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
     return Tooltip(
       message: t.connection.faqTitle,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: onTap ?? () => showNanoFaqSheet(context),
-          child: Container(
+      child: NanoFocusable(
+        focusShape: BoxShape.circle,
+        onTap: onTap ?? () => showNanoFaqSheet(context),
+        child: Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Colors.white, Color(0xFFF6F2FF)],
+                colors: isDark
+                    ? const [Color(0xFF282046), Color(0xFF1E1736)]
+                    : const [Colors.white, Color(0xFFF6F2FF)],
               ),
-              border: Border.all(color: const Color(0xD9DAD2F5), width: 1),
-              boxShadow: const [
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF3E3368)
+                    : const Color(0xD9DAD2F5),
+                width: 1,
+              ),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x125239A0),
+                  color: isDark
+                      ? const Color(0x40000000)
+                      : const Color(0x125239A0),
                   blurRadius: 10,
-                  offset: Offset(0, 3),
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
             alignment: Alignment.center,
-            child: const SizedBox(
+            child: SizedBox(
               width: 19,
               height: 19,
-              child: CustomPaint(painter: FaqIconPainter()),
+              child: CustomPaint(
+                painter: FaqIconPainter(
+                  color: isDark
+                      ? const Color(0xFFD0C2FF)
+                      : const Color(0xFF7658E8),
+                ),
+              ),
             ),
           ),
         ),
-      ),
     );
   }
 }
@@ -150,30 +167,32 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final faqList = t.questions.faqList;
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
 
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * (widget.isDialog ? 0.85 : 0.82),
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: widget.isDialog
             ? BorderRadius.circular(24)
             : const BorderRadius.vertical(top: Radius.circular(28)),
-        gradient: const LinearGradient(
+        border: isDark ? Border.all(color: p.border, width: 1) : null,
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFFAF8FF),
-            Colors.white,
-          ],
-          stops: [0.0, 0.4],
+          colors: isDark
+              ? const [Color(0xFF231C3E), Color(0xFF17122B)]
+              : const [Color(0xFFFAF8FF), Colors.white],
+          stops: const [0.0, 0.4],
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x29342569),
+            color: isDark ? const Color(0x80000000) : const Color(0x29342569),
             blurRadius: 40,
-            offset: Offset(0, -12),
+            offset: const Offset(0, -12),
           ),
         ],
       ),
@@ -190,12 +209,18 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                 height: 4,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFFDED5F6),
-                      Color(0xFFAA93EC),
-                      Color(0xFFDED5F6),
-                    ],
+                  gradient: LinearGradient(
+                    colors: isDark
+                        ? const [
+                            Color(0xFF3E3466),
+                            Color(0xFF7B5EE8),
+                            Color(0xFF3E3466),
+                          ]
+                        : const [
+                            Color(0xFFDED5F6),
+                            Color(0xFFAA93EC),
+                            Color(0xFFDED5F6),
+                          ],
                   ),
                 ),
               ),
@@ -215,14 +240,18 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                         width: 43,
                         height: 43,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFFEEE8FF), Color(0xFFE1D7FF)],
+                            colors: isDark
+                                ? const [Color(0xFF33285C), Color(0xFF281F4A)]
+                                : const [Color(0xFFEEE8FF), Color(0xFFE1D7FF)],
                           ),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: const Color(0xE5D5C7F8),
+                            color: isDark
+                                ? const Color(0xFF4B3D80)
+                                : const Color(0xE5D5C7F8),
                             width: 1,
                           ),
                           boxShadow: const [
@@ -234,10 +263,10 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                           ],
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
+                        child: Icon(
                           Icons.help_outline_rounded,
                           size: 23,
-                          color: Color(0xFF7958E8),
+                          color: p.brandPrimary,
                         ),
                       ),
                       const SizedBox(width: 11),
@@ -246,19 +275,19 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                         children: [
                           Text(
                             t.connection.faqTitle,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF292044),
+                              color: p.textPrimary,
                               letterSpacing: 0.2,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             t.connection.faqSubtitle,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
-                              color: Color(0xFFA09AB1),
+                              color: p.textMuted,
                               letterSpacing: 0.3,
                             ),
                           ),
@@ -266,24 +295,29 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                       ),
                     ],
                   ),
-                  GestureDetector(
+                  NanoFocusable(
+                    focusShape: BoxShape.circle,
                     onTap: () => Navigator.of(context).pop(),
                     child: Container(
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.85),
+                        color: isDark
+                            ? const Color(0xFF2A2248)
+                            : Colors.white.withValues(alpha: 0.85),
                         border: Border.all(
-                          color: const Color(0xFFE9E3F3),
+                          color: isDark
+                              ? const Color(0xFF3E3368)
+                              : const Color(0xFFE9E3F3),
                           width: 1,
                         ),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         Icons.close_rounded,
                         size: 16,
-                        color: Color(0xFF9389AA),
+                        color: p.textSecondary,
                       ),
                     ),
                   ),
@@ -298,11 +332,18 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF1EDFF), Color(0xFFFAF8FF)],
+                  gradient: LinearGradient(
+                    colors: isDark
+                        ? const [Color(0xFF29214A), Color(0xFF221B3D)]
+                        : const [Color(0xFFF1EDFF), Color(0xFFFAF8FF)],
                   ),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE9E2FB), width: 1),
+                  border: Border.all(
+                    color: isDark
+                        ? const Color(0xFF3D3268)
+                        : const Color(0xFFE9E2FB),
+                    width: 1,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -310,14 +351,16 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                       width: 20,
                       height: 20,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE7DFFF),
+                        color: isDark
+                            ? const Color(0xFF392E66)
+                            : const Color(0xFFE7DFFF),
                         borderRadius: BorderRadius.circular(7),
                       ),
                       alignment: Alignment.center,
-                      child: const Text(
+                      child: Text(
                         '✦',
                         style: TextStyle(
-                          color: Color(0xFF7958E8),
+                          color: p.brandPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
@@ -327,9 +370,9 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                     Expanded(
                       child: Text(
                         t.connection.faqTip,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF80739F),
+                          color: p.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -353,7 +396,7 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                 itemCount: faqList.length + 1,
                 itemBuilder: (context, index) {
                   if (index == faqList.length) {
-                    return _buildFooter();
+                    return _buildFooter(p);
                   }
 
                   final faq = faqList[index];
@@ -362,23 +405,33 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                   return Container(
                     margin: const EdgeInsets.only(bottom: 10),
                     decoration: BoxDecoration(
-                      color: isOpen ? const Color(0xFFFAF7FF) : Colors.white,
+                      color: isDark
+                          ? (isOpen
+                                ? const Color(0xFF261F45)
+                                : const Color(0xFF1E1836))
+                          : (isOpen ? const Color(0xFFFAF7FF) : Colors.white),
                       borderRadius: BorderRadius.circular(15),
                       border: Border.all(
-                        color: isOpen
-                            ? const Color(0xFFD4C7F4)
-                            : const Color(0xFFEBE6F3),
+                        color: isDark
+                            ? (isOpen
+                                  ? const Color(0xFF6B54BA)
+                                  : const Color(0xFF332B54))
+                            : (isOpen
+                                  ? const Color(0xFFD4C7F4)
+                                  : const Color(0xFFEBE6F3)),
                         width: 1,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: isOpen
-                              ? const Color(0x136542FF)
-                              : const Color(0x0944317D),
-                          blurRadius: isOpen ? 15 : 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: isOpen
+                                    ? const Color(0x136542FF)
+                                    : const Color(0x0944317D),
+                                blurRadius: isOpen ? 15 : 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                     ),
                     child: Column(
                       children: [
@@ -398,25 +451,32 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                                   width: 21,
                                   height: 21,
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFFF1ECFF),
-                                        Color(0xFFE8E0FF),
-                                      ],
+                                    gradient: LinearGradient(
+                                      colors: isDark
+                                          ? const [
+                                              Color(0xFF33285C),
+                                              Color(0xFF2A214C),
+                                            ]
+                                          : const [
+                                              Color(0xFFF1ECFF),
+                                              Color(0xFFE8E0FF),
+                                            ],
                                     ),
                                     borderRadius: BorderRadius.circular(7),
                                     border: Border.all(
-                                      color: const Color(0xFFE4DAFB),
+                                      color: isDark
+                                          ? const Color(0xFF4A3D7D)
+                                          : const Color(0xFFE4DAFB),
                                       width: 1,
                                     ),
                                   ),
                                   alignment: Alignment.center,
-                                  child: const Text(
+                                  child: Text(
                                     'Q',
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF896EE0),
+                                      color: p.brandPrimary,
                                       height: 1.1,
                                     ),
                                   ),
@@ -430,8 +490,8 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: isOpen
-                                          ? const Color(0xFF6542C5)
-                                          : const Color(0xFF39314F),
+                                          ? p.brandPrimary
+                                          : p.textPrimary,
                                       height: 1.4,
                                     ),
                                   ),
@@ -449,17 +509,24 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                                               Color(0xFF7656DF),
                                             ],
                                           )
-                                        : const LinearGradient(
-                                            colors: [
-                                              Color(0xFFF2EDFF),
-                                              Color(0xFFEAE3FF),
-                                            ],
+                                        : LinearGradient(
+                                            colors: isDark
+                                                ? const [
+                                                    Color(0xFF2E2552),
+                                                    Color(0xFF261F45),
+                                                  ]
+                                                : const [
+                                                    Color(0xFFF2EDFF),
+                                                    Color(0xFFEAE3FF),
+                                                  ],
                                           ),
                                     borderRadius: BorderRadius.circular(8),
                                     border: isOpen
                                         ? null
                                         : Border.all(
-                                            color: const Color(0xCCD8CFFA),
+                                            color: isDark
+                                                ? const Color(0xFF453975)
+                                                : const Color(0xCCD8CFFA),
                                             width: 1,
                                           ),
                                   ),
@@ -471,7 +538,9 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                                       fontWeight: FontWeight.w600,
                                       color: isOpen
                                           ? Colors.white
-                                          : const Color(0xFF8065D9),
+                                          : (isDark
+                                                ? const Color(0xFFB59FFF)
+                                                : const Color(0xFF8065D9)),
                                       height: 1.0,
                                     ),
                                   ),
@@ -494,16 +563,16 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                                   height: 19,
                                   margin: const EdgeInsets.only(top: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFEEE8FF),
+                                    color: p.surfaceSoft,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   alignment: Alignment.center,
-                                  child: const Text(
+                                  child: Text(
                                     'A',
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF7958DF),
+                                      color: p.brandPrimary,
                                       height: 1.1,
                                     ),
                                   ),
@@ -512,9 +581,9 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
                                 Expanded(
                                   child: Text(
                                     faq.a,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: Color(0xFF827B98),
+                                      color: p.textSecondary,
                                       height: 1.7,
                                     ),
                                   ),
@@ -539,7 +608,7 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
     );
   }
 
-  Widget _buildFooter() {
+  Widget _buildFooter(NanoPalette p) {
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 8),
       child: Row(
@@ -562,9 +631,9 @@ class _NanoFaqSheetState extends State<NanoFaqSheet> {
           const SizedBox(width: 7),
           Text(
             '${BrandConfig.appName} · ${t.connection.faqFooter}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
-              color: Color(0xFFAAA3B9),
+              color: p.textMuted,
             ),
           ),
         ],

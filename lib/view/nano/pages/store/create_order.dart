@@ -153,11 +153,12 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
 
     // 原套餐抵扣依赖服务端历史实付订单核算，二级确认页不本地估算，创建订单后在收银台展示服务端真实抵扣；
     // 二级界面尚未选择支付方式，同样不展示渠道手续费
+    final st = NanoStoreTheme.of(context);
     final double total = (basePrice - cp).clamp(0.0, double.infinity);
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: NanoStoreTheme.pageBackground,
+      decoration: BoxDecoration(
+        gradient: st.pageBackground,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -177,10 +178,10 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
               t.store.orderConfirm.backToEdit,
               maxLines: 1,
               softWrap: false,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: NanoStoreTheme.primaryDeep,
+                color: st.primaryDeep,
               ),
             ),
           ),
@@ -196,7 +197,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
             TextButton(
               onPressed: () => showNanoStoreRulesSheet(context),
               style: TextButton.styleFrom(
-                foregroundColor: NanoStoreTheme.primaryDeep,
+                foregroundColor: st.primaryDeep,
                 textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               child: Text(t.store.rules),
@@ -263,6 +264,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
 
   /// 套餐摘要
   Widget _buildSummaryBox(NanoPlanMeta meta) {
+    final st = NanoStoreTheme.of(context);
     final title = meta.name.endsWith('套餐') || meta.name.toLowerCase().endsWith('plan')
         ? meta.name
         : t.store.orderConfirm.planSuffix(name: meta.name);
@@ -274,9 +276,9 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: NanoStoreTheme.card,
+        color: st.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -287,10 +289,10 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: NanoStoreTheme.text,
+                    color: st.text,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -301,9 +303,9 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                     speed: meta.speedText,
                     tip: meta.tip != null ? t.store.orderConfirm.noWarranty : '',
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: NanoStoreTheme.textSub,
+                    color: st.textSub,
                   ),
                 ),
               ],
@@ -312,15 +314,15 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: NanoStoreTheme.redBg,
+              color: st.redBg,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               cycleChip,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: NanoStoreTheme.red,
+                color: st.red,
               ),
             ),
           ),
@@ -331,23 +333,24 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
 
   /// 付款项目卡片
   Widget _buildPaymentItemsBox(NanoPlanMeta meta, bool canReset, String cs) {
+    final st = NanoStoreTheme.of(context);
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: NanoStoreTheme.card,
+        color: st.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             t.store.orderConfirm.itemTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: NanoStoreTheme.text,
+              color: st.text,
             ),
           ),
           const SizedBox(height: 4),
@@ -410,7 +413,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: NanoStoreTheme.redBg,
+                  color: st.redBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(
@@ -423,8 +426,8 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                           child: Container(
                             width: 8,
                             height: 8,
-                            decoration: const BoxDecoration(
-                              color: NanoStoreTheme.red,
+                            decoration: BoxDecoration(
+                              color: st.red,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -432,10 +435,10 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                         const SizedBox(width: 6),
                         Text(
                           t.store.orderConfirm.resetModalTitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: NanoStoreTheme.red,
+                            color: st.red,
                           ),
                         ),
                       ],
@@ -443,9 +446,9 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                     const SizedBox(height: 4),
                     Text(
                       t.store.orderConfirm.resetModalContent,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: NanoStoreTheme.text,
+                        color: st.text,
                         height: 1.4,
                       ),
                     ),
@@ -456,8 +459,8 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
 
               // 带真虚线边框的切换按钮（100% 对齐 HTML .swap）
               CustomPaint(
-                painter: const DashedBorderPainter(
-                  color: NanoStoreTheme.primary,
+                painter: DashedBorderPainter(
+                  color: st.primary,
                   strokeWidth: 1.5,
                   borderRadius: 12,
                 ),
@@ -474,20 +477,20 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                           child: Text(
                             t.store.orderConfirm.resetModalCancel,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: NanoStoreTheme.primaryDeep,
+                              color: st.primaryDeep,
                             ),
                           ),
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
                           '›',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: NanoStoreTheme.primaryDeep,
+                            color: st.primaryDeep,
                           ),
                         ),
                       ],
@@ -513,13 +516,14 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
     required String cs,
     required VoidCallback onTap,
   }) {
+    final st = NanoStoreTheme.of(context);
     return Container(
       margin: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
-        color: isSelected ? NanoStoreTheme.primarySoft : Colors.transparent,
+        color: isSelected ? st.primarySoft : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isSelected ? NanoStoreTheme.primary : NanoStoreTheme.primaryLine,
+          color: isSelected ? st.primary : st.primaryLine,
           width: 1.5,
         ),
       ),
@@ -546,8 +550,8 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: isSelected
-                                ? NanoStoreTheme.primary
-                                : NanoStoreTheme.primaryLine,
+                                ? st.primary
+                                : st.primaryLine,
                             width: isSelected ? 5 : 2,
                           ),
                         ),
@@ -564,10 +568,10 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                               children: [
                                 Text(
                                   title,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: NanoStoreTheme.text,
+                                    color: st.text,
                                   ),
                                 ),
                                 if (pillText != null) ...[
@@ -578,8 +582,8 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                                     ),
                                     decoration: BoxDecoration(
                                       color: isPillOff
-                                          ? Colors.black.withValues(alpha: 0.08)
-                                          : NanoStoreTheme.primary.withValues(alpha: 0.15),
+                                          ? st.neutralChipBg
+                                          : st.primary.withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
@@ -588,8 +592,8 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                                         fontSize: 10,
                                         fontWeight: FontWeight.bold,
                                         color: isPillOff
-                                            ? NanoStoreTheme.textMute
-                                            : NanoStoreTheme.primaryDeep,
+                                            ? st.textMute
+                                            : st.primaryDeep,
                                       ),
                                     ),
                                   ),
@@ -599,9 +603,9 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                             const SizedBox(height: 3),
                             Text(
                               subtitle,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: NanoStoreTheme.textSub,
+                                color: st.textSub,
                               ),
                             ),
                           ],
@@ -613,10 +617,10 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                 const SizedBox(width: 8),
                 Text(
                   '$cs${price.toStringAsFixed(2)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: NanoStoreTheme.text,
+                    color: st.text,
                   ),
                 ),
               ],
@@ -629,15 +633,16 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
 
   /// 优惠券输入卡片（彻底解决嵌套双层输入框问题）
   Widget _buildCouponBox(String cs) {
+    final st = NanoStoreTheme.of(context);
     final coupon = _checkout.coupon;
 
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: NanoStoreTheme.card,
+        color: st.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -649,10 +654,10 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                 child: Text(
                   t.store.coupon.title,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: NanoStoreTheme.text,
+                    color: st.text,
                   ),
                 ),
               ),
@@ -661,9 +666,9 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                 child: Text(
                   t.store.coupon.optional,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: NanoStoreTheme.textSub,
+                    color: st.textSub,
                   ),
                 ),
               ),
@@ -677,25 +682,25 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                   height: 42,
                   child: TextField(
                     controller: _couponInputController,
-                    style: const TextStyle(fontSize: 14, color: NanoStoreTheme.text),
+                    style: TextStyle(fontSize: 14, color: st.text),
                     decoration: InputDecoration(
                       hintText: t.store.coupon.hint,
-                      hintStyle: const TextStyle(fontSize: 13, color: NanoStoreTheme.textMute),
+                      hintStyle: TextStyle(fontSize: 13, color: st.textMute),
                       filled: true,
-                      fillColor: NanoStoreTheme.card,
+                      fillColor: st.card,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       isDense: true,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: NanoStoreTheme.primaryLine, width: 1.5),
+                        borderSide: BorderSide(color: st.primaryLine, width: 1.5),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: NanoStoreTheme.primaryLine, width: 1.5),
+                        borderSide: BorderSide(color: st.primaryLine, width: 1.5),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: NanoStoreTheme.primary, width: 1.5),
+                        borderSide: BorderSide(color: st.primary, width: 1.5),
                       ),
                     ),
                   ),
@@ -706,8 +711,8 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                 height: 42,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: NanoStoreTheme.primarySoft,
-                    foregroundColor: NanoStoreTheme.primaryDeep,
+                    backgroundColor: st.primarySoft,
+                    foregroundColor: st.primaryDeep,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -736,15 +741,15 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.check_circle_rounded, size: 14, color: NanoStoreTheme.green),
+                Icon(Icons.check_circle_rounded, size: 14, color: st.green),
                 const SizedBox(width: 6),
                 Text(
                   t.store.coupon.applied(
                     amount: '$cs${(_checkout.discount / 100.0).toStringAsFixed(2)}',
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: NanoStoreTheme.green,
+                    color: st.green,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -787,6 +792,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
     double total,
     String cs,
   ) {
+    final st = NanoStoreTheme.of(context);
     final isYear = _pick == 'year';
     final save = meta.yearlySavings;
     final discountChip = meta.discountChipLabel;
@@ -795,9 +801,9 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: NanoStoreTheme.card,
+        color: st.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
       ),
       child: Column(
         children: [
@@ -825,7 +831,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
           if (cp > 0)
             _buildBillLine(t.store.bill.couponDeduct, '-$cs${cp.toStringAsFixed(2)}', isGreen: true),
 
-          const Divider(height: 18, color: NanoStoreTheme.primaryLine),
+          Divider(height: 18, color: st.primaryLine),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -834,18 +840,18 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
             children: [
               Text(
                 t.store.bill.actualPay,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: NanoStoreTheme.text,
+                  color: st.text,
                 ),
               ),
               Text(
                 '$cs${total.toStringAsFixed(2)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: NanoStoreTheme.primaryDeep,
+                  color: st.primaryDeep,
                 ),
               ),
             ],
@@ -863,6 +869,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
     bool isGreen = false,
     String? prefixChip,
   }) {
+    final st = NanoStoreTheme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -872,7 +879,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, color: NanoStoreTheme.textSub),
+              style: TextStyle(fontSize: 13, color: st.textSub),
             ),
           ),
           const SizedBox(width: 8),
@@ -882,15 +889,15 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(
-                    color: NanoStoreTheme.redBg,
+                    color: st.redBg,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     prefixChip,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: NanoStoreTheme.red,
+                      color: st.red,
                     ),
                   ),
                 ),
@@ -902,8 +909,8 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                   fontSize: 13,
                   fontWeight: isHighlight ? FontWeight.w600 : FontWeight.normal,
                   color: isGreen
-                      ? NanoStoreTheme.green
-                      : (isHighlight ? NanoStoreTheme.text : NanoStoreTheme.textSub),
+                      ? st.green
+                      : (isHighlight ? st.text : st.textSub),
                   decoration: isStrikethrough ? TextDecoration.lineThrough : null,
                 ),
               ),
@@ -923,22 +930,23 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
     required String cs,
     required bool isSoldOut,
   }) {
+    final st = NanoStoreTheme.of(context);
     return SizedBox(
       width: double.infinity,
       height: 52,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: isSoldOut ? NanoStoreTheme.soldOutBg : null,
-          gradient: isSoldOut ? null : NanoStoreTheme.btnGradient,
+          color: isSoldOut ? st.soldOutBg : null,
+          gradient: isSoldOut ? null : st.btnGradient,
           borderRadius: const BorderRadius.all(Radius.circular(999)),
           border: isSoldOut
-              ? Border.all(color: NanoStoreTheme.soldOutBorder, width: 1.2)
+              ? Border.all(color: st.soldOutBorder, width: 1.2)
               : null,
           boxShadow: isSoldOut
               ? null
               : [
                   BoxShadow(
-                    color: NanoStoreTheme.primary.withValues(alpha: 0.28),
+                    color: st.primary.withValues(alpha: 0.28),
                     blurRadius: 22,
                     offset: const Offset(0, 8),
                   ),
@@ -949,7 +957,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
             backgroundColor: Colors.transparent,
             shadowColor: Colors.transparent,
             disabledBackgroundColor: Colors.transparent,
-            disabledForegroundColor: NanoStoreTheme.soldOutText,
+            disabledForegroundColor: st.soldOutText,
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(999)),
             ),
@@ -977,7 +985,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: isSoldOut ? NanoStoreTheme.soldOutText : Colors.white,
+                    color: isSoldOut ? st.soldOutText : Colors.white,
                   ),
                 ),
         ),

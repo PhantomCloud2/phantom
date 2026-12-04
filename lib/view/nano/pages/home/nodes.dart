@@ -8,9 +8,11 @@ import 'package:phantom/services/singbox/model/singbox_outbound.dart';
 import 'package:phantom/services/singbox/model/singbox_status.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/utils/index.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/home_node_card.dart';
 import 'package:phantom/view/nano/widgets/nano_delay_widgets.dart';
 import 'package:phantom/view/nano/widgets/nano_empty_state.dart';
+import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'package:phantom/view/shared/widgets/country_flag_icon.dart';
@@ -134,30 +136,44 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
         selected == t.connection.smartSelect ||
         (autoItem != null && selected == autoItem.tag);
 
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: p.bgCanvas,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFF0EAFF),
-            Color(0xFFF7F4FF),
-            Color(0xFFFBFAFF),
-            Colors.white,
-          ],
-          stops: [0.0, 0.3, 0.65, 1.0],
+          colors: isDark
+              ? const [
+                  Color(0xFF201642),
+                  Color(0xFF141026),
+                  Color(0xFF100C1E),
+                  Color(0xFF0E0B1C),
+                ]
+              : const [
+                  Color(0xFFF0EAFF),
+                  Color(0xFFF7F4FF),
+                  Color(0xFFFBFAFF),
+                  Colors.white,
+                ],
+          stops: const [0.0, 0.3, 0.65, 1.0],
         ),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          backgroundColor: const Color(0xD4F9F6FF),
+          backgroundColor: isDark
+              ? const Color(0xD4141026)
+              : const Color(0xD4F9F6FF),
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          shape: const Border(
+          shape: Border(
             bottom: BorderSide(
-              color: Color(0xA6DCD3F6), // rgba(220, 211, 246, 0.65)
+              color: isDark
+                  ? const Color(0xFF2E264F)
+                  : const Color(0xA6DCD3F6),
               width: 1,
             ),
           ),
@@ -179,10 +195,10 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
           centerTitle: true,
           title: Text(
             t.nodes.pageTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF211B39),
+              color: p.textPrimary,
               letterSpacing: -0.3,
             ),
           ),
@@ -221,9 +237,9 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
               child: allItems.isEmpty
                   ? (status == const SingboxStatus.started() ||
                           status == const SingboxStatus.starting()
-                      ? const Center(
+                      ? Center(
                           child: CircularProgressIndicator(
-                            color: Color(0xFF6542FF),
+                            color: p.brandPrimary,
                           ),
                         )
                       : NanoEmptyState(
@@ -279,26 +295,36 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
                           sliver: DecoratedSliver(
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [
-                                  Color(0xFFF0EAFF),
-                                  Color(0xFFF7F4FF),
-                                  Color(0xFFF1ECFF),
-                                ],
-                                stops: [0.0, 0.48, 1.0],
+                                colors: isDark
+                                    ? const [
+                                        Color(0xFF1A1430),
+                                        Color(0xFF151026),
+                                        Color(0xFF18122C),
+                                      ]
+                                    : const [
+                                        Color(0xFFF0EAFF),
+                                        Color(0xFFF7F4FF),
+                                        Color(0xFFF1ECFF),
+                                      ],
+                                stops: const [0.0, 0.48, 1.0],
                               ),
                               borderRadius: BorderRadius.circular(21),
                               border: Border.all(
-                                color: const Color(0xE5D8CDF6),
+                                color: isDark
+                                    ? const Color(0xFF332B54)
+                                    : const Color(0xE5D8CDF6),
                                 width: 1,
                               ),
-                              boxShadow: const [
+                              boxShadow: [
                                 BoxShadow(
-                                  color: Color(0x125B419E),
+                                  color: isDark
+                                      ? const Color(0x47000000)
+                                      : const Color(0x125B419E),
                                   blurRadius: 20,
-                                  offset: Offset(0, 7),
+                                  offset: const Offset(0, 7),
                                 ),
                               ],
                             ),
@@ -338,34 +364,54 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+
+    return NanoFocusable(
+      focusBorderRadius: BorderRadius.circular(18),
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 70),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment(-0.8, -0.6),
-            end: Alignment(0.8, 0.6),
-            colors: [
-              Color(0xFFEAE3FF),
-              Color(0xFFF5F1FF),
-              Colors.white,
-            ],
-            stops: [0.0, 0.48, 1.0],
+          gradient: LinearGradient(
+            begin: const Alignment(-0.8, -0.6),
+            end: const Alignment(0.8, 0.6),
+            colors: isDark
+                ? (isSelected
+                      ? const [
+                          Color(0xFF2B2152),
+                          Color(0xFF221A40),
+                          Color(0xFF1E1736),
+                        ]
+                      : const [
+                          Color(0xFF211A3B),
+                          Color(0xFF1C1732),
+                          Color(0xFF1A152E),
+                        ])
+                : const [
+                    Color(0xFFEAE3FF),
+                    Color(0xFFF5F1FF),
+                    Colors.white,
+                  ],
+            stops: const [0.0, 0.48, 1.0],
           ),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF6542FF)
-                : const Color(0xE5CFC1F7),
+                ? (isDark ? const Color(0xFF8E65F7) : const Color(0xFF6542FF))
+                : (isDark ? const Color(0xFF352C5A) : const Color(0xE5CFC1F7)),
             width: isSelected ? 1.5 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
-              color: isSelected
-                  ? const Color(0x246542FF)
-                  : const Color(0x13533D96),
+              color: isDark
+                  ? (isSelected
+                        ? const Color(0x386542FF)
+                        : const Color(0x40000000))
+                  : (isSelected
+                        ? const Color(0x246542FF)
+                        : const Color(0x13533D96)),
               blurRadius: isSelected ? 18 : 15,
               offset: const Offset(0, 5),
             ),
@@ -385,7 +431,9 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                 ),
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.5),
+                  color: isDark
+                      ? const Color(0x4DD6C7FF)
+                      : Colors.white.withValues(alpha: 0.5),
                   width: 1,
                 ),
                 boxShadow: const [
@@ -414,19 +462,19 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                 children: [
                   Text(
                     t.connection.smartSelect,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF30245B),
+                      color: p.textPrimary,
                       letterSpacing: 0.1,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     t.connection.smartSelectDetail,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      color: Color(0xFF9188AD),
+                      color: p.textMuted,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -442,35 +490,43 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: isDark
+                        ? const Color(0xFF2D2352)
+                        : Colors.white.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: const Color(0xBFDACFFA),
+                      color: isDark
+                          ? const Color(0xFF453975)
+                          : const Color(0xBFDACFFA),
                       width: 1,
                     ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x096542FF),
-                        blurRadius: 5,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
+                    boxShadow: isDark
+                        ? null
+                        : const [
+                            BoxShadow(
+                              color: Color(0x096542FF),
+                              blurRadius: 5,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
                   ),
                   child: Text(
                     t.connection.smartSelectAuto,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF745BD1),
+                      color: isDark
+                          ? const Color(0xFFC4B2FF)
+                          : const Color(0xFF745BD1),
                     ),
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Text(
+                Text(
                   '›',
                   style: TextStyle(
                     fontSize: 19,
-                    color: Color(0xFFA99FC0),
+                    color: p.textMuted,
                     fontWeight: FontWeight.w300,
                   ),
                 ),
@@ -483,6 +539,9 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
   }
 
   Widget _buildGroupTitle(int count) {
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
       child: Row(
@@ -512,10 +571,10 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
               const SizedBox(width: 8),
               Text(
                 t.connection.availableNodes,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF34275F),
+                  color: p.textPrimary,
                   letterSpacing: 0.2,
                 ),
               ),
@@ -524,21 +583,27 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFEEE8FF), Color(0xFFFAF8FF)],
+              gradient: LinearGradient(
+                colors: isDark
+                    ? const [Color(0xFF282046), Color(0xFF201938)]
+                    : const [Color(0xFFEEE8FF), Color(0xFFFAF8FF)],
               ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: const Color(0xD9DBD0FA),
+                color: isDark
+                    ? const Color(0xFF3E3368)
+                    : const Color(0xD9DBD0FA),
                 width: 1,
               ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0B6542FF),
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
-                ),
-              ],
+              boxShadow: isDark
+                  ? null
+                  : const [
+                      BoxShadow(
+                        color: Color(0x0B6542FF),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -550,6 +615,7 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                       final t = _pulseDotController.value;
                       final rippleScale = 0.55 + 1.3 * t;
                       final rippleOpacity = (1.0 - t).clamp(0.0, 1.0) * 0.75;
+                      final dotColor = p.brandPrimary;
                       return SizedBox(
                         width: 12,
                         height: 12,
@@ -564,7 +630,7 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: const Color(0xFF7958E8)
+                                    color: dotColor
                                         .withValues(alpha: rippleOpacity),
                                     width: 1,
                                   ),
@@ -574,10 +640,10 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                             Container(
                               width: 6,
                               height: 6,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Color(0xFF7958E8),
-                                boxShadow: [
+                                color: dotColor,
+                                boxShadow: const [
                                   BoxShadow(
                                     color: Color(0x217958E8),
                                     spreadRadius: 2,
@@ -598,10 +664,10 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                 const SizedBox(width: 5),
                 Text(
                   t.connection.linesCount(count: count),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF755BD0),
+                    color: p.brandPrimary,
                   ),
                 ),
               ],
@@ -614,8 +680,11 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
 
   Widget _buildNodeRow(SingboxOutboundGroupItem item, bool isSelected) {
     final delayInfo = resolveDelay(item.urlTestDelay);
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
 
-    return GestureDetector(
+    return NanoFocusable(
+      focusBorderRadius: BorderRadius.circular(15),
       onTap: () async {
         HapticFeedback.selectionClick();
         try {
@@ -633,38 +702,56 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
         height: 66,
         padding: const EdgeInsets.symmetric(horizontal: 13),
         decoration: BoxDecoration(
-          gradient: isSelected
-              ? const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFE9E1FF), Color(0xFFF0EAFF)],
-                )
-              : const LinearGradient(
-                  begin: Alignment(-0.8, -0.6),
-                  end: Alignment(0.8, 0.6),
-                  colors: [
-                    Color(0xFFF3EFFF),
-                    Color(0xFFF8F6FF),
-                    Color(0xFFEFEBFA),
-                  ],
-                  stops: [0.0, 0.48, 1.0],
-                ),
+          gradient: isDark
+              ? (isSelected
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF2D2256), Color(0xFF241C44)],
+                      )
+                    : const LinearGradient(
+                        begin: Alignment(-0.8, -0.6),
+                        end: Alignment(0.8, 0.6),
+                        colors: [Color(0xFF211B3B), Color(0xFF1B1630)],
+                      ))
+              : (isSelected
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFE9E1FF), Color(0xFFF0EAFF)],
+                      )
+                    : const LinearGradient(
+                        begin: Alignment(-0.8, -0.6),
+                        end: Alignment(0.8, 0.6),
+                        colors: [
+                          Color(0xFFF3EFFF),
+                          Color(0xFFF8F6FF),
+                          Color(0xFFEFEBFA),
+                        ],
+                        stops: [0.0, 0.48, 1.0],
+                      )),
           borderRadius: BorderRadius.circular(15),
           border: Border.all(
-            color: isSelected
-                ? const Color(0xF2997EED)
-                : const Color(0xF5D8CFEF),
+            color: isDark
+                ? (isSelected
+                      ? const Color(0xFF8E65F7)
+                      : const Color(0xFF332B54))
+                : (isSelected
+                      ? const Color(0xF2997EED)
+                      : const Color(0xF5D8CFEF)),
             width: 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isSelected
-                  ? const Color(0x1C6542FF)
-                  : const Color(0x0E483579),
-              blurRadius: isSelected ? 12 : 9,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: isSelected
+                        ? const Color(0x1C6542FF)
+                        : const Color(0x0E483579),
+                    blurRadius: isSelected ? 12 : 9,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
         ),
         child: Stack(
           alignment: Alignment.centerLeft,
@@ -705,21 +792,28 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                   height: 39,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFF1EFF8), Colors.white],
+                    gradient: LinearGradient(
+                      colors: isDark
+                          ? const [Color(0xFF2D2450), Color(0xFF221B3D)]
+                          : const [Color(0xFFF1EFF8), Colors.white],
                     ),
-                    border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0xCCCECED5),
-                        spreadRadius: 1,
-                      ),
-                      BoxShadow(
-                        color: Color(0x1C2E2153),
-                        blurRadius: 8,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF433770) : Colors.white,
+                      width: 2,
+                    ),
+                    boxShadow: isDark
+                        ? null
+                        : const [
+                            BoxShadow(
+                              color: Color(0xCCCECED5),
+                              spreadRadius: 1,
+                            ),
+                            BoxShadow(
+                              color: Color(0x1C2E2153),
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Center(
@@ -740,8 +834,10 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: isSelected
-                          ? const Color(0xFF4C35A7)
-                          : const Color(0xFF302A42),
+                          ? (isDark
+                                ? const Color(0xFFE5DCFF)
+                                : const Color(0xFF4C35A7))
+                          : p.textPrimary,
                       letterSpacing: 0.05,
                     ),
                     maxLines: 1,
@@ -754,11 +850,11 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    NanoSignalBars(level: delayInfo.level),
+                    NanoSignalBars(level: delayInfo.level, isDark: isDark),
                     const SizedBox(width: 7),
-                    NanoLatencyBadge(info: delayInfo),
+                    NanoLatencyBadge(info: delayInfo, isDark: isDark),
                     const SizedBox(width: 8),
-                    _buildCheckmark(isSelected),
+                    _buildCheckmark(isSelected, isDark: isDark),
                   ],
                 ),
               ],
@@ -769,7 +865,7 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
     );
   }
 
-  Widget _buildCheckmark(bool isSelected) {
+  Widget _buildCheckmark(bool isSelected, {required bool isDark}) {
     return Container(
       width: 19,
       height: 19,
@@ -779,13 +875,15 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
             ? const LinearGradient(
                 colors: [Color(0xFFA38AFF), Color(0xFF6542FF)],
               )
-            : const LinearGradient(
-                colors: [Color(0xFFF5F1FF), Color(0xFFE9E3F7)],
+            : LinearGradient(
+                colors: isDark
+                    ? const [Color(0xFF282046), Color(0xFF1F1838)]
+                    : const [Color(0xFFF5F1FF), Color(0xFFE9E3F7)],
               ),
         border: Border.all(
           color: isSelected
               ? const Color(0xFF7658EF)
-              : const Color(0xFFD5CBEA),
+              : (isDark ? const Color(0xFF433770) : const Color(0xFFD5CBEA)),
           width: 1.5,
         ),
         boxShadow: [
@@ -927,16 +1025,16 @@ class _NanoLatencyTestButtonState extends State<NanoLatencyTestButton>
   @override
   Widget build(BuildContext context) {
     final bool active = _isPressed && !widget.isTesting;
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
 
     return Semantics(
       label: widget.isTesting ? '正在检测节点延迟' : '检测节点延迟',
       button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _isPressed = true),
-        onTapUp: (_) => setState(() => _isPressed = false),
-        onTapCancel: () => setState(() => _isPressed = false),
+      child: NanoFocusable(
+        focusShape: BoxShape.circle,
         onTap: widget.onTap,
+        onPressedChanged: (v) => setState(() => _isPressed = v),
         child: AnimatedScale(
           scale: active ? 0.9 : 1.0,
           duration: const Duration(milliseconds: 180),
@@ -949,25 +1047,32 @@ class _NanoLatencyTestButtonState extends State<NanoLatencyTestButton>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: widget.isTesting
-                  ? const LinearGradient(
-                      colors: [Color(0xFFE8E0FF), Color(0xFFE8E0FF)],
+                  ? LinearGradient(
+                      colors: isDark
+                          ? const [Color(0xFF33285C), Color(0xFF33285C)]
+                          : const [Color(0xFFE8E0FF), Color(0xFFE8E0FF)],
                     )
                   : (active
-                      ? const LinearGradient(
-                          colors: [Color(0xFFE2D9FF), Color(0xFFE2D9FF)],
-                        )
-                      : const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Colors.white, Color(0xFFEEE9FF)],
-                        )),
+                        ? LinearGradient(
+                            colors: isDark
+                                ? const [Color(0xFF3A2D69), Color(0xFF3A2D69)]
+                                : const [Color(0xFFE2D9FF), Color(0xFFE2D9FF)],
+                          )
+                        : LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: isDark
+                                ? const [Color(0xFF282046), Color(0xFF1E1736)]
+                                : const [Colors.white, Color(0xFFEEE9FF)],
+                          )),
               border: Border.all(
-                color: const Color(0xCCDCD3F6), // rgba(220,211,246,.8)
+                color: isDark
+                    ? const Color(0xFF3E3368)
+                    : const Color(0xCCDCD3F6),
                 width: 1,
               ),
               boxShadow: widget.isTesting
                   ? const [
-                      // 0 0 0 4px rgba(101,66,255,.09)
                       BoxShadow(
                         color: Color(0x176542FF),
                         spreadRadius: 4,
@@ -980,24 +1085,25 @@ class _NanoLatencyTestButtonState extends State<NanoLatencyTestButton>
                         offset: Offset(0, 2),
                       ),
                     ]
-                  : const [
-                      // 0 2px 8px rgba(101,66,255,.08)
+                  : [
                       BoxShadow(
-                        color: Color(0x146542FF),
+                        color: isDark
+                            ? const Color(0x40000000)
+                            : const Color(0x146542FF),
                         blurRadius: 8,
-                        offset: Offset(0, 2),
+                        offset: const Offset(0, 2),
                       ),
                     ],
             ),
             alignment: Alignment.center,
             child: RotationTransition(
               turns: _rotateController,
-              child: const SizedBox(
+              child: SizedBox(
                 width: 18,
                 height: 18,
                 child: CustomPaint(
                   painter: NanoLatencyBoltPainter(
-                    color: Color(0xFF6542FF),
+                    color: p.brandPrimary,
                     strokeWidth: 1.1,
                   ),
                 ),
@@ -1024,12 +1130,13 @@ class _NanoBackButtonState extends State<NanoBackButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) => setState(() => _isPressed = false),
-      onTapCancel: () => setState(() => _isPressed = false),
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+
+    return NanoFocusable(
+      focusShape: BoxShape.circle,
       onTap: widget.onTap,
+      onPressedChanged: (v) => setState(() => _isPressed = v),
       child: AnimatedScale(
         scale: _isPressed ? 0.92 : 1.0,
         duration: const Duration(milliseconds: 180),
@@ -1042,31 +1149,39 @@ class _NanoBackButtonState extends State<NanoBackButton> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: _isPressed
-                ? const LinearGradient(
-                    colors: [Color(0xFFE7E0F7), Color(0xFFE7E0F7)],
+                ? LinearGradient(
+                    colors: isDark
+                        ? const [Color(0xFF33285C), Color(0xFF33285C)]
+                        : const [Color(0xFFE7E0F7), Color(0xFFE7E0F7)],
                   )
-                : const LinearGradient(
+                : LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Colors.white, Color(0xFFF1EDFF)],
+                    colors: isDark
+                        ? const [Color(0xFF282046), Color(0xFF1E1736)]
+                        : const [Colors.white, Color(0xFFF1EDFF)],
                   ),
             border: Border.all(
-              color: const Color(0xCCDCD3F6), // rgba(220,211,246,.8)
+              color: isDark
+                  ? const Color(0xFF3E3368)
+                  : const Color(0xCCDCD3F6),
               width: 1,
             ),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x0F5239A0), // 0 2px 7px rgba(82,57,160,.06)
+                color: isDark
+                    ? const Color(0x40000000)
+                    : const Color(0x0F5239A0),
                 blurRadius: 7,
-                offset: Offset(0, 2),
+                offset: const Offset(0, 2),
               ),
             ],
           ),
           alignment: Alignment.center,
-          child: const Icon(
+          child: Icon(
             Icons.arrow_back_ios_new_rounded,
             size: 16,
-            color: Color(0xFF6542D8),
+            color: p.brandPrimary,
           ),
         ),
       ),

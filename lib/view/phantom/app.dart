@@ -114,6 +114,9 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
   @override
   Widget build(BuildContext context) {
     final i18nManager = ref.watch(i18nManagerProvider);
+    final themeMode = ref.watch(
+      themeModeControllerProvider.select((c) => c.state),
+    );
     return I18nProvider(
       notifier: i18nManager,
       child: MaterialApp.router(
@@ -122,7 +125,7 @@ class _PhantomAppState extends ConsumerState<PhantomApp> {
         locale: i18nManager.flutterLocale,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: AppLocaleUtils.supportedLocales,
-        themeMode: ThemeMode.system,
+        themeMode: themeMode,
         theme: ThemeData(
           fontFamily: 'MiSans',
           fontFamilyFallback: const [

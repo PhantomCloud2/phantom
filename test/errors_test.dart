@@ -123,15 +123,11 @@ void main() {
     });
   });
 
-  group('resolveErrorMessage & formatActionError (不过滤后端信息、UI层不拼接)', () {
+  group('formatActionError (不过滤后端信息、UI层不拼接)', () {
     test('returns backend error directly without UI-layer prefix concatenation', () {
       const err = OperationException(
         FailureKind.request,
         message: '请等待技术支持回复',
-      );
-      expect(
-        resolveErrorMessage(err, fallback: '发送失败'),
-        '请等待技术支持回复',
       );
       expect(
         formatActionError('发送失败', err),
@@ -152,25 +148,17 @@ void main() {
 
     test('returns clean fallback without colon only when error has no backend message', () {
       const err = OperationException(FailureKind.request, message: '');
-      expect(resolveErrorMessage(err, fallback: '发送失败'), '发送失败');
-      expect(resolveErrorMessage(err, fallback: '登录失败：'), '登录失败');
       expect(formatActionError('关闭失败', err), '关闭失败');
       expect(formatActionError('加载失败', err), '加载失败');
+      expect(formatActionError('登录失败：', err), '登录失败');
     });
 
     test('returns network or timeout error directly when no backend message', () {
       const netErr = OperationException(FailureKind.network);
-      expect(resolveErrorMessage(netErr, fallback: '发送失败'), '网络错误');
       expect(formatActionError('发送失败', netErr), '网络错误');
 
       const timeoutErr = OperationException(FailureKind.timeout);
-      expect(resolveErrorMessage(timeoutErr, fallback: '发送失败'), '无法连接至服务器');
       expect(formatActionError('发送失败', timeoutErr), '无法连接至服务器');
-    });
-
-    test('falls back to reqFail when no fallback provided and message is empty', () {
-      const err = OperationException(FailureKind.request, message: '');
-      expect(resolveErrorMessage(err), '请求失败');
     });
   });
 }

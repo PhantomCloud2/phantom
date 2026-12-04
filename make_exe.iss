@@ -14,8 +14,8 @@
 ; 注: AppId的值为单独标识该应用程序。
 AppId={#AppId}
 AppName={#AppName}
-AppVersion=2.0.0
-VersionInfoVersion=2.0.0
+AppVersion=2.0.2
+VersionInfoVersion=2.0.2
 AppCopyright=Copyright © 2025 {#AppName}. All rights reserved.
 AppPublisher={#AppName}
 DefaultDirName={code:GetDefaultDirName}

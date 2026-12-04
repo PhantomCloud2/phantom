@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 import 'package:phantom/view/nano/widgets/vpn_button_painters.dart';
 
@@ -28,11 +30,155 @@ class VpnStateButton extends StatefulWidget {
 }
 
 class _VpnStateButtonState extends State<VpnStateButton> {
+  static const _faceDecorationLight = BoxDecoration(
+    shape: BoxShape.circle,
+    gradient: LinearGradient(
+      begin: Alignment(-0.77, -0.64),
+      end: Alignment(0.77, 0.64),
+      colors: [Color(0xFFFFFFFF), Color(0xFFFBF9FF)],
+    ),
+    border: Border.fromBorderSide(
+      BorderSide(color: Color(0xE6FFFFFF), width: 1.0),
+    ),
+  );
+
+  static const _faceDecorationDark = BoxDecoration(
+    shape: BoxShape.circle,
+    gradient: LinearGradient(
+      begin: Alignment(-0.77, -0.64),
+      end: Alignment(0.77, 0.64),
+      colors: [Color(0xFF211A3D), Color(0xFF140F28)],
+    ),
+    border: Border.fromBorderSide(
+      BorderSide(color: Color(0x38C4B5FF), width: 1.0),
+    ),
+  );
+
+  static const _idleRingDecorationLight = BoxDecoration(
+    shape: BoxShape.circle,
+    gradient: SweepGradient(
+      transform: GradientRotation(-math.pi / 2),
+      colors: [
+        Color(0xFFDED4FB),
+        Color(0xFFA58CF3),
+        Color(0xFF4B32D9),
+        Color(0xFFA58CF3),
+        Color(0xFFDED4FB),
+      ],
+      stops: [0.0, 0.25, 0.5, 0.75, 1.0],
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Color(0x3F7850EB),
+        spreadRadius: 1.0,
+      ),
+      BoxShadow(
+        color: Color(0x614B2FE0),
+        blurRadius: 30,
+        offset: Offset(0, 14),
+        spreadRadius: -8,
+      ),
+    ],
+  );
+
+  static const _idleRingDecorationDark = BoxDecoration(
+    shape: BoxShape.circle,
+    gradient: SweepGradient(
+      transform: GradientRotation(-math.pi / 2),
+      colors: [
+        Color(0xFF47377A),
+        Color(0xFF8467E8),
+        Color(0xFF5A3EE0),
+        Color(0xFF8467E8),
+        Color(0xFF47377A),
+      ],
+      stops: [0.0, 0.25, 0.5, 0.75, 1.0],
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Color(0x4D7850EB),
+        spreadRadius: 1.0,
+      ),
+      BoxShadow(
+        color: Color(0x73000000),
+        blurRadius: 30,
+        offset: Offset(0, 14),
+        spreadRadius: -8,
+      ),
+    ],
+  );
+
+  static const _connectedRingDecorationLight = BoxDecoration(
+    shape: BoxShape.circle,
+    gradient: SweepGradient(
+      transform: GradientRotation(-math.pi / 2),
+      colors: [
+        Color(0xFF4B2FE0),
+        Color(0xFF8A6BF5),
+        Color(0xFF4B2FE0),
+      ],
+      stops: [0.0, 0.5, 1.0],
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Color(0x8C4B2FE0),
+        blurRadius: 24,
+        spreadRadius: 5,
+      ),
+      BoxShadow(
+        color: Color(0x52785FF0),
+        blurRadius: 54,
+        spreadRadius: 14,
+      ),
+      BoxShadow(
+        color: Color(0x28785FF0),
+        blurRadius: 90,
+        spreadRadius: 24,
+      ),
+    ],
+  );
+
+  static const _connectedRingDecorationDark = BoxDecoration(
+    shape: BoxShape.circle,
+    gradient: SweepGradient(
+      transform: GradientRotation(-math.pi / 2),
+      colors: [
+        Color(0xFF5B3DF0),
+        Color(0xFFA78BFF),
+        Color(0xFF5B3DF0),
+      ],
+      stops: [0.0, 0.5, 1.0],
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Color(0x8C4B2FE0),
+        blurRadius: 24,
+        spreadRadius: 5,
+      ),
+      BoxShadow(
+        color: Color(0x52785FF0),
+        blurRadius: 54,
+        spreadRadius: 14,
+      ),
+      BoxShadow(
+        color: Color(0x28785FF0),
+        blurRadius: 90,
+        spreadRadius: 24,
+      ),
+    ],
+  );
+
+  static const _faceGlareLight = FaceGlarePainter(isDark: false);
+  static const _faceGlareDark = FaceGlarePainter(isDark: true);
+  static const _triangleIconLight = TriangleIconPainter(color: Color(0xFF4B32D9));
+  static const _triangleIconDark = TriangleIconPainter(color: Color(0xFFD6C7FF));
+  static const _powerIconLight = PowerIconPainter(color: Color(0xFF5B3DF0));
+  static const _powerIconDark = PowerIconPainter(color: Color(0xFFE5DCFF));
+
   late final NanoThrottledClock _clock;
   late final FaceGlowPainter _faceGlowPainter;
   late final BouncingDotsPainter _bouncingDotsPainter;
 
-  bool _isPressed = false;
   bool _disableAnimations = false;
   bool _tickersEnabled = true;
 
@@ -178,11 +324,15 @@ class _VpnStateButtonState extends State<VpnStateButton> {
     );
   }
 
-  Widget _buildOrbitLayer(double size) {
+  Widget _buildOrbitLayer(double size, {required bool isDark}) {
     final ringSize = size * 1.16;
-    final orbitColor = widget.isRunning
-        ? const Color(0x807864DC)
-        : const Color(0x737850EB);
+    final orbitColor = isDark
+        ? (widget.isRunning
+              ? const Color(0x8CA78BFF)
+              : const Color(0x7A8C6DF5))
+        : (widget.isRunning
+              ? const Color(0x807864DC)
+              : const Color(0x737850EB));
 
     // 预光栅化虚线轨道为单张 GPU 纹理，旋转时只变换纹理四边形（零 SoftwarePathRenderer）
     final cachedRing = RepaintBoundary(
@@ -217,6 +367,7 @@ class _VpnStateButtonState extends State<VpnStateButton> {
     required double ringSize,
     required double innerPadding,
     required Widget faceChild,
+    required bool isDark,
   }) {
     if (state == 'idle') {
       // 未连接态外环完全静态：不订阅时钟，不套 ColorFiltered（避免离屏 saveLayer）
@@ -225,32 +376,8 @@ class _VpnStateButtonState extends State<VpnStateButton> {
           width: ringSize,
           height: ringSize,
           padding: EdgeInsets.all(innerPadding),
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: SweepGradient(
-              transform: GradientRotation(-math.pi / 2),
-              colors: [
-                Color(0xFFDED4FB),
-                Color(0xFFA58CF3),
-                Color(0xFF4B32D9),
-                Color(0xFFA58CF3),
-                Color(0xFFDED4FB),
-              ],
-              stops: [0.0, 0.25, 0.5, 0.75, 1.0],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x3F7850EB),
-                spreadRadius: 1.0,
-              ),
-              BoxShadow(
-                color: Color(0x614B2FE0),
-                blurRadius: 30,
-                offset: Offset(0, 14),
-                spreadRadius: -8,
-              ),
-            ],
-          ),
+          decoration:
+              isDark ? _idleRingDecorationDark : _idleRingDecorationLight,
           child: faceChild,
         ),
       );
@@ -261,35 +388,9 @@ class _VpnStateButtonState extends State<VpnStateButton> {
         width: ringSize,
         height: ringSize,
         padding: EdgeInsets.all(innerPadding),
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: SweepGradient(
-            transform: GradientRotation(-math.pi / 2),
-            colors: [
-              Color(0xFF4B2FE0),
-              Color(0xFF8A6BF5),
-              Color(0xFF4B2FE0),
-            ],
-            stops: [0.0, 0.5, 1.0],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x8C4B2FE0),
-              blurRadius: 24,
-              spreadRadius: 5,
-            ),
-            BoxShadow(
-              color: Color(0x52785FF0),
-              blurRadius: 54,
-              spreadRadius: 14,
-            ),
-            BoxShadow(
-              color: Color(0x28785FF0),
-              blurRadius: 90,
-              spreadRadius: 24,
-            ),
-          ],
-        ),
+        decoration: isDark
+            ? _connectedRingDecorationDark
+            : _connectedRingDecorationLight,
         child: faceChild,
       );
 
@@ -325,24 +426,34 @@ class _VpnStateButtonState extends State<VpnStateButton> {
       ),
     ];
 
+    final connectingColors = isDark
+        ? const [
+            Color(0xFF2D2352),
+            Color(0xFF2D2352),
+            Color(0xFF7B5EE8),
+            Color(0xFFA78BFF),
+            Color(0xFF2D2352),
+          ]
+        : const [
+            Color(0xFFE7DFFC),
+            Color(0xFFE7DFFC),
+            Color(0xFFB6A2F5),
+            Color(0xFF6B4CE8),
+            Color(0xFFE7DFFC),
+          ];
+
     if (_disableAnimations) {
       return RepaintBoundary(
         child: Container(
           width: ringSize,
           height: ringSize,
           padding: EdgeInsets.all(innerPadding),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: SweepGradient(
-              transform: GradientRotation(-math.pi / 2),
-              colors: [
-                Color(0xFFE7DFFC),
-                Color(0xFFE7DFFC),
-                Color(0xFFB6A2F5),
-                Color(0xFF6B4CE8),
-                Color(0xFFE7DFFC),
-              ],
-              stops: [0.0, 0.55, 0.78, 0.90, 1.0],
+              transform: const GradientRotation(-math.pi / 2),
+              colors: connectingColors,
+              stops: const [0.0, 0.55, 0.78, 0.90, 1.0],
             ),
             boxShadow: connectingShadows,
           ),
@@ -371,13 +482,7 @@ class _VpnStateButtonState extends State<VpnStateButton> {
                     transform: GradientRotation(
                       -math.pi / 2 + spinVal * 2 * math.pi,
                     ),
-                    colors: const [
-                      Color(0xFFE7DFFC),
-                      Color(0xFFE7DFFC),
-                      Color(0xFFB6A2F5),
-                      Color(0xFF6B4CE8),
-                      Color(0xFFE7DFFC),
-                    ],
+                    colors: connectingColors,
                     stops: const [0.0, 0.55, 0.78, 0.90, 1.0],
                   ),
                   boxShadow: connectingShadows,
@@ -393,6 +498,7 @@ class _VpnStateButtonState extends State<VpnStateButton> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = NanoPalette.of(context).isDark;
     final size = widget.size;
     final ringSize = size * 0.78;
     final double innerPadding = ringSize * 0.06;
@@ -400,25 +506,16 @@ class _VpnStateButtonState extends State<VpnStateButton> {
     final state = _state;
 
     final faceChild = Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          begin: Alignment(-0.77, -0.64),
-          end: Alignment(0.77, 0.64),
-          colors: [Color(0xFFFFFFFF), Color(0xFFFBF9FF)],
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.9),
-          width: 1.0,
-        ),
-      ),
+      decoration: isDark ? _faceDecorationDark : _faceDecorationLight,
       child: Stack(
         alignment: Alignment.center,
         children: [
           // Glare reflection Painter
-          const Positioned.fill(
+          Positioned.fill(
             child: RepaintBoundary(
-              child: CustomPaint(painter: FaceGlarePainter()),
+              child: CustomPaint(
+                painter: isDark ? _faceGlareDark : _faceGlareLight,
+              ),
             ),
           ),
           // Inner Face Glow (Connecting pulse)
@@ -434,7 +531,7 @@ class _VpnStateButtonState extends State<VpnStateButton> {
               padding: EdgeInsets.only(left: faceSize * 0.05),
               child: CustomPaint(
                 size: Size(faceSize * 0.40, faceSize * 0.40),
-                painter: const TriangleIconPainter(color: Color(0xFF4B32D9)),
+                painter: isDark ? _triangleIconDark : _triangleIconLight,
               ),
             ),
           if (state == 'connecting')
@@ -447,63 +544,62 @@ class _VpnStateButtonState extends State<VpnStateButton> {
           if (state == 'connected')
             CustomPaint(
               size: Size(faceSize * 0.38, faceSize * 0.38),
-              painter: const PowerIconPainter(color: Color(0xFF5B3DF0)),
+              painter: isDark ? _powerIconDark : _powerIconLight,
             ),
         ],
       ),
     );
 
     return RepaintBoundary(
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.mediumImpact();
-          widget.onTap?.call();
-        },
-        onTapDown: (_) => setState(() => _isPressed = true),
-        onTapUp: (_) => setState(() => _isPressed = false),
-        onTapCancel: () => setState(() => _isPressed = false),
-        child: AnimatedScale(
-          scale: _isPressed ? 0.96 : 1.0,
-          duration: const Duration(milliseconds: 150),
-          curve: Curves.easeOut,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [
-                // 1. Halo Layers（静态预缓存光环 + GPU 合成层缩放/透明度变换）
-                _buildHaloLayer(size, state),
+      child: NanoScaleTap(
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                widget.onTap!();
+              },
+        scale: 0.96,
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+        focusShape: BoxShape.circle,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              // 1. Halo Layers（静态预缓存光环 + GPU 合成层缩放/透明度变换）
+              _buildHaloLayer(size, state),
 
-                // 2. Dashed Orbit Ring（静态预缓存虚线环 + GPU 合成层旋转）
-                _buildOrbitLayer(size),
+              // 2. Dashed Orbit Ring（静态预缓存虚线环 + GPU 合成层旋转）
+              _buildOrbitLayer(size, isDark: isDark),
 
-                // 3. Glowing sweep ring (the button background)
-                _buildRingLayer(
-                  state: state,
-                  ringSize: ringSize,
-                  innerPadding: innerPadding,
-                  faceChild: faceChild,
-                ),
+              // 3. Glowing sweep ring (the button background)
+              _buildRingLayer(
+                state: state,
+                ringSize: ringSize,
+                innerPadding: innerPadding,
+                faceChild: faceChild,
+                isDark: isDark,
+              ),
 
-                // 4. Corner Sparks (合并四角星芒为单 RepaintBoundary + 单位圆 Shader)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: CornerSparksPainter(
-                          clock: (_disableAnimations || !_tickersEnabled)
-                              ? null
-                              : _clock.listenable,
-                          state: state,
-                        ),
+              // 4. Corner Sparks (合并四角星芒为单 RepaintBoundary + 单位圆 Shader)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: CornerSparksPainter(
+                        clock: (_disableAnimations || !_tickersEnabled)
+                            ? null
+                            : _clock.listenable,
+                        state: state,
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

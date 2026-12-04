@@ -12,6 +12,7 @@ import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/updates.dart';
 import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/utils/navigation.dart';
 import 'package:phantom/view/nano/widgets/connection_stats_card.dart';
 import 'package:phantom/view/nano/widgets/faq_sheet.dart';
@@ -315,13 +316,19 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
       statusSubtitle = t.connection.tapToConnectDesc;
     }
 
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+    final bgTopColor = isDark ? const Color(0xFF221748) : const Color(0xFFF2EDFF);
+    final bgBottomColor = isDark ? const Color(0xFF0E0B1C) : Colors.white;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
         systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarIconBrightness:
+            isDark ? Brightness.light : Brightness.dark,
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -333,10 +340,10 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
               ? (340.0 / viewportHeight).clamp(0.0, 1.0)
               : 1.0;
           final Color gradientEndColor = viewportHeight > 340.0
-              ? Colors.white
+              ? bgBottomColor
               : Color.lerp(
-                  const Color(0xFFF2EDFF),
-                  Colors.white,
+                  bgTopColor,
+                  bgBottomColor,
                   (viewportHeight / 340.0).clamp(0.0, 1.0),
                 )!;
           final bool isDesktopMode =
@@ -369,12 +376,12 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
 
           return Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: bgBottomColor,
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 // 对齐 连接页面V20.html: linear-gradient(180deg, #f2edff 0, #fff 340px)
-                colors: [const Color(0xFFF2EDFF), gradientEndColor],
+                colors: [bgTopColor, gradientEndColor],
                 stops: [0.0, gradientStop],
               ),
             ),
@@ -490,6 +497,7 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
     double lerp(double minVal, double maxVal) =>
         minVal + (maxVal - minVal) * heightScale;
 
+    final p = NanoPalette.of(context);
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -542,7 +550,7 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
                               style: TextStyle(
                                 fontSize: lerp(19.0, 24.0),
                                 fontWeight: FontWeight.w700,
-                                color: const Color(0xFF271C66),
+                                color: p.textPrimary,
                                 letterSpacing: -0.3,
                               ),
                             ),
@@ -552,7 +560,7 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
                               style: TextStyle(
                                 fontSize: lerp(12.0, 14.0),
                                 fontWeight: FontWeight.w400,
-                                color: const Color(0xFF918BAB),
+                                color: p.textMuted,
                               ),
                             ),
                           ],
@@ -635,6 +643,7 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final buttonSize = (screenWidth * 0.38).clamp(144.0, 156.0);
 
+    final p = NanoPalette.of(context);
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.only(bottom: bottomNavPadding),
@@ -675,20 +684,20 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
                     children: [
                       Text(
                         statusTitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF271C66),
+                          color: p.textPrimary,
                           letterSpacing: -0.3,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         statusSubtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
-                          color: Color(0xFF918BAB),
+                          color: p.textMuted,
                         ),
                       ),
                     ],

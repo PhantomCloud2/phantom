@@ -9,6 +9,7 @@ import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/pages/my/my_effects.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/routes.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
 
 /// Nano 专属桌面端浅色紫韵侧边栏
@@ -110,31 +111,40 @@ class _NanoSidebarState extends ConsumerState<NanoSidebar> {
     final isLogin = ref.watch(globalStoreProvider.select((s) => s.isLogin));
     final selectedIndex = widget.selectedIndex;
     final items = _buildNavItems(isLogin);
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
 
     return RepaintBoundary(
       child: Container(
         width: 240,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFFCFBFF), Color(0xFFF6F3FE)],
+            colors: isDark
+                ? const [Color(0xFF141026), Color(0xFF100C1E)]
+                : const [Color(0xFFFCFBFF), Color(0xFFF6F3FE)],
           ),
           border: Border(
-            right: BorderSide(color: Color(0xFFEAE6F5), width: 1.0),
+            right: BorderSide(
+              color: isDark ? const Color(0xFF292244) : const Color(0xFFEAE6F5),
+              width: 1.0,
+            ),
           ),
         ),
         child: Stack(
           children: [
             // 底部装饰性半透明紫韵流动波浪
-            const Positioned(
+            Positioned(
               left: 0,
               right: 0,
               bottom: 0,
               height: 156,
               child: IgnorePointer(
                 child: RepaintBoundary(
-                  child: CustomPaint(painter: _SidebarWavePainter()),
+                  child: CustomPaint(
+                    painter: _SidebarWavePainter(isDark: isDark),
+                  ),
                 ),
               ),
             ),
@@ -184,10 +194,12 @@ class _NanoSidebarState extends ConsumerState<NanoSidebar> {
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
                       child: Text(
                         '${t.menu.version}: v${_pkgInfo!.version}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: Color(0xFF7D7896),
+                          color: isDark
+                              ? p.textMuted
+                              : const Color(0xFF7D7896),
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -250,6 +262,7 @@ class _SubscriptionSummary {
   }
 
   factory _SubscriptionSummary.resolve({
+    required bool isDark,
     required bool isLogin,
     required bool isOffline,
     required bool isPermanent,
@@ -282,8 +295,12 @@ class _SubscriptionSummary {
         badge: isOffline
             ? _SidebarBadgeStyle(
                 label: t.splash.offlineMode,
-                bgColor: const Color(0xFFF1EEFF),
-                textColor: const Color(0xFF6F32E8),
+                bgColor: isDark
+                    ? const Color(0xFF2D2352)
+                    : const Color(0xFFF1EEFF),
+                textColor: isDark
+                    ? const Color(0xFFCBB8FF)
+                    : const Color(0xFF6F32E8),
               )
             : null,
         expiryDateText: null,
@@ -328,20 +345,20 @@ class _SubscriptionSummary {
     if (isExpired) {
       badge = _SidebarBadgeStyle(
         label: t.my.expired,
-        bgColor: const Color(0xFFFEE2E2),
-        textColor: const Color(0xFFB91C1C),
+        bgColor: isDark ? const Color(0xFF451A25) : const Color(0xFFFEE2E2),
+        textColor: isDark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C),
       );
     } else if (isLow) {
       badge = _SidebarBadgeStyle(
         label: t.connection.trafficLow,
-        bgColor: const Color(0xFFFEF3C7),
-        textColor: const Color(0xFFB45309),
+        bgColor: isDark ? const Color(0xFF452E14) : const Color(0xFFFEF3C7),
+        textColor: isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309),
       );
     } else {
       badge = _SidebarBadgeStyle(
         label: t.menu.inUse,
-        bgColor: const Color(0xFFDCFCE7),
-        textColor: const Color(0xFF15803D),
+        bgColor: isDark ? const Color(0xFF143829) : const Color(0xFFDCFCE7),
+        textColor: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF15803D),
       );
     }
 
@@ -419,26 +436,34 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
   });
 
   static const _expiryDateColor = Colors.white;
-  static const _trafficIconColor = Color(0xFF6E59F2);
-  static const _trafficTextColor = Color(0xFF1D1D1F);
-  static const _deviceColor = Color(0xFF3B82F6);
-  static const _expireColor = Color(0xFFE5484D);
-
   static const _headerRadius = BorderRadius.vertical(
     top: Radius.circular(15),
     bottom: Radius.circular(14),
   );
 
-  static const _metricDivider = VerticalDivider(
-    width: 1,
-    thickness: 1,
-    indent: 4,
-    endIndent: 4,
-    color: Color(0xFFE9E5F4),
-  );
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+    final trafficIconColor = isDark
+        ? const Color(0xFFA78BFF)
+        : const Color(0xFF6E59F2);
+    final trafficTextColor =
+        isDark ? p.textPrimary : const Color(0xFF1D1D1F);
+    final deviceColor = isDark
+        ? const Color(0xFF6EA8FF)
+        : const Color(0xFF3B82F6);
+    final expireColor = isDark
+        ? const Color(0xFFFB7185)
+        : const Color(0xFFE5484D);
+    final metricDivider = VerticalDivider(
+      width: 1,
+      thickness: 1,
+      indent: 4,
+      endIndent: 4,
+      color: isDark ? const Color(0xFF2D264C) : const Color(0xFFE9E5F4),
+    );
+
     final snap = ref.watch(
       globalStoreProvider.select((s) {
         final f = s.flowData;
@@ -465,6 +490,7 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
         : null;
 
     final summary = _SubscriptionSummary.resolve(
+      isDark: isDark,
       isLogin: snap.isLogin,
       isOffline: snap.isOffline,
       isPermanent: snap.isPermanent,
@@ -484,26 +510,34 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF1D1832) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isSelected
-              ? const Color(0xFF7C5CF5)
-              : const Color(0xFFEAE6F5),
+              ? (isDark ? const Color(0xFF9C7EFF) : const Color(0xFF7C5CF5))
+              : (isDark ? const Color(0xFF332B54) : const Color(0xFFEAE6F5)),
           width: isSelected ? 1.5 : 1.0,
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F4D3499),
-            blurRadius: 14,
-            offset: Offset(0, 4),
-          ),
-          BoxShadow(
-            color: Color(0x064D3499),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+        boxShadow: isDark
+            ? const [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ]
+            : const [
+                BoxShadow(
+                  color: Color(0x0F4D3499),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+                BoxShadow(
+                  color: Color(0x064D3499),
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -511,18 +545,24 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
         children: [
           // ── 上层：淡紫渐变头像、套餐与到期信息（点击跳转个人中心） ──
           DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF7C5CF5),
-                  Color(0xFF9677F9),
-                  Color(0xFFBBA4FC),
-                ],
+                colors: isDark
+                    ? const [
+                        Color(0xFF623CE0),
+                        Color(0xFF7B57EF),
+                        Color(0xFF9A7AF9),
+                      ]
+                    : const [
+                        Color(0xFF7C5CF5),
+                        Color(0xFF9677F9),
+                        Color(0xFFBBA4FC),
+                      ],
               ),
               borderRadius: _headerRadius,
-              boxShadow: [
+              boxShadow: const [
                 BoxShadow(
                   color: Color(0x1F6F32E8),
                   blurRadius: 10,
@@ -537,6 +577,7 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
                 onTap: onTap,
                 borderRadius: _headerRadius,
                 hoverColor: const Color(0x14FFFFFF),
+                focusColor: const Color(0x3DFFFFFF),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(11, 12, 8, 12),
                   child: Row(
@@ -663,37 +704,37 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
                   Expanded(
                     child: _SidebarMetricCell(
                       tooltip: t.my.remainingTraffic,
-                      icon: const _DatabaseIcon(color: _trafficIconColor),
+                      icon: _DatabaseIcon(color: trafficIconColor),
                       value: summary.remainValue,
                       unit: summary.remainUnit,
-                      valueColor: _trafficTextColor,
+                      valueColor: trafficTextColor,
                     ),
                   ),
-                  _metricDivider,
+                  metricDivider,
                   Expanded(
                     child: _SidebarMetricCell(
                       tooltip: t.connection.availableDevices,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.devices_rounded,
                         size: 16,
-                        color: _deviceColor,
+                        color: deviceColor,
                       ),
                       value: summary.deviceValue,
                       unit: summary.deviceUnit,
-                      valueColor: _deviceColor,
+                      valueColor: deviceColor,
                     ),
                   ),
-                  _metricDivider,
+                  metricDivider,
                   Expanded(
                     child: _SidebarMetricCell(
                       tooltip: t.my.daysToExpire,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.calendar_month_outlined,
                         size: 16,
-                        color: _expireColor,
+                        color: expireColor,
                       ),
                       value: summary.expireDaysValue,
-                      valueColor: _expireColor,
+                      valueColor: expireColor,
                     ),
                   ),
                 ],
@@ -847,7 +888,17 @@ class _SidebarNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
     final icon = isSelected ? item.activeIcon : item.icon;
+    final activeGradient = isDark
+        ? const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFF6B2EE8), Color(0xFF8C63F7), Color(0xFF9F7EFF)],
+            stops: [0.0, 0.5, 1.0],
+          )
+        : _activeGradient;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -855,14 +906,16 @@ class _SidebarNavItem extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          gradient: isSelected ? _activeGradient : null,
+          gradient: isSelected ? activeGradient : null,
           borderRadius: BorderRadius.circular(14),
           boxShadow: isSelected
-              ? const [
+              ? [
                   BoxShadow(
-                    color: Color(0x406F32E8),
+                    color: isDark
+                        ? const Color(0x4D7C4DFF)
+                        : const Color(0x406F32E8),
                     blurRadius: 14,
-                    offset: Offset(0, 5),
+                    offset: const Offset(0, 5),
                   ),
                 ]
               : null,
@@ -875,7 +928,14 @@ class _SidebarNavItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             hoverColor: isSelected
                 ? Colors.transparent
-                : const Color(0x0D6F32E8),
+                : (isDark
+                      ? const Color(0x1A8E65F7)
+                      : const Color(0x0D6F32E8)),
+            focusColor: isSelected
+                ? const Color(0x3DFFFFFF)
+                : (isDark
+                      ? const Color(0x38A78BFF)
+                      : const Color(0x266F32E8)),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               child: Row(
@@ -883,7 +943,11 @@ class _SidebarNavItem extends StatelessWidget {
                   Icon(
                     icon,
                     size: 21,
-                    color: isSelected ? Colors.white : const Color(0xFF7869A8),
+                    color: isSelected
+                        ? Colors.white
+                        : (isDark
+                              ? const Color(0xFFA59BC8)
+                              : const Color(0xFF7869A8)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -896,7 +960,9 @@ class _SidebarNavItem extends StatelessWidget {
                             : FontWeight.w500,
                         color: isSelected
                             ? Colors.white
-                            : const Color(0xFF2A2550),
+                            : (isDark
+                                  ? const Color(0xFFDDD7F5)
+                                  : const Color(0xFF2A2550)),
                         height: 1.2,
                       ),
                       maxLines: 1,
@@ -904,10 +970,12 @@ class _SidebarNavItem extends StatelessWidget {
                     ),
                   ),
                   if (isSelected)
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
                       size: 18,
-                      color: Color(0xFF4F34A3),
+                      color: isDark
+                          ? const Color(0xFFEDE7FF)
+                          : const Color(0xFF4F34A3),
                     ),
                 ],
               ),
@@ -921,7 +989,9 @@ class _SidebarNavItem extends StatelessWidget {
 
 /// 侧边栏底部半透明紫白色流动波浪装饰绘制器
 class _SidebarWavePainter extends CustomPainter {
-  const _SidebarWavePainter();
+  final bool isDark;
+
+  const _SidebarWavePainter({this.isDark = false});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -940,10 +1010,12 @@ class _SidebarWavePainter extends CustomPainter {
     canvas.drawPath(
       waveBack,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0x4DD2C2FF), Color(0x28E5DCFF), Color(0x14F4F0FF)],
+          colors: isDark
+              ? const [Color(0x337C5CF5), Color(0x1F6544D9), Color(0x0D141026)]
+              : const [Color(0x4DD2C2FF), Color(0x28E5DCFF), Color(0x14F4F0FF)],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
@@ -961,14 +1033,16 @@ class _SidebarWavePainter extends CustomPainter {
     canvas.drawPath(
       waveMid,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0x52C9B6FF), Color(0x36DDD1FF), Color(0x18F6F3FE)],
+          colors: isDark
+              ? const [Color(0x2E8F6DFF), Color(0x1E6D45EC), Color(0x0F100C1E)]
+              : const [Color(0x52C9B6FF), Color(0x36DDD1FF), Color(0x18F6F3FE)],
         ).createShader(Rect.fromLTWH(0, h * 0.2, w, h * 0.8)),
     );
 
-    // 第三层：右下高光柔白叠浪
+    // 第三层：右下高光叠浪
     final waveFront = Path()
       ..moveTo(w * 0.16, h)
       ..cubicTo(w * 0.38, h * 0.76, w * 0.58, h * 0.34, w * 0.90, h * 0.28)
@@ -979,10 +1053,12 @@ class _SidebarWavePainter extends CustomPainter {
     canvas.drawPath(
       waveFront,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x88FFFFFF), Color(0x44EAE3FF), Color(0x22F6F3FE)],
+          colors: isDark
+              ? const [Color(0x2B9D82FF), Color(0x1A5E3FD9), Color(0x0A100C1E)]
+              : const [Color(0x88FFFFFF), Color(0x44EAE3FF), Color(0x22F6F3FE)],
         ).createShader(Rect.fromLTWH(0, h * 0.25, w, h * 0.75)),
     );
 
@@ -992,14 +1068,17 @@ class _SidebarWavePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [Color(0x00FFFFFF), Color(0xAAFFFFFF), Color(0x33FFFFFF)],
+          colors: isDark
+              ? const [Color(0x00C4B5FF), Color(0x4DC4B5FF), Color(0x1AC4B5FF)]
+              : const [Color(0x00FFFFFF), Color(0xAAFFFFFF), Color(0x33FFFFFF)],
         ).createShader(Rect.fromLTWH(0, h * 0.25, w, h * 0.5)),
     );
   }
 
   @override
-  bool shouldRepaint(covariant _SidebarWavePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SidebarWavePainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }

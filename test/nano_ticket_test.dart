@@ -15,7 +15,6 @@ import 'package:phantom/view/nano/pages/my/ticket/nano_ticket_ui.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
@@ -47,15 +46,6 @@ class _FakeTicketListService implements TicketService {
       status: 'success',
       message: '',
       data: tickets,
-    );
-  }
-
-  @override
-  Future<NyaResponse<TicketQuota>> getTicketQuota() async {
-    return NyaResponse<TicketQuota>(
-      status: 'success',
-      message: '',
-      data: TicketQuota.defaultUnlimited(used: tickets.length),
     );
   }
 }
@@ -309,7 +299,6 @@ void main() {
   });
 
   testWidgets('showNanoSnackBar adapts width to content and centers within desktop content pane avoiding sidebar', (tester) async {
-    SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {

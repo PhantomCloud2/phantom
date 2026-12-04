@@ -144,9 +144,6 @@ class FakeGlobalStore extends ChangeNotifier implements GlobalStore {
   int get repliedTicketsCount => _repliedTicketsCount;
 
   @override
-  int get pendingTicketsCount => _repliedTicketsCount;
-
-  @override
   bool get hasPendingNotifications =>
       _unpaidOrdersCount > 0 || _repliedTicketsCount > 0;
 
@@ -208,10 +205,9 @@ class FakeSingboxService implements SingboxService {
   int restartCalls = 0;
   int urlTestCallCount = 0;
   int watchGroupsSubscribeCount = 0;
-  int watchGroupsCancelCount = 0;
   String? lastTestedGroup;
+  String? lastStartConfig;
   String? lastRestartConfig;
-  final List<String> restartedConfigs = [];
   final List<(String group, String outbound)> selectedOutbounds = [];
 
   FakeSingboxService({
@@ -232,7 +228,6 @@ class FakeSingboxService implements SingboxService {
     if (!trackGroupSubscriptions) return groupsController.stream;
     return groupsController.stream.asBroadcastStream(
       onListen: (_) => watchGroupsSubscribeCount++,
-      onCancel: (_) => watchGroupsCancelCount++,
     );
   }
 
@@ -263,6 +258,7 @@ class FakeSingboxService implements SingboxService {
     Map<String, dynamic>? options,
   ]) => TaskEither(() async {
     startCalls++;
+    lastStartConfig = config;
     if (startGate != null) {
       await startGate!.future;
     }
@@ -289,7 +285,6 @@ class FakeSingboxService implements SingboxService {
   ) => TaskEither(() async {
     restartCalls++;
     lastRestartConfig = config;
-    restartedConfigs.add(config);
     final res = onRestart?.call();
     if (res is Future) await res;
     return right(unit);
@@ -324,20 +319,16 @@ class FakeConnectionController extends ChangeNotifier
   final bool _isRestarting;
   final List<SingboxOutboundGroup> _groups;
   final SingboxService? _service;
-  final Future<bool> Function(Future<bool> Function() trigger)?
-      _onReloadPerAppProxy;
 
   FakeConnectionController({
     SingboxStatus status = const SingboxStatus.stopped(),
     bool isRestarting = false,
     List<SingboxOutboundGroup> groups = const [],
     SingboxService? service,
-    Future<bool> Function(Future<bool> Function() trigger)? onReloadPerAppProxy,
   }) : _status = status,
        _isRestarting = isRestarting,
        _groups = groups,
-       _service = service,
-       _onReloadPerAppProxy = onReloadPerAppProxy;
+       _service = service;
 
   @override
   SingboxStatus get status => _status;
@@ -364,9 +355,6 @@ class FakeConnectionController extends ChangeNotifier
 
   @override
   Future<bool> reloadPerAppProxyIfRunning(Future<bool> Function() trigger) {
-    if (_onReloadPerAppProxy != null) {
-      return _onReloadPerAppProxy(trigger);
-    }
     return trigger();
   }
 
@@ -380,7 +368,6 @@ class FakeSessionController extends ChangeNotifier
   int logoutCalls = 0;
   String? lastOldPwd;
   String? lastNewPwd;
-  Object? changePwdError;
 
   @override
   Future<void> logout({AuthExpiredException? expiration}) async {
@@ -389,9 +376,6 @@ class FakeSessionController extends ChangeNotifier
 
   @override
   Future<void> changePassword(String oldPassword, String password) async {
-    if (changePwdError != null) {
-      throw changePwdError!;
-    }
     lastOldPwd = oldPassword;
     lastNewPwd = password;
   }

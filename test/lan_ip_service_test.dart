@@ -260,7 +260,7 @@ void main() {
       expect(ip, equals('11.0.0.2'));
     });
 
-    test('Desktop Windows: filters WSL, VMware, Wintun and selects Wi-Fi or Ethernet', () {
+    test('Desktop Windows: filters WSL, VMware, brand TUN and Wi-Fi Direct, and selects Wi-Fi or Ethernet', () {
       final interfaces = [
         _FakeNetworkInterface(
           name: 'vEthernet (WSL)',
@@ -301,7 +301,7 @@ void main() {
       expect(bestIp, equals('192.168.1.188'));
     });
 
-    test('Desktop macOS: filters utun, awdl, bridge0 and selects en0 or en1', () {
+    test('Desktop macOS: filters utun and awdl, keeps bridge0 as fallback, and selects en0 or en1', () {
       final interfaces = [
         _FakeNetworkInterface(
           name: 'utun3',

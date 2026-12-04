@@ -231,16 +231,21 @@ class ActiveHaloPainter extends CustomPainter {
 
 // ── Face Glare (Glass Reflection) Painter ──────────────────────────────────
 class FaceGlarePainter extends CustomPainter {
-  const FaceGlarePainter();
+  final bool isDark;
 
-  static final Shader _unitShader = const RadialGradient(
+  const FaceGlarePainter({this.isDark = false});
+
+  static final Shader _lightShader = const RadialGradient(
     colors: [Color(0xD9FFFFFF), Color(0x00FFFFFF)],
     stops: [0.0, 0.7],
   ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.0));
 
-  static final Paint _paint = Paint()
-    ..style = PaintingStyle.fill
-    ..shader = _unitShader;
+  static final Shader _darkShader = const RadialGradient(
+    colors: [Color(0x38D6C7FF), Color(0x00D6C7FF)],
+    stops: [0.0, 0.7],
+  ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.0));
+
+  static final Paint _paint = Paint()..style = PaintingStyle.fill;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -251,6 +256,7 @@ class FaceGlarePainter extends CustomPainter {
     final cx = size.width * 0.14 + rx;
     final cy = size.height * 0.08 + ry;
 
+    _paint.shader = isDark ? _darkShader : _lightShader;
     canvas.save();
     canvas.translate(cx, cy);
     canvas.rotate(-18 * math.pi / 180);
@@ -260,7 +266,8 @@ class FaceGlarePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant FaceGlarePainter oldDelegate) => false;
+  bool shouldRepaint(covariant FaceGlarePainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
 
 // ── Face Glow (Connecting Glow) Painter ────────────────────────────────────

@@ -52,10 +52,6 @@ void main() {
     await LocaleSettings.setLocale(AppLocale.zhCn);
   });
 
-  setUp(() async {
-    await LocaleSettings.setLocale(AppLocale.zhCn);
-  });
-
   group('NanoDailyCheckinPage Tests', () {
     Future<void> pumpCheckinPage(
       WidgetTester tester, {

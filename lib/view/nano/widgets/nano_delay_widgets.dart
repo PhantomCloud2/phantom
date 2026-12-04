@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/utils/index.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 
 /// Nano 主题延迟信号条与徽章的共用配色方案（全 const 实例，零额外分配）
 class NanoDelayPalette {
@@ -32,6 +33,16 @@ class NanoDelayPalette {
     badgeBorderColor: Color(0xFFCCEFDC),
   );
 
+  static const _goodDark = NanoDelayPalette._(
+    activeColor: Color(0xFF34D399),
+    signalBgColor: Color(0xFF143326),
+    signalBorderColor: Color(0xFF1F5B42),
+    activeBars: 4,
+    badgeTextColor: Color(0xFF34D399),
+    badgeGradientColors: [Color(0xFF143326), Color(0xFF193E2F)],
+    badgeBorderColor: Color(0xFF1F5B42),
+  );
+
   static const _medium = NanoDelayPalette._(
     activeColor: Color(0xFFE5A03B),
     signalBgColor: Color(0xFFFFF7EB),
@@ -40,6 +51,16 @@ class NanoDelayPalette {
     badgeTextColor: Color(0xFFBD8126),
     badgeGradientColors: [Color(0xFFFFF6E7), Color(0xFFFFFBF3)],
     badgeBorderColor: Color(0xFFF4E4C8),
+  );
+
+  static const _mediumDark = NanoDelayPalette._(
+    activeColor: Color(0xFFFBBF24),
+    signalBgColor: Color(0xFF362614),
+    signalBorderColor: Color(0xFF66431A),
+    activeBars: 3,
+    badgeTextColor: Color(0xFFFBBF24),
+    badgeGradientColors: [Color(0xFF362614), Color(0xFF422F18)],
+    badgeBorderColor: Color(0xFF66431A),
   );
 
   static const _slow = NanoDelayPalette._(
@@ -52,7 +73,24 @@ class NanoDelayPalette {
     badgeBorderColor: Color(0xFFF3D9DE),
   );
 
-  static NanoDelayPalette of(DelayLevel level) {
+  static const _slowDark = NanoDelayPalette._(
+    activeColor: Color(0xFFFB7185),
+    signalBgColor: Color(0xFF3A1922),
+    signalBorderColor: Color(0xFF6E2939),
+    activeBars: 2,
+    badgeTextColor: Color(0xFFFB7185),
+    badgeGradientColors: [Color(0xFF3A1922), Color(0xFF471F2A)],
+    badgeBorderColor: Color(0xFF6E2939),
+  );
+
+  static NanoDelayPalette of(DelayLevel level, {bool isDark = false}) {
+    if (isDark) {
+      return switch (level) {
+        DelayLevel.good => _goodDark,
+        DelayLevel.medium => _mediumDark,
+        DelayLevel.slow || DelayLevel.timeout => _slowDark,
+      };
+    }
     return switch (level) {
       DelayLevel.good => _good,
       DelayLevel.medium => _medium,
@@ -64,14 +102,16 @@ class NanoDelayPalette {
 /// Nano 主题四格信号强度条
 class NanoSignalBars extends StatelessWidget {
   final DelayLevel level;
+  final bool? isDark;
 
-  const NanoSignalBars({super.key, required this.level});
+  const NanoSignalBars({super.key, required this.level, this.isDark});
 
   static const List<double> _barHeights = [5.0, 8.0, 12.0, 16.0];
 
   @override
   Widget build(BuildContext context) {
-    final palette = NanoDelayPalette.of(level);
+    final resolvedIsDark = isDark ?? NanoPalette.of(context).isDark;
+    final palette = NanoDelayPalette.of(level, isDark: resolvedIsDark);
 
     return Container(
       height: 26,
@@ -94,7 +134,9 @@ class NanoSignalBars extends StatelessWidget {
             decoration: BoxDecoration(
               color: isActive
                   ? palette.activeColor
-                  : palette.activeColor.withValues(alpha: 0.18),
+                  : (resolvedIsDark
+                        ? const Color(0xFF3E3563)
+                        : palette.activeColor.withValues(alpha: 0.18)),
               borderRadius: BorderRadius.circular(3),
             ),
           );
@@ -110,6 +152,7 @@ class NanoLatencyBadge extends StatelessWidget {
   final double height;
   final double minWidth;
   final bool splitUnit;
+  final bool? isDark;
 
   const NanoLatencyBadge({
     super.key,
@@ -117,11 +160,13 @@ class NanoLatencyBadge extends StatelessWidget {
     this.height = 28,
     this.minWidth = 57,
     this.splitUnit = true,
+    this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    final palette = NanoDelayPalette.of(info.level);
+    final resolvedIsDark = isDark ?? NanoPalette.of(context).isDark;
+    final palette = NanoDelayPalette.of(info.level, isDark: resolvedIsDark);
     final numberText =
         info.isTimeout ? t.nodes.timeout : '${info.displayDelay}';
     final textStyle = TextStyle(

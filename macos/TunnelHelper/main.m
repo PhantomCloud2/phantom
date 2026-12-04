@@ -16,6 +16,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <sys/un.h>
 #include <unistd.h>
 
@@ -102,8 +103,11 @@ static FnFreeString gFnFreeString = NULL;
 
 static dispatch_queue_t gCoreQueue = nil;
 static dispatch_queue_t gStateQueue = nil;
+static dispatch_queue_t gDnsQueue = nil;
+static dispatch_queue_t gCommandQueue = nil;
 static int gListenFd = -1;
 static _Atomic bool gCoreRunning = false;
+static _Atomic bool gExiting = false;
 static int gControlOwnerFd = -1;
 static SCDynamicStoreRef gDnsStore = NULL;
 static NSString *gDnsKey = nil;
@@ -113,7 +117,7 @@ static NSString *gDnsKey = nil;
 @property(nonatomic, strong) NSMutableData *readBuffer;
 @property(nonatomic, strong) NSMutableSet<NSString *> *subscriptions;
 @property(nonatomic, strong) dispatch_queue_t writeQueue;
-@property(nonatomic, assign) BOOL closed;
+@property(atomic, assign) BOOL closed;
 @end
 
 @implementation HelperClientConn
@@ -474,40 +478,36 @@ static NSString *FindUtunInterfaceForIpv4(NSString *ipv4Addr) {
   return matched;
 }
 
-static void ClearTunDnsOnCoreQueue(BOOL flushCache) {
-  BOOL hadKey = (gDnsKey.length > 0);
-  if (gDnsStore != NULL) {
-    CFRelease(gDnsStore);
-    gDnsStore = NULL;
-  }
-  gDnsKey = nil;
+static void ClearTunDns(BOOL flushCache) {
+  __block BOOL hadKey = NO;
+  dispatch_sync(gDnsQueue, ^{
+    hadKey = (gDnsKey.length > 0);
+    if (gDnsStore != NULL) {
+      CFRelease(gDnsStore);
+      gDnsStore = NULL;
+    }
+    gDnsKey = nil;
+  });
   if (flushCache && hadKey) {
     FlushMacosDnsCache();
   }
 }
 
 static void ApplyTunDnsOnCoreQueue(NSString *configJson) {
-  BOOL hadPreviousDns = (gDnsKey.length > 0);
-  ClearTunDnsOnCoreQueue(NO);
-
   NSString *localIp = nil;
   NSArray<NSString *> *dnsServers = nil;
   if (!ExtractTunIpv4InfoFromConfig(configJson, &localIp, &dnsServers) || dnsServers.count == 0) {
-    if (hadPreviousDns) {
-      FlushMacosDnsCache();
-    }
+    ClearTunDns(YES);
     return;
   }
 
-  gDnsStore = SCDynamicStoreCreate(kCFAllocatorDefault,
-                                   CFSTR("com.phantom.helper.tun.dns"),
-                                   NULL,
-                                   NULL);
-  if (gDnsStore == NULL) {
+  SCDynamicStoreRef store = SCDynamicStoreCreate(kCFAllocatorDefault,
+                                                 CFSTR("com.phantom.helper.tun.dns"),
+                                                 NULL,
+                                                 NULL);
+  if (store == NULL) {
     fprintf(stderr, "SCDynamicStoreCreate failed: %s\n", SCErrorString(SCError()));
-    if (hadPreviousDns) {
-      FlushMacosDnsCache();
-    }
+    ClearTunDns(YES);
     return;
   }
 
@@ -526,31 +526,45 @@ static void ApplyTunDnsOnCoreQueue(NSString *configJson) {
     dnsDict[@"InterfaceName"] = utunName;
   }
 
-  SCDynamicStoreRemoveValue(gDnsStore, (__bridge CFStringRef)key);
-  if (SCDynamicStoreAddTemporaryValue(gDnsStore,
-                                      (__bridge CFStringRef)key,
-                                      (__bridge CFDictionaryRef)dnsDict)) {
-    gDnsKey = key;
+  __block BOOL hadPreviousDns = NO;
+  __block BOOL applied = NO;
+  dispatch_sync(gDnsQueue, ^{
+    hadPreviousDns = (gDnsKey.length > 0);
+    if (gDnsStore != NULL) {
+      CFRelease(gDnsStore);
+      gDnsStore = NULL;
+    }
+    gDnsKey = nil;
+
+    SCDynamicStoreRemoveValue(store, (__bridge CFStringRef)key);
+    if (SCDynamicStoreAddTemporaryValue(store,
+                                        (__bridge CFStringRef)key,
+                                        (__bridge CFDictionaryRef)dnsDict)) {
+      gDnsStore = store;
+      gDnsKey = key;
+      applied = YES;
+    } else {
+      fprintf(stderr, "SCDynamicStoreAddTemporaryValue failed for %s: %s\n",
+              key.UTF8String, SCErrorString(SCError()));
+      CFRelease(store);
+    }
+  });
+
+  if (applied) {
     fprintf(stderr, "Applied temporary TUN DNS %s -> %s (iface=%s)\n",
             key.UTF8String,
             [dnsServers componentsJoinedByString:@","].UTF8String,
             utunName ? utunName.UTF8String : "none");
     FlushMacosDnsCache();
-  } else {
-    fprintf(stderr, "SCDynamicStoreAddTemporaryValue failed for %s: %s\n",
-            key.UTF8String, SCErrorString(SCError()));
-    CFRelease(gDnsStore);
-    gDnsStore = NULL;
-    if (hadPreviousDns) {
-      FlushMacosDnsCache();
-    }
+  } else if (hadPreviousDns) {
+    FlushMacosDnsCache();
   }
 }
 
 static NSString *StopCoreOnCoreQueue(void) {
+  ClearTunDns(YES);
   if (!gLibHandle || !gFnStop) {
     atomic_store(&gCoreRunning, false);
-    ClearTunDnsOnCoreQueue(YES);
     return @"";
   }
   StopAllCommandClientsOnCoreQueue();
@@ -559,7 +573,6 @@ static NSString *StopCoreOnCoreQueue(void) {
     err = ConsumeCoreString(gFnStop());
     atomic_store(&gCoreRunning, false);
   }
-  ClearTunDnsOnCoreQueue(YES);
   return err;
 }
 
@@ -636,6 +649,30 @@ static void HandleRequest(HelperClientConn *client, NSDictionary *req) {
     return;
   }
 
+  if ([cmd isEqualToString:@"selectOutbound"] || [cmd isEqualToString:@"urlTest"]) {
+    dispatch_async(gCommandQueue, ^{
+      if (!atomic_load(&gCoreRunning) || gLibHandle == NULL) {
+        SendResponse(client, reqId, NO, @"Core is not running");
+        return;
+      }
+      if ([cmd isEqualToString:@"selectOutbound"]) {
+        NSString *groupTag =
+            [req[@"groupTag"] isKindOfClass:[NSString class]] ? req[@"groupTag"] : @"";
+        NSString *outboundTag =
+            [req[@"outboundTag"] isKindOfClass:[NSString class]] ? req[@"outboundTag"] : @"";
+        NSString *err = ConsumeCoreString(
+            gFnSelectOutbound(groupTag.UTF8String, outboundTag.UTF8String));
+        SendResponse(client, reqId, err.length == 0, err);
+      } else {
+        NSString *groupTag =
+            [req[@"groupTag"] isKindOfClass:[NSString class]] ? req[@"groupTag"] : @"";
+        NSString *err = ConsumeCoreString(gFnUrlTest(groupTag.UTF8String));
+        SendResponse(client, reqId, err.length == 0, err);
+      }
+    });
+    return;
+  }
+
   dispatch_async(gCoreQueue, ^{
     NSString *loadErr = nil;
     if (!EnsureDylibLoaded(&loadErr)) {
@@ -667,12 +704,22 @@ static void HandleRequest(HelperClientConn *client, NSDictionary *req) {
       NSString *err = ConsumeCoreString(gFnStart(config.UTF8String, disableMemoryLimit));
       BOOL ok = (err.length == 0);
       atomic_store(&gCoreRunning, ok);
+      __block BOOL orphaned = NO;
+      dispatch_sync(gStateQueue, ^{
+        if (ok && client.closed) {
+          orphaned = YES;
+          gControlOwnerFd = -1;
+        } else {
+          gControlOwnerFd = ok ? client.fd : -1;
+        }
+      });
+      if (orphaned) {
+        StopCoreOnCoreQueue();
+        return;
+      }
       if (ok) {
         ApplyTunDnsOnCoreQueue(config);
       }
-      dispatch_sync(gStateQueue, ^{
-        gControlOwnerFd = ok ? client.fd : -1;
-      });
       SendResponse(client, reqId, ok, err);
       return;
     }
@@ -694,32 +741,34 @@ static void HandleRequest(HelperClientConn *client, NSDictionary *req) {
               : NO;
       FnRestart fn = gFnReload != NULL ? gFnReload : gFnRestart;
       NSString *err = ConsumeCoreString(fn(config.UTF8String, disableMemoryLimit));
-      if (err.length == 0) {
+      BOOL ok = (err.length == 0);
+      if (ok) {
+        __block BOOL orphaned = NO;
+        dispatch_sync(gStateQueue, ^{
+          if (client.closed) {
+            orphaned = YES;
+            if (gControlOwnerFd == client.fd) {
+              gControlOwnerFd = -1;
+            }
+          } else {
+            gControlOwnerFd = client.fd;
+          }
+        });
+        if (orphaned) {
+          StopCoreOnCoreQueue();
+          return;
+        }
         ApplyTunDnsOnCoreQueue(config);
       } else {
         atomic_store(&gCoreRunning, false);
-        ClearTunDnsOnCoreQueue(YES);
+        ClearTunDns(YES);
+        dispatch_sync(gStateQueue, ^{
+          if (gControlOwnerFd == client.fd) {
+            gControlOwnerFd = -1;
+          }
+        });
       }
-      SendResponse(client, reqId, err.length == 0, err);
-      return;
-    }
-
-    if ([cmd isEqualToString:@"selectOutbound"]) {
-      NSString *groupTag =
-          [req[@"groupTag"] isKindOfClass:[NSString class]] ? req[@"groupTag"] : @"";
-      NSString *outboundTag =
-          [req[@"outboundTag"] isKindOfClass:[NSString class]] ? req[@"outboundTag"] : @"";
-      NSString *err = ConsumeCoreString(
-          gFnSelectOutbound(groupTag.UTF8String, outboundTag.UTF8String));
-      SendResponse(client, reqId, err.length == 0, err);
-      return;
-    }
-
-    if ([cmd isEqualToString:@"urlTest"]) {
-      NSString *groupTag =
-          [req[@"groupTag"] isKindOfClass:[NSString class]] ? req[@"groupTag"] : @"";
-      NSString *err = ConsumeCoreString(gFnUrlTest(groupTag.UTF8String));
-      SendResponse(client, reqId, err.length == 0, err);
+      SendResponse(client, reqId, ok, err);
       return;
     }
 
@@ -751,8 +800,15 @@ static void CloseClient(HelperClientConn *client) {
     });
 
     if (wasControlOwner && atomic_load(&gCoreRunning)) {
+      ClearTunDns(YES);
       dispatch_async(gCoreQueue, ^{
-        StopCoreOnCoreQueue();
+        __block BOOL stillUnowned = NO;
+        dispatch_sync(gStateQueue, ^{
+          stillUnowned = (gControlOwnerFd == -1);
+        });
+        if (stillUnowned) {
+          StopCoreOnCoreQueue();
+        }
       });
     } else if (channelsToStop.count > 0) {
       dispatch_async(gCoreQueue, ^{
@@ -825,10 +881,15 @@ static void StartClientReader(HelperClientConn *client) {
 }
 
 static void CleanupAndExit(int code) {
+  if (atomic_exchange(&gExiting, true)) return;
+  ClearTunDns(YES);
   if (gCoreQueue) {
-    dispatch_sync(gCoreQueue, ^{
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    dispatch_async(gCoreQueue, ^{
       StopCoreOnCoreQueue();
+      dispatch_semaphore_signal(done);
     });
+    dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC));
   }
   if (gListenFd >= 0) {
     close(gListenFd);
@@ -837,7 +898,7 @@ static void CleanupAndExit(int code) {
   if (gSocketPath.length > 0) {
     unlink(gSocketPath.UTF8String);
   }
-  exit(code);
+  _exit(code);
 }
 
 static BOOL ParseArgs(int argc, const char *argv[]) {
@@ -879,6 +940,8 @@ int main(int argc, const char *argv[]) {
 
     gCoreQueue = dispatch_queue_create("com.phantom.helper.core", DISPATCH_QUEUE_SERIAL);
     gStateQueue = dispatch_queue_create("com.phantom.helper.state", DISPATCH_QUEUE_SERIAL);
+    gDnsQueue = dispatch_queue_create("com.phantom.helper.dns", DISPATCH_QUEUE_SERIAL);
+    gCommandQueue = dispatch_queue_create("com.phantom.helper.command", DISPATCH_QUEUE_CONCURRENT);
     gClients = [NSMutableDictionary dictionary];
 
     gHelperSha256 = Sha256OfFile(CurrentExecutablePath());
@@ -937,6 +1000,8 @@ int main(int argc, const char *argv[]) {
 
       int set = 1;
       setsockopt(clientFd, SOL_SOCKET, SO_NOSIGPIPE, &set, sizeof(set));
+      struct timeval sndTimeout = {2, 0};
+      setsockopt(clientFd, SOL_SOCKET, SO_SNDTIMEO, &sndTimeout, sizeof(sndTimeout));
 
       HelperClientConn *client = [[HelperClientConn alloc] initWithFd:clientFd];
       dispatch_sync(gStateQueue, ^{

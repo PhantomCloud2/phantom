@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_sparkler_effect.dart';
 import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 
@@ -120,6 +121,7 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = NanoPalette.of(context).isDark;
     final clampedFactor = _clampedFactor;
     final duration = _disableAnimations ? Duration.zero : widget.animationDuration;
 
@@ -135,7 +137,9 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar> {
               width: totalWidth,
               height: _barHeight,
               decoration: BoxDecoration(
-                color: const Color(0xFFF0EAFF),
+                color: isDark
+                    ? const Color(0xFF2A2246)
+                    : const Color(0xFFF0EAFF),
                 borderRadius: BorderRadius.circular(99),
               ),
             );

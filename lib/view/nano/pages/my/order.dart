@@ -10,6 +10,7 @@ import 'package:phantom/view/nano/pages/store/payment.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_floating_toast.dart';
+import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/nano/widgets/nano_status_dialog.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
@@ -879,18 +880,15 @@ class _NanoMyOrderPageState extends ConsumerState<NanoMyOrderPage> {
             ),
           ),
           if (_query.isNotEmpty)
-            MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  _searchController.clear();
-                  setState(() => _query = '');
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(4.0),
-                  child: Icon(Icons.clear_rounded, color: p.sub, size: 18),
-                ),
+            NanoFocusable(
+              focusShape: BoxShape.circle,
+              onTap: () {
+                _searchController.clear();
+                setState(() => _query = '');
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(4.0),
+                child: Icon(Icons.clear_rounded, color: p.sub, size: 18),
               ),
             ),
         ],
@@ -1089,26 +1087,23 @@ class _NanoMyOrderPageState extends ConsumerState<NanoMyOrderPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // 订单号行（支持整行点击一键复制）
-                    MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _copyTradeNo(order.tradeNo),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              t.order.info.tradeNo,
-                              style: TextStyle(fontSize: 12, color: p.sub),
-                            ),
-                            const SizedBox(height: 3),
-                            _TradeNoCopyRow(
-                              tradeNo: order.tradeNo,
-                              palette: p,
-                              fontSize: 14,
-                            ),
-                          ],
-                        ),
+                    NanoFocusable(
+                      focusBorderRadius: BorderRadius.circular(8),
+                      onTap: () => _copyTradeNo(order.tradeNo),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.order.info.tradeNo,
+                            style: TextStyle(fontSize: 12, color: p.sub),
+                          ),
+                          const SizedBox(height: 3),
+                          _TradeNoCopyRow(
+                            tradeNo: order.tradeNo,
+                            palette: p,
+                            fontSize: 14,
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -1320,16 +1315,13 @@ class _DesktopTicketCardState extends State<_DesktopTicketCard> {
                           const SizedBox(height: 4),
 
                           // 完整订单号（不截断）+ 复制胶囊
-                          MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: widget.onCopyTradeNo,
-                              child: _TradeNoCopyRow(
-                                tradeNo: order.tradeNo,
-                                palette: p,
-                                fontSize: 14,
-                              ),
+                          NanoFocusable(
+                            focusBorderRadius: BorderRadius.circular(8),
+                            onTap: widget.onCopyTradeNo,
+                            child: _TradeNoCopyRow(
+                              tradeNo: order.tradeNo,
+                              palette: p,
+                              fontSize: 14,
                             ),
                           ),
                           const SizedBox(height: 16),

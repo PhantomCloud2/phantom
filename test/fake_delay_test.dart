@@ -12,56 +12,63 @@ void main() {
     LocaleSettings.setLocale(AppLocale.zhCn);
   });
 
-  group('fakeDelay tests', () {
+  group('resolveDelay & delay mapping tests', () {
     test(
       'maps 1..5000 monotonically into [6, 120] and compresses <=200ms within 20ms',
       () {
-        expect(fakeDelay(1), 6);
-        expect(fakeDelay(maxDelay), 120);
+        expect(resolveDelay(1).displayDelay, 6);
+        expect(resolveDelay(maxDelay).displayDelay, 120);
 
-        int prev = fakeDelay(1);
+        int prev = resolveDelay(1).displayDelay;
         for (int r = 1; r <= maxDelay; r++) {
-          final mapped = fakeDelay(r);
+          final info = resolveDelay(r);
+          expect(info.isTimeout, isFalse);
           expect(
-            mapped >= 6 && mapped <= 120,
+            info.displayDelay >= 6 && info.displayDelay <= 120,
             isTrue,
-            reason: 'Delay for $r ($mapped) must be within [6, 120]',
+            reason:
+                'Delay for $r (${info.displayDelay}) must be within [6, 120]',
           );
           if (r > 1) {
             expect(
-              mapped >= prev,
+              info.displayDelay >= prev,
               isTrue,
-              reason: 'There must be zero inversions at $r ($mapped < $prev)',
+              reason:
+                  'There must be zero inversions at $r (${info.displayDelay} < $prev)',
             );
           }
           if (r <= 200) {
             expect(
-              mapped <= 20,
+              info.displayDelay <= 20,
               isTrue,
-              reason: 'APAC latency $r ms ($mapped ms) must be within 20ms',
+              reason:
+                  'APAC latency $r ms (${info.displayDelay} ms) must be within 20ms',
             );
           }
-          prev = mapped;
+          prev = info.displayDelay;
         }
       },
     );
 
-    test('sample check values match expected squared logarithmic compression curve', () {
-      expect(fakeDelay(10), 6);
-      expect(fakeDelay(32), 7);
-      expect(fakeDelay(100), 12);
-      expect(fakeDelay(200), 20);
-      expect(fakeDelay(300), 26);
-      expect(fakeDelay(500), 37);
-      expect(fakeDelay(800), 49);
-      expect(fakeDelay(1000), 56);
-      expect(fakeDelay(1500), 69);
-      expect(fakeDelay(2000), 80);
-      expect(fakeDelay(2500), 89);
-      expect(fakeDelay(3000), 96);
-      expect(fakeDelay(4000), 109);
-      expect(fakeDelay(5000), 120);
-    });
+    test(
+      'sample check values match expected squared logarithmic compression curve',
+      () {
+        expect(resolveDelay(10).displayDelay, 6);
+        expect(resolveDelay(32).displayDelay, 7);
+        expect(resolveDelay(100).displayDelay, 12);
+        expect(resolveDelay(200).displayDelay, 20);
+        expect(resolveDelay(300).displayDelay, 26);
+        expect(resolveDelay(500).displayDelay, 37);
+        expect(resolveDelay(800).displayDelay, 49);
+        expect(resolveDelay(1000).displayDelay, 56);
+        expect(resolveDelay(1500).displayDelay, 69);
+        expect(resolveDelay(2000).displayDelay, 80);
+        expect(resolveDelay(2500).displayDelay, 89);
+        expect(resolveDelay(3000).displayDelay, 96);
+        expect(resolveDelay(4000).displayDelay, 109);
+        expect(resolveDelay(5000).displayDelay, 120);
+      },
+    );
 
     test('timeout and boundary inputs are preserved and detected correctly', () {
       expect(isDelayTimeout(0), isTrue);
@@ -73,53 +80,42 @@ void main() {
       expect(isDelayTimeout(1), isFalse);
       expect(isDelayTimeout(5000), isFalse);
 
-      expect(fakeDelay(0), 0);
-      expect(fakeDelay(-10), -10);
-      expect(fakeDelay(5001), 5001);
-      expect(fakeDelay(15000), 15000);
+      expect(resolveDelay(0).displayDelay, 0);
+      expect(resolveDelay(-10).displayDelay, -10);
+      expect(resolveDelay(5001).displayDelay, 5001);
+      expect(resolveDelay(15000).displayDelay, 15000);
     });
 
-    test('getDelayLevel matches 80/100/120 user specification boundaries', () {
-      expect(getDelayLevel(0), DelayLevel.timeout);
-      expect(getDelayLevel(-1), DelayLevel.timeout);
-      expect(getDelayLevel(5001), DelayLevel.timeout);
+    test('resolveDelay matches 80/100/120 user specification boundaries', () {
+      expect(resolveDelay(0).level, DelayLevel.timeout);
+      expect(resolveDelay(-1).level, DelayLevel.timeout);
+      expect(resolveDelay(5001).level, DelayLevel.timeout);
 
       // 80 以内绿 (<= 80, 对应真实延时 <= 2035ms)
-      expect(getDelayLevel(10), DelayLevel.good);
-      expect(getDelayLevel(200), DelayLevel.good);
-      expect(getDelayLevel(500), DelayLevel.good);
-      expect(getDelayLevel(1000), DelayLevel.good);
-      expect(getDelayLevel(2000), DelayLevel.good);
-      expect(getDelayLevel(2035), DelayLevel.good);
+      expect(resolveDelay(10).level, DelayLevel.good);
+      expect(resolveDelay(200).level, DelayLevel.good);
+      expect(resolveDelay(500).level, DelayLevel.good);
+      expect(resolveDelay(1000).level, DelayLevel.good);
+      expect(resolveDelay(2000).level, DelayLevel.good);
+      expect(resolveDelay(2035).level, DelayLevel.good);
 
       // 80-100 黄 (81 ~ 100, 对应真实延时 2036 ~ 3290ms)
-      expect(getDelayLevel(2036), DelayLevel.medium);
-      expect(getDelayLevel(2500), DelayLevel.medium);
-      expect(getDelayLevel(3000), DelayLevel.medium);
-      expect(getDelayLevel(3290), DelayLevel.medium);
+      expect(resolveDelay(2036).level, DelayLevel.medium);
+      expect(resolveDelay(2500).level, DelayLevel.medium);
+      expect(resolveDelay(3000).level, DelayLevel.medium);
+      expect(resolveDelay(3290).level, DelayLevel.medium);
 
       // 100-120 红 (101 ~ 120, 对应真实延时 3291 ~ 5000ms)
-      expect(getDelayLevel(3291), DelayLevel.slow);
-      expect(getDelayLevel(4000), DelayLevel.slow);
-      expect(getDelayLevel(5000), DelayLevel.slow);
+      expect(resolveDelay(3291).level, DelayLevel.slow);
+      expect(resolveDelay(4000).level, DelayLevel.slow);
+      expect(resolveDelay(5000).level, DelayLevel.slow);
     });
 
-    test('getDelayColor and getDelayText are consistent with DelayLevel', () {
-      expect(getDelayColor(100), Colors.green);
-      expect(getDelayColor(2500), Colors.orange);
-      expect(getDelayColor(4000), Colors.red);
-      expect(getDelayColor(0), Colors.red);
-      expect(getDelayColor(6000), Colors.red);
-
+    test('getDelayColorForLevel is consistent with DelayLevel', () {
       expect(getDelayColorForLevel(DelayLevel.good), Colors.green);
       expect(getDelayColorForLevel(DelayLevel.medium), Colors.orange);
       expect(getDelayColorForLevel(DelayLevel.slow), Colors.red);
       expect(getDelayColorForLevel(DelayLevel.timeout), Colors.red);
-
-      expect(getDelayText(32), '7 ms');
-      expect(getDelayText(200), '20 ms');
-      expect(getDelayText(0), t.nodes.timeout);
-      expect(getDelayText(5001), t.nodes.timeout);
     });
 
     test('resolveDelay and delayLevelFromMapped match single-pass semantics', () {

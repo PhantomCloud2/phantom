@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/providers.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/shared/presentation/links.dart';
 
 /// Nano 专属「更多 / 功能列表」页面（紫白高阶卡片风格，移动与桌面端自适应）
@@ -12,9 +13,10 @@ class NanoMorePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(globalStoreProvider);
+    final p = NanoPalette.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F3FC),
+      backgroundColor: p.bgCanvas,
       appBar: AppBar(
         title: Text(t.menu.more.title),
         elevation: 0,
@@ -41,8 +43,8 @@ class NanoMorePage extends ConsumerWidget {
                 ),
                 children: [
                   // ── 功能专区 ──
-                  _buildSectionTitle(t.menu.more.features.listTileTitle),
-                  _buildSectionCard([
+                  _buildSectionTitle(p, t.menu.more.features.listTileTitle),
+                  _buildSectionCard(p, [
                     _NanoMoreItem(
                       title: t.menu.more.features.applyAgent,
                       icon: Icons.handshake_rounded,
@@ -63,13 +65,17 @@ class NanoMorePage extends ConsumerWidget {
                   const SizedBox(height: 20),
 
                   // ── 财务专区 ──
-                  _buildSectionTitle(t.menu.more.finance.listTileTitle),
-                  _buildSectionCard([
+                  _buildSectionTitle(p, t.menu.more.finance.listTileTitle),
+                  _buildSectionCard(p, [
                     _NanoMoreItem(
                       title: t.menu.more.finance.order,
                       icon: Icons.receipt_long_rounded,
-                      iconColor: const Color(0xFF6D3DF0),
-                      iconBg: const Color(0x216D3DF0),
+                      iconColor: p.isDark
+                          ? p.brandPrimary
+                          : const Color(0xFF6D3DF0),
+                      iconBg: p.isDark
+                          ? p.surfaceSoft
+                          : const Color(0x216D3DF0),
                       onTap: () => context.push('/order'),
                     ),
                   ]),
@@ -77,8 +83,8 @@ class NanoMorePage extends ConsumerWidget {
                   const SizedBox(height: 20),
 
                   // ── 客户支持与服务 ──
-                  _buildSectionTitle(t.menu.more.support.listTileTitle),
-                  _buildSectionCard([
+                  _buildSectionTitle(p, t.menu.more.support.listTileTitle),
+                  _buildSectionCard(p, [
                     _NanoMoreItem(
                       title: t.menu.more.support.cs,
                       icon: Icons.headset_mic_rounded,
@@ -110,35 +116,37 @@ class NanoMorePage extends ConsumerWidget {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(NanoPalette p, String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 6, bottom: 8),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF706599),
+          color: p.textSecondary,
           letterSpacing: -0.2,
         ),
       ),
     );
   }
 
-  Widget _buildSectionCard(List<_NanoMoreItem> items) {
+  Widget _buildSectionCard(NanoPalette p, List<_NanoMoreItem> items) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFF7C5CF5).withValues(alpha: 0.14),
+          color: p.isDark
+              ? p.borderSubtle
+              : const Color(0xFF7C5CF5).withValues(alpha: 0.14),
           width: 1,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x105A37BE),
+            color: p.shadowColor,
             blurRadius: 16,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -148,10 +156,10 @@ class NanoMorePage extends ConsumerWidget {
           children: [
             for (int i = 0; i < items.length; i++) ...[
               if (i > 0)
-                const Divider(
+                Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFEEEBF7),
+                  color: p.divider,
                   indent: 70,
                   endIndent: 16,
                 ),
@@ -159,13 +167,13 @@ class NanoMorePage extends ConsumerWidget {
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: items[i].onTap,
-                  hoverColor: const Color(0xFFF7F5FE),
+                  hoverColor: p.surfaceSoft,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 13,
                     ),
-                    child: _buildItemContent(items[i]),
+                    child: _buildItemContent(p, items[i]),
                   ),
                 ),
               ),
@@ -176,7 +184,7 @@ class NanoMorePage extends ConsumerWidget {
     );
   }
 
-  Widget _buildItemContent(_NanoMoreItem item) {
+  Widget _buildItemContent(NanoPalette p, _NanoMoreItem item) {
     return Row(
       children: [
         Container(
@@ -192,10 +200,10 @@ class NanoMorePage extends ConsumerWidget {
         Expanded(
           child: Text(
             item.title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF1C1B2E),
+              color: p.textPrimary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -206,23 +214,23 @@ class NanoMorePage extends ConsumerWidget {
             margin: const EdgeInsets.only(right: 8),
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0EAFF),
+              color: p.surfaceSoft,
               borderRadius: BorderRadius.circular(99),
             ),
             child: Text(
               item.tag!,
-              style: const TextStyle(
-                color: Color(0xFF7C5CF5),
+              style: TextStyle(
+                color: p.brandPrimary,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
         ],
-        const Icon(
+        Icon(
           Icons.chevron_right_rounded,
           size: 20,
-          color: Color(0xFF8E8CA3),
+          color: p.textMuted,
         ),
       ],
     );

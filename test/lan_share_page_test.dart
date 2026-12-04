@@ -4,13 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/gen/translations.g.dart';
-import 'package:phantom/localization/i18n.dart';
-import 'package:phantom/services/device_info.dart';
 import 'package:phantom/services/lan_ip_service.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/settings.dart';
 import 'package:phantom/view/shared/pages/lan_share/lan_share_page.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
@@ -48,7 +45,6 @@ void main() {
   });
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (message) async {
       return null;
@@ -74,22 +70,11 @@ void main() {
     return TranslationProvider(
       child: ProviderScope(
         overrides: [
-          preferencesProvider.overrideWithValue(prefs),
           brandConfigProvider.overrideWithValue(brand),
           settingsControllerProvider.overrideWith((ref) => controller),
           lanIpProvider.overrideWith((ref) async => lanIp),
           lanCandidatesProvider
               .overrideWith((ref) async => candidates ?? const []),
-          singboxStateProvider.overrideWith((ref) => FakeConnectionController()),
-          globalStoreProvider.overrideWith(
-            (ref) => FakeGlobalStore(
-              curPackage: const AppDeviceInfo(version: '1.0.0', os: 'macos'),
-            ),
-          ),
-          i18nManagerProvider.overrideWith((ref) => FakeI18nManager()),
-          deviceInfoProvider.overrideWithValue(
-            () async => const AppDeviceInfo(version: '1.0.0', os: 'macos'),
-          ),
         ],
         child: MaterialApp(
           home: home ?? const LanSharePage(),

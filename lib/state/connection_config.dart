@@ -38,11 +38,14 @@ String patchConnectionConfig(
             "type": "tun",
             "tag": "tun-in",
             "stack": "system",
-            "mtu": 9000,
+            "mtu": os == 'macos' ? 1500 : 9000,
             "interface_name": os == 'macos' ? "" : BrandConfig.appName,
             "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
             "auto_route": true,
             "strict_route": true,
+            "route_exclude_address": _extractTunRouteExcludeAddress(
+              originalConfig,
+            ),
           },
           {
             "type": "mixed",
@@ -157,5 +160,37 @@ void _patchLocalDns(Map<String, dynamic> config) {
   dns['servers'] = patchedServers;
 }
 
-const _tunSuppressedQueryTypes = ['HTTPS', 'SVCB'];
+const defaultTunRouteExcludeAddress = <String>[
+  '10.0.0.0/8',
+  '172.16.0.0/15',
+  '172.18.0.0/16',
+  '172.20.0.0/14',
+  '172.24.0.0/13',
+  '192.168.0.0/16',
+];
+
+List<String> _extractTunRouteExcludeAddress(
+  Map<String, dynamic> originalConfig,
+) {
+  final inbounds = originalConfig['inbounds'];
+  if (inbounds is List) {
+    for (final inbound in inbounds) {
+      if (inbound is Map && inbound['type'] == 'tun') {
+        final raw = inbound['route_exclude_address'];
+        if (raw is List) {
+          final parsed = raw
+              .whereType<String>()
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
+          if (parsed.isNotEmpty) return parsed;
+        } else if (raw is String && raw.trim().isNotEmpty) {
+          return [raw.trim()];
+        }
+        break;
+      }
+    }
+  }
+  return List<String>.from(defaultTunRouteExcludeAddress);
+}
 

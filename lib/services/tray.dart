@@ -85,7 +85,9 @@ class TrayService with TrayListener, WindowListener {
 
   void _exitApp() async {
     // SingboxState
-    await sb?.stop();
+    try {
+      await sb?.stop();
+    } catch (_) {}
     await trayManager.destroy();
     exit(0);
   }

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phantom/core/crypto.dart';
+import 'package:phantom/models/index.dart';
 import 'package:phantom/services/apis/device.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/services/singbox/model/singbox_outbound.dart';
@@ -14,6 +15,7 @@ import 'package:phantom/state/connection.dart';
 import 'package:phantom/state/connection_config.dart';
 import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
@@ -121,6 +123,13 @@ List<SingboxOutboundGroup> _makeGroups({String selected = '新加坡-A(流量)'}
 ];
 
 void main() {
+  setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({
+      'app_device_machine_id': 'test-machine-1',
+    });
+  });
+
   group('ConnectionController Unified Hot Reload Tests', () {
     late FakeSingboxService service;
     late InMemoryPreferences preferences;
@@ -135,6 +144,18 @@ void main() {
         os: os,
         portInUse: (_) async => false,
         deviceService: deviceService,
+        getCommonConfig: () => CommonConfig(
+          appDescription: 'desc',
+          appUrl: 'https://example.com',
+          emailWhitelistSuffix: 0,
+          isEmailVerify: 0,
+          isInviteForce: 0,
+          isRecaptcha: 0,
+          logo: null,
+          tosUrl: null,
+          deviceLimitEnable: 1,
+          deviceHeartbeatInterval: 900,
+        ),
         access: () => const ConnectionAccess(
           loggedIn: true,
           offline: false,
@@ -201,6 +222,7 @@ void main() {
         expect(service.stopCalls, 0);
         expect(service.startCalls, 1);
         expect(userService.fetchCalls, 1);
+        expect(deviceService.connectCalls, 1);
         expect(deviceService.disconnectCalls, 0);
         expect(
           jsonDecode(service.lastRestartConfig!)['experimental']['clash_api']['default_mode'],
@@ -304,6 +326,7 @@ void main() {
         // Flush microtask queue so delayed STOPPED -> STARTED arrive after isRestarting is false.
         await Future<void>.delayed(Duration.zero);
         expect(cleanController.status, const SingboxStarted());
+        expect(deviceService.connectCalls, 1);
         expect(deviceService.disconnectCalls, 0);
 
         // Verify _activeBaseConfig survived the delayed transient SingboxStopped:
@@ -736,6 +759,92 @@ void main() {
         dnsRules.any((r) => r is Map && r['action'] == 'predefined'),
         isFalse,
       );
+    });
+
+    test('desktop TUN mode inherits route_exclude_address from template when present', () {
+      final withExcludes = _sampleBaseConfig();
+      withExcludes['inbounds'] = [
+        {
+          'tag': 'tun-in',
+          'type': 'tun',
+          'route_exclude_address': ['10.0.0.0/8', '192.168.0.0/16'],
+        },
+      ];
+
+      final patched = jsonDecode(
+        patchConnectionConfig(
+          withExcludes,
+          const ConnectionSettings(proxyMode: 'tun', listenPort: 65532),
+          'macos',
+        ),
+      ) as Map<String, dynamic>;
+
+      final tunInbound = (patched['inbounds'] as List<dynamic>).first as Map;
+      expect(tunInbound['mtu'], 1500);
+      expect(tunInbound['route_exclude_address'], ['10.0.0.0/8', '192.168.0.0/16']);
+    });
+
+    test('desktop TUN mode falls back to defaultTunRouteExcludeAddress when template omits it', () {
+      final patched = jsonDecode(
+        patchConnectionConfig(
+          _sampleBaseConfig(),
+          const ConnectionSettings(proxyMode: 'tun', listenPort: 65532),
+          'windows',
+        ),
+      ) as Map<String, dynamic>;
+
+      final tunInbound = (patched['inbounds'] as List<dynamic>).first as Map;
+      expect(tunInbound['mtu'], 9000);
+      expect(tunInbound['route_exclude_address'], defaultTunRouteExcludeAddress);
+    });
+
+    test('macOS supports tun proxyMode and patches tun-in with empty interface_name', () async {
+      final prefs = InMemoryPreferences();
+      await prefs.write('proxyMode', 'tun');
+
+      final controller = SettingsController(
+        prefs,
+        restart: () async {},
+        tunSupported: true,
+      );
+
+      expect(controller.state.connection.proxyMode, 'tun');
+      await controller.update(proxyMode: 'mixed');
+      expect(controller.state.connection.proxyMode, 'mixed');
+      await controller.update(proxyMode: 'tun');
+      expect(controller.state.connection.proxyMode, 'tun');
+
+      final patched = jsonDecode(
+        patchConnectionConfig(
+          {
+            'experimental': {'clash_api': {'default_mode': 'auto'}},
+            'route': {
+              'rules': [
+                {'inbound': ['tun-in', 'mixed-in']},
+              ],
+            },
+            'inbounds': [],
+            'dns': {'servers': []},
+          },
+          const ConnectionSettings(proxyMode: 'tun', listenPort: 65532),
+          'macos',
+        ),
+      ) as Map<String, dynamic>;
+      final inbounds = patched['inbounds'] as List<dynamic>;
+      expect(inbounds, hasLength(2));
+      final tunInbound = inbounds[0] as Map<String, dynamic>;
+      expect(tunInbound['tag'], 'tun-in');
+      expect(tunInbound['type'], 'tun');
+      expect(tunInbound['interface_name'], '');
+      expect(tunInbound['address'], ['172.19.0.1/30', 'fdfe:dcba:9876::1/126']);
+      expect(tunInbound.containsKey('platform'), isFalse);
+
+      final mixedInbound = inbounds[1] as Map<String, dynamic>;
+      expect(mixedInbound['tag'], 'mixed-in');
+      expect(mixedInbound['type'], 'mixed');
+      expect(mixedInbound['listen'], '0.0.0.0');
+      expect(mixedInbound['listen_port'], 65532);
+      expect(mixedInbound['set_system_proxy'], isFalse);
     });
   });
 }

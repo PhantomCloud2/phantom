@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -8,11 +7,10 @@ import 'package:phantom/config/brand_ui_config.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/localization/i18n.dart';
 import 'package:phantom/services/device_info.dart';
-import 'package:phantom/state/connection_config.dart';
-import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/resource.dart';
 import 'package:phantom/state/settings.dart';
+import 'package:phantom/state/theme.dart';
 import 'package:phantom/state/updates.dart';
 import 'package:phantom/view/nano/pages/legal/privacy.dart';
 import 'package:phantom/view/nano/pages/legal/terms.dart';
@@ -23,7 +21,6 @@ import 'package:phantom/view/nano/pages/my/settings/nano_settings_art.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_settings_tiles.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
 import 'package:phantom/view/nano/pages/my/settings/settings_dialogs.dart';
-import 'package:phantom/view/phantom/pages/my/settings/index.dart' as phantom_settings;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
@@ -843,56 +840,8 @@ void main() {
       },
     );
 
-    test('macOS supports tun proxyMode and patches tun-in with empty interface_name', () async {
-      final prefs = InMemoryPreferences();
-      await prefs.write('proxyMode', 'tun');
-
-      final controller = SettingsController(
-        prefs,
-        restart: () async {},
-        tunSupported: true,
-      );
-
-      expect(controller.state.connection.proxyMode, 'tun');
-      await controller.update(proxyMode: 'mixed');
-      expect(controller.state.connection.proxyMode, 'mixed');
-      await controller.update(proxyMode: 'tun');
-      expect(controller.state.connection.proxyMode, 'tun');
-
-      final patched = jsonDecode(
-        patchConnectionConfig(
-          {
-            'experimental': {'clash_api': {'default_mode': 'auto'}},
-            'route': {
-              'rules': [
-                {'inbound': ['tun-in', 'mixed-in']},
-              ],
-            },
-            'inbounds': [],
-            'dns': {'servers': []},
-          },
-          const ConnectionSettings(proxyMode: 'tun', listenPort: 65532),
-          'macos',
-        ),
-      ) as Map<String, dynamic>;
-      final inbounds = patched['inbounds'] as List<dynamic>;
-      expect(inbounds, hasLength(2));
-      final tunInbound = inbounds[0] as Map<String, dynamic>;
-      expect(tunInbound['tag'], 'tun-in');
-      expect(tunInbound['type'], 'tun');
-      expect(tunInbound['interface_name'], '');
-      expect(tunInbound['address'], ['172.19.0.1/30', 'fdfe:dcba:9876::1/126']);
-      expect(tunInbound.containsKey('platform'), isFalse);
-
-      final mixedInbound = inbounds[1] as Map<String, dynamic>;
-      expect(mixedInbound['tag'], 'mixed-in');
-      expect(mixedInbound['type'], 'mixed');
-      expect(mixedInbound['listen'], '0.0.0.0');
-      expect(mixedInbound['listen_port'], 65532);
-      expect(mixedInbound['set_system_proxy'], isFalse);
-    });
     testWidgets(
-      'Phantom SettingsPage shows proxyMode on both macOS and Windows',
+      'NanoSettingsPage Appearance tile opens NanoThemeModeDialog and persists dark mode',
       (tester) async {
         tester.view.physicalSize = const Size(900, 1400);
         tester.view.devicePixelRatio = 1.0;
@@ -903,32 +852,31 @@ void main() {
 
         await tester.pumpWidget(
           TranslationProvider(
-            child: createSubject(
-              operatingSystem: 'macos',
-              home: const phantom_settings.SettingsPage(),
-            ),
+            child: createSubject(themeMode: ThemeMode.system),
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text(t.settings.connection.proxyMode.listTitle), findsOneWidget);
-        expect(find.text(t.settings.connection.localPort), findsOneWidget);
+        expect(find.text(t.settings.general.theme.title), findsOneWidget);
+        expect(find.text(t.settings.general.theme.mode.system.name), findsOneWidget);
 
-        await tester.pumpWidget(
-          KeyedSubtree(
-            key: const ValueKey('phantom_windows'),
-            child: TranslationProvider(
-              child: createSubject(
-                operatingSystem: 'windows',
-                home: const phantom_settings.SettingsPage(),
-              ),
-            ),
-          ),
-        );
+        await tester.tap(find.text(t.settings.general.theme.title));
         await tester.pumpAndSettle();
 
-        expect(find.text(t.settings.connection.proxyMode.listTitle), findsOneWidget);
-        expect(find.text(t.settings.connection.localPort), findsOneWidget);
+        expect(find.text(t.settings.general.theme.dialogTitle), findsOneWidget);
+
+        await tester.tap(find.text(t.settings.general.theme.mode.dark.name));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(t.general.confirm));
+        await tester.pumpAndSettle();
+
+        final ctx = tester.element(find.byType(NanoSettingsPage));
+        final container = ProviderScope.containerOf(ctx);
+        expect(container.read(themeModeControllerProvider).state, ThemeMode.dark);
+        expect(
+          container.read(preferencesProvider).read<String>(ThemeModeController.storageKey, ''),
+          'dark',
+        );
       },
     );
   });

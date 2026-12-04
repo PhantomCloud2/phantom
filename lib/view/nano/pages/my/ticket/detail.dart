@@ -109,6 +109,7 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tc = NanoTicketPalette.of(context);
     ref.watch(ticketDetailControllerProvider(widget.ticketId));
     ref.listen(
       ticketDetailControllerProvider(
@@ -132,7 +133,7 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxContentWidth),
-                child: _buildBody(isDesktop),
+                child: _buildBody(tc, isDesktop),
               ),
             );
           },
@@ -141,10 +142,10 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
     );
   }
 
-  Widget _buildBody(bool isDesktop) {
+  Widget _buildBody(NanoTicketColors tc, bool isDesktop) {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: NanoTicketPalette.primary),
+      return Center(
+        child: CircularProgressIndicator(color: tc.primary),
       );
     }
 
@@ -179,7 +180,12 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
 
     final ticket = _ticket;
     if (ticket == null) {
-      return Center(child: Text(t.ticket.detail.notFound));
+      return Center(
+        child: Text(
+          t.ticket.detail.notFound,
+          style: TextStyle(color: tc.sub),
+        ),
+      );
     }
 
     return Column(
@@ -192,18 +198,18 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
             children: [
               NanoGlassCircleButton(
                 onTap: () => Navigator.of(context).pop(),
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 19,
-                  color: NanoTicketPalette.ink,
+                  color: tc.ink,
                 ),
               ),
               Text(
                 t.ticket.detail.pageTitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  color: NanoTicketPalette.ink,
+                  color: tc.ink,
                 ),
               ),
               if (!ticket.isClosed)
@@ -225,7 +231,7 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
         // 2. 消息历史流（可下拉刷新）
         Expanded(
           child: RefreshIndicator(
-            color: NanoTicketPalette.primary,
+            color: tc.primary,
             onRefresh: _fetchTicketDetail,
             child: ListView(
               controller: _scrollController,
@@ -235,28 +241,31 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               children: [
                 // 工单头信息卡片
-                _buildInfoHeader(ticket),
+                _buildInfoHeader(tc, ticket),
                 const SizedBox(height: 16),
 
                 // 聊天气泡列表
-                _buildChatThread(ticket, isDesktop: isDesktop),
+                _buildChatThread(tc, ticket, isDesktop: isDesktop),
               ],
             ),
           ),
         ),
 
         // 3. 底部吸底操作栏（回复栏或锁定提示）
-        _buildBottomDock(ticket),
+        _buildBottomDock(tc, ticket),
       ],
     );
   }
 
-  Widget _buildInfoHeader(Ticket ticket) {
+  Widget _buildInfoHeader(NanoTicketColors tc, Ticket ticket) {
     final level = ticket.ticketLevel;
-    final statusStyle = NanoTicketStatusStyle.fromTicket(ticket);
+    final statusStyle = NanoTicketStatusStyle.fromTicket(
+      ticket,
+      isDark: tc.isDark,
+    );
 
     return Container(
-      decoration: nanoGlassDecoration(radius: 26),
+      decoration: nanoGlassDecoration(isDark: tc.isDark, radius: 26),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -291,27 +300,27 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
                   children: [
                     Text(
                       ticket.subject,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.3,
-                        color: NanoTicketPalette.ink,
+                        color: tc.ink,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.access_time_rounded,
                           size: 13,
-                          color: NanoTicketPalette.sub,
+                          color: tc.sub,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${t.ticket.detail.createdAtPrefix} ${ticket.formattedCreatedMinute}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: NanoTicketPalette.sub,
+                            color: tc.sub,
                           ),
                         ),
                       ],
@@ -326,13 +335,19 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
           Container(
             margin: const EdgeInsets.symmetric(vertical: 12),
             height: 1,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  Color(0x006D3AE0),
-                  Color(0x296D3AE0),
-                  Color(0x006D3AE0),
-                ],
+                colors: tc.isDark
+                    ? const [
+                        Color(0x00A78BFF),
+                        Color(0x38A78BFF),
+                        Color(0x00A78BFF),
+                      ]
+                    : const [
+                        Color(0x006D3AE0),
+                        Color(0x296D3AE0),
+                        Color(0x006D3AE0),
+                      ],
               ),
             ),
           ),
@@ -341,8 +356,8 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
           Row(
             children: [
               _buildPill(
-                bg: level.pillBg,
-                fg: level.pillFg,
+                bg: level.pillBgFor(tc.isDark),
+                fg: level.pillFgFor(tc.isDark),
                 dot: level.dotColor,
                 label: '${t.ticket.levelPrefix} ${level.label}',
               ),
@@ -360,7 +375,11 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
     );
   }
 
-  Widget _buildChatThread(Ticket ticket, {bool isDesktop = false}) {
+  Widget _buildChatThread(
+    NanoTicketColors tc,
+    Ticket ticket, {
+    bool isDesktop = false,
+  }) {
     final messages = ticket.message ?? [];
     if (messages.isEmpty) {
       return Padding(
@@ -371,23 +390,23 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
               Container(
                 width: 56,
                 height: 56,
-                decoration: const BoxDecoration(
-                  color: Color(0x1A6D3AE0),
+                decoration: BoxDecoration(
+                  color: tc.track,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   Icons.confirmation_number_outlined,
                   size: 26,
-                  color: NanoTicketPalette.primary,
+                  color: tc.primary,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 t.ticket.detail.noMessages,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: NanoTicketPalette.sub,
+                  color: tc.sub,
                 ),
               ),
             ],
@@ -418,15 +437,15 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0x146D3AE0), // rgba(109,58,224,.08)
+                  color: tc.dateChipBg,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   msg.dateLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF5B5672),
+                    color: tc.dateChipText,
                   ),
                 ),
               ),
@@ -441,6 +460,7 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
         Padding(
           padding: EdgeInsets.only(top: marginTop),
           child: _buildMessageRow(
+            tc: tc,
             msg: msg,
             prevIsSame: prevIsSame,
             nextIsSame: nextIsSame,
@@ -459,7 +479,7 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0x1A4F7BFF),
+                color: tc.waitingBg,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -487,10 +507,10 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
                   const SizedBox(width: 8),
                   Text(
                     t.ticket.detail.waitingCsPrompt,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF1B4BC4),
+                      color: tc.waitingText,
                     ),
                   ),
                 ],
@@ -508,6 +528,7 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
   }
 
   Widget _buildMessageRow({
+    required NanoTicketColors tc,
     required TicketMessage msg,
     required bool prevIsSame,
     required bool nextIsSame,
@@ -539,21 +560,21 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
       decoration: BoxDecoration(
         borderRadius: rad,
         gradient: isMe
-            ? const LinearGradient(
+            ? LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFEBE1FF), Color(0xFFC2A9FF)],
+                colors: tc.bubbleMeGradient,
               )
             : null,
-        color: isMe ? null : Colors.white,
+        color: isMe ? null : tc.bubbleOtherBg,
         border: Border.all(
-          color: isMe
-              ? const Color(0x8CFFFFFF)
-              : const Color(0x1A6D3AE0),
+          color: isMe ? tc.bubbleMeBorder : tc.bubbleOtherBorder,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0x1F6D3AE0),
+            color: tc.isDark
+                ? const Color(0x3305030D)
+                : const Color(0x1F6D3AE0),
             blurRadius: isMe ? 16 : 10,
             offset: Offset(0, isMe ? 6 : 2),
             spreadRadius: isMe ? -8 : -2,
@@ -565,7 +586,7 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
         style: TextStyle(
           fontSize: 15,
           height: 1.5,
-          color: isMe ? const Color(0xFF24194F) : NanoTicketPalette.ink,
+          color: isMe ? tc.bubbleMeText : tc.ink,
         ),
       ),
     );
@@ -622,9 +643,9 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
                   isMe
                       ? msg.timeMinute
                       : '${t.ticket.detail.customerService} · ${msg.timeMinute}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: NanoTicketPalette.sub,
+                    color: tc.sub,
                   ),
                 ),
               ),
@@ -634,7 +655,7 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
     );
   }
 
-  Widget _buildBottomDock(Ticket ticket) {
+  Widget _buildBottomDock(NanoTicketColors tc, Ticket ticket) {
     if (ticket.isClosed) {
       return Container(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -642,30 +663,27 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              const Color(0x00FBFAFF),
-              const Color(0xEEFBFAFF),
-            ],
+            colors: tc.dockFadeColors,
             stops: const [0.0, 0.42],
           ),
         ),
         child: Container(
-          decoration: nanoGlassDecoration(radius: 28),
+          decoration: nanoGlassDecoration(isDark: tc.isDark, radius: 28),
           padding: const EdgeInsets.all(16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
+              Icon(
                 Icons.lock_outline_rounded,
                 size: 18,
-                color: NanoTicketPalette.sub,
+                color: tc.sub,
               ),
               const SizedBox(width: 8),
               Text(
                 t.ticket.detail.ticketClosedDock,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: NanoTicketPalette.body,
+                  color: tc.body,
                 ),
               ),
             ],
@@ -680,15 +698,12 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            const Color(0x00FBFAFF),
-            const Color(0xEEFBFAFF),
-          ],
+          colors: tc.dockFadeColors,
           stops: const [0.0, 0.42],
         ),
       ),
       child: Container(
-        decoration: nanoGlassDecoration(radius: 28),
+        decoration: nanoGlassDecoration(isDark: tc.isDark, radius: 28),
         padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -699,16 +714,16 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
                 maxLength: 300,
                 maxLines: 4,
                 minLines: 1,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   height: 1.5,
-                  color: NanoTicketPalette.ink,
+                  color: tc.ink,
                 ),
                 decoration: InputDecoration(
                   hintText: t.ticket.detail.replyPlaceholder,
-                  hintStyle: const TextStyle(
+                  hintStyle: TextStyle(
                     fontSize: 15,
-                    color: Color(0xFF9E9AB0),
+                    color: tc.hint,
                   ),
                   counterText: '',
                   border: InputBorder.none,
@@ -725,6 +740,7 @@ class _NanoTicketDetailPageState extends ConsumerState<NanoTicketDetailPage> {
                 final canSend = value.text.trim().isNotEmpty && !_isSending;
                 return NanoScaleTap(
                   onTap: canSend ? _replyTicket : null,
+                  focusShape: BoxShape.circle,
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 180),
                     opacity: canSend ? 1.0 : 0.35,

@@ -190,13 +190,14 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
   Widget build(BuildContext context) {
     ref.watch(paymentControllerProvider(widget.tradeNo));
 
+    final st = NanoStoreTheme.of(context);
     final currencySymbol = ref.watch(
       globalStoreProvider.select((s) => s.uC?.currencySymbol),
     );
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: NanoStoreTheme.pageBackground,
+      decoration: BoxDecoration(
+        gradient: st.pageBackground,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -216,10 +217,10 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
               t.store.cashier.backToOrder,
               maxLines: 1,
               softWrap: false,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: NanoStoreTheme.primaryDeep,
+                color: st.primaryDeep,
               ),
             ),
           ),
@@ -237,7 +238,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                 padding: const EdgeInsets.only(right: 16),
                 child: Text(
                   t.store.steps.step3,
-                  style: const TextStyle(fontSize: 12, color: NanoStoreTheme.textSub),
+                  style: TextStyle(fontSize: 12, color: st.textSub),
                 ),
               ),
             ),
@@ -251,9 +252,9 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                 widget.basePrice == null &&
                 widget.totalAmount == null) {
               if (_payment.loading || (!_initialized && _payment.error == null)) {
-                return const Center(
+                return Center(
                   child: CircularProgressIndicator(
-                    color: NanoStoreTheme.primaryDeep,
+                    color: st.primaryDeep,
                   ),
                 );
               }
@@ -328,18 +329,19 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
 
   /// 倒计时与订单号横幅（采用局部刷新机制，不重绘页面其他组件）
   Widget _buildCountdownBanner({bool isSplit = false}) {
+    final st = NanoStoreTheme.of(context);
     return Container(
       margin: isSplit ? const EdgeInsets.only(bottom: 4) : const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [
-            NanoStoreTheme.primarySoft,
-            Color(0x298E65F7), // rgba(142,101,247, 0.16)
+            st.primarySoft,
+            const Color(0x298E65F7), // rgba(142,101,247, 0.16)
           ],
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -347,10 +349,10 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.access_time_rounded,
                 size: 15,
-                color: NanoStoreTheme.primaryDeep,
+                color: st.primaryDeep,
               ),
               const SizedBox(width: 6),
               ValueListenableBuilder<int>(
@@ -362,14 +364,14 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
 
                   return RichText(
                     text: TextSpan(
-                      style: const TextStyle(fontSize: 13, color: NanoStoreTheme.text),
+                      style: TextStyle(fontSize: 13, color: st.text),
                       children: [
                         TextSpan(text: t.store.cashier.payWithinPrefix),
                         TextSpan(
                           text: text,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: NanoStoreTheme.primaryDeep,
+                            color: st.primaryDeep,
                           ),
                         ),
                         TextSpan(text: t.store.cashier.payWithinSuffix),
@@ -386,9 +388,9 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
               t.store.cashier.tradeNo(tradeNo: widget.tradeNo),
               textAlign: TextAlign.end,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: NanoStoreTheme.textSub,
+                color: st.textSub,
               ),
             ),
           ),
@@ -399,6 +401,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
 
   /// 订单摘要
   Widget _buildOrderSummaryCard(NanoPlanMeta? meta, String cycle) {
+    final st = NanoStoreTheme.of(context);
     final currentOrder = _payment.order;
     final itemDesc = NanoPeriodHelper.getOrderDescription(currentOrder?.period ?? cycle);
     final planName = meta?.name ?? t.store.currentPlan.defaultName;
@@ -410,9 +413,9 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: NanoStoreTheme.card,
+        color: st.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
       ),
       child: Column(
         children: [
@@ -437,18 +440,18 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                           Text(
                             title,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: NanoStoreTheme.text,
+                              color: st.text,
                             ),
                           ),
                           Text(
                             itemDesc,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: NanoStoreTheme.textSub,
+                              color: st.textSub,
                             ),
                           ),
                         ],
@@ -463,7 +466,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
           ),
           if (meta != null) ...[
             const SizedBox(height: 12),
-            const Divider(height: 1, color: NanoStoreTheme.primaryLine),
+            Divider(height: 1, color: st.primaryLine),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -485,19 +488,20 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
   }
 
   Widget _buildOrderStatusChip(Order? order) {
+    final st = NanoStoreTheme.of(context);
     if (order == null || order.isPending) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: NanoStoreTheme.redBg,
+          color: st.redBg,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           t.store.cashier.statusPending,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: NanoStoreTheme.red,
+            color: st.red,
           ),
         ),
       );
@@ -505,15 +509,15 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: NanoStoreTheme.primarySoft,
+          color: st.primarySoft,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           t.store.cashier.statusProcessing,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: NanoStoreTheme.primaryDeep,
+            color: st.primaryDeep,
           ),
         ),
       );
@@ -521,15 +525,15 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: const Color(0xFFE8F7F0),
+          color: st.greenBg,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           t.store.cashier.statusCompleted,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: NanoStoreTheme.green,
+            color: st.green,
           ),
         ),
       );
@@ -537,15 +541,15 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.05),
+          color: st.neutralChipBg,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           order.isCancelled ? t.store.cashier.statusCancelled : t.store.cashier.statusHandling,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: NanoStoreTheme.textSub,
+            color: st.textSub,
           ),
         ),
       );
@@ -553,20 +557,21 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
   }
 
   Widget _buildParamBox(String val, String label) {
+    final st = NanoStoreTheme.of(context);
     return Column(
       children: [
         Text(
           val,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.bold,
-            color: NanoStoreTheme.text,
+            color: st.text,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: NanoStoreTheme.textSub),
+          style: TextStyle(fontSize: 12, color: st.textSub),
         ),
       ],
     );
@@ -608,6 +613,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                     ? 0.0
                     : (isYear ? meta.yearPrice : meta.monthPrice))));
 
+    final st = NanoStoreTheme.of(context);
     final save = meta?.yearlySavings ?? 0.0;
     final discountChip = meta?.discountChipLabel;
 
@@ -615,19 +621,19 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: NanoStoreTheme.card,
+        color: st.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             t.store.cashier.feeDetails,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: NanoStoreTheme.text,
+              color: st.text,
             ),
           ),
           const SizedBox(height: 6),
@@ -685,7 +691,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                       fee > 0
                           ? t.store.cashier.payFee(percent: feePercentText)
                           : t.store.cashier.payFeeFree,
-                      style: const TextStyle(fontSize: 13, color: NanoStoreTheme.textSub),
+                      style: TextStyle(fontSize: 13, color: st.textSub),
                     ),
                     const SizedBox(width: 4),
                     InkWell(
@@ -695,14 +701,14 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                         height: 16,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: NanoStoreTheme.textMute, width: 1),
+                          border: Border.all(color: st.textMute, width: 1),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
+                        child: Text(
                           '?',
                           style: TextStyle(
                             fontSize: 11,
-                            color: NanoStoreTheme.textMute,
+                            color: st.textMute,
                             height: 1.1,
                           ),
                         ),
@@ -712,7 +718,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                 ),
                 Text(
                   '$cs${fee.toStringAsFixed(2)}',
-                  style: const TextStyle(fontSize: 13, color: NanoStoreTheme.textSub),
+                  style: TextStyle(fontSize: 13, color: st.textSub),
                 ),
               ],
             ),
@@ -724,16 +730,16 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: NanoStoreTheme.primarySoft,
+                color: st.primarySoft,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 t.store.cashier.feeNotice,
-                style: const TextStyle(fontSize: 12, color: NanoStoreTheme.textSub),
+                style: TextStyle(fontSize: 12, color: st.textSub),
               ),
             ),
 
-          const Divider(height: 16, color: NanoStoreTheme.primaryLine),
+          Divider(height: 16, color: st.primaryLine),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -742,18 +748,18 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
             children: [
               Text(
                 t.store.bill.actualPay,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: NanoStoreTheme.text,
+                  color: st.text,
                 ),
               ),
               Text(
                 '$cs${total.toStringAsFixed(2)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: NanoStoreTheme.primaryDeep,
+                  color: st.primaryDeep,
                 ),
               ),
             ],
@@ -771,6 +777,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
     bool isGreen = false,
     String? prefixChip,
   }) {
+    final st = NanoStoreTheme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -780,7 +787,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, color: NanoStoreTheme.textSub),
+              style: TextStyle(fontSize: 13, color: st.textSub),
             ),
           ),
           const SizedBox(width: 8),
@@ -791,15 +798,15 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(
-                    color: NanoStoreTheme.redBg,
+                    color: st.redBg,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     prefixChip,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: NanoStoreTheme.red,
+                      color: st.red,
                     ),
                   ),
                 ),
@@ -811,8 +818,8 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                   fontSize: 13,
                   fontWeight: isHighlight ? FontWeight.w600 : FontWeight.normal,
                   color: isGreen
-                      ? NanoStoreTheme.green
-                      : (isHighlight ? NanoStoreTheme.text : NanoStoreTheme.textSub),
+                      ? st.green
+                      : (isHighlight ? st.text : st.textSub),
                   decoration: isStrikethrough ? TextDecoration.lineThrough : null,
                 ),
               ),
@@ -825,6 +832,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
 
   /// 选择支付方式
   Widget _buildPaymentMethodsCard() {
+    final st = NanoStoreTheme.of(context);
     final apiMethods = _payment.methods;
     final isMethodsPending = apiMethods.isEmpty &&
         (_payment.loading || (!_initialized && _payment.error == null));
@@ -833,19 +841,19 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: NanoStoreTheme.card,
+        color: st.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NanoStoreTheme.primaryLine, width: 1),
+        border: Border.all(color: st.primaryLine, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             t.store.cashier.selectPayMethod,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: NanoStoreTheme.text,
+              color: st.text,
             ),
           ),
           const SizedBox(height: 4),
@@ -906,20 +914,20 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: NanoStoreTheme.primaryDeep,
+                      color: st.primaryDeep,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     t.store.cashier.loadingPayMethods,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: NanoStoreTheme.textSub,
+                      color: st.textSub,
                     ),
                   ),
                 ],
@@ -936,9 +944,9 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                       _payment.error != null
                           ? describeError(_payment.error)
                           : t.store.cashier.noPayMethods,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: NanoStoreTheme.textSub,
+                        color: st.textSub,
                       ),
                     ),
                   ),
@@ -962,13 +970,14 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
+    final st = NanoStoreTheme.of(context);
     return Container(
       margin: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
-        color: isSelected ? NanoStoreTheme.primarySoft : Colors.transparent,
+        color: isSelected ? st.primarySoft : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isSelected ? NanoStoreTheme.primary : NanoStoreTheme.primaryLine,
+          color: isSelected ? st.primary : st.primaryLine,
           width: 1.5,
         ),
       ),
@@ -990,8 +999,8 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isSelected
-                              ? NanoStoreTheme.primary
-                              : NanoStoreTheme.primaryLine,
+                              ? st.primary
+                              : st.primaryLine,
                           width: isSelected ? 5 : 2,
                         ),
                       ),
@@ -1019,10 +1028,10 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                       child: Text(
                         name,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: NanoStoreTheme.text,
+                          color: st.text,
                         ),
                       ),
                     ),
@@ -1033,9 +1042,9 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                 const SizedBox(width: 8),
                 Text(
                   note,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: NanoStoreTheme.textSub,
+                    color: st.textSub,
                   ),
                 ),
               ],
@@ -1048,17 +1057,18 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
 
   /// 底部提交支付按钮
   Widget _buildPayButton(double total, String cs) {
+    final st = NanoStoreTheme.of(context);
     return SizedBox(
       key: _payButtonKey,
       width: double.infinity,
       height: 52,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: NanoStoreTheme.btnGradient,
+          gradient: st.btnGradient,
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: NanoStoreTheme.primary.withValues(alpha: 0.28),
+              color: st.primary.withValues(alpha: 0.28),
               blurRadius: 22,
               offset: const Offset(0, 8),
             ),
@@ -1172,7 +1182,8 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
       enableDrag: false,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
+      builder: (sheetContext) {
+        final st = NanoStoreTheme.of(sheetContext);
         final orderPaymentId = _payment.order?.paymentId;
         Payment? matchedMethod;
         if (orderPaymentId != null) {
@@ -1189,11 +1200,12 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
         return Container(
           constraints: BoxConstraints(
             maxWidth: 440,
-            maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.9,
           ),
-          decoration: const BoxDecoration(
-            color: NanoStoreTheme.card,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: st.card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: st.isDark ? Border.all(color: st.primaryLine, width: 1) : null,
           ),
           child: SafeArea(
             top: false,
@@ -1205,8 +1217,8 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                   Container(
                     width: 56,
                     height: 56,
-                    decoration: const BoxDecoration(
-                      gradient: NanoStoreTheme.btnGradient,
+                    decoration: BoxDecoration(
+                      gradient: st.btnGradient,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -1222,10 +1234,10 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                   const SizedBox(height: 12),
                   Text(
                     t.store.cashier.paySuccess,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: NanoStoreTheme.text,
+                      color: st.text,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -1233,7 +1245,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: NanoStoreTheme.primarySoft,
+                      color: st.primarySoft,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
@@ -1241,31 +1253,31 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                       children: [
                         Text(
                           t.store.cashier.orderNoLabel(tradeNo: widget.tradeNo),
-                          style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                          style: TextStyle(fontSize: 12.5, color: st.textSub),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           t.store.cashier.orderedPlan(name: planName, cycle: cycleText),
-                          style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                          style: TextStyle(fontSize: 12.5, color: st.textSub),
                         ),
                         if (methodName != null) ...[
                           const SizedBox(height: 4),
                           Text(
                             t.store.cashier.payMethodLabel(method: methodName),
-                            style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                            style: TextStyle(fontSize: 12.5, color: st.textSub),
                           ),
                         ],
                         const SizedBox(height: 4),
                         RichText(
                           text: TextSpan(
-                            style: const TextStyle(fontSize: 12.5, color: NanoStoreTheme.textSub),
+                            style: TextStyle(fontSize: 12.5, color: st.textSub),
                             children: [
                               TextSpan(text: t.store.cashier.actualPaidLabel),
                               TextSpan(
                                 text: '$sign${payTotal.toStringAsFixed(2)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: NanoStoreTheme.text,
+                                  color: st.text,
                                 ),
                               ),
                             ],
@@ -1280,11 +1292,11 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                     height: 48,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: NanoStoreTheme.btnGradient,
+                        gradient: st.btnGradient,
                         borderRadius: BorderRadius.circular(999),
                         boxShadow: [
                           BoxShadow(
-                            color: NanoStoreTheme.primary.withValues(alpha: 0.25),
+                            color: st.primary.withValues(alpha: 0.25),
                             blurRadius: 16,
                             offset: const Offset(0, 4),
                           ),
@@ -1299,7 +1311,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                           ),
                         ),
                         onPressed: () {
-                          Navigator.of(context).pop();
+                          Navigator.of(sheetContext).pop();
                           context.go('/store');
                         },
                         child: Text(

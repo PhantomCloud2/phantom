@@ -20,6 +20,7 @@ class NanoEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     return Center(
       child: Padding(
         padding: padding,
@@ -32,24 +33,24 @@ class NanoEmptyState extends StatelessWidget {
               width: 88,
               height: 88,
               decoration: BoxDecoration(
-                color: NanoColors.lightPurple,
+                color: p.surfaceSoft,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: const Color(0xFFE6E1FA),
+                  color: p.border,
                   width: 1.5,
                 ),
-                boxShadow: const [
+                boxShadow: [
                   BoxShadow(
-                    color: Color(0x146F32E8),
+                    color: p.shadowColor,
                     blurRadius: 20,
-                    offset: Offset(0, 8),
+                    offset: const Offset(0, 8),
                   ),
                 ],
               ),
               child: Icon(
                 icon,
                 size: 40,
-                color: NanoColors.primaryPurple,
+                color: p.brandPrimary,
               ),
             ),
             const SizedBox(height: 20),
@@ -58,10 +59,10 @@ class NanoEmptyState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: NanoColors.textPrimary,
+                color: p.textPrimary,
               ),
             ),
 
@@ -71,9 +72,9 @@ class NanoEmptyState extends StatelessWidget {
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: NanoColors.textSecondary,
+                  color: p.textSecondary,
                   height: 1.4,
                 ),
               ),

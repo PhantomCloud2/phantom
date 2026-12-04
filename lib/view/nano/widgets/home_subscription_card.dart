@@ -40,7 +40,7 @@ class HomeSubscriptionCard extends ConsumerWidget {
 
   static const _cardRadius = BorderRadius.all(Radius.circular(17));
 
-  static const _cardDecoration = BoxDecoration(
+  static const _cardDecorationLight = BoxDecoration(
     borderRadius: _cardRadius,
     gradient: LinearGradient(
       begin: Alignment(-0.17, -0.98),
@@ -61,13 +61,44 @@ class HomeSubscriptionCard extends ConsumerWidget {
     ],
   );
 
+  static const _cardDecorationDark = BoxDecoration(
+    borderRadius: _cardRadius,
+    gradient: LinearGradient(
+      begin: Alignment(-0.17, -0.98),
+      end: Alignment(0.17, 0.98),
+      colors: [Color(0xFF1E1836), Color(0xFF17122B)],
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Color(0x4D000000),
+        blurRadius: 16,
+        offset: Offset(0, 6),
+      ),
+    ],
+  );
+
   // Draw the card border in foregroundDecoration so PlanCardBackground (which fills
   // to the outer clip radius) never paints over the 1px border at edges/corners.
-  static const _cardForegroundDecoration = BoxDecoration(
+  static const _cardForegroundDecorationLight = BoxDecoration(
     borderRadius: _cardRadius,
     border: Border.fromBorderSide(
       BorderSide(color: Color(0xFFDED5EF), width: 1),
     ),
+  );
+
+  static const _cardForegroundDecorationDark = BoxDecoration(
+    borderRadius: _cardRadius,
+    border: Border.fromBorderSide(
+      BorderSide(color: Color(0xFF382F5E), width: 1),
+    ),
+  );
+
+  static const _rowBorderDecorationLight = BoxDecoration(
+    border: Border(top: BorderSide(color: Color(0x336E82C8), width: 1)),
+  );
+
+  static const _rowBorderDecorationDark = BoxDecoration(
+    border: Border(top: BorderSide(color: Color(0xFF312952), width: 1)),
   );
 
   static const _iconGradientNormal = LinearGradient(
@@ -103,10 +134,16 @@ class HomeSubscriptionCard extends ConsumerWidget {
     BoxShadow(color: Color(0x14E5902A), spreadRadius: 3),
   ];
 
-  static const _remainGradient = LinearGradient(
+  static const _remainGradientLight = LinearGradient(
     begin: Alignment(-0.98, -0.17),
     end: Alignment(0.98, 0.17),
     colors: [Color(0xFF5A3FE0), Color(0xFF8A63F5)],
+  );
+
+  static const _remainGradientDark = LinearGradient(
+    begin: Alignment(-0.98, -0.17),
+    end: Alignment(0.98, 0.17),
+    colors: [Color(0xFFA58BFF), Color(0xFFD6C7FF)],
   );
 
   static const _usedGradientNormal = LinearGradient(
@@ -115,14 +152,6 @@ class HomeSubscriptionCard extends ConsumerWidget {
 
   static const _usedGradientLow = LinearGradient(
     colors: [Color(0xFFE5601C), Color(0xFFD9304F)],
-  );
-
-  static const _metaIconColor = Color(0xFF7553EC);
-
-  static const _metaValueGradient = NanoColors.resetGradient;
-
-  static const _rowBorderDecoration = BoxDecoration(
-    border: Border(top: BorderSide(color: Color(0x336E82C8), width: 1)),
   );
 
   static String _fmtGb(double value) {
@@ -134,6 +163,30 @@ class HomeSubscriptionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+    final cardDecoration = isDark ? _cardDecorationDark : _cardDecorationLight;
+    final cardForegroundDecoration = isDark
+        ? _cardForegroundDecorationDark
+        : _cardForegroundDecorationLight;
+    final metaIconColor = isDark
+        ? const Color(0xFFA78BFF)
+        : const Color(0xFF7553EC);
+    final metaValueGradient = isDark
+        ? NanoColors.resetGradientDark
+        : NanoColors.resetGradient;
+    final rowDividerColor = isDark
+        ? const Color(0xFF312952)
+        : const Color(0x336E82C8);
+    final rowBorderDecoration = isDark
+        ? _rowBorderDecorationDark
+        : _rowBorderDecorationLight;
+    final mutedLabelColor = isDark
+        ? const Color(0xFF968EB6)
+        : const Color(0xFF9A98BD);
+    final usedPrefixColor = isDark
+        ? const Color(0xFF9A92BA)
+        : const Color(0xFFA29CC2);
     final snap = ref.watch(
       globalStoreProvider.select((s) {
         final f = s.flowData;
@@ -219,46 +272,46 @@ class HomeSubscriptionCard extends ConsumerWidget {
     if (isExpired) {
       statusStyle = _PlanStatusStyle(
         label: t.connection.subscriptionExpired,
-        textColor: const Color(0xFFB42318),
-        bgColor: const Color(0xFFFEF3F2),
-        borderColor: const Color(0xFFFECDCA),
-        dotColor: const Color(0xFFF04438),
+        textColor: p.dangerFg,
+        bgColor: p.dangerBg,
+        borderColor: p.dangerBorder,
+        dotColor: isDark ? const Color(0xFFFB7185) : const Color(0xFFF04438),
         animate: true,
       );
     } else if (isLow) {
       statusStyle = _PlanStatusStyle(
         label: t.connection.trafficLow,
-        textColor: const Color(0xFFB54708),
-        bgColor: const Color(0xFFFFFAEB),
-        borderColor: const Color(0xFFFEDF89),
-        dotColor: const Color(0xFFF79009),
+        textColor: p.warningFg,
+        bgColor: p.warningBg,
+        borderColor: p.warningBorder,
+        dotColor: isDark ? const Color(0xFFFBBF24) : const Color(0xFFF79009),
         animate: true,
       );
     } else if (isOffline) {
       statusStyle = _PlanStatusStyle(
         label: t.splash.offlineMode,
-        textColor: const Color(0xFF6B53D3),
-        bgColor: const Color(0xFFF4F0FF),
-        borderColor: const Color(0xFFDCD2FA),
-        dotColor: const Color(0xFF7C5CF5),
+        textColor: isDark ? const Color(0xFFC4B2FF) : const Color(0xFF6B53D3),
+        bgColor: p.surfaceSoft,
+        borderColor: isDark ? const Color(0xFF42366F) : const Color(0xFFDCD2FA),
+        dotColor: isDark ? const Color(0xFFA78BFF) : const Color(0xFF7C5CF5),
         animate: false,
       );
     } else if (!snap.isLogin || !hasPlan) {
       statusStyle = _PlanStatusStyle(
         label: t.my.notPurchased,
-        textColor: const Color(0xFF7B7494),
-        bgColor: const Color(0xFFF4F2FA),
-        borderColor: const Color(0xFFE3DDF2),
-        dotColor: const Color(0xFFA09AB8),
+        textColor: isDark ? const Color(0xFFABA3CB) : const Color(0xFF7B7494),
+        bgColor: isDark ? const Color(0xFF262040) : const Color(0xFFF4F2FA),
+        borderColor: isDark ? const Color(0xFF3A325C) : const Color(0xFFE3DDF2),
+        dotColor: isDark ? const Color(0xFF8B83AA) : const Color(0xFFA09AB8),
         animate: false,
       );
     } else {
       statusStyle = _PlanStatusStyle(
         label: t.connection.subscriptionActive,
-        textColor: const Color(0xFF067647),
-        bgColor: const Color(0xFFECFDF3),
-        borderColor: const Color(0xFFB7EBCD),
-        dotColor: const Color(0xFF12B76A),
+        textColor: p.successFg,
+        bgColor: p.successBg,
+        borderColor: p.successBorder,
+        dotColor: isDark ? const Color(0xFF34D399) : const Color(0xFF12B76A),
         animate: true,
       );
     }
@@ -326,8 +379,8 @@ class HomeSubscriptionCard extends ConsumerWidget {
 
           return Container(
             margin: const EdgeInsets.only(top: 4),
-            decoration: _cardDecoration,
-            foregroundDecoration: _cardForegroundDecoration,
+            decoration: cardDecoration,
+            foregroundDecoration: cardForegroundDecoration,
             clipBehavior: Clip.antiAlias,
             child: Stack(
               children: [
@@ -368,7 +421,7 @@ class HomeSubscriptionCard extends ConsumerWidget {
                                   style: TextStyle(
                                     fontSize: isCompact ? 14.0 : 15.5,
                                     fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF271C66),
+                                    color: p.textPrimary,
                                     letterSpacing: 0.5,
                                     height: 1.15,
                                   ),
@@ -379,9 +432,9 @@ class HomeSubscriptionCard extends ConsumerWidget {
                                   const SizedBox(height: 2),
                                   Text(
                                     t.connection.currentPlan,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10,
-                                      color: Color(0xFF9A98BD),
+                                      color: mutedLabelColor,
                                       height: 1.2,
                                     ),
                                     maxLines: 1,
@@ -405,7 +458,9 @@ class HomeSubscriptionCard extends ConsumerWidget {
                         children: [
                           NanoGradientText(
                             remainStr,
-                            gradient: _remainGradient,
+                            gradient: isDark
+                                ? _remainGradientDark
+                                : _remainGradientLight,
                             style: TextStyle(
                               fontSize: isCompact ? 24 : 26,
                               height: 1.0,
@@ -419,9 +474,9 @@ class HomeSubscriptionCard extends ConsumerWidget {
                           const SizedBox(width: 6),
                           Text(
                             t.connection.gbRemaining,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF9A98BD),
+                              color: mutedLabelColor,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -444,7 +499,7 @@ class HomeSubscriptionCard extends ConsumerWidget {
                                         t.connection.usedPrefix,
                                         style: TextStyle(
                                           fontSize: isCompact ? 10 : 11,
-                                          color: const Color(0xFFA29CC2),
+                                          color: usedPrefixColor,
                                           fontFeatures: const [
                                             FontFeature.tabularFigures(),
                                           ],
@@ -467,7 +522,7 @@ class HomeSubscriptionCard extends ConsumerWidget {
                                         ' GB / $totalStr GB',
                                         style: TextStyle(
                                           fontSize: isCompact ? 10 : 11,
-                                          color: const Color(0xFFA29CC2),
+                                          color: usedPrefixColor,
                                           fontFeatures: const [
                                             FontFeature.tabularFigures(),
                                           ],
@@ -500,7 +555,7 @@ class HomeSubscriptionCard extends ConsumerWidget {
 
                       // ── 4. 底部三列网格 (.pa-row) ──
                       Container(
-                        decoration: _rowBorderDecoration,
+                        decoration: rowBorderDecoration,
                         padding: const EdgeInsets.only(top: 8),
                         child: IntrinsicHeight(
                           child: Row(
@@ -509,42 +564,45 @@ class HomeSubscriptionCard extends ConsumerWidget {
                                 flex: 10,
                                 child: _PlanMetaCell(
                                   iconType: PlanMetaIconType.clock,
-                                  iconColor: _metaIconColor,
+                                  iconColor: metaIconColor,
                                   label: t.my.trafficReset,
+                                  labelColor: mutedLabelColor,
                                   value: resetText,
-                                  valueGradient: _metaValueGradient,
+                                  valueGradient: metaValueGradient,
                                   isCompact: isCompact,
                                 ),
                               ),
-                              const VerticalDivider(
+                              VerticalDivider(
                                 width: 1,
                                 thickness: 1,
-                                color: Color(0x336E82C8),
+                                color: rowDividerColor,
                               ),
                               Expanded(
                                 flex: 10,
                                 child: _PlanMetaCell(
                                   iconType: PlanMetaIconType.device,
-                                  iconColor: _metaIconColor,
+                                  iconColor: metaIconColor,
                                   label: t.connection.availableDevices,
+                                  labelColor: mutedLabelColor,
                                   value: deviceText,
-                                  valueGradient: _metaValueGradient,
+                                  valueGradient: metaValueGradient,
                                   isCompact: isCompact,
                                 ),
                               ),
-                              const VerticalDivider(
+                              VerticalDivider(
                                 width: 1,
                                 thickness: 1,
-                                color: Color(0x336E82C8),
+                                color: rowDividerColor,
                               ),
                               Expanded(
                                 flex: isCompact ? 13 : 12,
                                 child: _PlanMetaCell(
                                   iconType: PlanMetaIconType.calendar,
-                                  iconColor: _metaIconColor,
+                                  iconColor: metaIconColor,
                                   label: t.my.expTime,
+                                  labelColor: mutedLabelColor,
                                   value: expiryText,
-                                  valueGradient: _metaValueGradient,
+                                  valueGradient: metaValueGradient,
                                   isCompact: isCompact,
                                 ),
                               ),
@@ -602,6 +660,7 @@ class _PlanMetaCell extends StatelessWidget {
   final PlanMetaIconType iconType;
   final Color iconColor;
   final String label;
+  final Color labelColor;
   final String value;
   final Gradient valueGradient;
   final bool isCompact;
@@ -610,6 +669,7 @@ class _PlanMetaCell extends StatelessWidget {
     required this.iconType,
     required this.iconColor,
     required this.label,
+    required this.labelColor,
     required this.value,
     required this.valueGradient,
     required this.isCompact,
@@ -645,7 +705,7 @@ class _PlanMetaCell extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontSize: isCompact ? 9.5 : 10,
-                    color: const Color(0xFF9A98BD),
+                    color: labelColor,
                     height: 1.2,
                   ),
                   maxLines: 1,

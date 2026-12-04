@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/view/nano/pages/my/settings/nano_settings_tiles.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 
 /// Nano 首页顶栏居中的软件更新提示胶囊
@@ -21,6 +22,8 @@ class NanoUpdatePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final trimmedVersion = version?.trim() ?? '';
     final hasVersion = trimmedVersion.isNotEmpty;
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
 
     return Semantics(
       button: true,
@@ -29,25 +32,32 @@ class NanoUpdatePill extends StatelessWidget {
         message: t.settings.support.update.dialogTitle,
         child: NanoScaleTap(
           onTap: onTap,
+          focusBorderRadius: BorderRadius.circular(999),
           child: Container(
             height: 34,
             padding: EdgeInsets.fromLTRB(10, 0, hasVersion ? 6 : 8, 0),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Colors.white, Color(0xFFF6F2FF)],
+                colors: isDark
+                    ? const [Color(0xFF282046), Color(0xFF1E1736)]
+                    : const [Colors.white, Color(0xFFF6F2FF)],
               ),
               border: Border.all(
-                color: const Color(0xD9DAD2F5),
+                color: isDark
+                    ? const Color(0xFF3E3368)
+                    : const Color(0xD9DAD2F5),
                 width: 1,
               ),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x145239A0),
+                  color: isDark
+                      ? const Color(0x40000000)
+                      : const Color(0x145239A0),
                   blurRadius: 10,
-                  offset: Offset(0, 3),
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -61,10 +71,10 @@ class NanoUpdatePill extends StatelessWidget {
                     t.settings.support.update.newVersion,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF271C66),
+                      color: p.textPrimary,
                       height: 1.1,
                     ),
                   ),
@@ -77,7 +87,9 @@ class NanoUpdatePill extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0x177C5CF2),
+                      color: isDark
+                          ? const Color(0xFF352B5C)
+                          : const Color(0x177C5CF2),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
@@ -85,20 +97,20 @@ class NanoUpdatePill extends StatelessWidget {
                           ? trimmedVersion
                           : 'v$trimmedVersion',
                       maxLines: 1,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF6F32E8),
+                        color: p.brandPrimary,
                         height: 1.1,
                       ),
                     ),
                   ),
                 ],
                 const SizedBox(width: 2),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   size: 16,
-                  color: Color(0xFF7958E8),
+                  color: p.brandPrimary,
                 ),
               ],
             ),

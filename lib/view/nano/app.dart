@@ -120,6 +120,9 @@ class _NanoAppState extends ConsumerState<NanoApp> {
   @override
   Widget build(BuildContext context) {
     final i18nManager = ref.watch(i18nManagerProvider);
+    final themeMode = ref.watch(
+      themeModeControllerProvider.select((c) => c.state),
+    );
 
     return I18nProvider(
       notifier: i18nManager,
@@ -129,8 +132,9 @@ class _NanoAppState extends ConsumerState<NanoApp> {
         locale: i18nManager.flutterLocale,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: AppLocaleUtils.supportedLocales,
-        themeMode: ThemeMode.light,
+        themeMode: themeMode,
         theme: NanoTheme.light(),
+        darkTheme: NanoTheme.dark(),
         builder: (context, child) {
           if (child == null) {
             throw ('No child in NanoApp .router constructor builder');

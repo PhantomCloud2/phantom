@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/providers.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 
 /// Nano 首页左上角通知铃铛按钮
 ///
@@ -119,15 +121,18 @@ class _NanoNoticeBellState extends ConsumerState<NanoNoticeBell>
 
     final disableAnimations =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+    final bellColor = isDark
+        ? const Color(0xFFD0C2FF)
+        : const Color(0xFF7958E8);
 
     return Tooltip(
       message: t.home.notify,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: widget.onTap,
-          behavior: HitTestBehavior.opaque,
-          child: SizedBox(
+      child: NanoFocusable(
+        focusShape: BoxShape.circle,
+        onTap: widget.onTap,
+        child: SizedBox(
             width: 36,
             height: 36,
             child: Stack(
@@ -139,29 +144,35 @@ class _NanoNoticeBellState extends ConsumerState<NanoNoticeBell>
                   height: 36,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Colors.white, Color(0xFFF6F2FF)],
+                      colors: isDark
+                          ? const [Color(0xFF282046), Color(0xFF1E1736)]
+                          : const [Colors.white, Color(0xFFF6F2FF)],
                     ),
                     border: Border.all(
-                      color: const Color(0xD9DAD2F5),
+                      color: isDark
+                          ? const Color(0xFF3E3368)
+                          : const Color(0xD9DAD2F5),
                       width: 1,
                     ),
-                    boxShadow: const [
+                    boxShadow: [
                       BoxShadow(
-                        color: Color(0x125239A0),
+                        color: isDark
+                            ? const Color(0x40000000)
+                            : const Color(0x125239A0),
                         blurRadius: 10,
-                        offset: Offset(0, 3),
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
                   alignment: Alignment.center,
                   child: disableAnimations
-                      ? const Icon(
+                      ? Icon(
                           Icons.notifications_rounded,
                           size: 19,
-                          color: Color(0xFF7958E8),
+                          color: bellColor,
                         )
                       : AnimatedBuilder(
                           animation: _swingAnimation,
@@ -172,25 +183,28 @@ class _NanoNoticeBellState extends ConsumerState<NanoNoticeBell>
                               child: child,
                             );
                           },
-                          child: const Icon(
+                          child: Icon(
                             Icons.notifications_rounded,
                             size: 19,
-                            color: Color(0xFF7958E8),
+                            color: bellColor,
                           ),
                         ),
                 ),
 
                 // 右上角数字角标 Badge
-                Positioned(top: -3, right: -3, child: _buildBadge(count)),
+                Positioned(
+                  top: -3,
+                  right: -3,
+                  child: _buildBadge(count, isDark: isDark),
+                ),
               ],
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
-  Widget _buildBadge(int count) {
+  Widget _buildBadge(int count, {required bool isDark}) {
     final text = count > 9 ? '9+' : '$count';
     return Container(
       constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
@@ -203,7 +217,7 @@ class _NanoNoticeBellState extends ConsumerState<NanoNoticeBell>
         ),
         borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF1C1633) : Colors.white,
           width: 1.5,
           strokeAlign: BorderSide.strokeAlignOutside,
         ),

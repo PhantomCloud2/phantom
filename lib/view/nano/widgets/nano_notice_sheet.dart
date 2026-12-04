@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/providers.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 
 /// Nano 专属待处理通知抽屉/弹窗 (未支付订单 / 客服回复工单)
 ///
@@ -24,27 +26,32 @@ class NanoNoticeSheet extends ConsumerWidget {
       globalStoreProvider.select((s) => s.repliedTicketsCount),
     );
     final int totalCount = unpaid + replied;
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
 
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * (isDialog ? 0.75 : 0.65),
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: isDialog
             ? BorderRadius.circular(24)
             : const BorderRadius.vertical(top: Radius.circular(28)),
-        gradient: const LinearGradient(
+        border: isDark ? Border.all(color: p.border, width: 1) : null,
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFAF8FF), Colors.white],
-          stops: [0.0, 0.4],
+          colors: isDark
+              ? const [Color(0xFF231C3E), Color(0xFF17122B)]
+              : const [Color(0xFFFAF8FF), Colors.white],
+          stops: const [0.0, 0.4],
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x29342569),
+            color: isDark ? const Color(0x80000000) : const Color(0x29342569),
             blurRadius: 40,
-            offset: Offset(0, -12),
+            offset: const Offset(0, -12),
           ),
         ],
       ),
@@ -62,12 +69,18 @@ class NanoNoticeSheet extends ConsumerWidget {
                   height: 4,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFFDED5F6),
-                        Color(0xFFAA93EC),
-                        Color(0xFFDED5F6),
-                      ],
+                    gradient: LinearGradient(
+                      colors: isDark
+                          ? const [
+                              Color(0xFF3E3466),
+                              Color(0xFF7B5EE8),
+                              Color(0xFF3E3466),
+                            ]
+                          : const [
+                              Color(0xFFDED5F6),
+                              Color(0xFFAA93EC),
+                              Color(0xFFDED5F6),
+                            ],
                     ),
                   ),
                 ),
@@ -88,14 +101,18 @@ class NanoNoticeSheet extends ConsumerWidget {
                         width: 43,
                         height: 43,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFFEEE8FF), Color(0xFFE1D7FF)],
+                            colors: isDark
+                                ? const [Color(0xFF33285C), Color(0xFF281F4A)]
+                                : const [Color(0xFFEEE8FF), Color(0xFFE1D7FF)],
                           ),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: const Color(0xE5D5C7F8),
+                            color: isDark
+                                ? const Color(0xFF4B3D80)
+                                : const Color(0xE5D5C7F8),
                             width: 1,
                           ),
                           boxShadow: const [
@@ -107,10 +124,10 @@ class NanoNoticeSheet extends ConsumerWidget {
                           ],
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
+                        child: Icon(
                           Icons.notifications_active_rounded,
                           size: 22,
-                          color: Color(0xFF7958E8),
+                          color: p.brandPrimary,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -119,19 +136,19 @@ class NanoNoticeSheet extends ConsumerWidget {
                         children: [
                           Text(
                             t.home.notify,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF292044),
+                              color: p.textPrimary,
                               letterSpacing: 0.2,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             t.stats.pendingCount(count: totalCount.toString()),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFFA09AB1),
+                              color: p.textMuted,
                               letterSpacing: 0.2,
                               fontWeight: FontWeight.w500,
                             ),
@@ -140,28 +157,29 @@ class NanoNoticeSheet extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      behavior: HitTestBehavior.opaque,
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.85),
-                          border: Border.all(
-                            color: const Color(0xFFE9E3F3),
-                            width: 1,
-                          ),
+                  NanoFocusable(
+                    focusShape: BoxShape.circle,
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isDark
+                            ? const Color(0xFF2A2248)
+                            : Colors.white.withValues(alpha: 0.85),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0xFF3E3368)
+                              : const Color(0xFFE9E3F3),
+                          width: 1,
                         ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.close_rounded,
-                          size: 16,
-                          color: Color(0xFF9389AA),
-                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: p.textSecondary,
                       ),
                     ),
                   ),
@@ -181,17 +199,24 @@ class NanoNoticeSheet extends ConsumerWidget {
                     if (unpaid > 0)
                       _NoticeItemCard(
                         icon: Icons.receipt_long_rounded,
-                        iconBgColors: const [
-                          Color(0xFFFFEEF0),
-                          Color(0xFFFFDDE1),
-                        ],
-                        iconBorderColor: const Color(0xFFFFCCD2),
-                        iconColor: const Color(0xFFE5484D),
+                        iconBgColors: isDark
+                            ? const [Color(0xFF421C27), Color(0xFF34151E)]
+                            : const [Color(0xFFFFEEF0), Color(0xFFFFDDE1)],
+                        iconBorderColor: isDark
+                            ? const Color(0xFF6B2B3D)
+                            : const Color(0xFFFFCCD2),
+                        iconColor: isDark
+                            ? const Color(0xFFFB7185)
+                            : const Color(0xFFE5484D),
                         title: t.stats.unpaid,
                         subtitle: t.stats.unpaidDesc,
                         badgeText: t.stats.goPay,
-                        badgeBg: const Color(0xFFFFECEF),
-                        badgeTextColor: const Color(0xFFE5484D),
+                        badgeBg: isDark
+                            ? const Color(0xFF3E1924)
+                            : const Color(0xFFFFECEF),
+                        badgeTextColor: isDark
+                            ? const Color(0xFFFB7185)
+                            : const Color(0xFFE5484D),
                         onTap: () {
                           final store = ref.read(globalStoreProvider);
                           Navigator.of(context).pop();
@@ -202,17 +227,24 @@ class NanoNoticeSheet extends ConsumerWidget {
                       if (unpaid > 0) const SizedBox(height: 10),
                       _NoticeItemCard(
                         icon: Icons.support_agent_rounded,
-                        iconBgColors: const [
-                          Color(0xFFFFF6E6),
-                          Color(0xFFFFECC8),
-                        ],
-                        iconBorderColor: const Color(0xFFFFE0A3),
-                        iconColor: const Color(0xFFF59E0B),
+                        iconBgColors: isDark
+                            ? const [Color(0xFF3D2C16), Color(0xFF312210)]
+                            : const [Color(0xFFFFF6E6), Color(0xFFFFECC8)],
+                        iconBorderColor: isDark
+                            ? const Color(0xFF66481D)
+                            : const Color(0xFFFFE0A3),
+                        iconColor: isDark
+                            ? const Color(0xFFFBBF24)
+                            : const Color(0xFFF59E0B),
                         title: t.stats.ticket(count: replied.toString()),
                         subtitle: t.stats.ticketDesc,
                         badgeText: t.stats.goView,
-                        badgeBg: const Color(0xFFFFF4E5),
-                        badgeTextColor: const Color(0xFFD97706),
+                        badgeBg: isDark
+                            ? const Color(0xFF3A2914)
+                            : const Color(0xFFFFF4E5),
+                        badgeTextColor: isDark
+                            ? const Color(0xFFFBBF24)
+                            : const Color(0xFFD97706),
                         onTap: () {
                           final store = ref.read(globalStoreProvider);
                           Navigator.of(context).pop();
@@ -239,6 +271,7 @@ class _NoticeEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
       alignment: Alignment.center,
@@ -250,23 +283,23 @@ class _NoticeEmptyState extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFFF4F0FF),
-              border: Border.all(color: const Color(0xFFE4DAFF), width: 1),
+              color: p.surfaceSoft,
+              border: Border.all(color: p.border, width: 1),
             ),
             alignment: Alignment.center,
-            child: const Icon(
+            child: Icon(
               Icons.check_rounded,
-              color: Color(0xFF7958E8),
+              color: p.brandPrimary,
               size: 26,
             ),
           ),
           const SizedBox(height: 12),
           Text(
             t.stats.allDone,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF4A4064),
+              color: p.textSecondary,
             ),
           ),
         ],
@@ -303,16 +336,17 @@ class _NoticeItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surfaceElevated,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEBE9F6), width: 1),
-        boxShadow: const [
+        border: Border.all(color: p.border, width: 1),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0A4F378A),
+            color: p.isDark ? const Color(0x33000000) : const Color(0x0A4F378A),
             blurRadius: 8,
-            offset: Offset(0, 3),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -354,19 +388,19 @@ class _NoticeItemCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF25213B),
+                          color: p.textPrimary,
                           letterSpacing: -0.1,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF9086A3),
+                          color: p.textMuted,
                           letterSpacing: -0.1,
                         ),
                       ),

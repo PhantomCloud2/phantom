@@ -5,6 +5,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/routes.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 
 /// 移动端悬浮底栏底部安全留白（包含胶囊底栏占用高度及底部安全区）
 /// 确保可滚动内容完全拉至底端时，内容不被悬浮底栏遮挡
@@ -96,6 +98,9 @@ class NanoBottomNav extends ConsumerWidget {
       ];
     }
 
+    final p = NanoPalette.of(context);
+    final isDark = p.isDark;
+
     return RepaintBoundary(
       child: SafeArea(
         top: false,
@@ -105,12 +110,16 @@ class NanoBottomNav extends ConsumerWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
             border: Border.all(
-              color: const Color(0xFFEBE9F6),
+              color: isDark
+                  ? const Color(0xFF342C56)
+                  : const Color(0xFFEBE9F6),
               width: 1.0,
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF000000).withValues(alpha: 0.06),
+                color: isDark
+                    ? const Color(0x66000000)
+                    : const Color(0xFF000000).withValues(alpha: 0.06),
                 blurRadius: 16,
                 offset: const Offset(0, 4),
               ),
@@ -119,13 +128,15 @@ class NanoBottomNav extends ConsumerWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(30),
             child: DecoratedBox(
-              // 使用高不透明微紫白渐变替代 BackdropFilter(blur:16)，
+              // 使用高不透明渐变替代 BackdropFilter(blur:16)，
               // 避免底层动画页面（首页/我的页）每帧触发全宽高斯模糊回读。
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFAFFFFFF), Color(0xF5F8F6FF)],
+                  colors: isDark
+                      ? const [Color(0xF51D1732), Color(0xF2151027)]
+                      : const [Color(0xFAFFFFFF), Color(0xF5F8F6FF)],
                 ),
               ),
               child: Row(
@@ -134,9 +145,14 @@ class NanoBottomNav extends ConsumerWidget {
                   final isSelected = selectedIndex == item.index;
                   final icon = isSelected ? item.activeIcon : item.icon;
                   final label = item.label;
+                  final activeColor = p.brandPrimary;
+                  final inactiveColor = isDark
+                      ? const Color(0xFF8A83A6)
+                      : const Color(0xFF8E8E93);
 
                   return Expanded(
-                    child: GestureDetector(
+                    child: NanoFocusable(
+                      focusBorderRadius: BorderRadius.circular(28),
                       onTap: () {
                         HapticFeedback.selectionClick();
                         final targetPath = nanoPaths[item.index];
@@ -144,7 +160,6 @@ class NanoBottomNav extends ConsumerWidget {
                           context.go(targetPath);
                         }
                       },
-                      behavior: HitTestBehavior.opaque,
                       child: Center(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
@@ -154,7 +169,9 @@ class NanoBottomNav extends ConsumerWidget {
                           ),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFFF1EEFF)
+                                ? (isDark
+                                      ? const Color(0xFF2E2454)
+                                      : const Color(0xFFF1EEFF))
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -164,9 +181,7 @@ class NanoBottomNav extends ConsumerWidget {
                             children: [
                               Icon(
                                 icon,
-                                color: isSelected
-                                    ? const Color(0xFF6F32E8)
-                                    : const Color(0xFF8E8E93),
+                                color: isSelected ? activeColor : inactiveColor,
                                 size: 22,
                               ),
                               const SizedBox(height: 2),
@@ -177,9 +192,8 @@ class NanoBottomNav extends ConsumerWidget {
                                   fontWeight: isSelected
                                       ? FontWeight.w700
                                       : FontWeight.w500,
-                                  color: isSelected
-                                      ? const Color(0xFF6F32E8)
-                                      : const Color(0xFF8E8E93),
+                                  color:
+                                      isSelected ? activeColor : inactiveColor,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

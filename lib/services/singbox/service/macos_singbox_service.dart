@@ -156,7 +156,7 @@ class MacosSingboxService implements SingboxService {
     Map<String, dynamic>? options,
   ) {
     return TaskEither(() async {
-      if (_activeBackend == _MacosBackend.helper) {
+      if (_activeBackend == _MacosBackend.helper || _helper.isConnected) {
         _helperChannelCounts.clear();
         await _helper.stop().catchError((_) {});
       }
@@ -228,6 +228,17 @@ class MacosSingboxService implements SingboxService {
           await _helper.restart(config, disableMemoryLimit);
           return right(unit);
         } catch (e) {
+          _activeBackend = _MacosBackend.none;
+          _helperChannelCounts.clear();
+          await _helper.disconnect().catchError((_) {});
+          if (!_statusController.isClosed) {
+            _statusController.add(
+              SingboxStopped(
+                alert: SingboxAlert.startService,
+                message: e.toString(),
+              ),
+            );
+          }
           return left(e.toString());
         }
       });

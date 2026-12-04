@@ -22,7 +22,7 @@ void main() {
       );
 
       expect(find.byIcon(Icons.notifications_rounded), findsNothing);
-      expect(find.byType(SizedBox), findsWidgets);
+      expect(tester.getSize(find.byType(NanoNoticeBell)), const Size(36, 36));
     });
 
     testWidgets('renders badge with correct number when count is 5', (

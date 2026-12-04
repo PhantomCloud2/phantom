@@ -377,6 +377,7 @@ void main() {
       final surnameField = find.byType(TextField).at(1);
       await tester.enterText(surnameField, '赵');
       await tester.pumpAndSettle();
+      expect(find.text('赵'), findsOneWidget);
     });
 
     testWidgets(
@@ -511,7 +512,7 @@ void main() {
   });
 }
 
-AccountController _makeWithdrawAccountController({int commissionBalance = 0}) {
+AccountController _makeWithdrawAccountController() {
   final account = AccountController(_FakeUserService());
   account.state = AccountState(
     user: UserInfo(
@@ -522,7 +523,7 @@ AccountController _makeWithdrawAccountController({int commissionBalance = 0}) {
       remindExpire: 0,
       remindTraffic: 0,
       balance: 0,
-      commissionBalance: commissionBalance,
+      commissionBalance: 0,
       uuid: 'uuid',
       avatarUrl: '',
     ),

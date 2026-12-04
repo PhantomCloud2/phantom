@@ -44,6 +44,16 @@ class BoxService(
 
     companion object {
         private var initializeOnce = false
+        // Process-wide lifecycle serialization across VPNService recreations in the same process.
+        private val serviceMutex = Mutex()
+        // Single active owner; accessed exclusively under serviceMutex.
+        private var activeCommandServer: CommandServer? = null
+
+        private fun destroyCommandServer(server: CommandServer) {
+            runCatching { server.closeService() }
+            runCatching { server.close() }
+            runCatching { Seq.destroyRef(server.refnum) }
+        }
 
         private fun ensureDirectories(): Triple<File, File, File> {
             val baseDir = Application.application.filesDir
@@ -98,16 +108,35 @@ class BoxService(
         }
     }
 
+    @Volatile
     var fileDescriptor: ParcelFileDescriptor? = null
     private val status = MutableLiveData(Status.Stopped)
     private val binder = ServiceBinder(status)
     private val notification = ServiceNotification(status, service)
+    @Volatile
     private var commandServer: CommandServer? = null
     private var receiverRegistered = false
     private var activeProfileName = ""
-    // Serializes all service lifecycle IO work (start / reload / stop).
-    // Mirrors hiddify's runBlocking serialization but without blocking Go's JNI thread.
-    private val serviceMutex = Mutex()
+
+    private fun closeAndClearCommandServer() {
+        val cs = commandServer ?: return
+        commandServer = null
+        if (activeCommandServer === cs) {
+            activeCommandServer = null
+            destroyCommandServer(cs)
+        }
+    }
+
+    private suspend fun cleanupResourcesLocked(requireOwnedResources: Boolean = false) {
+        val hadResources = commandServer != null || fileDescriptor != null
+        runCatching { fileDescriptor?.close() }
+        fileDescriptor = null
+        closeAndClearCommandServer()
+        if (activeCommandServer == null && (!requireOwnedResources || hadResources)) {
+            DefaultNetworkMonitor.stop()
+            Settings.startedByUser = false
+        }
+    }
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -128,37 +157,41 @@ class BoxService(
     }
 
     private fun startCommandServer() {
-        val commandServer = CommandServer(this, platformInterface)
+        activeCommandServer?.let { stale ->
+            activeCommandServer = null
+            destroyCommandServer(stale)
+        }
+        commandServer = null
+        val server = CommandServer(this, platformInterface)
         try {
-            commandServer.start()
+            server.start()
         } catch (e: Exception) {
-            runCatching { commandServer.close() }
-            Seq.destroyRef(commandServer.refnum)
+            destroyCommandServer(server)
             throw e
         }
-        this.commandServer = commandServer
+        this.commandServer = server
+        activeCommandServer = server
     }
 
     private suspend fun startService(isReload: Boolean = false) {
         try {
+            activeProfileName = Settings.activeProfileName
             if (!isReload) {
-                withContext(Dispatchers.Main) {
-                    notification.show(activeProfileName, R.string.status_starting)
+                val abortedBeforeStart = withContext(Dispatchers.Main) {
+                    if (status.value == Status.Stopping || status.value == Status.Stopped) {
+                        true
+                    } else {
+                        notification.show(activeProfileName, R.string.status_starting)
+                        false
+                    }
                 }
+                if (abortedBeforeStart) return
             }
 
             val selectedConfig = Settings.activeConfig
             if (selectedConfig.isBlank()) {
                 stopAndAlert(Alert.EmptyConfiguration)
                 return
-            }
-
-            activeProfileName = Settings.activeProfileName
-
-            if (!isReload) {
-                withContext(Dispatchers.Main) {
-                    notification.show(activeProfileName, R.string.status_starting)
-                }
             }
 
             DefaultNetworkMonitor.start()
@@ -175,31 +208,35 @@ class BoxService(
                 return
             }
 
-            if (cs.needWIFIState()) {
-                val wifiPermission = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                    android.Manifest.permission.ACCESS_FINE_LOCATION
-                } else {
-                    android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
-                }
-//                if (!service.hasPermission(wifiPermission)) {
-//                    cs.closeService()
-//                    stopAndAlert(Alert.RequestLocationPermission)
-//                    return
-//                }
-            }
-
-            binder.broadcast { it.onServiceResetLogs(mutableListOf()) }
-            status.postValue(Status.Started)
-            if (service is VPNService) {
-                service.startHeartbeat()
-            }
-
             if (!isReload) {
-                withContext(Dispatchers.Main) {
-                    notification.show(activeProfileName, R.string.status_started)
+                val abortedBeforeNotify = withContext(Dispatchers.Main) {
+                    if (status.value == Status.Stopping || status.value == Status.Stopped) {
+                        true
+                    } else {
+                        notification.show(activeProfileName, R.string.status_started)
+                        false
+                    }
                 }
+                if (abortedBeforeNotify) return
                 notification.start()
             }
+
+            val aborted = withContext(Dispatchers.Main) {
+                if (status.value == Status.Stopping || status.value == Status.Stopped) {
+                    if (!isReload) {
+                        notification.close()
+                    }
+                    true
+                } else {
+                    if (service is VPNService) {
+                        service.startHeartbeat()
+                    }
+                    binder.broadcast { it.onServiceResetLogs(mutableListOf()) }
+                    status.value = Status.Started
+                    false
+                }
+            }
+            if (aborted) return
         } catch (e: Exception) {
             stopAndAlert(Alert.StartService, formatStartServiceError(e))
         }
@@ -240,6 +277,7 @@ class BoxService(
         return overrideOptions
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     override fun serviceReload() {
         // Return immediately from the Go JNI callback; actual work is asynchronous.
         // runBlocking here would deadlock Go's M:N scheduler, so we use a Mutex instead
@@ -268,28 +306,36 @@ class BoxService(
         serviceReload()
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     @RequiresApi(Build.VERSION_CODES.M)
     private fun serviceUpdateIdleMode() {
-        if (Application.powerManager.isDeviceIdleMode) {
-            commandServer?.pause()
-        } else {
-            commandServer?.wake()
+        val idle = Application.powerManager.isDeviceIdleMode
+        GlobalScope.launch(Dispatchers.IO) {
+            serviceMutex.withLock {
+                val cs = commandServer ?: return@withLock
+                runCatching {
+                    if (idle) {
+                        cs.pause()
+                    } else {
+                        cs.wake()
+                    }
+                }
+            }
         }
     }
 
-    // serviceAlreadyStopped = true when called from serviceStop() callback (Go already stopped it).
-    // In that case we must NOT call closeService() again, which would cause a Go crash.
     // Always called on main thread (receiver, serviceStop dispatch, onRevoke), so use status.value =
     // (synchronous) not postValue (async) - the synchronous write makes the Stopping state visible
     // to the double-check inside the serviceReload lock before that lock is acquired.
-    private fun stopService(serviceAlreadyStopped: Boolean = false) {
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun stopService() {
         if (status.value == Status.Stopped) return
         status.value = Status.Stopping  // synchronous; visible to reload double-check before lock
         if (service is VPNService) {
             service.onTunnelStopping()
         }
         if (receiverRegistered) {
-            service.unregisterReceiver(receiver)
+            runCatching { service.unregisterReceiver(receiver) }
             receiverRegistered = false
         }
         notification.close()
@@ -298,18 +344,7 @@ class BoxService(
                 // If a reload was holding the lock it has now finished; proceed with cleanup.
                 // Also re-check Stopped: stopAndAlert() inside the lock may have already cleaned up.
                 if (status.value == Status.Stopped) return@withLock
-                fileDescriptor?.close()
-                fileDescriptor = null
-                if (!serviceAlreadyStopped) {
-                    runCatching { commandServer?.closeService() }
-                }
-                DefaultNetworkMonitor.stop()
-                commandServer?.apply {
-                    runCatching { close() }
-                    Seq.destroyRef(refnum)
-                }
-                commandServer = null
-                Settings.startedByUser = false
+                cleanupResourcesLocked()
                 withContext(Dispatchers.Main) {
                     status.value = Status.Stopped
                     service.stopSelf()
@@ -318,9 +353,10 @@ class BoxService(
         }
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     override fun serviceStop() {
         GlobalScope.launch(Dispatchers.Main) {
-            stopService(serviceAlreadyStopped = true)
+            stopService()
         }
     }
 
@@ -331,28 +367,21 @@ class BoxService(
     override fun connectSSHAgent(): Int = error("unsupported")
 
     private suspend fun stopAndAlert(type: Alert, message: String? = null) {
-        Settings.startedByUser = false
         if (service is VPNService) {
             service.stopHeartbeat()
         }
-        commandServer?.apply {
-            runCatching { close() }
-            Seq.destroyRef(refnum)
-        }
-        commandServer = null
-        DefaultNetworkMonitor.stop()
+        cleanupResourcesLocked()
         withContext(Dispatchers.Main) {
             if (receiverRegistered) {
-                service.unregisterReceiver(receiver)
+                runCatching { service.unregisterReceiver(receiver) }
                 receiverRegistered = false
             }
             notification.close()
-            fileDescriptor?.close()
-            fileDescriptor = null
             binder.broadcast { callback ->
                 callback.onServiceAlert(type.ordinal, message)
             }
             status.value = Status.Stopped
+            service.stopSelf()
         }
     }
 
@@ -374,6 +403,9 @@ class BoxService(
 
         GlobalScope.launch(Dispatchers.IO) {
             serviceMutex.withLock {
+                if (status.value == Status.Stopping || status.value == Status.Stopped) {
+                    return@withLock
+                }
                 Settings.startedByUser = true
                 try {
                     initialize()
@@ -397,8 +429,27 @@ class BoxService(
         return binder
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     fun onDestroy() {
+        val needsCleanup = status.value != Status.Stopped || commandServer != null || fileDescriptor != null
+        if (status.value != Status.Stopped) {
+            status.value = Status.Stopping
+        }
+        if (receiverRegistered) {
+            runCatching { service.unregisterReceiver(receiver) }
+            receiverRegistered = false
+        }
+        notification.close()
         binder.close()
+        if (!needsCleanup) return
+        GlobalScope.launch(Dispatchers.IO) {
+            serviceMutex.withLock {
+                cleanupResourcesLocked(requireOwnedResources = true)
+                withContext(Dispatchers.Main) {
+                    status.value = Status.Stopped
+                }
+            }
+        }
     }
 
     fun onRevoke() {

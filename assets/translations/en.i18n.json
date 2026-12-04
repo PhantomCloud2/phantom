@@ -891,6 +891,24 @@
       "lang": {
         "title": "Language",
         "dialogTitle": "Select Language"
+      },
+      "theme": {
+        "title": "Appearance",
+        "dialogTitle": "Select Appearance",
+        "mode": {
+          "system": {
+            "name": "System",
+            "desc": "Automatically match device appearance"
+          },
+          "light": {
+            "name": "Light",
+            "desc": "Always use bright light interface"
+          },
+          "dark": {
+            "name": "Dark",
+            "desc": "Deep cosmic dark interface for low light"
+          }
+        }
       }
     },
     "connection": {

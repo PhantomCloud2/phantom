@@ -141,17 +141,19 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
     final showUpdatePill = updateInfo?.hasUpdate == true;
     final isDesktop =
         PlatformUtils.isDesktop || MediaQuery.sizeOf(context).width >= 540;
+    final p = NanoPalette.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: p.isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: p.isDark ? Brightness.dark : Brightness.light,
         systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarIconBrightness:
+            p.isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAF9FE),
+        backgroundColor: p.bgCanvas,
         floatingActionButton:
             (_errorMessage != null && store.chatUrl.isNotEmpty)
                 ? FloatingActionButton(
@@ -174,7 +176,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                 height: 280,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF6F32E8).withValues(alpha: 0.06),
+                  color: p.brandPrimary.withValues(alpha: p.isDark ? 0.14 : 0.06),
                 ),
               ),
             ),
@@ -186,7 +188,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                 height: 280,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF6F32E8).withValues(alpha: 0.05),
+                  color: p.brandPrimary.withValues(alpha: p.isDark ? 0.10 : 0.05),
                 ),
               ),
             ),
@@ -203,19 +205,19 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                       const SizedBox(height: 20),
                       Text(
                         BrandConfig.nano.appName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF1E1E3F),
+                          color: p.textPrimary,
                           letterSpacing: -0.5,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'Next Generation Network Service',
                         style: TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF8E8EA9),
+                          color: p.textMuted,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -228,23 +230,23 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                             vertical: 12,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: p.surface,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: Colors.redAccent.withValues(alpha: 0.2),
+                              color: p.dangerBorder,
                             ),
-                            boxShadow: const [
+                            boxShadow: [
                               BoxShadow(
-                                color: Color(0x0A000000),
+                                color: p.shadowColor,
                                 blurRadius: 10,
-                                offset: Offset(0, 4),
+                                offset: const Offset(0, 4),
                               ),
                             ],
                           ),
                           child: Text(
                             _errorMessage!,
-                            style: const TextStyle(
-                              color: Colors.redAccent,
+                            style: TextStyle(
+                              color: p.dangerFg,
                               fontSize: 13,
                               height: 1.4,
                               fontWeight: FontWeight.w500,
@@ -259,6 +261,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                           runSpacing: 10,
                           children: [
                             _buildActionButton(
+                              p: p,
                               width: _canEnterOfflineMode ? 136 : 144,
                               isPrimary: true,
                               icon: Icons.refresh_rounded,
@@ -273,6 +276,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                             ),
                             if (_canEnterOfflineMode)
                               _buildActionButton(
+                                p: p,
                                 width: 136,
                                 isPrimary: false,
                                 icon: Icons.cloud_off_rounded,
@@ -292,12 +296,12 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                           ],
                         ),
                       ] else
-                        const SizedBox(
+                        SizedBox(
                           width: 28,
                           height: 28,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            color: NanoColors.primaryPurple,
+                            color: p.brandPrimary,
                           ),
                         ),
                     ],
@@ -355,6 +359,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
   }
 
   Widget _buildActionButton({
+    required NanoPalette p,
     required double width,
     double height = 44,
     double borderRadius = 999,
@@ -370,12 +375,14 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
       height: height,
       decoration: BoxDecoration(
         gradient: isPrimary ? NanoColors.storeBtnGradient : null,
-        color: isPrimary ? null : Colors.white,
+        color: isPrimary ? null : p.surface,
         borderRadius: radius,
         border: isPrimary
             ? null
             : Border.all(
-                color: const Color(0xFF7B70F6).withValues(alpha: 0.35),
+                color: p.isDark
+                    ? p.border
+                    : const Color(0xFF7B70F6).withValues(alpha: 0.35),
                 width: 1.2,
               ),
         boxShadow: [
@@ -387,7 +394,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
             )
           else
             BoxShadow(
-              color: const Color(0xFF6F32E8).withValues(alpha: 0.05),
+              color: p.shadowColor,
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -397,6 +404,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: radius,
+          focusColor: isPrimary ? const Color(0x47FFFFFF) : null,
           onTap: onPressed,
           child: Center(
             child: Row(
@@ -406,7 +414,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                 Icon(
                   icon,
                   size: 18,
-                  color: isPrimary ? Colors.white : NanoColors.primaryPurple,
+                  color: isPrimary ? Colors.white : p.brandPrimary,
                 ),
                 const SizedBox(width: 8),
                 Flexible(
@@ -415,8 +423,7 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color:
-                          isPrimary ? Colors.white : NanoColors.primaryPurple,
+                      color: isPrimary ? Colors.white : p.brandPrimary,
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.3,

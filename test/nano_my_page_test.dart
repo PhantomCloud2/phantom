@@ -9,6 +9,7 @@ import 'package:phantom/view/nano/layout/responsive_layout.dart';
 import 'package:phantom/view/nano/pages/my/index.dart';
 import 'package:phantom/view/nano/pages/my/my_effects.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_traffic_progress_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
@@ -261,6 +262,26 @@ void main() {
       expect(find.text(t.menu.needLogin), findsAtLeastNWidgets(1));
       expect(find.text(t.my.notPurchased), findsOneWidget);
       expect(find.textContaining('设备数'), findsNothing);
+    });
+
+    testWidgets('Renders zero traffic and empty progress bar in offline mode',
+        (tester) async {
+      final store = FakeGlobalStore(
+        isLogin: false,
+        isOfflineMode: true,
+        userInfo: null,
+        sub: null,
+      );
+
+      await pumpMyPage(tester, store: store, size: const Size(390, 844));
+
+      expect(find.text(t.home.offlinePlan), findsOneWidget);
+      expect(find.text('50 GB'), findsNothing);
+      expect(find.text('0 GB'), findsNWidgets(3));
+      final bar = tester.widget<NanoTrafficProgressBar>(
+        find.byType(NanoTrafficProgressBar),
+      );
+      expect(bar.factor, 0.0);
     });
 
     testWidgets('Plan card shows plan name with device count badge for each store plan',

@@ -125,21 +125,17 @@ class NanoFloatingInputField extends FormField<String> {
 }
 
 class _NanoFloatingInputFieldState extends FormFieldState<String> {
-  static const TextStyle _inputTextStyle = TextStyle(
-    fontSize: 15,
-    color: Color(0xFF1E1E2E),
-    fontWeight: FontWeight.w500,
-  );
-  static const TextStyle _hintTextStyle = TextStyle(
-    color: Color(0xFFA5A5BA),
-    fontSize: 14,
-    fontWeight: FontWeight.normal,
-  );
-  static const TextStyle _errorTextStyle = TextStyle(
-    color: Color(0xFFFF4D4F),
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-  );
+  static const Map<ShortcutActivator, Intent> _androidSingleLineDpadShortcuts =
+      <ShortcutActivator, Intent>{
+    SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(
+      TraversalDirection.up,
+      ignoreTextFields: false,
+    ),
+    SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(
+      TraversalDirection.down,
+      ignoreTextFields: false,
+    ),
+  };
 
   TextEditingController? _controller;
   FocusNode? _focusNode;
@@ -229,8 +225,54 @@ class _NanoFloatingInputFieldState extends FormFieldState<String> {
   }
 
   Widget buildWidget() {
+    final p = NanoPalette.of(context);
     final hasError = this.hasError;
     final isFocused = _effectiveFocusNode.hasFocus;
+    final focusBorderColor =
+        p.isDark ? p.brandPrimary : const Color(0xFF8A5AF6);
+    final errorColor =
+        p.isDark ? p.dangerFg : const Color(0xFFFF4D4F);
+
+    final isAndroid = Theme.of(context).platform == TargetPlatform.android;
+    final textField = TextField(
+      focusNode: _effectiveFocusNode,
+      controller: _effectiveController,
+      obscureText: widget.enablePasswordToggle
+          ? _isObscured
+          : widget.obscureText,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      onSubmitted: widget.onFieldSubmitted,
+      readOnly: widget.readOnly,
+      inputFormatters: widget.inputFormatters,
+      style: TextStyle(
+        fontSize: 15,
+        color: p.textPrimary,
+        fontWeight: FontWeight.w500,
+      ),
+      cursorColor: p.brandPrimary,
+      decoration: InputDecoration(
+        hintText: widget.hintText,
+        hintStyle: TextStyle(
+          color: p.textMuted,
+          fontSize: 14,
+          fontWeight: FontWeight.normal,
+        ),
+        filled: false,
+        fillColor: Colors.transparent,
+        focusColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        errorBorder: InputBorder.none,
+        focusedErrorBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
+        isDense: true,
+        contentPadding: EdgeInsets.zero,
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -245,23 +287,21 @@ class _NanoFloatingInputFieldState extends FormFieldState<String> {
           child: Container(
             height: widget.height,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: p.surface,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: hasError
-                    ? const Color(0xFFFF4D4F)
-                    : (isFocused
-                        ? const Color(0xFF8A5AF6)
-                        : const Color(0xFFEBE9F6)),
+                    ? errorColor
+                    : (isFocused ? focusBorderColor : p.border),
                 width: hasError || isFocused ? 1.4 : 1.0,
               ),
               boxShadow: [
                 BoxShadow(
                   color: hasError
-                      ? const Color(0x18FF4D4F)
+                      ? errorColor.withValues(alpha: 0.1)
                       : (isFocused
-                          ? const Color(0x208A5AF6)
-                          : const Color(0x0D6F32E8)),
+                          ? focusBorderColor.withValues(alpha: 0.14)
+                          : p.shadowColor),
                   blurRadius: isFocused ? 18 : 16,
                   offset: const Offset(0, 4),
                 ),
@@ -273,43 +313,17 @@ class _NanoFloatingInputFieldState extends FormFieldState<String> {
               children: [
                 Icon(
                   widget.prefixIcon,
-                  color: hasError
-                      ? const Color(0xFFFF4D4F)
-                      : const Color(0xFF6F32E8),
+                  color: hasError ? errorColor : p.brandPrimary,
                   size: 22,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextField(
-                    focusNode: _effectiveFocusNode,
-                    controller: _effectiveController,
-                    obscureText: widget.enablePasswordToggle
-                        ? _isObscured
-                        : widget.obscureText,
-                    keyboardType: widget.keyboardType,
-                    textInputAction: widget.textInputAction,
-                    onSubmitted: widget.onFieldSubmitted,
-                    readOnly: widget.readOnly,
-                    inputFormatters: widget.inputFormatters,
-                    style: _inputTextStyle,
-                    cursorColor: const Color(0xFF6F32E8),
-                    decoration: InputDecoration(
-                      hintText: widget.hintText,
-                      hintStyle: _hintTextStyle,
-                      filled: false,
-                      fillColor: Colors.transparent,
-                      focusColor: Colors.transparent,
-                      hoverColor: Colors.transparent,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
+                  child: isAndroid
+                      ? Shortcuts(
+                          shortcuts: _androidSingleLineDpadShortcuts,
+                          child: textField,
+                        )
+                      : textField,
                 ),
                 if (widget.suffixIcon != null)
                   widget.suffixIcon!
@@ -322,7 +336,7 @@ class _NanoFloatingInputFieldState extends FormFieldState<String> {
                       _isObscured
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
-                      color: const Color(0xFF8E8EA9),
+                      color: p.textMuted,
                       size: 20,
                     ),
                     onPressed: () =>
@@ -338,7 +352,11 @@ class _NanoFloatingInputFieldState extends FormFieldState<String> {
             padding: const EdgeInsets.only(left: 14, top: 5),
             child: Text(
               errorText!,
-              style: _errorTextStyle,
+              style: TextStyle(
+                color: errorColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
       ],
@@ -445,6 +463,7 @@ class _NanoEmailWithSuffixFieldState extends State<NanoEmailWithSuffixField> {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     final hasSuffix = widget.allowedDomains.isNotEmpty;
     final displayDomain = (widget.selectedDomain != null &&
             widget.selectedDomain!.isNotEmpty)
@@ -471,7 +490,7 @@ class _NanoEmailWithSuffixFieldState extends State<NanoEmailWithSuffixField> {
                   height: 20,
                   width: 1,
                   margin: const EdgeInsets.only(left: 6, right: 8),
-                  color: const Color(0xFFE5E3ED),
+                  color: p.divider,
                 ),
                 // 后缀快捷下拉选择胶囊 ( @domain ⌄ )
                 PopupMenuButton<String>(
@@ -480,12 +499,12 @@ class _NanoEmailWithSuffixFieldState extends State<NanoEmailWithSuffixField> {
                   offset: const Offset(0, 6),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: Color(0xFFEBE9F6)),
+                    side: BorderSide(color: p.border),
                   ),
-                  color: Colors.white,
+                  color: p.surfaceElevated,
                   surfaceTintColor: Colors.transparent,
                   elevation: 6,
-                  shadowColor: const Color(0x186F32E8),
+                  shadowColor: p.shadowColor,
                   onSelected: (domain) {
                     widget.onDomainSelected?.call(domain);
                   },
@@ -507,16 +526,16 @@ class _NanoEmailWithSuffixFieldState extends State<NanoEmailWithSuffixField> {
                                       ? FontWeight.bold
                                       : FontWeight.w500,
                                   color: isSelected
-                                      ? NanoColors.primaryPurple
-                                      : const Color(0xFF1E1E2E),
+                                      ? p.brandPrimary
+                                      : p.textPrimary,
                                 ),
                               ),
                               if (isSelected) ...[
                                 const SizedBox(width: 12),
-                                const Icon(
+                                Icon(
                                   Icons.check_rounded,
                                   size: 16,
-                                  color: NanoColors.primaryPurple,
+                                  color: p.brandPrimary,
                                 ),
                               ],
                             ],
@@ -530,7 +549,7 @@ class _NanoEmailWithSuffixFieldState extends State<NanoEmailWithSuffixField> {
                         height: 32,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3F1FD),
+                          color: p.surfaceSoft,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
@@ -542,17 +561,17 @@ class _NanoEmailWithSuffixFieldState extends State<NanoEmailWithSuffixField> {
                                 '@$displayDomain',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: NanoColors.primaryPurple,
+                                  color: p.brandPrimary,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.keyboard_arrow_down_rounded,
-                              color: NanoColors.primaryPurple,
+                              color: p.brandPrimary,
                               size: 18,
                             ),
                           ],
@@ -583,18 +602,24 @@ class NanoGradientArrowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final disabled = onPressed == null || isLoading;
+    final p = NanoPalette.of(context);
+    final disabledGradient = p.isDark
+        ? const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFF392E5C), Color(0xFF30264F)],
+          )
+        : const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFFC7B8F5), Color(0xFFBCB1F5)],
+          );
 
     return Container(
       height: 54,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        gradient: disabled
-            ? const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [Color(0xFFC7B8F5), Color(0xFFBCB1F5)],
-              )
-            : NanoColors.storeBtnGradient,
+        gradient: disabled ? disabledGradient : NanoColors.storeBtnGradient,
         boxShadow: disabled
             ? null
             : const [
@@ -611,6 +636,7 @@ class NanoGradientArrowButton extends StatelessWidget {
         child: InkWell(
           onTap: disabled ? null : onPressed,
           borderRadius: BorderRadius.circular(999),
+          focusColor: const Color(0x47FFFFFF),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
@@ -690,6 +716,18 @@ class NanoGradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final disabled = onPressed == null || isLoading;
+    final p = NanoPalette.of(context);
+    final disabledGradient = p.isDark
+        ? const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFF392E5C), Color(0xFF30264F)],
+          )
+        : const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFFC7B8F5), Color(0xFFBCB1F5)],
+          );
 
     final buttonContent = Row(
       mainAxisSize: isFullWidth ? MainAxisSize.max : MainAxisSize.min,
@@ -727,13 +765,7 @@ class NanoGradientButton extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        gradient: disabled
-            ? const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [Color(0xFFC7B8F5), Color(0xFFBCB1F5)],
-              )
-            : NanoColors.storeBtnGradient,
+        gradient: disabled ? disabledGradient : NanoColors.storeBtnGradient,
         boxShadow: disabled
             ? null
             : const [
@@ -750,6 +782,7 @@ class NanoGradientButton extends StatelessWidget {
         child: InkWell(
           onTap: disabled ? null : onPressed,
           borderRadius: BorderRadius.circular(borderRadius),
+          focusColor: const Color(0x47FFFFFF),
           child: Padding(
             padding: padding ?? const EdgeInsets.symmetric(horizontal: 20),
             child: Center(
@@ -780,6 +813,7 @@ class NanoEmailVerifyCodeField extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = NanoPalette.of(context);
     final (isSending, countdown) = ref.watch(
       emailVerificationProvider(scene).select(
         (c) => (c.state.sending, c.state.secondsRemaining),
@@ -807,11 +841,9 @@ class NanoEmailVerifyCodeField extends ConsumerWidget {
               : () => _sendEmailVerificationCode(context, ref),
           style: TextButton.styleFrom(
             backgroundColor: isCooling
-                ? const Color(0xFFF3F2F8)
-                : const Color(0xFFF1EEFF),
-            foregroundColor: isCooling
-                ? const Color(0xFF8E8EA9)
-                : NanoColors.primaryPurple,
+                ? (p.isDark ? p.borderSubtle : const Color(0xFFF3F2F8))
+                : p.surfaceSoft,
+            foregroundColor: isCooling ? p.textMuted : p.brandPrimary,
             padding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 8,
@@ -821,13 +853,13 @@ class NanoEmailVerifyCodeField extends ConsumerWidget {
             ),
           ),
           child: isSending
-              ? const SizedBox(
+              ? SizedBox(
                   width: 14,
                   height: 14,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      NanoColors.primaryPurple,
+                      p.brandPrimary,
                     ),
                   ),
                 )
@@ -911,12 +943,13 @@ class NanoAuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9FE),
+      backgroundColor: p.bgCanvas,
       body: Stack(
         children: [
           // ── 背景微紫柔和漫反射环境光晕 ──
-          const Positioned(
+          Positioned(
             top: -60,
             left: -60,
             child: IgnorePointer(
@@ -927,14 +960,15 @@ class NanoAuthScaffold extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Color(0x0F6F32E8),
+                      color: p.brandPrimary
+                          .withValues(alpha: p.isDark ? 0.14 : 0.06),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             bottom: 40,
             right: -60,
             child: IgnorePointer(
@@ -945,7 +979,8 @@ class NanoAuthScaffold extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Color(0x0A6F32E8),
+                      color: p.brandPrimary
+                          .withValues(alpha: p.isDark ? 0.10 : 0.04),
                     ),
                   ),
                 ),
@@ -958,6 +993,8 @@ class NanoAuthScaffold extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final isWideScreen = constraints.maxWidth > 600;
+                final hideLogo =
+                    PlatformUtils.isDesktop || constraints.maxHeight < 600;
                 const cardWidth = 460.0;
 
                 return Column(
@@ -971,10 +1008,10 @@ class NanoAuthScaffold extends StatelessWidget {
                       child: Row(
                         children: [
                           IconButton(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 20,
-                              color: Color(0xFF1E1E3F),
+                              color: p.textPrimary,
                             ),
                             onPressed: onBack ??
                                 () {
@@ -1004,20 +1041,28 @@ class NanoAuthScaffold extends StatelessWidget {
                             child: isWideScreen
                                 ? Card(
                                     elevation: 0,
-                                    color: Colors.white,
+                                    color: p.surface,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(28),
-                                      side: const BorderSide(
-                                        color: Color(0xFFEBE9F6),
+                                      side: BorderSide(
+                                        color: p.border,
                                         width: 1,
                                       ),
                                     ),
                                     child: Padding(
                                       padding: const EdgeInsets.all(36),
-                                      child: _buildInnerContent(context),
+                                      child: _buildInnerContent(
+                                        context,
+                                        p,
+                                        hideLogo: hideLogo,
+                                      ),
                                     ),
                                   )
-                                : _buildInnerContent(context),
+                                : _buildInnerContent(
+                                    context,
+                                    p,
+                                    hideLogo: hideLogo,
+                                  ),
                           ),
                         ),
                       ),
@@ -1032,13 +1077,17 @@ class NanoAuthScaffold extends StatelessWidget {
     );
   }
 
-  Widget _buildInnerContent(BuildContext context) {
+  Widget _buildInnerContent(
+    BuildContext context,
+    NanoPalette p, {
+    required bool hideLogo,
+  }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ── 方案 A：Logo 与双星轨（桌面端隐藏以节省垂直空间） ──
-        if (!PlatformUtils.isDesktop) ...[
+        // ── 方案 A：Logo 与双星轨（桌面端或电视横屏等矮视口隐藏，确保一屏可完整操作） ──
+        if (!hideLogo) ...[
           const Center(child: LogoWithOrbits(size: 160)),
           const SizedBox(height: 16),
         ],
@@ -1047,10 +1096,10 @@ class NanoAuthScaffold extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF1E1E3F),
+            color: p.textPrimary,
             letterSpacing: -0.3,
           ),
         ),
@@ -1058,9 +1107,9 @@ class NanoAuthScaffold extends StatelessWidget {
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
-            color: Color(0xFF8E8EA9),
+            color: p.textMuted,
             fontWeight: FontWeight.w400,
           ),
         ),
@@ -1125,21 +1174,22 @@ class _NanoLegalFooterState extends State<_NanoLegalFooter> {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     return Center(
       child: RichText(
         textAlign: TextAlign.center,
         text: TextSpan(
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
-            color: Color(0xFF8E8EA9),
+            color: p.textMuted,
             height: 1.4,
           ),
           children: [
             TextSpan(text: t.auth.agreement.prefix),
             TextSpan(
               text: t.auth.agreement.terms,
-              style: const TextStyle(
-                color: Color(0xFF6F32E8),
+              style: TextStyle(
+                color: p.brandPrimary,
                 fontWeight: FontWeight.w600,
               ),
               recognizer: _termsRecognizer,
@@ -1147,8 +1197,8 @@ class _NanoLegalFooterState extends State<_NanoLegalFooter> {
             TextSpan(text: t.auth.agreement.and),
             TextSpan(
               text: t.auth.agreement.privacy,
-              style: const TextStyle(
-                color: Color(0xFF6F32E8),
+              style: TextStyle(
+                color: p.brandPrimary,
                 fontWeight: FontWeight.w600,
               ),
               recognizer: _privacyRecognizer,

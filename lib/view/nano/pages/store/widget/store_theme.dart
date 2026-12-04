@@ -4,9 +4,145 @@ import 'package:phantom/models/plan.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_dashed_rrect_painter.dart';
 
+/// Nano 订购中心深浅色自适应调色板
+class NanoStorePalette {
+  final bool isDark;
+  final Color primary;
+  final Color primaryDeep;
+  final Color primarySoft;
+  final Color primaryLine;
+  final Color background;
+  final Color card;
+  final Color text;
+  final Color textSub;
+  final Color textMute;
+  final Color red;
+  final Color redBg;
+  final Color green;
+  final Color greenBg;
+  final Color neutralChipBg;
+  final Color soldOutBg;
+  final Color soldOutBorder;
+  final Color soldOutText;
+  final Color soldOutTagBg;
+  final Color soldOutTagText;
+  final Color soldOutNoticeBg;
+  final LinearGradient btnGradient;
+  final LinearGradient selectedPlanGradient;
+  final LinearGradient pageBackground;
+  final LinearGradient titleGradient;
+
+  const NanoStorePalette({
+    required this.isDark,
+    required this.primary,
+    required this.primaryDeep,
+    required this.primarySoft,
+    required this.primaryLine,
+    required this.background,
+    required this.card,
+    required this.text,
+    required this.textSub,
+    required this.textMute,
+    required this.red,
+    required this.redBg,
+    required this.green,
+    required this.greenBg,
+    required this.neutralChipBg,
+    required this.soldOutBg,
+    required this.soldOutBorder,
+    required this.soldOutText,
+    required this.soldOutTagBg,
+    required this.soldOutTagText,
+    required this.soldOutNoticeBg,
+    required this.btnGradient,
+    required this.selectedPlanGradient,
+    required this.pageBackground,
+    required this.titleGradient,
+  });
+
+  static const NanoStorePalette light = NanoStorePalette(
+    isDark: false,
+    primary: NanoStoreTheme.primary,
+    primaryDeep: NanoStoreTheme.primaryDeep,
+    primarySoft: NanoStoreTheme.primarySoft,
+    primaryLine: NanoStoreTheme.primaryLine,
+    background: NanoStoreTheme.background,
+    card: NanoStoreTheme.card,
+    text: NanoStoreTheme.text,
+    textSub: NanoStoreTheme.textSub,
+    textMute: NanoStoreTheme.textMute,
+    red: NanoStoreTheme.red,
+    redBg: NanoStoreTheme.redBg,
+    green: NanoStoreTheme.green,
+    greenBg: Color(0xFFE8F7F0),
+    neutralChipBg: Color(0x0D000000),
+    soldOutBg: NanoStoreTheme.soldOutBg,
+    soldOutBorder: NanoStoreTheme.soldOutBorder,
+    soldOutText: NanoStoreTheme.soldOutText,
+    soldOutTagBg: NanoStoreTheme.soldOutTagBg,
+    soldOutTagText: NanoStoreTheme.soldOutTagText,
+    soldOutNoticeBg: NanoStoreTheme.soldOutNoticeBg,
+    btnGradient: NanoStoreTheme.btnGradient,
+    selectedPlanGradient: NanoStoreTheme.selectedPlanGradient,
+    pageBackground: NanoStoreTheme.pageBackground,
+    titleGradient: NanoStoreTheme.titleGradient,
+  );
+
+  static const NanoStorePalette dark = NanoStorePalette(
+    isDark: true,
+    primary: Color(0xFF9C7EFF),
+    primaryDeep: Color(0xFFB59FFF),
+    primarySoft: Color(0xFF282048),
+    primaryLine: Color(0xFF352C5A),
+    background: Color(0xFF0E0B1C),
+    card: Color(0xFF1C1732),
+    text: Color(0xFFF4F1FF),
+    textSub: Color(0xFFB0A8D0),
+    textMute: Color(0xFF837BA3),
+    red: Color(0xFFFB7185),
+    redBg: Color(0xFF3A1922),
+    green: Color(0xFF34D399),
+    greenBg: Color(0xFF143326),
+    neutralChipBg: Color(0xFF292246),
+    soldOutBg: Color(0xFF272142),
+    soldOutBorder: Color(0xFF3E3566),
+    soldOutText: Color(0xFF9E95C2),
+    soldOutTagBg: Color(0xFF2F274F),
+    soldOutTagText: Color(0xFFB7AED9),
+    soldOutNoticeBg: Color(0xFF241D40),
+    btnGradient: NanoColors.storeBtnGradient,
+    selectedPlanGradient: LinearGradient(
+      colors: [Color(0xFF2B2152), Color(0xFF1E1838)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    pageBackground: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Color(0xFF201642),
+        Color(0xFF130F24),
+        Color(0xFF0E0B1C),
+      ],
+      stops: [0.0, 0.35, 1.0],
+    ),
+    titleGradient: LinearGradient(
+      colors: [Color(0xFFDCD2FF), Color(0xFFA78BFF)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+  );
+}
+
 /// Nano 订购中心专属设计规范与调色板（100% 对齐 Nano 订购中心.html）
 class NanoStoreTheme {
   const NanoStoreTheme._();
+
+  static NanoStorePalette of(BuildContext context) {
+    return NanoPalette.of(context).isDark
+        ? NanoStorePalette.dark
+        : NanoStorePalette.light;
+  }
 
   static const Color primary = NanoColors.storePrimary;
   static const Color primaryDeep = NanoColors.primaryPurple;
@@ -63,7 +199,7 @@ class NanoStoreTheme {
 class NanoGradientText extends StatelessWidget {
   final String text;
   final TextStyle style;
-  final Gradient gradient;
+  final Gradient? gradient;
   final TextAlign? textAlign;
   final int? maxLines;
   final TextOverflow? overflow;
@@ -72,7 +208,7 @@ class NanoGradientText extends StatelessWidget {
     this.text, {
     super.key,
     required this.style,
-    this.gradient = NanoStoreTheme.titleGradient,
+    this.gradient,
     this.textAlign,
     this.maxLines,
     this.overflow,
@@ -80,9 +216,11 @@ class NanoGradientText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveGradient =
+        gradient ?? NanoStoreTheme.of(context).titleGradient;
     return ShaderMask(
       blendMode: BlendMode.srcIn,
-      shaderCallback: (bounds) => gradient.createShader(
+      shaderCallback: (bounds) => effectiveGradient.createShader(
         Rect.fromLTWH(0, 0, bounds.width, bounds.height),
       ),
       child: Text(
@@ -495,12 +633,13 @@ class NanoPlanIconCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final st = NanoStoreTheme.of(context);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: gradient ?? (isSelected ? NanoStoreTheme.btnGradient : null),
-        color: gradient == null && !isSelected ? NanoStoreTheme.primarySoft : null,
+        gradient: gradient ?? (isSelected ? st.btnGradient : null),
+        color: gradient == null && !isSelected ? st.primarySoft : null,
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: boxShadow ??
             (isSelected
@@ -516,7 +655,7 @@ class NanoPlanIconCard extends StatelessWidget {
       alignment: Alignment.center,
       child: NanoPlanIconWidget(
         iconChar: iconChar,
-        color: isSelected ? Colors.white : NanoStoreTheme.primaryDeep,
+        color: isSelected ? Colors.white : st.primaryDeep,
         size: iconSize,
       ),
     );
@@ -531,18 +670,19 @@ class NanoPlanTagPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = NanoPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0EAFF),
+        color: p.isDark ? const Color(0xFF2B224C) : const Color(0xFFF0EAFF),
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF7C5CF5),
+          color: p.isDark ? const Color(0xFFC4B2FF) : const Color(0xFF7C5CF5),
           height: 1.2,
         ),
         maxLines: 1,

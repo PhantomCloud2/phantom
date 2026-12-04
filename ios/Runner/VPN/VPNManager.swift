@@ -170,6 +170,9 @@ class VPNManager: ObservableObject {
         let proto = NETunnelProviderProtocol()
         proto.providerBundleIdentifier = Bundle.main.baseBundleIdentifier + ".PacketTunnel"
         proto.serverAddress = "localhost"
+        if #available(iOS 14.2, *) {
+            proto.excludeLocalNetworks = true
+        }
         newManager.protocolConfiguration = proto
         newManager.localizedDescription = "Phantom"
         try await newManager.saveToPreferences()
@@ -179,6 +182,9 @@ class VPNManager: ObservableObject {
     }
     
     private func enableVPNManager() async throws {
+        if #available(iOS 14.2, *), let proto = manager.protocolConfiguration {
+            proto.excludeLocalNetworks = true
+        }
         manager.isEnabled = true
         try await manager.saveToPreferences()
         try await manager.loadFromPreferences()

@@ -24,6 +24,9 @@ void showNanoSnackBar(
       context.findAncestorWidgetOfExactType<NanoResponsiveLayout>() != null;
   final double leftMargin = (hasSidebar ? 240.0 : 0.0) + 20.0;
 
+  final p = NanoPalette.of(context);
+  final pillBg = p.isDark ? p.surfaceElevated : Colors.white;
+
   final pillContent = Row(
     mainAxisSize: isWide ? MainAxisSize.min : MainAxisSize.max,
     children: [
@@ -31,14 +34,14 @@ void showNanoSnackBar(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isError ? const Color(0xFFFEE2E2) : NanoColors.lightPurple,
+          color: isError ? p.dangerBg : p.surfaceSoft,
         ),
         child: Icon(
           isError
               ? Icons.error_outline_rounded
               : Icons.check_circle_outline_rounded,
           size: 18,
-          color: isError ? Colors.redAccent : NanoColors.primaryPurple,
+          color: isError ? p.dangerFg : p.brandPrimary,
         ),
       ),
       const SizedBox(width: 12),
@@ -46,8 +49,8 @@ void showNanoSnackBar(
         fit: isWide ? FlexFit.loose : FlexFit.tight,
         child: Text(
           message,
-          style: const TextStyle(
-            color: NanoColors.textPrimary,
+          style: TextStyle(
+            color: p.textPrimary,
             fontSize: 14,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
@@ -62,7 +65,7 @@ void showNanoSnackBar(
   final shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(16),
     side: BorderSide(
-      color: isError ? const Color(0xFFFCA5A5) : NanoColors.borderPurple,
+      color: isError ? p.dangerBorder : p.border,
       width: 1.2,
     ),
   );
@@ -73,7 +76,7 @@ void showNanoSnackBar(
       behavior: SnackBarBehavior.floating,
       duration: duration,
       elevation: isWide ? 0 : 6,
-      backgroundColor: isWide ? Colors.transparent : Colors.white,
+      backgroundColor: isWide ? Colors.transparent : pillBg,
       shape: isWide ? null : shape,
       margin: EdgeInsets.fromLTRB(leftMargin, 14, 20, bottomMargin),
       padding: isWide
@@ -87,7 +90,7 @@ void showNanoSnackBar(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Material(
                   elevation: 6,
-                  color: Colors.white,
+                  color: pillBg,
                   shape: shape,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(

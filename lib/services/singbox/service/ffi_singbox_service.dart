@@ -19,22 +19,37 @@ import 'package:watcher/watcher.dart';
 class FFISingboxService implements SingboxService {
   static final DynamicLibrary _lib = _openLibrary();
   static final SingboxNativeLibrary _box = SingboxNativeLibrary(_lib);
-  static final void Function(Pointer<Char>)? _freeString =
-      _lib.providesSymbol('freeString')
+  static final int _startAddr = _lib
+      .lookup<NativeFunction<Pointer<Char> Function(Pointer<Char>, Uint8)>>(
+        'start',
+      )
+      .address;
+  static final int _stopAddr = _lib
+      .lookup<NativeFunction<Pointer<Char> Function()>>('stop')
+      .address;
+  static final int _restartAddr = _lib
+      .lookup<NativeFunction<Pointer<Char> Function(Pointer<Char>, Uint8)>>(
+        'restart',
+      )
+      .address;
+  static final int _reloadAddr = _lib.providesSymbol('reload')
       ? _lib
-            .lookupFunction<
-              Void Function(Pointer<Char>),
-              void Function(Pointer<Char>)
-            >('freeString')
-      : null;
-  static final Pointer<Char> Function(Pointer<Char>, int)? _reload =
-      _lib.providesSymbol('reload')
-      ? _lib
-            .lookupFunction<
-              Pointer<Char> Function(Pointer<Char>, Uint8),
-              Pointer<Char> Function(Pointer<Char>, int)
+            .lookup<
+              NativeFunction<Pointer<Char> Function(Pointer<Char>, Uint8)>
             >('reload')
-      : null;
+            .address
+      : 0;
+  static final int _selectOutboundAddr = _lib
+      .lookup<
+        NativeFunction<Pointer<Char> Function(Pointer<Char>, Pointer<Char>)>
+      >('selectOutbound')
+      .address;
+  static final int _urlTestAddr = _lib
+      .lookup<NativeFunction<Pointer<Char> Function(Pointer<Char>)>>('urlTest')
+      .address;
+  static final int _freeStringAddr = _lib.providesSymbol('freeString')
+      ? _lib.lookup<NativeFunction<Void Function(Pointer<Char>)>>('freeString').address
+      : 0;
 
   late final ValueStream<SingboxStatus> _status;
   late final ReceivePort _statusReceiver;
@@ -49,14 +64,22 @@ class FFISingboxService implements SingboxService {
     return DynamicLibrary.open(fullPath);
   }
 
-  static String _consumeError(Pointer<Char> ptr) {
+  static String _consumeErrorAddr(Pointer<Char> ptr, int freeStringAddr) {
     if (ptr == nullptr) return '';
     try {
       return ptr.cast<Utf8>().toDartString();
     } finally {
-      _freeString?.call(ptr);
+      if (freeStringAddr != 0) {
+        final freeStr = Pointer<NativeFunction<Void Function(Pointer<Char>)>>.fromAddress(
+          freeStringAddr,
+        ).asFunction<void Function(Pointer<Char>)>();
+        freeStr(ptr);
+      }
     }
   }
+
+  static String _consumeError(Pointer<Char> ptr) =>
+      _consumeErrorAddr(ptr, _freeStringAddr);
 
   static String _getLibraryName() {
     if (Platform.isWindows) return "libcore.dll";
@@ -116,33 +139,51 @@ class FFISingboxService implements SingboxService {
     });
   }
 
+  static TaskEither<String, Unit> _runConfigCall(
+    int fnAddr,
+    String config,
+    bool disableMemoryLimit,
+  ) {
+    final freeAddr = _freeStringAddr;
+    final limitFlag = disableMemoryLimit ? 1 : 0;
+    return TaskEither(() async {
+      final err = await Isolate.run(() {
+        final fn = Pointer<NativeFunction<Pointer<Char> Function(Pointer<Char>, Uint8)>>.fromAddress(
+          fnAddr,
+        ).asFunction<Pointer<Char> Function(Pointer<Char>, int)>();
+        final configPtr = config.toNativeUtf8();
+        try {
+          return _consumeErrorAddr(fn(configPtr.cast(), limitFlag), freeAddr);
+        } finally {
+          malloc.free(configPtr);
+        }
+      });
+      if (err.isNotEmpty) {
+        return left(err);
+      }
+      return right(unit);
+    });
+  }
+
   @override
   TaskEither<String, Unit> start(
     String config,
     String name,
     bool disableMemoryLimit, [
     Map<String, dynamic>? options,
-  ]) {
-    return TaskEither(() async {
-      final configPtr = config.toNativeUtf8();
-      try {
-        final err = _consumeError(
-          _box.start(configPtr.cast(), disableMemoryLimit ? 1 : 0),
-        );
-        if (err.isNotEmpty) {
-          return left(err);
-        }
-        return right(unit);
-      } finally {
-        malloc.free(configPtr);
-      }
-    });
-  }
+  ]) => _runConfigCall(_startAddr, config, disableMemoryLimit);
 
   @override
   TaskEither<String, Unit> stop() {
+    final fnAddr = _stopAddr;
+    final freeAddr = _freeStringAddr;
     return TaskEither(() async {
-      final err = _consumeError(_box.stop());
+      final err = await Isolate.run(() {
+        final fn = Pointer<NativeFunction<Pointer<Char> Function()>>.fromAddress(
+          fnAddr,
+        ).asFunction<Pointer<Char> Function()>();
+        return _consumeErrorAddr(fn(), freeAddr);
+      });
       if (err.isNotEmpty) {
         return left(err);
       }
@@ -155,24 +196,11 @@ class FFISingboxService implements SingboxService {
     String config,
     String name,
     bool disableMemoryLimit,
-  ) {
-    return TaskEither(() async {
-      final configPtr = config.toNativeUtf8();
-      final limitFlag = disableMemoryLimit ? 1 : 0;
-      try {
-        final rawErr = _reload != null
-            ? _reload!(configPtr.cast(), limitFlag)
-            : _box.restart(configPtr.cast(), limitFlag);
-        final err = _consumeError(rawErr);
-        if (err.isNotEmpty) {
-          return left(err);
-        }
-        return right(unit);
-      } finally {
-        malloc.free(configPtr);
-      }
-    });
-  }
+  ) => _runConfigCall(
+    _reloadAddr != 0 ? _reloadAddr : _restartAddr,
+    config,
+    disableMemoryLimit,
+  );
 
   @override
   TaskEither<String, Unit> resetTunnel() {
@@ -304,40 +332,52 @@ class FFISingboxService implements SingboxService {
 
   @override
   TaskEither<String, Unit> selectOutbound(String groupTag, String outboundTag) {
+    final fnAddr = _selectOutboundAddr;
+    final freeAddr = _freeStringAddr;
     return TaskEither(() async {
-      final groupPtr = groupTag.toNativeUtf8();
-      final outboundPtr = outboundTag.toNativeUtf8();
-      try {
-        final err = _consumeError(
-          _box.selectOutbound(
-            groupPtr.cast(),
-            outboundPtr.cast(),
-          ),
-        );
-        if (err.isNotEmpty) {
-          return left(err);
+      final err = await Isolate.run(() {
+        final fn = Pointer<NativeFunction<Pointer<Char> Function(Pointer<Char>, Pointer<Char>)>>.fromAddress(
+          fnAddr,
+        ).asFunction<Pointer<Char> Function(Pointer<Char>, Pointer<Char>)>();
+        final groupPtr = groupTag.toNativeUtf8();
+        final outboundPtr = outboundTag.toNativeUtf8();
+        try {
+          return _consumeErrorAddr(
+            fn(groupPtr.cast(), outboundPtr.cast()),
+            freeAddr,
+          );
+        } finally {
+          malloc.free(groupPtr);
+          malloc.free(outboundPtr);
         }
-        return right(unit);
-      } finally {
-        malloc.free(groupPtr);
-        malloc.free(outboundPtr);
+      });
+      if (err.isNotEmpty) {
+        return left(err);
       }
+      return right(unit);
     });
   }
 
   @override
   TaskEither<String, Unit> urlTest(String groupTag) {
+    final fnAddr = _urlTestAddr;
+    final freeAddr = _freeStringAddr;
     return TaskEither(() async {
-      final groupPtr = groupTag.toNativeUtf8();
-      try {
-        final err = _consumeError(_box.urlTest(groupPtr.cast()));
-        if (err.isNotEmpty) {
-          return left(err);
+      final err = await Isolate.run(() {
+        final fn = Pointer<NativeFunction<Pointer<Char> Function(Pointer<Char>)>>.fromAddress(
+          fnAddr,
+        ).asFunction<Pointer<Char> Function(Pointer<Char>)>();
+        final groupPtr = groupTag.toNativeUtf8();
+        try {
+          return _consumeErrorAddr(fn(groupPtr.cast()), freeAddr);
+        } finally {
+          malloc.free(groupPtr);
         }
-        return right(unit);
-      } finally {
-        malloc.free(groupPtr);
+      });
+      if (err.isNotEmpty) {
+        return left(err);
       }
+      return right(unit);
     });
   }
 

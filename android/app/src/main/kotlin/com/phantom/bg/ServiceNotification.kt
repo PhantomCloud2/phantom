@@ -58,6 +58,7 @@ class ServiceNotification(
             .setOnlyAlertOnce(true)
             .setSmallIcon(R.drawable.ic_notification)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setBadgeIconType(NotificationCompat.BADGE_ICON_NONE)
             .setContentIntent(createContentIntent())
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .addAction(createStopAction())
@@ -92,7 +93,9 @@ class ServiceNotification(
     private fun createNotificationChannelIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channelName = "${service.getString(R.string.app_name)} Service"
-            val channel = NotificationChannel(NOTIFICATION_CHANNEL, channelName, NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(NOTIFICATION_CHANNEL, channelName, NotificationManager.IMPORTANCE_LOW).apply {
+                setShowBadge(false)
+            }
             Application.notification.createNotificationChannel(channel)
         }
     }

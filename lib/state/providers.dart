@@ -9,6 +9,7 @@ import 'package:phantom/state/connection.dart';
 import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/session.dart';
 import 'package:phantom/state/settings.dart';
+import 'package:phantom/state/theme.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/services/apis/auth.dart';
 import 'package:phantom/services/apis/device.dart';
@@ -25,6 +26,7 @@ import 'package:phantom/services/per_app_proxy_service.dart';
 import 'package:phantom/services/pow_service.dart';
 import 'package:phantom/services/singbox/service/singbox_service.dart';
 import 'package:phantom/services/singbox/service/singbox_factory.dart';
+import 'package:phantom/services/system_proxy_bypass.dart';
 import 'package:phantom/utils/index.dart' show isPortInUse;
 
 final preferencesProvider = Provider<Preferences>(
@@ -143,6 +145,9 @@ final singboxServiceProvider = Provider<SingboxService>(
     brand: ref.watch(brandConfigProvider),
   ),
 );
+final systemProxyBypassServiceProvider = Provider<SystemProxyBypassService>(
+  (ref) => createSystemProxyBypassService(ref.watch(operatingSystemProvider)),
+);
 final perAppProxyServiceProvider = Provider<PerAppProxyService>(
   (ref) => AndroidPerAppProxyService(),
 );
@@ -173,6 +178,7 @@ final singboxStateProvider = ChangeNotifierProvider<ConnectionController>((
     os: ref.read(operatingSystemProvider),
     portInUse: ref.read(portProbeProvider),
     deviceService: ref.read(deviceServiceProvider),
+    systemProxyBypass: ref.read(systemProxyBypassServiceProvider),
     getCommonConfig: () =>
         ref.read(configurationControllerProvider).state.common,
     getBackendUrl: () =>
@@ -229,4 +235,7 @@ final bootstrapControllerProvider = ChangeNotifierProvider<BootstrapController>(
     ref.read(preferencesProvider),
     ref.read(baseConfigLoaderProvider),
   ),
+);
+final themeModeControllerProvider = ChangeNotifierProvider<ThemeModeController>(
+  (ref) => ThemeModeController(ref.read(preferencesProvider)),
 );

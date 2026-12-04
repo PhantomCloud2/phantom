@@ -948,6 +948,60 @@ class NanoRouteModeDialog {
   }
 }
 
+/// Nano 专属外观模式切换对话框
+class NanoThemeModeDialog {
+  static String labelOf(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.system:
+        return t.settings.general.theme.mode.system.name;
+      case ThemeMode.light:
+        return t.settings.general.theme.mode.light.name;
+      case ThemeMode.dark:
+        return t.settings.general.theme.mode.dark.name;
+    }
+  }
+
+  static String descriptionOf(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.system:
+        return t.settings.general.theme.mode.system.desc;
+      case ThemeMode.light:
+        return t.settings.general.theme.mode.light.desc;
+      case ThemeMode.dark:
+        return t.settings.general.theme.mode.dark.desc;
+    }
+  }
+
+  static Future<ThemeMode?> show(
+    BuildContext context, {
+    required ThemeMode current,
+  }) {
+    return _showNanoSettingsSheetDialog<ThemeMode>(
+      context: context,
+      child: _NanoOptionPickerContent<ThemeMode>(
+        headerIcon: Icons.dark_mode_rounded,
+        title: t.settings.general.theme.dialogTitle,
+        initialValue: current,
+        items: const [ThemeMode.system, ThemeMode.light, ThemeMode.dark],
+        leadingBuilder: (mode) => _NanoGradientIconBadge(
+          icon: switch (mode) {
+            ThemeMode.system => Icons.brightness_auto_rounded,
+            ThemeMode.light => Icons.light_mode_rounded,
+            ThemeMode.dark => Icons.dark_mode_rounded,
+          },
+          gradientColors: switch (mode) {
+            ThemeMode.system => const [Color(0xFF7AB6FF), Color(0xFF4F86F0)],
+            ThemeMode.light => const [Color(0xFFFBBF4D), Color(0xFFE5902A)],
+            ThemeMode.dark => const [Color(0xFFA47FF8), Color(0xFF6B2EE8)],
+          },
+        ),
+        titleBuilder: labelOf,
+        subtitleBuilder: descriptionOf,
+      ),
+    );
+  }
+}
+
 /// Nano 专属本地端口编辑对话框
 class NanoPortEditDialog {
   static Future<String?> show({

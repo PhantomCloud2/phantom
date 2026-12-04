@@ -148,6 +148,7 @@ void main() {
         os: 'android',
         portInUse: (_) async => false,
       );
+      addTearDown(fakeService.dispose);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -207,6 +208,7 @@ void main() {
         os: 'android',
         portInUse: (_) async => false,
       );
+      addTearDown(fakeService.dispose);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -246,6 +248,7 @@ void main() {
         os: 'android',
         portInUse: (_) async => false,
       );
+      addTearDown(fakeService.dispose);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -303,6 +306,7 @@ void main() {
         os: 'android',
         portInUse: (_) async => false,
       );
+      addTearDown(fakeService.dispose);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -322,7 +326,9 @@ void main() {
       expect(find.text(t.nodes.empty), findsOneWidget);
       expect(find.text(t.nodes.plsLaunch), findsOneWidget);
     });
+  });
 
+  group('SingboxOutboundGroupItem Model Tests', () {
     test('SingboxOutboundGroupItem round-trips mieru and anytls ProxyType', () {
       for (final typeName in ['mieru', 'anytls']) {
         final item = SingboxOutboundGroupItem.fromJson({

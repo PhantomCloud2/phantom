@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_sparkler_effect.dart';
 import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 
@@ -51,18 +52,22 @@ class _PlanCardBackgroundState extends State<PlanCardBackground> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = NanoPalette.of(context).isDark;
+
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // .ga1: 左上柔白高光
-          const DecoratedBox(
+          // .ga1: 左上柔白/星云高光
+          DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment(-0.92, -0.38),
-                end: Alignment(0.92, 0.38),
-                colors: [Color(0xF2FFFFFF), Color(0x00FFFFFF)],
-                stops: [0.0, 0.42],
+                begin: const Alignment(-0.92, -0.38),
+                end: const Alignment(0.92, 0.38),
+                colors: isDark
+                    ? const [Color(0x2E7C5CF5), Color(0x007C5CF5)]
+                    : const [Color(0xF2FFFFFF), Color(0x00FFFFFF)],
+                stops: const [0.0, 0.42],
               ),
             ),
           ),
@@ -77,7 +82,9 @@ class _PlanCardBackgroundState extends State<PlanCardBackground> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  colors: const [Color(0x269B7DF5), Color(0x009B7DF5)],
+                  colors: isDark
+                      ? const [Color(0x478A63F5), Color(0x008A63F5)]
+                      : const [Color(0x269B7DF5), Color(0x009B7DF5)],
                   radius: math.sqrt1_2,
                   stops: const [0.0, 0.7],
                 ),
@@ -86,7 +93,7 @@ class _PlanCardBackgroundState extends State<PlanCardBackground> {
           ),
 
           // .ga4: 底部信息区淡紫托底
-          const Positioned(
+          Positioned(
             left: 0,
             right: 0,
             bottom: 0,
@@ -96,24 +103,28 @@ class _PlanCardBackgroundState extends State<PlanCardBackground> {
                 gradient: LinearGradient(
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
-                  colors: [Color(0xB3ECE7F8), Color(0x00ECE7F8)],
+                  colors: isDark
+                      ? const [Color(0x66110D22), Color(0x00110D22)]
+                      : const [Color(0xB3ECE7F8), Color(0x00ECE7F8)],
                 ),
               ),
             ),
           ),
 
-          // inset 0 1px 0 #fff 顶部 1px 静态内高光（位于 1px 外边框内侧）
-          const Positioned(
+          // 顶部 1px 静态内高光（位于 1px 外边框内侧）
+          Positioned(
             left: 1,
             right: 1,
             top: 1,
             height: 1,
-            child: ColoredBox(color: Color(0xE6FFFFFF)),
+            child: ColoredBox(
+              color: isDark ? const Color(0x24D6C7FF) : const Color(0xE6FFFFFF),
+            ),
           ),
 
           // .dots: 静态右上角点阵纹理（独立 RepaintBoundary 仅绘制一次）
-          const RepaintBoundary(
-            child: CustomPaint(painter: _PlanDotsPainter()),
+          RepaintBoundary(
+            child: CustomPaint(painter: _PlanDotsPainter(isDark: isDark)),
           ),
 
           // .rp1 / .rp2 / .rp3 + .sheen（24fps 节流 + 单位圆 Shader 复用）
@@ -127,7 +138,9 @@ class _PlanCardBackgroundState extends State<PlanCardBackground> {
 }
 
 class _PlanDotsPainter extends CustomPainter {
-  const _PlanDotsPainter();
+  final bool isDark;
+
+  const _PlanDotsPainter({this.isDark = false});
 
   static final Paint _dotPaint = Paint()..style = PaintingStyle.fill;
 
@@ -150,14 +163,17 @@ class _PlanDotsPainter extends CustomPainter {
         final dist2 = nx * nx + ny2;
         if (dist2 >= 1.0) continue;
         final mask = (1.0 - math.sqrt(dist2)).clamp(0.0, 1.0);
-        _dotPaint.color = Color.fromRGBO(140, 110, 240, 0.30 * mask);
+        _dotPaint.color = isDark
+            ? Color.fromRGBO(186, 165, 255, 0.36 * mask)
+            : Color.fromRGBO(140, 110, 240, 0.30 * mask);
         canvas.drawCircle(Offset(dx, dy), 1.15, _dotPaint);
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _PlanDotsPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PlanDotsPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
 
 class _PlanAnimatedBgPainter extends CustomPainter {
@@ -646,6 +662,7 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = NanoPalette.of(context).isDark;
     final clampedFactor = widget.factor.clamp(0.0, 1.0);
     final duration = _disableAnimations
         ? Duration.zero
@@ -660,13 +677,17 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
         final staticTrack = SizedBox(
           width: totalWidth,
           height: 6,
-          child: const Stack(
+          child: Stack(
             fit: StackFit.expand,
             children: [
-              ColoredBox(color: Color(0xFFEFEAFB)),
+              ColoredBox(
+                color: isDark
+                    ? const Color(0xFF2A2246)
+                    : const Color(0xFFEFEAFB),
+              ),
               _trackInnerShadow,
               RepaintBoundary(
-                child: CustomPaint(painter: _TrackTicksPainter()),
+                child: CustomPaint(painter: _TrackTicksPainter(isDark: isDark)),
               ),
             ],
           ),
@@ -763,15 +784,18 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
 }
 
 class _TrackTicksPainter extends CustomPainter {
-  const _TrackTicksPainter();
+  final bool isDark;
 
-  static final Paint _tickPaint = Paint()
-    ..color = const Color(0x121B1A3A)
-    ..strokeWidth = 1.0;
+  const _TrackTicksPainter({this.isDark = false});
+
+  static final Paint _tickPaint = Paint()..strokeWidth = 1.0;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0) return;
+    _tickPaint.color = isDark
+        ? const Color(0x24FFFFFF)
+        : const Color(0x121B1A3A);
     for (int i = 1; i <= 9; i++) {
       final x = size.width * (i * 0.1);
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), _tickPaint);
@@ -779,7 +803,8 @@ class _TrackTicksPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _TrackTicksPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _TrackTicksPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
 
 class _DiagonalStripePainter extends CustomPainter {
