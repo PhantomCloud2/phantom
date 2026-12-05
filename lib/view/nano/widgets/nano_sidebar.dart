@@ -10,6 +10,7 @@ import 'package:phantom/view/nano/pages/my/my_effects.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/routes.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
 
 /// Nano 专属桌面端浅色紫韵侧边栏
@@ -113,6 +114,7 @@ class _NanoSidebarState extends ConsumerState<NanoSidebar> {
     final items = _buildNavItems(isLogin);
     final p = NanoPalette.of(context);
     final isDark = p.isDark;
+    final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
 
     return RepaintBoundary(
       child: Container(
@@ -123,6 +125,8 @@ class _NanoSidebarState extends ConsumerState<NanoSidebar> {
             end: Alignment.bottomCenter,
             colors: isDark
                 ? const [Color(0xFF141026), Color(0xFF100C1E)]
+                : showDesktopBg
+                ? const [Color(0x99FCFBFF), Color(0x99F6F3FE)]
                 : const [Color(0xFFFCFBFF), Color(0xFFF6F3FE)],
           ),
           border: Border(
@@ -507,6 +511,10 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
       catalogPlans: catalogPlans,
     );
 
+    final subtitleColor = isDark
+        ? const Color(0xFFD8CEFF)
+        : const Color(0xFFEDE7FF);
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
@@ -543,7 +551,7 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ── 上层：淡紫渐变头像、套餐与到期信息（点击跳转个人中心） ──
+          // ── 上层：紫韵渐变头像、套餐与到期信息（点击跳转个人中心） ──
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -551,9 +559,9 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
                 end: Alignment.bottomRight,
                 colors: isDark
                     ? const [
-                        Color(0xFF623CE0),
-                        Color(0xFF7B57EF),
-                        Color(0xFF9A7AF9),
+                        Color(0xFF22164D),
+                        Color(0xFF2F1F6B),
+                        Color(0xFF3D2982),
                       ]
                     : const [
                         Color(0xFF7C5CF5),
@@ -562,13 +570,21 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
                       ],
               ),
               borderRadius: _headerRadius,
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1F6F32E8),
-                  blurRadius: 10,
-                  offset: Offset(0, 3),
-                ),
-              ],
+              boxShadow: isDark
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x57000000),
+                        blurRadius: 12,
+                        offset: Offset(0, 4),
+                      ),
+                    ]
+                  : const [
+                      BoxShadow(
+                        color: Color(0x1F6F32E8),
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
             ),
             child: Material(
               color: Colors.transparent,
@@ -648,9 +664,9 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
                                   children: [
                                     TextSpan(
                                       text: '${t.my.expTime} ',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFFEDE7FF),
+                                        color: subtitleColor,
                                       ),
                                     ),
                                     TextSpan(
@@ -672,9 +688,9 @@ class _SidebarSubscriptionCard extends ConsumerWidget {
                             else
                               Text(
                                 summary.emptySubtitle,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: Color(0xFFEDE7FF),
+                                  color: subtitleColor,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -886,19 +902,19 @@ class _SidebarNavItem extends StatelessWidget {
     stops: [0.0, 0.45, 1.0],
   );
 
+  static const _activeGradientDark = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0xFF321E70), Color(0xFF452B94), Color(0xFF5638B5)],
+    stops: [0.0, 0.5, 1.0],
+  );
+
   @override
   Widget build(BuildContext context) {
     final p = NanoPalette.of(context);
     final isDark = p.isDark;
     final icon = isSelected ? item.activeIcon : item.icon;
-    final activeGradient = isDark
-        ? const LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [Color(0xFF6B2EE8), Color(0xFF8C63F7), Color(0xFF9F7EFF)],
-            stops: [0.0, 0.5, 1.0],
-          )
-        : _activeGradient;
+    final activeGradient = isDark ? _activeGradientDark : _activeGradient;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -909,15 +925,21 @@ class _SidebarNavItem extends StatelessWidget {
           gradient: isSelected ? activeGradient : null,
           borderRadius: BorderRadius.circular(14),
           boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: isDark
-                        ? const Color(0x4D7C4DFF)
-                        : const Color(0x406F32E8),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ]
+              ? (isDark
+                    ? const [
+                        BoxShadow(
+                          color: Color(0x47000000),
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
+                        ),
+                      ]
+                    : const [
+                        BoxShadow(
+                          color: Color(0x406F32E8),
+                          blurRadius: 14,
+                          offset: Offset(0, 5),
+                        ),
+                      ])
               : null,
         ),
         child: Material(

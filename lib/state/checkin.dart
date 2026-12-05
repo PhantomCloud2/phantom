@@ -16,6 +16,22 @@ class CheckinController extends ResourceController<CheckStatus> {
       throw const OperationException(FailureKind.invalidInput);
     }
     final result = (await api.checkIn()).data;
+    final prev = state.data;
+    if (!isDisposed && prev != null) {
+      state = ResourceState(
+        data: CheckStatus(
+          canCheckin: false,
+          checkinDays: result.checkinDays,
+          lastCheckinAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          nextRewardGb: prev.nextRewardGb,
+          nextRewardTraffic: prev.nextRewardTraffic,
+          totalTraffic: result.totalTraffic,
+          checkinTraffic: result.checkinTraffic ?? prev.checkinTraffic,
+        ),
+        loading: state.loading,
+        busy: state.busy,
+      );
+    }
     await refreshAfterAction();
     return result;
   });

@@ -47,6 +47,7 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar> {
   double _currentFillX = 0.0;
   bool _disableAnimations = false;
   bool _tickersEnabled = true;
+  bool _isDark = false;
 
   @override
   void initState() {
@@ -78,6 +79,7 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isDark = NanoPalette.of(context).isDark;
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
     _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _syncAnimations(allowStopOnZero: true);
@@ -97,7 +99,7 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar> {
       widget.factor.isNaN ? 0.0 : widget.factor.clamp(0.0, 1.0);
 
   void _syncAnimations({required bool allowStopOnZero}) {
-    if (_disableAnimations || !_tickersEnabled) {
+    if (_isDark || _disableAnimations || !_tickersEnabled) {
       _fxTicker.stop();
       _sparkSim.sparks.clear();
       return;
@@ -185,15 +187,20 @@ class _NanoTrafficProgressBarState extends State<NanoTrafficProgressBar> {
                                   colors: [Color(0xFFA78BFA), Color(0xFF7C5CF5)],
                                 ),
                               ),
-                              child: RepaintBoundary(
-                                child: CustomPaint(painter: _stripePainter),
-                              ),
+                              child: isDark
+                                  ? null
+                                  : RepaintBoundary(
+                                      child: CustomPaint(
+                                        painter: _stripePainter,
+                                      ),
+                                    ),
                             ),
                           ),
                         ),
 
-                      // 3. 末端仙女棒火花特效（对齐首页套餐卡片 PlanSparklerProgressBar）
+                      // 3. 末端仙女棒火花特效（深色模式下取消）
                       if (widget.showSparkler &&
+                          !isDark &&
                           (clampedFactor > 0 || fillWidth > 0))
                         Positioned.fill(
                           child: RepaintBoundary(

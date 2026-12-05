@@ -440,6 +440,15 @@ class NanoSettingsTileSwitch extends StatelessWidget {
         ? const Color(0x14FFFFFF)
         : const Color(0x177C60F2);
     final canToggle = !disabled && onChanged != null;
+    final switchActiveTrack = disabled
+        ? (isDark ? const Color(0xFF555562) : const Color(0xFFBDBDC8))
+        : const Color(0xFF8B5CF6);
+    final switchInactiveTrack = disabled
+        ? (isDark ? const Color(0xFF42424E) : const Color(0xFFD4D4DC))
+        : const Color(0x3B8C82B4);
+    final switchThumb = disabled
+        ? (isDark ? const Color(0xFFA0A0AC) : const Color(0xFFF2F2F7))
+        : Colors.white;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -497,10 +506,10 @@ class NanoSettingsTileSwitch extends StatelessWidget {
                     Switch(
                       value: value,
                       onChanged: disabled ? null : onChanged,
-                      activeThumbColor: Colors.white,
-                      activeTrackColor: const Color(0xFF8B5CF6),
-                      inactiveThumbColor: Colors.white,
-                      inactiveTrackColor: const Color(0x3B8C82B4),
+                      activeThumbColor: switchThumb,
+                      activeTrackColor: switchActiveTrack,
+                      inactiveThumbColor: switchThumb,
+                      inactiveTrackColor: switchInactiveTrack,
                       trackOutlineColor:
                           const WidgetStatePropertyAll(Colors.transparent),
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -632,6 +641,7 @@ class _NanoPulsingDotState extends State<NanoPulsingDot> {
   late final NanoThrottledClock _clock;
   bool _disableAnimations = false;
   bool _tickersEnabled = true;
+  bool _isDark = false;
 
   @override
   void initState() {
@@ -642,9 +652,10 @@ class _NanoPulsingDotState extends State<NanoPulsingDot> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isDark = Theme.of(context).brightness == Brightness.dark;
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
     _tickersEnabled = TickerMode.valuesOf(context).enabled;
-    _clock.setEnabled(!_disableAnimations && _tickersEnabled);
+    _clock.setEnabled(!_isDark && !_disableAnimations && _tickersEnabled);
   }
 
   @override
@@ -659,10 +670,11 @@ class _NanoPulsingDotState extends State<NanoPulsingDot> {
       child: CustomPaint(
         size: const Size(12, 12),
         painter: _NanoPulsingDotPainter(
-          clock: (_disableAnimations || !_tickersEnabled)
+          clock: (_isDark || _disableAnimations || !_tickersEnabled)
               ? null
               : _clock.listenable,
           color: widget.color,
+          showStaticHalo: !_isDark,
         ),
       ),
     );
@@ -672,9 +684,13 @@ class _NanoPulsingDotState extends State<NanoPulsingDot> {
 class _NanoPulsingDotPainter extends CustomPainter {
   final ValueListenable<double>? clock;
   final Color color;
+  final bool showStaticHalo;
 
-  _NanoPulsingDotPainter({required this.clock, required this.color})
-      : super(repaint: clock);
+  _NanoPulsingDotPainter({
+    required this.clock,
+    required this.color,
+    this.showStaticHalo = true,
+  }) : super(repaint: clock);
 
   final Paint _paint = Paint()..style = PaintingStyle.fill;
 
@@ -690,13 +706,17 @@ class _NanoPulsingDotPainter extends CustomPainter {
         canvas.drawCircle(center, rippleRadius, _paint);
       }
     }
-    _paint.color = color.withValues(alpha: 0.28);
-    canvas.drawCircle(center, 4.5, _paint);
+    if (showStaticHalo) {
+      _paint.color = color.withValues(alpha: 0.28);
+      canvas.drawCircle(center, 4.5, _paint);
+    }
     _paint.color = color;
     canvas.drawCircle(center, 3.0, _paint);
   }
 
   @override
   bool shouldRepaint(covariant _NanoPulsingDotPainter oldDelegate) =>
-      oldDelegate.clock != clock || oldDelegate.color != color;
+      oldDelegate.clock != clock ||
+      oldDelegate.color != color ||
+      oldDelegate.showStaticHalo != showStaticHalo;
 }

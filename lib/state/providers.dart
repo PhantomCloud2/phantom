@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/legacy.dart' show ChangeNotifierProvider;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/state/account.dart';
 import 'package:phantom/state/app_state.dart';
+import 'package:phantom/state/auto_start.dart';
 import 'package:phantom/state/bootstrap.dart';
 import 'package:phantom/state/configuration.dart';
 import 'package:phantom/state/connection.dart';
@@ -19,6 +20,7 @@ import 'package:phantom/services/apis/order.dart';
 import 'package:phantom/services/apis/plan.dart';
 import 'package:phantom/services/apis/ticket.dart';
 import 'package:phantom/services/apis/user.dart';
+import 'package:phantom/services/auto_start_service.dart';
 import 'package:phantom/services/base_config.dart';
 import 'package:phantom/services/device_info.dart';
 import 'package:phantom/services/http_client.dart';
@@ -148,6 +150,15 @@ final singboxServiceProvider = Provider<SingboxService>(
 final systemProxyBypassServiceProvider = Provider<SystemProxyBypassService>(
   (ref) => createSystemProxyBypassService(ref.watch(operatingSystemProvider)),
 );
+final autoStartServiceProvider = Provider<AutoStartService>(
+  (ref) => createAutoStartService(
+    ref.watch(operatingSystemProvider),
+    brand: ref.watch(brandConfigProvider),
+  ),
+);
+final autoStartControllerProvider = ChangeNotifierProvider<AutoStartController>(
+  (ref) => AutoStartController(ref.watch(autoStartServiceProvider)),
+);
 final perAppProxyServiceProvider = Provider<PerAppProxyService>(
   (ref) => AndroidPerAppProxyService(),
 );
@@ -239,3 +250,7 @@ final bootstrapControllerProvider = ChangeNotifierProvider<BootstrapController>(
 final themeModeControllerProvider = ChangeNotifierProvider<ThemeModeController>(
   (ref) => ThemeModeController(ref.read(preferencesProvider)),
 );
+final randomBackgroundControllerProvider =
+    ChangeNotifierProvider<RandomBackgroundController>(
+      (ref) => RandomBackgroundController(ref.read(preferencesProvider)),
+    );

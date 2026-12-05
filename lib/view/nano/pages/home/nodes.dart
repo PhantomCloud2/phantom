@@ -10,6 +10,7 @@ import 'package:phantom/state/providers.dart';
 import 'package:phantom/utils/index.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/home_node_card.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_delay_widgets.dart';
 import 'package:phantom/view/nano/widgets/nano_empty_state.dart';
 import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
@@ -48,7 +49,8 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    if (disableAnimations) {
+    final isDark = NanoPalette.of(context).isDark;
+    if (disableAnimations || isDark) {
       if (_pulseDotController.isAnimating) {
         _pulseDotController.stop();
       }
@@ -138,28 +140,32 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
 
     final p = NanoPalette.of(context);
     final isDark = p.isDark;
+    final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
+    final pageGradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: isDark
+          ? const [
+              Color(0xFF201642),
+              Color(0xFF141026),
+              Color(0xFF100C1E),
+              Color(0xFF0E0B1C),
+            ]
+          : const [
+              Color(0xFFF0EAFF),
+              Color(0xFFF7F4FF),
+              Color(0xFFFBFAFF),
+              Colors.white,
+            ],
+      stops: const [0.0, 0.3, 0.65, 1.0],
+    );
 
     return Container(
       decoration: BoxDecoration(
-        color: p.bgCanvas,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? const [
-                  Color(0xFF201642),
-                  Color(0xFF141026),
-                  Color(0xFF100C1E),
-                  Color(0xFF0E0B1C),
-                ]
-              : const [
-                  Color(0xFFF0EAFF),
-                  Color(0xFFF7F4FF),
-                  Color(0xFFFBFAFF),
-                  Colors.white,
-                ],
-          stops: const [0.0, 0.3, 0.65, 1.0],
-        ),
+        color: showDesktopBg ? Colors.transparent : p.bgCanvas,
+        gradient: showDesktopBg
+            ? nanoTranslucentGradient(pageGradient)
+            : pageGradient,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -608,59 +614,75 @@ class _NanoNodesPageState extends ConsumerState<NanoNodesPage>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _pulseDotController,
-                    builder: (context, _) {
-                      final t = _pulseDotController.value;
-                      final rippleScale = 0.55 + 1.3 * t;
-                      final rippleOpacity = (1.0 - t).clamp(0.0, 1.0) * 0.75;
-                      final dotColor = p.brandPrimary;
-                      return SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Transform.scale(
-                              scale: rippleScale,
-                              child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: dotColor
-                                        .withValues(alpha: rippleOpacity),
-                                    width: 1,
+                if (isDark)
+                  SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: Center(
+                      child: Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: p.brandPrimary,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _pulseDotController,
+                      builder: (context, _) {
+                        final t = _pulseDotController.value;
+                        final rippleScale = 0.55 + 1.3 * t;
+                        final rippleOpacity = (1.0 - t).clamp(0.0, 1.0) * 0.75;
+                        final dotColor = p.brandPrimary;
+                        return SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Transform.scale(
+                                scale: rippleScale,
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: dotColor
+                                          .withValues(alpha: rippleOpacity),
+                                      width: 1,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: dotColor,
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x217958E8),
-                                    spreadRadius: 2,
-                                  ),
-                                  BoxShadow(
-                                    color: Color(0x6B7958E8),
-                                    blurRadius: 6,
-                                  ),
-                                ],
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: dotColor,
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x217958E8),
+                                      spreadRadius: 2,
+                                    ),
+                                    BoxShadow(
+                                      color: Color(0x6B7958E8),
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
                 const SizedBox(width: 5),
                 Text(
                   t.connection.linesCount(count: count),

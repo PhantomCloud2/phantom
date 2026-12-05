@@ -11,6 +11,7 @@ import 'package:phantom/state/providers.dart';
 import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_split_layout.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_empty_state.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
@@ -197,7 +198,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: st.pageBackground,
+        gradient: nanoPageGradient(context, st.pageBackground),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -1068,7 +1069,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: st.primary.withValues(alpha: 0.28),
+              color: st.btnShadow,
               blurRadius: 22,
               offset: const Offset(0, 8),
             ),
@@ -1296,7 +1297,7 @@ class _NanoPaymentPageState extends ConsumerState<NanoPaymentPage> {
                         borderRadius: BorderRadius.circular(999),
                         boxShadow: [
                           BoxShadow(
-                            color: st.primary.withValues(alpha: 0.25),
+                            color: st.btnShadow,
                             blurRadius: 16,
                             offset: const Offset(0, 4),
                           ),

@@ -415,14 +415,17 @@ class _NanoChangePwdPageState extends ConsumerState<NanoChangePwdPage> {
                                 height: 46,
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
-                                    gradient: NanoColors.storeBtnGradient,
+                                    gradient: NanoColors.storeBtnGradientOf(
+                                      context,
+                                    ),
                                     borderRadius: BorderRadius.circular(999),
                                     boxShadow: isReady
-                                        ? const [
+                                        ? [
                                             BoxShadow(
-                                              color: NanoColors.storeBtnShadow,
+                                              color: NanoColors
+                                                  .storeBtnShadowOf(context),
                                               blurRadius: 20,
-                                              offset: Offset(0, 8),
+                                              offset: const Offset(0, 8),
                                             ),
                                           ]
                                         : null,

@@ -413,5 +413,109 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'Uses Scheme A dark gradient and shadow for subscription card header in dark mode',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 630);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final futureExp =
+            DateTime(2028, 10, 29, 12).millisecondsSinceEpoch ~/ 1000;
+        final plan = _makePlan(name: '白羊座', deviceLimit: 5);
+        final store = FakeGlobalStore(
+          isLogin: true,
+          subRemainingDays: 120,
+          sub: _makeSubscribe(
+            plan: plan,
+            expiredAt: futureExp,
+            resetDay: 3,
+          ),
+          flowData: const {
+            'totalFlow': 31.5,
+            'usedFlow': 8.5,
+            'remainFlow': 23.0,
+          },
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              globalStoreProvider.overrideWith((ref) => store),
+            ],
+            child: TranslationProvider(
+              child: MaterialApp(
+                theme: NanoTheme.light(),
+                darkTheme: NanoTheme.dark(),
+                themeMode: ThemeMode.dark,
+                home: const Scaffold(
+                  body: Row(
+                    children: [
+                      NanoSidebar(selectedIndex: 1),
+                      Expanded(child: SizedBox()),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await _pumpSidebarFrames(tester);
+
+        final bannerBox = tester.widget<DecoratedBox>(
+          find.byWidgetPredicate((w) {
+            if (w is! DecoratedBox) return false;
+            final dec = w.decoration;
+            if (dec is! BoxDecoration || dec.gradient is! LinearGradient) {
+              return false;
+            }
+            return (dec.gradient as LinearGradient).colors.contains(
+              const Color(0xFF22164D),
+            );
+          }),
+        );
+        final dec = bannerBox.decoration as BoxDecoration;
+        expect(
+          (dec.gradient as LinearGradient).colors,
+          const [
+            Color(0xFF22164D),
+            Color(0xFF2F1F6B),
+            Color(0xFF3D2982),
+          ],
+        );
+        expect(dec.boxShadow?.first.color, const Color(0x57000000));
+
+        final expText = tester.widget<Text>(find.textContaining('2028-10-29'));
+        final expSpan = expText.textSpan as TextSpan;
+        expect(
+          expSpan.children?.first.style?.color,
+          const Color(0xFFD8CEFF),
+        );
+
+        final activeNavBox = tester.widget<AnimatedContainer>(
+          find.byWidgetPredicate((w) {
+            if (w is! AnimatedContainer) return false;
+            final dec = w.decoration;
+            if (dec is! BoxDecoration || dec.gradient is! LinearGradient) {
+              return false;
+            }
+            return (dec.gradient as LinearGradient).colors.contains(
+              const Color(0xFF321E70),
+            );
+          }),
+        );
+        final activeNavDec = activeNavBox.decoration as BoxDecoration;
+        expect(
+          (activeNavDec.gradient as LinearGradient).colors,
+          const [
+            Color(0xFF321E70),
+            Color(0xFF452B94),
+            Color(0xFF5638B5),
+          ],
+        );
+        expect(activeNavDec.boxShadow?.first.color, const Color(0x47000000));
+      },
+    );
   });
 }

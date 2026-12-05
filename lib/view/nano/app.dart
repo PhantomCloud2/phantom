@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -17,6 +16,7 @@ import 'package:phantom/view/nano/pages/home/index.dart';
 import 'package:phantom/view/nano/pages/home/nodes.dart';
 import 'package:phantom/view/nano/routes.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/nano/pages/auth/login.dart';
 import 'package:phantom/view/nano/pages/auth/register.dart';
@@ -49,7 +49,13 @@ final nanoAppShellNavigatorKey =
 
 /// Nano 品牌的独立应用根组件（紫白全新视觉套系）
 class NanoApp extends ConsumerStatefulWidget {
-  const NanoApp({super.key});
+  @visibleForTesting
+  final ImageProvider? desktopBackgroundImageOverride;
+
+  const NanoApp({
+    super.key,
+    this.desktopBackgroundImageOverride,
+  });
 
   @override
   ConsumerState<NanoApp> createState() => _NanoAppState();
@@ -103,6 +109,9 @@ class _NanoAppState extends ConsumerState<NanoApp> {
     );
     final conn = ref.read(singboxStateProvider);
     TrayService().setSb(conn);
+    if (PlatformUtils.isDesktop) {
+      ref.read(autoStartControllerProvider);
+    }
     unawaited(
       conn.initService().catchError((Object error) {
         debugPrint('Nano connection initialization failed: $error');
@@ -140,19 +149,72 @@ class _NanoAppState extends ConsumerState<NanoApp> {
             throw ('No child in NanoApp .router constructor builder');
           }
 
-          final content = PlatformUtils.isDesktop
-              ? Column(
-                  children: [
-                    CustomTitleBar(
-                      title: BrandConfig.nano.appName,
-                      centerTitle: Platform.isMacOS,
-                    ),
-                    Expanded(child: child),
-                  ],
-                )
-              : child;
+          return Consumer(
+            builder: (context, ref, _) {
+              final os = ref.watch(operatingSystemProvider);
+              final isDesktop =
+                  os == 'macos' || os == 'windows' || os == 'linux';
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final randomBg = ref.watch(
+                randomBackgroundControllerProvider.select(
+                  (c) => (enabled: c.state, imageUrl: c.imageUrl),
+                ),
+              );
+              final showDesktopRandomBg =
+                  isDesktop && randomBg.enabled && !isDark;
 
-          return AppTickerLifecycleGate(child: content);
+              final content = isDesktop
+                  ? Column(
+                      children: [
+                        CustomTitleBar(
+                          title: BrandConfig.nano.appName,
+                          centerTitle: os == 'macos',
+                          backgroundColor: showDesktopRandomBg
+                              ? const Color(0x66FFFFFF)
+                              : null,
+                          showShadow: !showDesktopRandomBg,
+                        ),
+                        Expanded(child: child),
+                      ],
+                    )
+                  : child;
+
+              // 在桌面端保持固定 Stack 结构，切换开关或明暗模式时不会卸载重建 GoRouter 子树
+              final body = isDesktop
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Positioned.fill(
+                          child: showDesktopRandomBg
+                              ? ColoredBox(
+                                  color: const Color(0xFFFAF8FF),
+                                  child: IgnorePointer(
+                                    child: ExcludeSemantics(
+                                      child: RepaintBoundary(
+                                        child: NanoDesktopWindowBackground(
+                                          imageProvider:
+                                              widget.desktopBackgroundImageOverride ??
+                                              NetworkImage(randomBg.imageUrl),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                        content,
+                      ],
+                    )
+                  : content;
+
+              return AppTickerLifecycleGate(
+                child: NanoDesktopBackgroundScope(
+                  isActive: showDesktopRandomBg,
+                  child: body,
+                ),
+              );
+            },
+          );
         },
         routerConfig: _router,
       ),

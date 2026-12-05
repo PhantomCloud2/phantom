@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 
 /// Nano 专属常见问题 (FAQ) 页面（紫白手风琴卡片设计，与连接页面FAQ弹窗对齐）
 class NanoQuestionsPage extends ConsumerStatefulWidget {
@@ -31,18 +32,22 @@ class _NanoQuestionsPageState extends ConsumerState<NanoQuestionsPage> {
     final faqList = t.questions.faqList;
     final p = NanoPalette.of(context);
     final isDark = p.isDark;
+    final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
+    final pageGradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: isDark
+          ? const [Color(0xFF221748), Color(0xFF141026), Color(0xFF0E0B1C)]
+          : const [Color(0xFFF2EDFF), Color(0xFFF9F6FF), Colors.white],
+      stops: const [0.0, 0.25, 0.6],
+    );
 
     return Container(
       decoration: BoxDecoration(
-        color: p.bgCanvas,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? const [Color(0xFF221748), Color(0xFF141026), Color(0xFF0E0B1C)]
-              : const [Color(0xFFF2EDFF), Color(0xFFF9F6FF), Colors.white],
-          stops: const [0.0, 0.25, 0.6],
-        ),
+        color: showDesktopBg ? Colors.transparent : p.bgCanvas,
+        gradient: showDesktopBg
+            ? nanoTranslucentGradient(pageGradient)
+            : pageGradient,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,

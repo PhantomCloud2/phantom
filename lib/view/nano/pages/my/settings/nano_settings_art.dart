@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 
 /// Nano 设置页面梦幻渐变与氛围光球背景
 class NanoSettingsBackground extends StatelessWidget {
@@ -17,30 +18,30 @@ class NanoSettingsBackground extends StatelessWidget {
     final bgA = isDark ? const Color(0xFF130F24) : const Color(0xFFFAF8FF);
     final bgB = isDark ? const Color(0xFF0E0B1C) : const Color(0xFFF2EEFF);
 
-    final orb1 = isDark ? const Color(0x617C4DFF) : const Color(0x47A796FA);
-    final orb2 = isDark ? const Color(0x383B82F6) : const Color(0x4D93C5FD);
-    final orb3 = isDark ? const Color(0x33B45AF0) : const Color(0x4DDDBEFF);
-
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [bgA, bgB],
+        gradient: nanoPageGradient(
+          context,
+          LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [bgA, bgB],
+          ),
         ),
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          RepaintBoundary(
-            child: CustomPaint(
-              painter: _SettingsAmbientOrbsPainter(
-                orb1: orb1,
-                orb2: orb2,
-                orb3: orb3,
+          if (!isDark)
+            const RepaintBoundary(
+              child: CustomPaint(
+                painter: _SettingsAmbientOrbsPainter(
+                  orb1: Color(0x47A796FA),
+                  orb2: Color(0x4D93C5FD),
+                  orb3: Color(0x4DDDBEFF),
+                ),
               ),
             ),
-          ),
           child,
         ],
       ),

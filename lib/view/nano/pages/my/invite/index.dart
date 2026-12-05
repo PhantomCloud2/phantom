@@ -13,6 +13,7 @@ import 'package:phantom/view/nano/pages/my/invite/widget/invite_theme.dart';
 import 'package:phantom/view/nano/pages/my/invite/widget/nano_transfer_sheet.dart';
 import 'package:phantom/view/nano/pages/my/invite/widget/nano_withdraw_sheet.dart';
 import 'package:phantom/view/nano/pages/my/invite/widget/timeline_step_item.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_floating_toast.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
@@ -123,9 +124,10 @@ class _NanoInvitePageState extends ConsumerState<NanoInvitePage> {
 
     final colors = InviteThemeColors.of(context);
     final rate = stat.commissionRatePercent;
+    final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: showDesktopBg ? Colors.transparent : colors.bg,
       appBar: AppBar(
         toolbarHeight: 52,
         backgroundColor: Colors.transparent,

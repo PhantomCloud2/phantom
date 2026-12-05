@@ -107,6 +107,7 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
     });
     final ThemeData theme = Theme.of(context);
     final ColorScheme color = theme.colorScheme;
+    final bool isDark = theme.brightness == Brightness.dark;
 
     final bool isStarting = sb.status == const SingboxStatus.starting();
     final bool isStopping = sb.status == const SingboxStatus.stopping();
@@ -127,24 +128,26 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(50),
-              boxShadow: [
-                BoxShadow(
-                  color: isStared
-                      ? color.primary.withValues(alpha: 0.4)
-                      : color.secondary.withValues(alpha: 0.4),
-                  spreadRadius: 8,
-                  blurRadius: 25,
-                  offset: const Offset(0, 3),
-                ),
-                // 内阴影效果
-                if (isStared)
-                  BoxShadow(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    spreadRadius: -2,
-                    blurRadius: 10,
-                    offset: const Offset(0, -2),
-                  ),
-              ],
+              boxShadow: isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: isStared
+                            ? color.primary.withValues(alpha: 0.4)
+                            : color.secondary.withValues(alpha: 0.4),
+                        spreadRadius: 8,
+                        blurRadius: 25,
+                        offset: const Offset(0, 3),
+                      ),
+                      // 内阴影效果
+                      if (isStared)
+                        BoxShadow(
+                          color: Colors.white.withValues(alpha: 0.1),
+                          spreadRadius: -2,
+                          blurRadius: 10,
+                          offset: const Offset(0, -2),
+                        ),
+                    ],
             ),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 300),
@@ -208,20 +211,21 @@ class _ConnectButtonState extends ConsumerState<ConnectButton>
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        // 背景渐变圆圈
-                        Container(
-                          width: widget.iconSize + 30,
-                          height: widget.iconSize + 30,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                Colors.white.withValues(alpha: 0.1),
-                                Colors.transparent,
-                              ],
+                        // 背景渐变圆圈（深色模式下取消）
+                        if (!isDark)
+                          Container(
+                            width: widget.iconSize + 30,
+                            height: widget.iconSize + 30,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.1),
+                                  Colors.transparent,
+                                ],
+                              ),
                             ),
                           ),
-                        ),
                         // 主图标
                         if (isLoading)
                           // 加载中：旋转环 + 脉冲圆点，独立 AnimatedBuilder

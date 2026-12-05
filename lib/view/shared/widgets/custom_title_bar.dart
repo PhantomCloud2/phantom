@@ -11,6 +11,7 @@ class CustomTitleBar extends StatefulWidget {
   final Widget? leading;
   final bool centerTitle;
   final double height;
+  final bool showShadow;
 
   const CustomTitleBar({
     super.key,
@@ -21,6 +22,7 @@ class CustomTitleBar extends StatefulWidget {
     this.leading,
     this.centerTitle = false,
     this.height = 40.0,
+    this.showShadow = true,
   });
 
   @override
@@ -89,13 +91,15 @@ class _CustomTitleBarState extends State<CustomTitleBar> with WindowListener {
       height: widget.height,
       decoration: BoxDecoration(
         color: widget.backgroundColor ?? colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.1),
-            offset: const Offset(0, 1),
-            blurRadius: 3,
-          ),
-        ],
+        boxShadow: widget.showShadow
+            ? [
+                BoxShadow(
+                  color: colorScheme.shadow.withValues(alpha: 0.1),
+                  offset: const Offset(0, 1),
+                  blurRadius: 3,
+                ),
+              ]
+            : null,
       ),
       child: DragToMoveArea(
         child: Row(

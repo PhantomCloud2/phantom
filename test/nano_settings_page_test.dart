@@ -6,6 +6,7 @@ import 'package:phantom/config/brand_config.dart';
 import 'package:phantom/config/brand_ui_config.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/localization/i18n.dart';
+import 'package:phantom/services/auto_start_service.dart';
 import 'package:phantom/services/device_info.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/resource.dart';
@@ -38,6 +39,7 @@ void main() {
     bool isLogin = true,
     AppDeviceInfo? curPackage,
     SettingsController? settingsController,
+    AutoStartService? autoStartService,
     FakeI18nManager? i18nManager,
     FakeSessionController? sessionController,
     ResourceController<UpdateInfo>? updateController,
@@ -71,6 +73,9 @@ void main() {
         globalStoreProvider.overrideWith((ref) => fakeStore),
         singboxStateProvider.overrideWith((ref) => FakeConnectionController()),
         settingsControllerProvider.overrideWith((ref) => controller),
+        autoStartServiceProvider.overrideWithValue(
+          autoStartService ?? _FakeAutoStartService(),
+        ),
         i18nManagerProvider.overrideWith((ref) => i18n),
         sessionControllerProvider.overrideWith((ref) => session),
         if (operatingSystem != null)
@@ -116,8 +121,9 @@ void main() {
       expect(find.text(t.settings.support.sectionTitle), findsOneWidget);
       expect(find.text(t.settings.account.sectionTitle), findsOneWidget);
 
-      // General: Language
+      // General: Language, Theme, Auto-start (on desktop)
       expect(find.text(t.settings.general.lang.title), findsOneWidget);
+      expect(find.text(t.settings.general.autoStart.title), findsOneWidget);
 
       // Connection: Route mode, Safe DNS
       expect(find.text(t.settings.connection.routeMode.listTitle), findsOneWidget);
@@ -133,9 +139,9 @@ void main() {
       expect(find.text(t.settings.account.resetPwd.listTitle), findsOneWidget);
       expect(find.text(t.settings.account.logout.listTitle), findsOneWidget);
 
-      // Verify Squircle tiles exist
+      // Verify Squircle tiles exist (Random background + Auto-start + Safe DNS switches on desktop)
       expect(find.byType(NanoSettingsTile), findsWidgets);
-      expect(find.byType(NanoSettingsTileSwitch), findsOneWidget);
+      expect(find.byType(NanoSettingsTileSwitch), findsNWidgets(3));
       expect(find.byType(NanoSettingsGroup), findsNWidgets(4));
     });
 
@@ -176,7 +182,14 @@ void main() {
       await tester.pumpWidget(createSubject(settingsController: controller));
       await tester.pumpAndSettle();
 
-      final switchFinder = find.byType(Switch);
+      final safeDnsTileFinder = find.ancestor(
+        of: find.text(t.settings.connection.safeDns.title),
+        matching: find.byType(NanoSettingsTileSwitch),
+      );
+      final switchFinder = find.descendant(
+        of: safeDnsTileFinder,
+        matching: find.byType(Switch),
+      );
       expect(switchFinder, findsOneWidget);
       expect(tester.widget<Switch>(switchFinder).value, isTrue);
 
@@ -240,6 +253,21 @@ void main() {
         expect(channelText.textAlign, TextAlign.left);
       }
 
+      // Light mode: verify ambient logo glow uses circular shape and unclipped radius (<= 0.5)
+      final lightGlowContainers = tester.widgetList<Container>(
+        find.descendant(
+          of: find.byType(NanoAboutPage),
+          matching: find.byType(Container),
+        ),
+      ).where((c) {
+        final dec = c.decoration;
+        return dec is BoxDecoration && dec.gradient is RadialGradient;
+      }).toList();
+      expect(lightGlowContainers, hasLength(1));
+      final glowDec = lightGlowContainers.first.decoration! as BoxDecoration;
+      expect(glowDec.shape, BoxShape.circle);
+      expect((glowDec.gradient! as RadialGradient).radius, lessThanOrEqualTo(0.5));
+
       // Navigate back via NanoGlassBackButton
       await tester.tap(find.byType(NanoGlassBackButton));
       await tester.pumpAndSettle();
@@ -269,8 +297,8 @@ void main() {
       expect(copyrightFinder, findsOneWidget);
       expect(tester.getBottomLeft(copyrightFinder).dy, lessThanOrEqualTo(590));
 
-      // Verify ambient logo glow uses circular shape and unclipped radius (<= 0.5)
-      final glowContainers = tester.widgetList<Container>(
+      // Dark mode: ambient logo glow effect is disabled
+      final darkGlowContainers = tester.widgetList<Container>(
         find.descendant(
           of: find.byType(NanoAboutPage),
           matching: find.byType(Container),
@@ -279,10 +307,7 @@ void main() {
         final dec = c.decoration;
         return dec is BoxDecoration && dec.gradient is RadialGradient;
       }).toList();
-      expect(glowContainers, hasLength(1));
-      final glowDec = glowContainers.first.decoration! as BoxDecoration;
-      expect(glowDec.shape, BoxShape.circle);
-      expect((glowDec.gradient! as RadialGradient).radius, lessThanOrEqualTo(0.5));
+      expect(darkGlowContainers, isEmpty);
 
       // Tall phone viewport (412x915): header stays at top while body shifts down cleanly
       tester.view.physicalSize = const Size(412, 915);
@@ -611,6 +636,8 @@ void main() {
         await tester.pumpAndSettle();
 
         // Terms of Service
+        await tester.ensureVisible(find.text(t.terms.pageTitle));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(t.terms.pageTitle));
         await tester.pumpAndSettle();
 
@@ -625,6 +652,8 @@ void main() {
         expect(find.byType(NanoTermsPage), findsNothing);
 
         // Privacy Policy
+        await tester.ensureVisible(find.text(t.privacy.pageTitle));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(t.privacy.pageTitle));
         await tester.pumpAndSettle();
 
@@ -879,5 +908,223 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'NanoSettingsPage shows Launch at Startup switch only on desktop and toggles cleanly',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final fakeAutoStart = _FakeAutoStartService(enabled: false);
+        await tester.pumpWidget(
+          createSubject(
+            autoStartService: fakeAutoStart,
+            operatingSystem: 'windows',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final autoStartTile = find.ancestor(
+          of: find.text(t.settings.general.autoStart.title),
+          matching: find.byType(NanoSettingsTileSwitch),
+        );
+        final autoStartSwitch = find.descendant(
+          of: autoStartTile,
+          matching: find.byType(Switch),
+        );
+
+        expect(find.text(t.settings.general.autoStart.title), findsOneWidget);
+        expect(find.text(t.settings.general.autoStart.desc), findsOneWidget);
+        expect(tester.widget<Switch>(autoStartSwitch).value, isFalse);
+
+        // Tap row text -> enables auto-start
+        await tester.tap(find.text(t.settings.general.autoStart.title));
+        await tester.pumpAndSettle();
+        expect(fakeAutoStart.enabled, isTrue);
+        expect(tester.widget<Switch>(autoStartSwitch).value, isTrue);
+
+        // Tap switch directly -> disables auto-start
+        await tester.tap(autoStartSwitch);
+        await tester.pumpAndSettle();
+        expect(fakeAutoStart.enabled, isFalse);
+        expect(tester.widget<Switch>(autoStartSwitch).value, isFalse);
+
+        // Error during toggle rolls back switch and opens error dialog
+        fakeAutoStart.throwOnSet = true;
+        await tester.tap(autoStartSwitch);
+        await tester.pumpAndSettle();
+        expect(fakeAutoStart.enabled, isFalse);
+        expect(tester.widget<Switch>(autoStartSwitch).value, isFalse);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.tap(find.text(t.general.confirm));
+        await tester.pumpAndSettle();
+
+        // Hidden on mobile OS (Android / iOS)
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: const ValueKey('autostart_android'),
+            child: createSubject(
+              autoStartService: fakeAutoStart,
+              operatingSystem: 'android',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(t.settings.general.autoStart.title), findsNothing);
+
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: const ValueKey('autostart_ios'),
+            child: createSubject(
+              autoStartService: fakeAutoStart,
+              operatingSystem: 'ios',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(t.settings.general.autoStart.title), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'NanoSettingsPage Random Background switch toggles in light mode and turns grey disabled in dark mode',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final prefs = InMemoryPreferences();
+        final fakeStore = FakeGlobalStore(
+          isLogin: true,
+          curPackage: const AppDeviceInfo(version: '2.0.0', os: 'macos'),
+        );
+        final controller = SettingsController(
+          prefs,
+          restart: () async {},
+          tunSupported: true,
+        );
+
+        final themeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.light);
+        addTearDown(themeModeNotifier.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              preferencesProvider.overrideWithValue(prefs),
+              globalStoreProvider.overrideWith((ref) => fakeStore),
+              singboxStateProvider.overrideWith((ref) => FakeConnectionController()),
+              settingsControllerProvider.overrideWith((ref) => controller),
+              autoStartServiceProvider.overrideWithValue(_FakeAutoStartService()),
+              i18nManagerProvider.overrideWith((ref) => FakeI18nManager()),
+              sessionControllerProvider.overrideWith((ref) => FakeSessionController()),
+              deviceInfoProvider.overrideWithValue(() async => fakeStore.curPackage!),
+            ],
+            child: ValueListenableBuilder<ThemeMode>(
+              valueListenable: themeModeNotifier,
+              builder: (_, mode, _) => MaterialApp(
+                themeMode: mode,
+                theme: ThemeData.light(),
+                darkTheme: ThemeData.dark(),
+                home: const NanoSettingsPage(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final rbTitleFinder = find.text(t.settings.general.randomBackground.title);
+        final rbTileFinder = find.ancestor(
+          of: rbTitleFinder,
+          matching: find.byType(NanoSettingsTileSwitch),
+        );
+        final rbSwitchFinder = find.descendant(
+          of: rbTileFinder,
+          matching: find.byType(Switch),
+        );
+
+        expect(rbTitleFinder, findsOneWidget);
+        expect(find.text(t.settings.general.randomBackground.desc), findsOneWidget);
+        var rbSwitch = tester.widget<Switch>(rbSwitchFinder);
+        expect(rbSwitch.value, isFalse);
+        expect(rbSwitch.onChanged, isNotNull);
+
+        // Toggle ON in light mode -> persists true
+        await tester.tap(rbTitleFinder);
+        await tester.pumpAndSettle();
+        rbSwitch = tester.widget<Switch>(rbSwitchFinder);
+        expect(rbSwitch.value, isTrue);
+        expect(
+          prefs.read<bool>(RandomBackgroundController.storageKey, false),
+          isTrue,
+        );
+
+        // 2. Dark mode: switch turns grey & disabled, tapping does not alter persisted preference
+        themeModeNotifier.value = ThemeMode.dark;
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(t.settings.general.randomBackground.disabledDesc),
+          findsOneWidget,
+        );
+        rbSwitch = tester.widget<Switch>(rbSwitchFinder);
+        expect(rbSwitch.onChanged, isNull);
+        expect(rbSwitch.value, isFalse);
+        expect(rbSwitch.activeTrackColor, const Color(0xFF555562));
+        expect(rbSwitch.inactiveTrackColor, const Color(0xFF42424E));
+        expect(rbSwitch.inactiveThumbColor, const Color(0xFFA0A0AC));
+
+        final tileOpacity = tester.widget<Opacity>(
+          find.descendant(
+            of: rbTileFinder,
+            matching: find.byType(Opacity),
+          ).first,
+        );
+        expect(tileOpacity.opacity, 0.45);
+
+        await tester.tap(rbTitleFinder);
+        await tester.pumpAndSettle();
+        expect(
+          prefs.read<bool>(RandomBackgroundController.storageKey, false),
+          isTrue,
+        );
+
+        // 3. Switching back to light mode restores active toggle state
+        themeModeNotifier.value = ThemeMode.light;
+        await tester.pumpAndSettle();
+        rbSwitch = tester.widget<Switch>(rbSwitchFinder);
+        expect(rbSwitch.onChanged, isNotNull);
+        expect(rbSwitch.value, isTrue);
+      },
+    );
   });
+}
+
+class _FakeAutoStartService implements AutoStartService {
+  bool enabled;
+  bool throwOnSet = false;
+
+  _FakeAutoStartService({
+    this.enabled = false,
+  });
+
+  @override
+  Future<bool> isEnabled() async => enabled;
+
+  @override
+  Future<void> setEnabled(bool value) async {
+    if (throwOnSet) {
+      throw StateError('Simulated auto-start failure');
+    }
+    enabled = value;
+  }
+
+  @override
+  Future<void> syncIfEnabled() async {}
 }

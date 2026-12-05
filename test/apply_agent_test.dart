@@ -16,6 +16,7 @@ import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/resource.dart';
 import 'package:phantom/view/nano/layout/responsive_layout.dart';
 import 'package:phantom/view/nano/pages/more/apply_agent.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/phantom/pages/more/features/apply_agent.dart'
     as classic;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -908,6 +909,78 @@ void main() {
       );
       expect(benefitsRect.left, greaterThan(progressRect.right));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'NanoApplyAgentPage dark mode uses dark hero gradient and darkened handshake icon badge',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final initialData = InviteCodeRes(
+        codes: [],
+        stat: [10, 0, 0, 40, 0, 10],
+      );
+
+      final fakeController = _FakeInviteController(initialData);
+      final fakeStore = _FakeGlobalStore(
+        userInfo: _makeUserInfo(commissionType: 0),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            inviteControllerProvider.overrideWith((ref) => fakeController),
+            globalStoreProvider.overrideWith((ref) => fakeStore),
+            ticketServiceProvider.overrideWithValue(_FakeTicketService()),
+          ],
+          child: TranslationProvider(
+            child: MaterialApp(
+              theme: NanoTheme.light(),
+              darkTheme: NanoTheme.dark(),
+              themeMode: ThemeMode.dark,
+              home: const NanoApplyAgentPage(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final heroCard = tester.widget<Container>(
+        find.byWidgetPredicate((w) {
+          if (w is! Container) return false;
+          final dec = w.decoration;
+          if (dec is! BoxDecoration || dec.gradient is! LinearGradient) {
+            return false;
+          }
+          return (dec.gradient as LinearGradient).colors.contains(
+            const Color(0xFF21154A),
+          );
+        }),
+      );
+      final heroGrad =
+          (heroCard.decoration as BoxDecoration).gradient as LinearGradient;
+      expect(heroGrad.colors, const [Color(0xFF21154A), Color(0xFF352375)]);
+
+      final badgeContainer = tester.widget<Container>(
+        find.ancestor(
+          of: find.byIcon(Icons.handshake_rounded),
+          matching: find.byWidgetPredicate((w) {
+            if (w is! Container) return false;
+            final dec = w.decoration;
+            return dec is BoxDecoration &&
+                dec.shape == BoxShape.circle &&
+                dec.color == const Color(0x52120B2B);
+          }),
+        ),
+      );
+      expect(badgeContainer, isNotNull);
+
+      final handshakeIcon = tester.widget<Icon>(
+        find.byIcon(Icons.handshake_rounded),
+      );
+      expect(handshakeIcon.color, const Color(0xFFD8CEFF));
     });
   });
 

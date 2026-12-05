@@ -27,10 +27,10 @@ class LanShareColors {
   Color get indigoT => isDark ? const Color(0xFF232A52) : const Color(0xFFE7ECFF);
   Color get violetT => isDark ? const Color(0xFF2F2350) : const Color(0xFFF1E9FF);
   Color get glow1 => isDark
-      ? const Color(0x597A5CF0) // rgba(122,92,240,.35)
+      ? Colors.transparent
       : const Color(0x599B83FF); // rgba(155,131,255,.35)
   Color get glow2 => isDark
-      ? const Color(0x334F6DF5) // rgba(79,109,245,.2)
+      ? Colors.transparent
       : const Color(0x2E4F6DF5); // rgba(79,109,245,.18)
 
   List<BoxShadow> get cardShadow => isDark

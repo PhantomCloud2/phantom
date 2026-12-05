@@ -893,7 +893,7 @@
         "dialogTitle": "选择语言"
       },
       "theme": {
-        "title": "外观模式",
+        "title": "外观",
         "dialogTitle": "选择外观模式",
         "mode": {
           "system": {
@@ -901,14 +901,23 @@
             "desc": "自动随设备深浅色外观切换"
           },
           "light": {
-            "name": "浅色模式",
+            "name": "曜光模式",
             "desc": "始终保持明亮紫白界面"
           },
           "dark": {
-            "name": "深色模式",
+            "name": "星夜模式",
             "desc": "深邃星夜紫暗黑护眼界面"
           }
         }
+      },
+      "randomBackground": {
+        "title": "次元壁",
+        "desc": "曜光模式下展示随机背景图",
+        "disabledDesc": "仅曜光模式下可用"
+      },
+      "autoStart": {
+        "title": "开机启动",
+        "desc": "登录系统时自动启动应用"
       }
     },
     "connection": {
@@ -996,6 +1005,10 @@
         "actionSelect": "勾选",
         "actionDeselect": "取消勾选",
         "emptyApps": "暂无匹配的应用",
+        "noInstalledAppsTitle": "无法读取已安装应用",
+        "noInstalledAppsDesc": "未获取到手机上的任何应用，可能被系统“读取应用列表”权限或“空白通行证”限制，请授权或前往系统设置开启后重试。",
+        "grantAndRetry": "授权并重试",
+        "openAppSettings": "打开应用设置",
         "loadingApps": "正在加载应用列表…",
         "copyPackage": "已复制包名",
         "refreshApps": "刷新应用列表",

@@ -29,11 +29,27 @@ class NanoColors {
   static const Color storeBtn2 = Color(0xFF7B70F6);
   static const Color storeBtnShadow = Color(0x478A5AF6);
 
+  static const Color storeBtn1Dark = Color(0xFF5635C2);
+  static const Color storeBtn2Dark = Color(0xFF4731B0);
+  static const Color storeBtnShadowDark = Color(0x52050210);
+
   static const LinearGradient storeBtnGradient = LinearGradient(
     colors: [storeBtn1, storeBtn2],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  static const LinearGradient storeBtnGradientDark = LinearGradient(
+    colors: [storeBtn1Dark, storeBtn2Dark],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static LinearGradient storeBtnGradientOf(BuildContext context) =>
+      NanoPalette.of(context).isDark ? storeBtnGradientDark : storeBtnGradient;
+
+  static Color storeBtnShadowOf(BuildContext context) =>
+      NanoPalette.of(context).isDark ? storeBtnShadowDark : storeBtnShadow;
 
   /// 套餐卡片「流量重置」等元信息文本渐变紫（统一主紫）
   static const LinearGradient resetGradient = LinearGradient(

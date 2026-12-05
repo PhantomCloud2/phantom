@@ -15,9 +15,12 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import com.phantom.Application.Companion.packageManager
 import com.phantom.bg.BoxService
 import com.phantom.constant.Status
+import com.phantom.utils.InstalledPackageQuery
 import com.phantom.utils.PerAppProxyScanner
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -40,13 +43,15 @@ import kotlinx.coroutines.sync.withPermit
 import java.io.ByteArrayOutputStream
 
 class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
-    PluginRegistry.ActivityResultListener {
+    PluginRegistry.ActivityResultListener, PluginRegistry.RequestPermissionsResultListener {
     private var channel: MethodChannel? = null
     private var scanProgressChannel: EventChannel? = null
     @Volatile
     private var scanProgressSink: EventChannel.EventSink? = null
     private var activity: Activity? = null
+    private var activityBinding: ActivityPluginBinding? = null
     private var ignoreRequestResult: MethodChannel.Result? = null
+    private var installedAppsPermissionResult: MethodChannel.Result? = null
     private var scope: CoroutineScope? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val iconSemaphore = Semaphore(4)
@@ -56,6 +61,8 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
         const val CHANNEL_NAME = "com.phantom.app/platform"
         const val SCAN_PROGRESS_CHANNEL_NAME = "com.phantom.app/per_app_scan_progress"
         const val REQUEST_IGNORE_BATTERY_OPTIMIZATIONS = 44
+        const val REQUEST_GET_INSTALLED_APPS = 45
+        const val GET_INSTALLED_APPS_PERMISSION = "com.android.permission.GET_INSTALLED_APPS"
 
         enum class Trigger(val method: String) {
             IsIgnoringBatteryOptimizations("is_ignoring_battery_optimizations"),
@@ -66,6 +73,8 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
             SetPerAppProxyConfig("set_per_app_proxy_config"),
             ScanChinaApps("scan_china_apps"),
             ReloadVpn("reload_vpn"),
+            RequestInstalledAppsPermission("request_installed_apps_permission"),
+            OpenAppSettings("open_app_settings"),
         }
     }
 
@@ -96,6 +105,7 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        cancelPendingResults()
         scope?.cancel()
         scope = null
         iconCache.evictAll()
@@ -107,27 +117,70 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
-        activity = binding.activity
-        binding.addActivityResultListener(this)
+        attachActivity(binding)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
-        activity = null
+        detachActivity()
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        activity = binding.activity
-        binding.addActivityResultListener(this)
+        attachActivity(binding)
     }
 
     override fun onDetachedFromActivity() {
+        cancelPendingResults()
+        detachActivity()
+    }
+
+    private fun cancelPendingResults() {
+        mainHandler.post {
+            ignoreRequestResult?.let { pending ->
+                ignoreRequestResult = null
+                pending.success(false)
+            }
+            installedAppsPermissionResult?.let { pending ->
+                installedAppsPermissionResult = null
+                pending.success(false)
+            }
+        }
+    }
+
+    private fun attachActivity(binding: ActivityPluginBinding) {
+        detachActivity()
+        activityBinding = binding
+        activity = binding.activity
+        binding.addActivityResultListener(this)
+        binding.addRequestPermissionsResultListener(this)
+    }
+
+    private fun detachActivity() {
+        activityBinding?.removeActivityResultListener(this)
+        activityBinding?.removeRequestPermissionsResultListener(this)
+        activityBinding = null
         activity = null
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if (requestCode == REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) {
-            ignoreRequestResult?.success(resultCode == Activity.RESULT_OK)
+            val pending = ignoreRequestResult
             ignoreRequestResult = null
+            pending?.let { mainHandler.post { it.success(resultCode == Activity.RESULT_OK) } }
+            return true
+        }
+        return false
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ): Boolean {
+        if (requestCode == REQUEST_GET_INSTALLED_APPS) {
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            val pending = installedAppsPermissionResult
+            installedAppsPermissionResult = null
+            pending?.let { mainHandler.post { it.success(granted) } }
             return true
         }
         return false
@@ -144,6 +197,8 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
             Trigger.SetPerAppProxyConfig.method -> handleSetPerAppProxyConfig(call, result)
             Trigger.ScanChinaApps.method -> handleScanChinaApps(call, result)
             Trigger.ReloadVpn.method -> handleReloadVpn(result)
+            Trigger.RequestInstalledAppsPermission.method -> handleRequestInstalledAppsPermission(result)
+            Trigger.OpenAppSettings.method -> handleOpenAppSettings(result)
             else -> result.notImplemented()
         }
     }
@@ -164,18 +219,27 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
             mainHandler.post { result.success(true) }
             return
         }
-        val act = activity
-        if (act == null) {
-            mainHandler.post { result.success(false) }
-            return
-        }
-        val intent = Intent(
-            android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-            Uri.parse("package:${Application.application.packageName}")
-        )
-        ignoreRequestResult = result
         mainHandler.post {
-            act.startActivityForResult(intent, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            val currentActivity = activity
+            if (currentActivity == null) {
+                result.success(false)
+                return@post
+            }
+            ignoreRequestResult?.let { prev ->
+                ignoreRequestResult = null
+                prev.success(false)
+            }
+            val intent = Intent(
+                android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:${Application.application.packageName}")
+            )
+            ignoreRequestResult = result
+            runCatching {
+                currentActivity.startActivityForResult(intent, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            }.onFailure {
+                ignoreRequestResult = null
+                result.success(false)
+            }
         }
     }
 
@@ -186,18 +250,21 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
         }
         coroutineScope.launch {
             runCatching {
-                val installedPackages = getInstalledPackages()
                 val selfPackage = Application.application.packageName
-                val candidates = installedPackages.mapNotNull { packageInfo ->
-                    val appInfo = packageInfo.applicationInfo ?: return@mapNotNull null
-                    if (packageInfo.packageName == selfPackage) return@mapNotNull null
-                    packageInfo to appInfo
-                }
+                val queryResult = InstalledPackageQuery.queryInstalledPackages(
+                    packageManager = packageManager,
+                    selfPackage = selfPackage,
+                    includePermissions = true,
+                )
+                val candidates = queryResult.packages
+                val hasInternetMetadata = queryResult.hasInternetMetadata
                 val chunkSize = ((candidates.size + 7) / 8).coerceAtLeast(1)
                 coroutineScope {
                     candidates.chunked(chunkSize).map { chunk ->
                         async {
-                            chunk.map { (pkg, app) -> createAppWireRow(pkg, app) }
+                            chunk.map { (pkg, app) ->
+                                createAppWireRow(pkg, app, hasInternetMetadata)
+                            }
                         }
                     }.awaitAll().flatten()
                 }
@@ -209,23 +276,83 @@ class PlatformSettingsHandler : FlutterPlugin, MethodChannel.MethodCallHandler, 
         }
     }
 
-    private fun getInstalledPackages(): List<PackageInfo> {
-        val flag = PackageManager.GET_PERMISSIONS
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(flag.toLong()))
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getInstalledPackages(flag)
+    private fun handleRequestInstalledAppsPermission(result: MethodChannel.Result) {
+        mainHandler.post {
+            val currentActivity = activity
+            if (currentActivity == null) {
+                result.success(false)
+                return@post
+            }
+            val permissionDefined = runCatching {
+                packageManager.getPermissionInfo(GET_INSTALLED_APPS_PERMISSION, 0)
+            }.isSuccess
+            if (!permissionDefined) {
+                result.success(false)
+                return@post
+            }
+            // Return false when already granted (e.g. ROM Blank Pass) since no prompt was shown
+            // and permission state did not change.
+            if (ContextCompat.checkSelfPermission(currentActivity, GET_INSTALLED_APPS_PERMISSION) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                result.success(false)
+                return@post
+            }
+            installedAppsPermissionResult?.let { prev ->
+                installedAppsPermissionResult = null
+                prev.success(false)
+            }
+            installedAppsPermissionResult = result
+            runCatching {
+                ActivityCompat.requestPermissions(
+                    currentActivity,
+                    arrayOf(GET_INSTALLED_APPS_PERMISSION),
+                    REQUEST_GET_INSTALLED_APPS,
+                )
+            }.onFailure {
+                installedAppsPermissionResult = null
+                result.success(false)
+            }
         }
     }
 
-    private fun createAppWireRow(packageInfo: PackageInfo, appInfo: ApplicationInfo): List<Any> {
+    private fun handleOpenAppSettings(result: MethodChannel.Result) {
+        mainHandler.post {
+            val currentActivity = activity
+            val context = currentActivity ?: Application.application
+            val intent = Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${Application.application.packageName}"),
+            ).apply {
+                if (currentActivity == null) {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            val opened = runCatching {
+                context.startActivity(intent)
+                true
+            }.getOrDefault(false)
+            result.success(opened)
+        }
+    }
+
+    private fun createAppWireRow(
+        packageInfo: PackageInfo,
+        appInfo: ApplicationInfo,
+        hasInternetMetadata: Boolean,
+    ): List<Any> {
         val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-        val hasInternet = packageInfo.requestedPermissions?.contains(Manifest.permission.INTERNET) == true
+        val hasInternet = if (hasInternetMetadata) {
+            packageInfo.requestedPermissions?.contains(Manifest.permission.INTERNET) == true
+        } else {
+            true
+        }
         val isDisabled = !appInfo.enabled
+        val label = runCatching { appInfo.loadLabel(packageManager).toString() }
+            .getOrElse { packageInfo.packageName }
         return listOf(
             packageInfo.packageName,
-            appInfo.loadLabel(packageManager).toString(),
+            label,
             appInfo.uid,
             isSystem,
             !hasInternet,

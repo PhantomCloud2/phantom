@@ -10,6 +10,7 @@ import 'package:phantom/view/nano/pages/store/widget/rules_sheet.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_split_layout.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_bottom_nav.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_empty_state.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
@@ -74,7 +75,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: st.pageBackground,
+        gradient: nanoPageGradient(context, st.pageBackground),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -1178,7 +1179,7 @@ class _NanoStorePageState extends ConsumerState<NanoStorePage> {
               ? null
               : [
                   BoxShadow(
-                    color: st.primary.withValues(alpha: 0.28),
+                    color: st.btnShadow,
                     blurRadius: 18,
                     offset: const Offset(0, 6),
                   ),

@@ -7,6 +7,7 @@ import 'package:phantom/state/checkin.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/resource.dart';
 import 'package:phantom/view/nano/pages/daily_checkin/index.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 
 import 'support/fakes.dart';
 
@@ -296,6 +297,133 @@ void main() {
       // Header should display 2.5 and GB from checkinTraffic
       expect(find.text('2.5'), findsOneWidget);
       expect(find.text('GB'), findsWidgets);
+    });
+
+    testWidgets('uses dark Scheme A header gradient and dark date pill in mobile dark mode',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            preferencesProvider.overrideWithValue(InMemoryPreferences()),
+            checkinControllerProvider.overrideWith(
+              (ref) => _FakeCheckinController(
+                CheckStatus(
+                  canCheckin: true,
+                  checkinDays: 0,
+                  lastCheckinAt: 0,
+                  nextRewardGb: 1,
+                  nextRewardTraffic: '1GB',
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: NanoTheme.light(),
+            darkTheme: NanoTheme.dark(),
+            themeMode: ThemeMode.dark,
+            home: const NanoDailyCheckinPage(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final headerContainer = tester.widget<Container>(
+        find.byWidgetPredicate((w) {
+          if (w is! Container) return false;
+          final dec = w.decoration;
+          if (dec is! BoxDecoration || dec.gradient is! LinearGradient) {
+            return false;
+          }
+          return (dec.gradient as LinearGradient).colors.contains(
+            const Color(0xFF1E1348),
+          );
+        }),
+      );
+      final grad =
+          (headerContainer.decoration as BoxDecoration).gradient
+              as LinearGradient;
+      expect(
+        grad.colors,
+        const [
+          Color(0xFF1E1348),
+          Color(0xFF2B1C63),
+          Color(0xFF372478),
+        ],
+      );
+
+      final darkDatePill = tester.widget<Container>(
+        find.byWidgetPredicate((w) {
+          if (w is! Container) return false;
+          final dec = w.decoration;
+          return dec is BoxDecoration &&
+              dec.color == const Color(0x520E0B1C) &&
+              dec.borderRadius == BorderRadius.circular(99);
+        }),
+      );
+      expect(darkDatePill, isNotNull);
+    });
+
+    testWidgets('darkens completed day cards and big day 7 card in dark mode',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            preferencesProvider.overrideWithValue(InMemoryPreferences()),
+            checkinControllerProvider.overrideWith(
+              (ref) => _FakeCheckinController(
+                CheckStatus(
+                  canCheckin: false,
+                  checkinDays: 7,
+                  lastCheckinAt: nowSec,
+                  nextRewardGb: 1,
+                  nextRewardTraffic: '1GB',
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: NanoTheme.light(),
+            darkTheme: NanoTheme.dark(),
+            themeMode: ThemeMode.dark,
+            home: const NanoDailyCheckinPage(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final doneDayCards = find.byWidgetPredicate((w) {
+        if (w is! Container) return false;
+        final dec = w.decoration;
+        if (dec is! BoxDecoration || dec.gradient is! LinearGradient) {
+          return false;
+        }
+        final colors = (dec.gradient as LinearGradient).colors;
+        return colors.length == 2 &&
+            colors.first == NanoColors.storeBtn1Dark &&
+            colors.last == NanoColors.storeBtn2Dark &&
+            dec.borderRadius == BorderRadius.circular(20);
+      });
+      expect(doneDayCards, findsNWidgets(7));
+
+      final doneBadges = find.byWidgetPredicate((w) {
+        if (w is! Container) return false;
+        final dec = w.decoration;
+        return dec is BoxDecoration &&
+            dec.shape == BoxShape.circle &&
+            dec.color == const Color(0x3D0E0B1C);
+      });
+      expect(doneBadges, findsNWidgets(7));
     });
   });
 }

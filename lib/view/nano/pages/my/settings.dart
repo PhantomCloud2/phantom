@@ -81,6 +81,10 @@ class _NanoSettingsPageState extends ConsumerState<NanoSettingsPage> {
     final isDesktopPlatform = PlatformUtils.isDesktop;
     final operatingSystem = ref.watch(operatingSystemProvider);
     final isAndroid = operatingSystem == 'android';
+    final isDesktopOs =
+        operatingSystem == 'macos' ||
+        operatingSystem == 'windows' ||
+        operatingSystem == 'linux';
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -148,7 +152,7 @@ class _NanoSettingsPageState extends ConsumerState<NanoSettingsPage> {
                                 icon: Icons.dark_mode_rounded,
                                 title: t.settings.general.theme.title,
                                 value: NanoThemeModeDialog.labelOf(themeMode),
-                                divider: false,
+                                divider: true,
                                 onTap: () async {
                                   final selected =
                                       await NanoThemeModeDialog.show(
@@ -164,6 +168,62 @@ class _NanoSettingsPageState extends ConsumerState<NanoSettingsPage> {
                               );
                             },
                           ),
+                          Consumer(
+                            builder: (context, ref, _) {
+                              final isDark =
+                                  Theme.of(context).brightness == Brightness.dark;
+                              final enabled = ref.watch(
+                                randomBackgroundControllerProvider.select(
+                                  (c) => c.state,
+                                ),
+                              );
+                              final rb = t.settings.general.randomBackground;
+                              return NanoSettingsTileSwitch.palette(
+                                palette: NanoTilePalette.k4,
+                                icon: Icons.wallpaper_rounded,
+                                title: rb.title,
+                                subtitle: isDark ? rb.disabledDesc : rb.desc,
+                                value: isDark ? false : enabled,
+                                disabled: isDark,
+                                divider: isDesktopOs,
+                                onChanged: isDark
+                                    ? null
+                                    : (value) => _applySettings(
+                                        () => ref
+                                            .read(
+                                              randomBackgroundControllerProvider,
+                                            )
+                                            .setEnabled(value),
+                                      ),
+                              );
+                            },
+                          ),
+                          if (isDesktopOs)
+                            Consumer(
+                              builder: (context, ref, _) {
+                                final autoStartState = ref.watch(
+                                  autoStartControllerProvider.select(
+                                    (c) => c.state,
+                                  ),
+                                );
+                                return NanoSettingsTileSwitch.palette(
+                                  palette: NanoTilePalette.k6,
+                                  icon: Icons.rocket_launch_rounded,
+                                  title: t.settings.general.autoStart.title,
+                                  subtitle: t.settings.general.autoStart.desc,
+                                  value: autoStartState.enabled,
+                                  disabled: autoStartState.busy,
+                                  divider: false,
+                                  onChanged: autoStartState.busy
+                                      ? null
+                                      : (value) => _applySettings(
+                                          () => ref
+                                              .read(autoStartControllerProvider)
+                                              .setEnabled(value),
+                                        ),
+                                );
+                              },
+                            ),
                         ],
                       ),
 

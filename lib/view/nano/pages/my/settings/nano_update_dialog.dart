@@ -252,13 +252,13 @@ class NanoUpdateDialog extends StatelessWidget {
                         opacity: canLaunch ? 1.0 : 0.5,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            gradient: NanoColors.storeBtnGradient,
+                            gradient: NanoColors.storeBtnGradientOf(context),
                             borderRadius: BorderRadius.circular(999),
-                            boxShadow: const [
+                            boxShadow: [
                               BoxShadow(
-                                color: NanoColors.storeBtnShadow,
+                                color: NanoColors.storeBtnShadowOf(context),
                                 blurRadius: 14,
-                                offset: Offset(0, 5),
+                                offset: const Offset(0, 5),
                               ),
                             ],
                           ),

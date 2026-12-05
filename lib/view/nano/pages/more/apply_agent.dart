@@ -7,6 +7,7 @@ import 'package:phantom/models/user.dart';
 import 'package:phantom/state/invites.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_floating_toast.dart';
 import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
@@ -210,7 +211,7 @@ class _AgentUiColors {
   static const LinearGradient heroGradDark = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF6344D4), Color(0xFF8C6DF5)],
+    colors: [Color(0xFF21154A), Color(0xFF352375)],
   );
 
   static const LinearGradient mintBtnGrad = LinearGradient(
@@ -519,9 +520,16 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
     ref.watch(inviteControllerProvider);
     final store = ref.watch(globalStoreProvider);
     final ap = _AgentUiColors.of(context);
+    final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
+    final topGrad = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: const [0.0, 0.28, 1.0],
+      colors: ap.topGradColors,
+    );
 
     return Scaffold(
-      backgroundColor: ap.bg,
+      backgroundColor: showDesktopBg ? Colors.transparent : ap.bg,
       appBar: AppBar(
         title: Text(
           t.applyAgent.pageTitle,
@@ -542,12 +550,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0.0, 0.28, 1.0],
-                  colors: ap.topGradColors,
-                ),
+                gradient: showDesktopBg
+                    ? nanoTranslucentGradient(topGrad)
+                    : topGrad,
               ),
             ),
           ),
@@ -733,75 +738,98 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
 
     return _buildCardBase(
       ap: ap,
-      padding: EdgeInsets.symmetric(
-        horizontal: isDesktop ? (isCompact ? 24 : 34) : 22,
-        vertical: isDesktop ? (isCompact ? 22 : 30) : 22,
-      ),
+      padding: EdgeInsets.zero,
       gradient:
           ap.isDark ? _AgentUiColors.heroGradDark : _AgentUiColors.heroGrad,
-      border: Border.all(color: Colors.transparent),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // 右上角半透明柔光圆盘光效
-          Positioned(
-            right: -40,
-            top: -55,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0x1FFFFFFF),
+      border: ap.isDark
+          ? Border.all(color: const Color(0x3DA78BFF), width: 1)
+          : Border.all(color: Colors.transparent),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          children: [
+            // 右上角半透明柔光圆盘光效（裁切在卡片圆角内，避免溢出暗色背景）
+            Positioned(
+              right: -40,
+              top: -55,
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: ap.isDark
+                      ? const Color(0x12A78BFF)
+                      : const Color(0x1FFFFFFF),
+                ),
               ),
             ),
-          ),
 
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: isDesktop ? (isCompact ? 24 : 28) : 22,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        color: Color(0xEBFFFFFF),
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: isDesktop ? (isCompact ? 24 : 34) : 22,
+                vertical: isDesktop ? (isCompact ? 22 : 30) : 22,
               ),
-              const SizedBox(width: 12),
-              // 圆形握手徽章
-              Container(
-                width: isDesktop ? (isCompact ? 72 : 84) : 70,
-                height: isDesktop ? (isCompact ? 72 : 84) : 70,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0x3DFFFFFF),
-                ),
-                child: Icon(
-                  Icons.handshake_rounded,
-                  color: Colors.white,
-                  size: isCompact ? 34 : 40,
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: isDesktop ? (isCompact ? 24 : 28) : 22,
+                            fontWeight: FontWeight.w800,
+                            color: ap.isDark
+                                ? const Color(0xFFF4F1FF)
+                                : Colors.white,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: ap.isDark
+                                ? const Color(0xFFD6CCF7)
+                                : const Color(0xEBFFFFFF),
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // 圆形握手徽章
+                  Container(
+                    width: isDesktop ? (isCompact ? 72 : 84) : 70,
+                    height: isDesktop ? (isCompact ? 72 : 84) : 70,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: ap.isDark
+                          ? const Color(0x52120B2B)
+                          : const Color(0x3DFFFFFF),
+                      border: ap.isDark
+                          ? Border.all(
+                              color: const Color(0x38A78BFF),
+                              width: 1,
+                            )
+                          : null,
+                    ),
+                    child: Icon(
+                      Icons.handshake_rounded,
+                      color: ap.isDark
+                          ? const Color(0xFFD8CEFF)
+                          : Colors.white,
+                      size: isCompact ? 34 : 40,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1074,7 +1102,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
             gradient: isSuccessStyle
                 ? _AgentUiColors.mintBtnGrad
                 : isActionable
-                    ? NanoColors.storeBtnGradient
+                    ? (ap.isDark
+                          ? NanoColors.storeBtnGradientDark
+                          : NanoColors.storeBtnGradient)
                     : LinearGradient(
                         stops: [progress, progress],
                         colors: [
@@ -1090,7 +1120,9 @@ class _NanoApplyAgentPageState extends ConsumerState<NanoApplyAgentPage>
                     BoxShadow(
                       color: isSuccessStyle
                           ? const Color(0x6612A37E)
-                          : NanoColors.storeBtnShadow,
+                          : (ap.isDark
+                                ? NanoColors.storeBtnShadowDark
+                                : NanoColors.storeBtnShadow),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                       spreadRadius: -4,

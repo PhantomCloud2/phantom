@@ -23,8 +23,14 @@ class _FakePerAppProxyService implements PerAppProxyService {
   List<String> scanResult;
   Completer<List<InstalledAppInfo>>? packagesCompleter;
   Completer<void>? saveCompleter;
+  Completer<bool>? permissionCompleter;
+  List<InstalledAppInfo> Function()? onGetPackages;
   bool failNextGetPackages = false;
+  bool permissionGrantResult = false;
+  bool openSettingsResult = true;
   int getPackagesCalls = 0;
+  int requestPermissionCalls = 0;
+  int openAppSettingsCalls = 0;
   int reloadCalls = 0;
   int saveCalls = 0;
   int scanCalls = 0;
@@ -66,6 +72,10 @@ class _FakePerAppProxyService implements PerAppProxyService {
     if (completer != null) {
       return completer.future;
     }
+    final customPackages = onGetPackages;
+    if (customPackages != null) {
+      return customPackages();
+    }
     return installedApps;
   }
 
@@ -101,6 +111,22 @@ class _FakePerAppProxyService implements PerAppProxyService {
   Future<bool> reloadVpn() async {
     reloadCalls++;
     return true;
+  }
+
+  @override
+  Future<bool> requestInstalledAppsPermission() async {
+    requestPermissionCalls++;
+    final completer = permissionCompleter;
+    if (completer != null) {
+      return completer.future;
+    }
+    return permissionGrantResult;
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    openAppSettingsCalls++;
+    return openSettingsResult;
   }
 
   void dispose() {
@@ -823,6 +849,171 @@ void main() {
           find.text(t.settings.connection.perAppProxy.menuSort),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'Empty installed apps triggers permission prompt and recovers when granted',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        var firstFetch = true;
+        final service = _FakePerAppProxyService(
+          initialConfig: const PerAppProxyConfig(enabled: true),
+          apps: const [],
+        )
+          ..permissionGrantResult = true
+          ..onGetPackages = () {
+            if (firstFetch) {
+              firstFetch = false;
+              return const [];
+            }
+            return const [
+              InstalledAppInfo(
+                packageName: 'com.tencent.mm',
+                name: 'WeChat',
+                uid: 10100,
+              ),
+            ];
+          };
+        addTearDown(service.dispose);
+
+        await tester.pumpWidget(
+          wrap(
+            os: 'android',
+            service: service,
+            home: const NanoPerAppProxyPage(),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(service.requestPermissionCalls, 1);
+        expect(service.getPackagesCalls, 2);
+        expect(find.text('WeChat'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Empty installed apps shows guidance card and recovers on Grant & Retry or resume',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final service = _FakePerAppProxyService(
+          initialConfig: const PerAppProxyConfig(enabled: true),
+          apps: const [],
+        )..permissionGrantResult = false;
+        addTearDown(service.dispose);
+
+        await tester.pumpWidget(
+          wrap(
+            os: 'android',
+            service: service,
+            home: const NanoPerAppProxyPage(),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final pp = t.settings.connection.perAppProxy;
+        expect(service.getPackagesCalls, 1);
+        expect(service.requestPermissionCalls, 1);
+        expect(find.text(pp.noInstalledAppsTitle), findsOneWidget);
+        expect(find.text(pp.grantAndRetry), findsOneWidget);
+        expect(find.text(pp.openAppSettings), findsOneWidget);
+
+        // Tapping Open App Settings delegates to platform handler.
+        await tester.tap(find.text(pp.openAppSettings));
+        await tester.pump();
+        expect(service.openAppSettingsCalls, 1);
+
+        // Grant permission in system settings and return (AppLifecycleState.resumed).
+        service.installedApps = const [
+          InstalledAppInfo(
+            packageName: 'com.tencent.mm',
+            name: 'WeChat',
+            uid: 10100,
+          ),
+        ];
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(service.getPackagesCalls, 2);
+        expect(find.text('WeChat'), findsOneWidget);
+        expect(find.text(pp.noInstalledAppsTitle), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Grant & Retry ignores duplicate taps and lifecycle resume while permission dialog is active',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final service = _FakePerAppProxyService(
+          initialConfig: const PerAppProxyConfig(enabled: true),
+          apps: const [],
+        )..permissionGrantResult = false;
+        addTearDown(service.dispose);
+
+        await tester.pumpWidget(
+          wrap(
+            os: 'android',
+            service: service,
+            home: const NanoPerAppProxyPage(),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final pp = t.settings.connection.perAppProxy;
+        expect(service.getPackagesCalls, 1);
+        expect(service.requestPermissionCalls, 1);
+        expect(find.text(pp.grantAndRetry), findsOneWidget);
+
+        final completer = Completer<bool>();
+        service.permissionCompleter = completer;
+
+        // First tap opens permission prompt; second tap and lifecycle resume are ignored while active.
+        await tester.tap(find.text(pp.grantAndRetry));
+        await tester.pump();
+        await tester.tap(find.text(pp.grantAndRetry));
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
+
+        expect(service.requestPermissionCalls, 2);
+        expect(service.getPackagesCalls, 1);
+
+        // Complete permission prompt and verify single reload populates apps.
+        service.installedApps = const [
+          InstalledAppInfo(
+            packageName: 'com.tencent.mm',
+            name: 'WeChat',
+            uid: 10100,
+          ),
+        ];
+        completer.complete(true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(service.getPackagesCalls, 2);
+        expect(find.text('WeChat'), findsOneWidget);
       },
     );
   });

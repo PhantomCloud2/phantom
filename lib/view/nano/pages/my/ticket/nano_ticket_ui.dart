@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/ticket.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/nano/widgets/nano_status_dialog.dart';
 
@@ -586,23 +587,26 @@ class NanoTicketScaffold extends StatelessWidget {
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: isDark
-                      ? const [
-                          Color(0xFF181230),
-                          Color(0xFF120E24),
-                          Color(0xFF0E0B1C),
-                          Color(0xFF0E0B1C),
-                        ]
-                      : const [
-                          Color(0xFFE9E0FF),
-                          Color(0xFFF3EEFF),
-                          Color(0xFFFBFAFF),
-                          Colors.white,
-                        ],
-                  stops: const [0.0, 0.38, 0.70, 1.0],
+                gradient: nanoPageGradient(
+                  context,
+                  LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: isDark
+                        ? const [
+                            Color(0xFF181230),
+                            Color(0xFF120E24),
+                            Color(0xFF0E0B1C),
+                            Color(0xFF0E0B1C),
+                          ]
+                        : const [
+                            Color(0xFFE9E0FF),
+                            Color(0xFFF3EEFF),
+                            Color(0xFFFBFAFF),
+                            Colors.white,
+                          ],
+                    stops: const [0.0, 0.38, 0.70, 1.0],
+                  ),
                 ),
               ),
             ),

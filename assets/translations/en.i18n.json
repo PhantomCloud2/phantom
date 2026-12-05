@@ -909,6 +909,15 @@
             "desc": "Deep cosmic dark interface for low light"
           }
         }
+      },
+      "randomBackground": {
+        "title": "Random Background",
+        "desc": "Show random background in light mode",
+        "disabledDesc": "Only available in light mode"
+      },
+      "autoStart": {
+        "title": "Launch at Startup",
+        "desc": "Automatically start app on system login"
       }
     },
     "connection": {
@@ -996,6 +1005,10 @@
         "actionSelect": "Select",
         "actionDeselect": "Deselect",
         "emptyApps": "No matching apps",
+        "noInstalledAppsTitle": "Unable to load installed apps",
+        "noInstalledAppsDesc": "No installed apps were returned. System permission to read installed apps may be denied or restricted. Please grant access in permissions or system settings and retry.",
+        "grantAndRetry": "Grant & Retry",
+        "openAppSettings": "App Settings",
         "loadingApps": "Loading installed apps…",
         "copyPackage": "Package name copied",
         "refreshApps": "Refresh app list",

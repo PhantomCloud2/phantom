@@ -20,6 +20,7 @@ class _PlanCardBackgroundState extends State<PlanCardBackground> {
   late _PlanAnimatedBgPainter _bgPainter;
   bool _disableAnimations = false;
   bool _tickersEnabled = true;
+  bool _isDark = false;
 
   @override
   void initState() {
@@ -31,8 +32,10 @@ class _PlanCardBackgroundState extends State<PlanCardBackground> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final isDark = NanoPalette.of(context).isDark;
     final disable = MediaQuery.disableAnimationsOf(context);
     final tickersEnabled = TickerMode.valuesOf(context).enabled;
+    _isDark = isDark;
     _tickersEnabled = tickersEnabled;
     if (_disableAnimations != disable) {
       _disableAnimations = disable;
@@ -41,7 +44,7 @@ class _PlanCardBackgroundState extends State<PlanCardBackground> {
         calm: _disableAnimations,
       );
     }
-    _clock.setEnabled(!_disableAnimations && _tickersEnabled);
+    _clock.setEnabled(!_isDark && !_disableAnimations && _tickersEnabled);
   }
 
   @override
@@ -53,6 +56,7 @@ class _PlanCardBackgroundState extends State<PlanCardBackground> {
   @override
   Widget build(BuildContext context) {
     final isDark = NanoPalette.of(context).isDark;
+    if (isDark) return const SizedBox.shrink();
 
     return IgnorePointer(
       child: Stack(
@@ -364,6 +368,7 @@ class _PulsingStatusDotState extends State<PulsingStatusDot> {
   final ValueNotifier<double> _phase = ValueNotifier<double>(0.0);
   bool _disableAnimations = false;
   bool _tickersEnabled = true;
+  bool _isDark = false;
   bool _emittedQuietFrame = false;
 
   @override
@@ -388,6 +393,7 @@ class _PulsingStatusDotState extends State<PulsingStatusDot> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isDark = NanoPalette.of(context).isDark;
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
     _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _sync();
@@ -400,7 +406,9 @@ class _PulsingStatusDotState extends State<PulsingStatusDot> {
   }
 
   void _sync() {
-    _ticker.setEnabled(!_disableAnimations && _tickersEnabled && widget.animate);
+    _ticker.setEnabled(
+      !_isDark && !_disableAnimations && _tickersEnabled && widget.animate,
+    );
   }
 
   @override
@@ -412,13 +420,14 @@ class _PulsingStatusDotState extends State<PulsingStatusDot> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = NanoPalette.of(context).isDark;
     return RepaintBoundary(
       child: CustomPaint(
         size: const Size(8, 8),
         painter: _PulsingDotPainter(
           phase: _phase,
           color: widget.color,
-          animate: widget.animate && !_disableAnimations,
+          animate: widget.animate && !_disableAnimations && !isDark,
         ),
       ),
     );
@@ -552,6 +561,7 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
   double _currentFillX = 0.0;
   bool _disableAnimations = false;
   bool _tickersEnabled = true;
+  bool _isDark = false;
 
   static const _normalFillGradient = LinearGradient(
     colors: [
@@ -564,6 +574,15 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
     stops: [0.0, 0.58, 0.86, 0.96, 1.0],
   );
 
+  static const _normalFillGradientDark = LinearGradient(
+    colors: [
+      Color(0xFF957BFD),
+      Color(0xFF7958E8),
+      Color(0xFF6542FF),
+    ],
+    stops: [0.0, 0.58, 1.0],
+  );
+
   static const _lowFillGradient = LinearGradient(
     colors: [
       Color(0xFFE5902A),
@@ -572,6 +591,13 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
       Colors.white,
     ],
     stops: [0.0, 0.70, 0.94, 1.0],
+  );
+
+  static const _lowFillGradientDark = LinearGradient(
+    colors: [
+      Color(0xFFE5902A),
+      Color(0xFFF5AD52),
+    ],
   );
 
   static const _trackInnerShadow = DecoratedBox(
@@ -626,6 +652,7 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isDark = NanoPalette.of(context).isDark;
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
     _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _syncAnimations();
@@ -641,14 +668,18 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
   }
 
   void _syncAnimations() {
-    if (_disableAnimations ||
+    if (_isDark ||
+        _disableAnimations ||
         !_tickersEnabled ||
         widget.factor <= 0 ||
         !widget.showSparkler) {
       _sparkSim.sparks.clear();
     }
     _fxTicker.setEnabled(
-      !_disableAnimations && _tickersEnabled && widget.factor > 0,
+      !_isDark &&
+          !_disableAnimations &&
+          _tickersEnabled &&
+          widget.factor > 0,
     );
   }
 
@@ -685,7 +716,7 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
                     ? const Color(0xFF2A2246)
                     : const Color(0xFFEFEAFB),
               ),
-              _trackInnerShadow,
+              if (!isDark) _trackInnerShadow,
               RepaintBoundary(
                 child: CustomPaint(painter: _TrackTicksPainter(isDark: isDark)),
               ),
@@ -734,18 +765,22 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
                                     children: [
                                       DecoratedBox(
                                         decoration: BoxDecoration(
-                                          gradient: widget.isLow
-                                              ? _lowFillGradient
-                                              : _normalFillGradient,
+                                          gradient: isDark
+                                              ? (widget.isLow
+                                                    ? _lowFillGradientDark
+                                                    : _normalFillGradientDark)
+                                              : (widget.isLow
+                                                    ? _lowFillGradient
+                                                    : _normalFillGradient),
                                         ),
                                       ),
-                                      if (!_disableAnimations)
+                                      if (!_disableAnimations && !isDark)
                                         RepaintBoundary(
                                           child: CustomPaint(
                                             painter: _stripePainter,
                                           ),
                                         ),
-                                      _fillTopHighlight,
+                                      if (!isDark) _fillTopHighlight,
                                     ],
                                   ),
                                 ),
@@ -756,8 +791,8 @@ class _PlanSparklerProgressBarState extends State<PlanSparklerProgressBar> {
                     ),
                   ),
 
-                  // 仙女棒火花画布（#paFx），仅在已用进度条有填充时在末端燃放
-                  if (widget.showSparkler && clampedFactor > 0)
+                  // 仙女棒火花画布（#paFx），深色模式下取消
+                  if (widget.showSparkler && clampedFactor > 0 && !isDark)
                     Positioned.fill(
                       child: IgnorePointer(
                         child: RepaintBoundary(

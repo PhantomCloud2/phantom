@@ -217,6 +217,18 @@ class NanoStatusAlertDialog extends StatelessWidget {
     ],
   );
 
+  static final _purpleConfirmDecorationDark = BoxDecoration(
+    gradient: NanoColors.storeBtnGradientDark,
+    borderRadius: BorderRadius.circular(999),
+    boxShadow: const [
+      BoxShadow(
+        color: NanoColors.storeBtnShadowDark,
+        blurRadius: 14,
+        offset: Offset(0, 5),
+      ),
+    ],
+  );
+
   static final _destructiveConfirmDecoration = BoxDecoration(
     gradient: const LinearGradient(
       colors: [Color(0xFFFF8A96), Color(0xFFEE3F4D)],
@@ -357,7 +369,9 @@ class NanoStatusAlertDialog extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: isDestructive
                             ? _destructiveConfirmDecoration
-                            : _purpleConfirmDecoration,
+                            : (palette.isDark
+                                  ? _purpleConfirmDecorationDark
+                                  : _purpleConfirmDecoration),
                         child: ElevatedButton(
                           onPressed: onConfirm ??
                               () => Navigator.of(context).pop(true),

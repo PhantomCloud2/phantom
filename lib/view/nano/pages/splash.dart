@@ -14,6 +14,7 @@ import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/faq_sheet.dart';
 import 'package:phantom/view/nano/widgets/logo_with_orbits.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_update_pill.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'package:phantom/view/shared/presentation/links.dart';
@@ -153,7 +154,9 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
             p.isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: p.bgCanvas,
+        backgroundColor: NanoDesktopBackgroundScope.isActiveOf(context)
+            ? Colors.transparent
+            : p.bgCanvas,
         floatingActionButton:
             (_errorMessage != null && store.chatUrl.isNotEmpty)
                 ? FloatingActionButton(
@@ -374,7 +377,11 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        gradient: isPrimary ? NanoColors.storeBtnGradient : null,
+        gradient: isPrimary
+            ? (p.isDark
+                  ? NanoColors.storeBtnGradientDark
+                  : NanoColors.storeBtnGradient)
+            : null,
         color: isPrimary ? null : p.surface,
         borderRadius: radius,
         border: isPrimary
@@ -388,7 +395,9 @@ class _NanoSplashPageState extends ConsumerState<NanoSplashPage> {
         boxShadow: [
           if (isPrimary)
             BoxShadow(
-              color: const Color(0xFF7B70F6).withValues(alpha: 0.32),
+              color: p.isDark
+                  ? NanoColors.storeBtnShadowDark
+                  : const Color(0xFF7B70F6).withValues(alpha: 0.32),
               blurRadius: 12,
               offset: const Offset(0, 4),
             )

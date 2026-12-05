@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 import 'package:phantom/view/shared/widgets/user_avatar.dart';
 
@@ -539,18 +540,32 @@ class PlanEdgePainter extends CustomPainter {
   final ValueListenable<double> clock;
   final double radius;
   final double strokeWidth;
+  final bool isDark;
 
-  PlanEdgePainter(this.clock, {this.radius = 20, this.strokeWidth = 1.6})
-    : super(repaint: clock);
+  PlanEdgePainter(
+    this.clock, {
+    this.radius = 20,
+    this.strokeWidth = 1.6,
+    this.isDark = false,
+  }) : super(repaint: clock);
 
   static const Color _base = Color(0x2EA78BFA);
-  static const List<Color> _colors = [
+  static const List<Color> _lightColors = [
     _base,
     _base,
     Color(0xFFC9B8FF),
     Color(0xFF7C5CF5),
     Colors.white,
     _base,
+  ];
+  static const Color _darkBase = Color(0x24A78BFA);
+  static const List<Color> _darkColors = [
+    _darkBase,
+    _darkBase,
+    Color(0xFFA78BFF),
+    Color(0xFF7C5CF5),
+    Color(0xFFE0D4FF),
+    _darkBase,
   ];
   static const List<double> _stops = [0, 0.55, 0.72, 0.86, 0.93, 1];
 
@@ -574,7 +589,7 @@ class PlanEdgePainter extends CustomPainter {
 
     final ang = _phase(clock.value, 5, 0) * 2 * math.pi;
     _edgePaint.shader = SweepGradient(
-      colors: _colors,
+      colors: isDark ? _darkColors : _lightColors,
       stops: _stops,
       // CSS conic 起点在 12 点方向，Flutter SweepGradient 在 3 点方向
       transform: GradientRotation(ang - math.pi / 2),
@@ -586,7 +601,8 @@ class PlanEdgePainter extends CustomPainter {
   bool shouldRepaint(covariant PlanEdgePainter old) =>
       old.clock != clock ||
       old.radius != radius ||
-      old.strokeWidth != strokeWidth;
+      old.strokeWidth != strokeWidth ||
+      old.isDark != isDark;
 }
 
 // -----------------------------------------------------------------------------
@@ -816,12 +832,16 @@ class _ExpireDotPalette {
 class ExpireDotFxPainter extends CustomPainter {
   final ValueListenable<double>? clock;
   final ExpireDotStatus status;
+  final bool isDark;
 
   ExpireDotFxPainter({
     required ValueListenable<double>? clock,
     required this.status,
-  }) : clock = status == ExpireDotStatus.inactive ? null : clock,
-       super(repaint: status == ExpireDotStatus.inactive ? null : clock);
+    this.isDark = false,
+  }) : clock = (status == ExpireDotStatus.inactive || isDark) ? null : clock,
+       super(
+         repaint: (status == ExpireDotStatus.inactive || isDark) ? null : clock,
+       );
 
   static const double _coreRadius = 3.2;
   static const List<double> _waveStops = [0.0, 0.65, 1.0];
@@ -922,7 +942,7 @@ class ExpireDotFxPainter extends CustomPainter {
     final c = Offset(size.width / 2, size.height / 2);
     final palette = _ExpireDotPalette.of(status);
 
-    if (palette.isDynamic) {
+    if (palette.isDynamic && !isDark) {
       final t = clock?.value ?? 0.0;
       final waveShader = status == ExpireDotStatus.expired
           ? _expiredWaveShader
@@ -969,7 +989,7 @@ class ExpireDotFxPainter extends CustomPainter {
         ..close();
       _flarePaint.color = palette.spark.withValues(alpha: 0.45 * flicker);
       canvas.drawPath(_flarePath, _flarePaint);
-    } else {
+    } else if (!isDark) {
       // 静态底色柔光（复用静态单位圆 Shader）
       _auraPaint
         ..shader = _inactiveAuraShader
@@ -1004,7 +1024,7 @@ class ExpireDotFxPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant ExpireDotFxPainter old) =>
-      old.clock != clock || old.status != status;
+      old.clock != clock || old.status != status || old.isDark != isDark;
 }
 
 // -----------------------------------------------------------------------------
@@ -1039,6 +1059,7 @@ class _NanoAvatarHaloState extends State<NanoAvatarHalo> {
   late AvatarHaloFxPainter _haloFxPainter;
   late AvatarPendantFxPainter _pendantFxPainter;
   AvatarCrownFxPainter? _crownFxPainter;
+  bool _isDark = false;
 
   ValueListenable<double> get _effectiveClock =>
       widget.clock ?? _ownedClock!.listenable;
@@ -1060,12 +1081,14 @@ class _NanoAvatarHaloState extends State<NanoAvatarHalo> {
   }
 
   bool get _shouldAnimateOwnedClock =>
+      !_isDark &&
       !MediaQuery.disableAnimationsOf(context) &&
       TickerMode.valuesOf(context).enabled;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isDark = NanoPalette.of(context).isDark;
     _ownedClock?.setEnabled(_shouldAnimateOwnedClock);
   }
 
@@ -1096,6 +1119,7 @@ class _NanoAvatarHaloState extends State<NanoAvatarHalo> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = NanoPalette.of(context).isDark;
     final avatarSize = widget.avatarSize;
     final scale = avatarSize / 84.0;
     final gringInset = -6.0 * scale;
@@ -1112,7 +1136,7 @@ class _NanoAvatarHaloState extends State<NanoAvatarHalo> {
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          // 1. 外层磨砂玻璃光圈 (.gring)
+          // 1. 外层圆环边框（.gring：深色模式下保留边框并变暗，取消发光投影）
           Positioned(
             left: gringInset,
             top: gringInset,
@@ -1122,47 +1146,54 @@ class _NanoAvatarHaloState extends State<NanoAvatarHalo> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0x29FFFFFF),
+                  color: isDark
+                      ? const Color(0x3D0E0B1C)
+                      : const Color(0x29FFFFFF),
                   border: Border.all(
-                    color: const Color(0xD9FFFFFF),
+                    color: isDark
+                        ? const Color(0x528B74D6)
+                        : const Color(0xD9FFFFFF),
                     width: (0.7 * scale).clamp(0.6, 0.7),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0x999673FF),
-                      blurRadius: 18.0 * scale,
-                    ),
-                    BoxShadow(
-                      color: const Color(0x38461EAA),
-                      blurRadius: 14.0 * scale,
-                      offset: Offset(0, 6.0 * scale),
-                    ),
-                  ],
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: const Color(0x999673FF),
+                            blurRadius: 18.0 * scale,
+                          ),
+                          BoxShadow(
+                            color: const Color(0x38461EAA),
+                            blurRadius: 14.0 * scale,
+                            offset: Offset(0, 6.0 * scale),
+                          ),
+                        ],
                 ),
               ),
             ),
           ),
 
-          // 2. 旋转幻彩流光环 (.cr) + 贴边白细环 (.cr2) + 静态高光弧 (.hl)
-          Positioned(
-            left: fxInset,
-            top: fxInset,
-            width: fxSize,
-            height: fxSize,
-            child: IgnorePointer(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  RepaintBoundary(
-                    child: CustomPaint(painter: _haloFxPainter),
-                  ),
-                  const RepaintBoundary(
-                    child: CustomPaint(painter: AvatarHaloPainter()),
-                  ),
-                ],
+          // 2. 旋转幻彩流光环 (.cr) + 贴边白细环 (.cr2) + 静态高光弧 (.hl)（深色模式下取消）
+          if (!isDark)
+            Positioned(
+              left: fxInset,
+              top: fxInset,
+              width: fxSize,
+              height: fxSize,
+              child: IgnorePointer(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    RepaintBoundary(
+                      child: CustomPaint(painter: _haloFxPainter),
+                    ),
+                    const RepaintBoundary(
+                      child: CustomPaint(painter: AvatarHaloPainter()),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
 
           // 3. 核心圆形头像 (.img)
           Container(
@@ -1170,20 +1201,25 @@ class _NanoAvatarHaloState extends State<NanoAvatarHalo> {
             height: avatarSize,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: borderWidth),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0x4D461EAA),
-                  blurRadius: 20.0 * scale,
-                  offset: Offset(0, 8.0 * scale),
-                ),
-              ],
+              border: Border.all(
+                color: isDark ? const Color(0xFF3A3060) : Colors.white,
+                width: borderWidth,
+              ),
+              boxShadow: isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: const Color(0x4D461EAA),
+                        blurRadius: 20.0 * scale,
+                        offset: Offset(0, 8.0 * scale),
+                      ),
+                    ],
             ),
             child: UserAvatar(
               avatarUrl: widget.avatarUrl,
               seed: widget.seed,
               radius: innerRadius,
-              backgroundColor: Colors.white.withValues(alpha: 0.2),
+              backgroundColor: Colors.white.withValues(alpha: isDark ? 0.12 : 0.2),
               fallback: Icon(
                 Icons.person_rounded,
                 size: (avatarSize * 0.5).roundToDouble(),
@@ -1192,21 +1228,22 @@ class _NanoAvatarHaloState extends State<NanoAvatarHalo> {
             ),
           ),
 
-          // 4. 外围挂件特效 (.pd：8s 旋转轨道+彗星点+6 星芒+3 气泡)
-          Positioned(
-            left: fxInset,
-            top: fxInset,
-            width: fxSize,
-            height: fxSize,
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(painter: _pendantFxPainter),
+          // 4. 外围挂件特效 (.pd：8s 旋转轨道+彗星点+6 星芒+3 气泡，深色模式下取消)
+          if (!isDark)
+            Positioned(
+              left: fxInset,
+              top: fxInset,
+              width: fxSize,
+              height: fxSize,
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(painter: _pendantFxPainter),
+                ),
               ),
             ),
-          ),
 
-          // 5. 可选斜角紫晶弧底王冠 (.crown)
-          if (widget.showCrown && _crownFxPainter != null)
+          // 5. 可选斜角紫晶弧底王冠 (.crown，深色模式下取消)
+          if (!isDark && widget.showCrown && _crownFxPainter != null)
             Positioned(
               left: 0,
               top: 0,

@@ -94,18 +94,6 @@ class _VpnStateButtonState extends State<VpnStateButton> {
       ],
       stops: [0.0, 0.25, 0.5, 0.75, 1.0],
     ),
-    boxShadow: [
-      BoxShadow(
-        color: Color(0x4D7850EB),
-        spreadRadius: 1.0,
-      ),
-      BoxShadow(
-        color: Color(0x73000000),
-        blurRadius: 30,
-        offset: Offset(0, 14),
-        spreadRadius: -8,
-      ),
-    ],
   );
 
   static const _connectedRingDecorationLight = BoxDecoration(
@@ -149,27 +137,9 @@ class _VpnStateButtonState extends State<VpnStateButton> {
       ],
       stops: [0.0, 0.5, 1.0],
     ),
-    boxShadow: [
-      BoxShadow(
-        color: Color(0x8C4B2FE0),
-        blurRadius: 24,
-        spreadRadius: 5,
-      ),
-      BoxShadow(
-        color: Color(0x52785FF0),
-        blurRadius: 54,
-        spreadRadius: 14,
-      ),
-      BoxShadow(
-        color: Color(0x28785FF0),
-        blurRadius: 90,
-        spreadRadius: 24,
-      ),
-    ],
   );
 
   static const _faceGlareLight = FaceGlarePainter(isDark: false);
-  static const _faceGlareDark = FaceGlarePainter(isDark: true);
   static const _triangleIconLight = TriangleIconPainter(color: Color(0xFF4B32D9));
   static const _triangleIconDark = TriangleIconPainter(color: Color(0xFFD6C7FF));
   static const _powerIconLight = PowerIconPainter(color: Color(0xFF5B3DF0));
@@ -181,6 +151,7 @@ class _VpnStateButtonState extends State<VpnStateButton> {
 
   bool _disableAnimations = false;
   bool _tickersEnabled = true;
+  bool _isDark = false;
 
   // 保持轨道旋转相位在状态切换时平滑衔接，不跳变
   double _orbitPhaseOffset = 0.0;
@@ -215,6 +186,7 @@ class _VpnStateButtonState extends State<VpnStateButton> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isDark = NanoPalette.of(context).isDark;
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
     _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _syncClockState();
@@ -236,7 +208,12 @@ class _VpnStateButtonState extends State<VpnStateButton> {
 
   void _syncClockState() {
     _clock.setTargetFps(_fpsForState(_state));
-    _clock.setEnabled(!_disableAnimations && _tickersEnabled);
+    // 深色模式下取消所有装饰性动画，仅保留 connecting 状态加载指示
+    _clock.setEnabled(
+      !_disableAnimations &&
+          _tickersEnabled &&
+          (!_isDark || _state == 'connecting'),
+    );
   }
 
   @override
@@ -394,7 +371,7 @@ class _VpnStateButtonState extends State<VpnStateButton> {
         child: faceChild,
       );
 
-      if (_disableAnimations) {
+      if (_disableAnimations || isDark) {
         return RepaintBoundary(child: ringBox);
       }
 
@@ -442,6 +419,8 @@ class _VpnStateButtonState extends State<VpnStateButton> {
             Color(0xFFE7DFFC),
           ];
 
+    final effectiveConnectingShadows = isDark ? null : connectingShadows;
+
     if (_disableAnimations) {
       return RepaintBoundary(
         child: Container(
@@ -455,7 +434,7 @@ class _VpnStateButtonState extends State<VpnStateButton> {
               colors: connectingColors,
               stops: const [0.0, 0.55, 0.78, 0.90, 1.0],
             ),
-            boxShadow: connectingShadows,
+            boxShadow: effectiveConnectingShadows,
           ),
           child: faceChild,
         ),
@@ -472,23 +451,25 @@ class _VpnStateButtonState extends State<VpnStateButton> {
           builder: (context, t, child) {
             final spinVal = (t / 1.5) % 1.0;
             final pulseVal = (t / 1.1) % 1.0;
+            final ring = Container(
+              padding: EdgeInsets.all(innerPadding),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: SweepGradient(
+                  transform: GradientRotation(
+                    -math.pi / 2 + spinVal * 2 * math.pi,
+                  ),
+                  colors: connectingColors,
+                  stops: const [0.0, 0.55, 0.78, 0.90, 1.0],
+                ),
+                boxShadow: effectiveConnectingShadows,
+              ),
+              child: child,
+            );
+            if (isDark) return ring;
             return ColorFiltered(
               colorFilter: _getBrightnessFilter(pulseVal),
-              child: Container(
-                padding: EdgeInsets.all(innerPadding),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: SweepGradient(
-                    transform: GradientRotation(
-                      -math.pi / 2 + spinVal * 2 * math.pi,
-                    ),
-                    colors: connectingColors,
-                    stops: const [0.0, 0.55, 0.78, 0.90, 1.0],
-                  ),
-                  boxShadow: connectingShadows,
-                ),
-                child: child,
-              ),
+              child: ring,
             );
           },
         ),
@@ -510,16 +491,17 @@ class _VpnStateButtonState extends State<VpnStateButton> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Glare reflection Painter
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: isDark ? _faceGlareDark : _faceGlareLight,
+          // Glare reflection Painter（深色模式下取消玻璃反光特效）
+          if (!isDark)
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _faceGlareLight,
+                ),
               ),
             ),
-          ),
-          // Inner Face Glow (Connecting pulse)
-          if (state == 'connecting')
+          // Inner Face Glow (Connecting pulse, 深色模式下取消内发光)
+          if (state == 'connecting' && !isDark)
             Positioned.fill(
               child: RepaintBoundary(
                 child: CustomPaint(painter: _faceGlowPainter),
@@ -569,11 +551,11 @@ class _VpnStateButtonState extends State<VpnStateButton> {
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
-              // 1. Halo Layers（静态预缓存光环 + GPU 合成层缩放/透明度变换）
-              _buildHaloLayer(size, state),
+              // 1. Halo Layers（深色模式下取消发光光环特效）
+              if (!isDark) _buildHaloLayer(size, state),
 
-              // 2. Dashed Orbit Ring（静态预缓存虚线环 + GPU 合成层旋转）
-              _buildOrbitLayer(size, isDark: isDark),
+              // 2. Dashed Orbit Ring（深色模式下取消星轨特效）
+              if (!isDark) _buildOrbitLayer(size, isDark: isDark),
 
               // 3. Glowing sweep ring (the button background)
               _buildRingLayer(
@@ -584,21 +566,22 @@ class _VpnStateButtonState extends State<VpnStateButton> {
                 isDark: isDark,
               ),
 
-              // 4. Corner Sparks (合并四角星芒为单 RepaintBoundary + 单位圆 Shader)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: CornerSparksPainter(
-                        clock: (_disableAnimations || !_tickersEnabled)
-                            ? null
-                            : _clock.listenable,
-                        state: state,
+              // 4. Corner Sparks（深色模式下取消四角星芒特效）
+              if (!isDark)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: CornerSparksPainter(
+                          clock: (_disableAnimations || !_tickersEnabled)
+                              ? null
+                              : _clock.listenable,
+                          state: state,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

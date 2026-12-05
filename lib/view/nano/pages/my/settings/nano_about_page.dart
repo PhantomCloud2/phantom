@@ -27,57 +27,55 @@ class NanoOrbitalLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scale = size / 60.0;
-    final ringColor =
-        isDark ? const Color(0x47B59AFA) : const Color(0xB3E5DFFF);
-    final starColor =
-        isDark ? const Color(0xFFB59AFA) : const Color(0xFFD3C5FF);
+    const ringColor = Color(0xB3E5DFFF);
+    const starColor = Color(0xFFD3C5FF);
     final resolvedImagePath = imagePath ?? BrandUiConfig.nano.appLogo;
     final logoContent = child ?? _buildLogoImage(resolvedImagePath, size);
 
     return SizedBox(
-      width: 168 * scale,
-      height: 88 * scale,
+      width: isDark ? size : 168 * scale,
+      height: isDark ? size : 88 * scale,
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          RepaintBoundary(
-            child: CustomPaint(
-              size: Size(168 * scale, 88 * scale),
-              painter: _OrbitalBackgroundPainter(
-                scale: scale,
-                ringColor: ringColor,
-                starColor: starColor,
+          if (!isDark)
+            RepaintBoundary(
+              child: CustomPaint(
+                size: Size(168 * scale, 88 * scale),
+                painter: _OrbitalBackgroundPainter(
+                  scale: scale,
+                  ringColor: ringColor,
+                  starColor: starColor,
+                ),
               ),
             ),
-          ),
           Container(
             width: size,
             height: size,
             decoration: BoxDecoration(
               shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
               borderRadius: isCircle ? null : BorderRadius.circular(20 * scale),
-              boxShadow: [
-                // HTML `.logo` 双层同心柔光晕 + 底部散射投影（无硬边）
-                BoxShadow(
-                  color: const Color(0xFF7C60F2)
-                      .withValues(alpha: isDark ? 0.14 : 0.08),
-                  blurRadius: 0,
-                  spreadRadius: 8 * scale,
-                ),
-                BoxShadow(
-                  color: const Color(0xFF7C60F2)
-                      .withValues(alpha: isDark ? 0.07 : 0.04),
-                  blurRadius: 0,
-                  spreadRadius: 17 * scale,
-                ),
-                BoxShadow(
-                  color: const Color(0xFF7C60F2)
-                      .withValues(alpha: isDark ? 0.42 : 0.30),
-                  blurRadius: 26 * scale,
-                  offset: Offset(0, 10 * scale),
-                ),
-              ],
+              boxShadow: isDark
+                  ? null
+                  : [
+                      // HTML `.logo` 双层同心柔光晕 + 底部散射投影（无硬边）
+                      BoxShadow(
+                        color: const Color(0xFF7C60F2).withValues(alpha: 0.08),
+                        blurRadius: 0,
+                        spreadRadius: 8 * scale,
+                      ),
+                      BoxShadow(
+                        color: const Color(0xFF7C60F2).withValues(alpha: 0.04),
+                        blurRadius: 0,
+                        spreadRadius: 17 * scale,
+                      ),
+                      BoxShadow(
+                        color: const Color(0xFF7C60F2).withValues(alpha: 0.30),
+                        blurRadius: 26 * scale,
+                        offset: Offset(0, 10 * scale),
+                      ),
+                    ],
             ),
             child: isCircle
                 ? ClipOval(child: logoContent)
@@ -86,15 +84,16 @@ class NanoOrbitalLogo extends StatelessWidget {
                     child: logoContent,
                   ),
           ),
-          RepaintBoundary(
-            child: CustomPaint(
-              size: Size(168 * scale, 88 * scale),
-              painter: _OrbitalForegroundPainter(
-                scale: scale,
-                ringColor: ringColor,
+          if (!isDark)
+            RepaintBoundary(
+              child: CustomPaint(
+                size: Size(168 * scale, 88 * scale),
+                painter: _OrbitalForegroundPainter(
+                  scale: scale,
+                  ringColor: ringColor,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -414,39 +413,34 @@ class NanoAboutPage extends StatelessWidget {
                               ),
                               SizedBox(height: topSpacing),
 
-                              // HTML .ab Hero 区域（无矩形裁切圆形柔光 + 轨道 Logo + 应用名 + 版本胶囊 + 介绍文案）
-                              Stack(
-                                clipBehavior: Clip.none,
-                                alignment: Alignment.topCenter,
-                                children: [
-                                  Positioned(
-                                    top: -24,
-                                    child: IgnorePointer(
-                                      child: Container(
-                                        width: 240,
-                                        height: 240,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          gradient: RadialGradient(
-                                            center: Alignment.center,
-                                            radius: 0.48,
-                                            colors: isDark
-                                                ? const [
-                                                    Color(0x2E8B5CF6),
-                                                    Color(0x128B5CF6),
-                                                    Color(0x008B5CF6),
-                                                  ]
-                                                : const [
-                                                    Color(0x218B5CF6),
-                                                    Color(0x0B8B5CF6),
-                                                    Color(0x008B5CF6),
-                                                  ],
-                                            stops: const [0.0, 0.52, 1.0],
+                                // HTML .ab Hero 区域（无矩形裁切圆形柔光 + 轨道 Logo + 应用名 + 版本胶囊 + 介绍文案）
+                                Stack(
+                                  clipBehavior: Clip.none,
+                                  alignment: Alignment.topCenter,
+                                  children: [
+                                    if (!isDark)
+                                      Positioned(
+                                        top: -24,
+                                        child: IgnorePointer(
+                                          child: Container(
+                                            width: 240,
+                                            height: 240,
+                                            decoration: const BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              gradient: RadialGradient(
+                                                center: Alignment.center,
+                                                radius: 0.48,
+                                                colors: [
+                                                  Color(0x218B5CF6),
+                                                  Color(0x0B8B5CF6),
+                                                  Color(0x008B5CF6),
+                                                ],
+                                                stops: [0.0, 0.52, 1.0],
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ),
                                   Padding(
                                     padding: EdgeInsets.only(
                                       top: isDesktop ? 2 : 4,

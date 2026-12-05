@@ -41,12 +41,7 @@ class InviteThemeColors {
         brandDark: Color(0xFFB79BFF),
         line: Color(0xFF342C58),
         heroTop: Color(0xFF33275F),
-        btnGrad: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFB593FF), Color(0xFF8A5BF5), Color(0xFFB79BFF)],
-          stops: [0.0, 0.45, 1.0],
-        ),
+        btnGrad: NanoColors.storeBtnGradientDark,
       );
     }
     return const InviteThemeColors(

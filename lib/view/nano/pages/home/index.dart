@@ -15,6 +15,7 @@ import 'package:phantom/view/nano/pages/my/settings/nano_update_dialog.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/utils/navigation.dart';
 import 'package:phantom/view/nano/widgets/connection_stats_card.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/faq_sheet.dart';
 import 'package:phantom/view/nano/widgets/home_node_card.dart';
 import 'package:phantom/view/nano/widgets/home_subscription_card.dart';
@@ -374,16 +375,21 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
                   updateInfo: updateInfo,
                 );
 
+          final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
+          final pageGradient = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            // 对齐 连接页面V20.html: linear-gradient(180deg, #f2edff 0, #fff 340px)
+            colors: [bgTopColor, gradientEndColor],
+            stops: [0.0, gradientStop],
+          );
+
           return Container(
             decoration: BoxDecoration(
-              color: bgBottomColor,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                // 对齐 连接页面V20.html: linear-gradient(180deg, #f2edff 0, #fff 340px)
-                colors: [bgTopColor, gradientEndColor],
-                stops: [0.0, gradientStop],
-              ),
+              color: showDesktopBg ? Colors.transparent : bgBottomColor,
+              gradient: showDesktopBg
+                  ? nanoTranslucentGradient(pageGradient)
+                  : pageGradient,
             ),
             child: Scaffold(
               backgroundColor: Colors.transparent,

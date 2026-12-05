@@ -12,6 +12,7 @@ import 'package:phantom/view/nano/pages/legal/privacy.dart';
 import 'package:phantom/view/nano/pages/legal/terms.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/logo_with_orbits.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
 
@@ -619,14 +620,16 @@ class NanoGradientArrowButton extends StatelessWidget {
       height: 54,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        gradient: disabled ? disabledGradient : NanoColors.storeBtnGradient,
+        gradient: disabled
+            ? disabledGradient
+            : NanoColors.storeBtnGradientOf(context),
         boxShadow: disabled
             ? null
-            : const [
+            : [
                 BoxShadow(
-                  color: NanoColors.storeBtnShadow,
+                  color: NanoColors.storeBtnShadowOf(context),
                   blurRadius: 20,
-                  offset: Offset(0, 8),
+                  offset: const Offset(0, 8),
                 ),
               ],
       ),
@@ -765,14 +768,16 @@ class NanoGradientButton extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        gradient: disabled ? disabledGradient : NanoColors.storeBtnGradient,
+        gradient: disabled
+            ? disabledGradient
+            : NanoColors.storeBtnGradientOf(context),
         boxShadow: disabled
             ? null
-            : const [
+            : [
                 BoxShadow(
-                  color: NanoColors.storeBtnShadow,
+                  color: NanoColors.storeBtnShadowOf(context),
                   blurRadius: 16,
-                  offset: Offset(0, 6),
+                  offset: const Offset(0, 6),
                 ),
               ],
       ),
@@ -944,8 +949,9 @@ class NanoAuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = NanoPalette.of(context);
+    final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
     return Scaffold(
-      backgroundColor: p.bgCanvas,
+      backgroundColor: showDesktopBg ? Colors.transparent : p.bgCanvas,
       body: Stack(
         children: [
           // ── 背景微紫柔和漫反射环境光晕 ──

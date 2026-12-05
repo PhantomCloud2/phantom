@@ -610,8 +610,12 @@ class SettingsDialogFooter extends StatelessWidget {
     final palette = _SheetPalette.of(context);
     final isDefaultAccent = primaryColor == NanoColors.storePrimary ||
         primaryColor == NanoColors.primaryPurple;
-    final effectiveGradient =
-        gradient ?? (isDefaultAccent ? NanoColors.storeBtnGradient : null);
+    final effectiveGradient = gradient ??
+        (isDefaultAccent
+            ? (palette.isDark
+                  ? NanoColors.storeBtnGradientDark
+                  : NanoColors.storeBtnGradient)
+            : null);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

@@ -9,6 +9,7 @@ import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/nano/pages/store/payment.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_floating_toast.dart';
 import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
@@ -417,32 +418,36 @@ class OrderBackgroundPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = bg);
 
     // 右上方光晕 (380px 300px at 105% -4%)
-    final glow2Paint = Paint()
-      ..shader =
-          RadialGradient(
-            colors: [glow2, glow2.withValues(alpha: 0.0)],
-            stops: const [0.0, 0.7],
-          ).createShader(
-            Rect.fromCircle(
-              center: Offset(size.width * 1.05, -12),
-              radius: 380,
-            ),
-          );
-    canvas.drawRect(Offset.zero & size, glow2Paint);
+    if (glow2.a > 0) {
+      final glow2Paint = Paint()
+        ..shader =
+            RadialGradient(
+              colors: [glow2, glow2.withValues(alpha: 0.0)],
+              stops: const [0.0, 0.7],
+            ).createShader(
+              Rect.fromCircle(
+                center: Offset(size.width * 1.05, -12),
+                radius: 380,
+              ),
+            );
+      canvas.drawRect(Offset.zero & size, glow2Paint);
+    }
 
     // 左侧偏上光晕 (420px 340px at -10% 6%)
-    final glow1Paint = Paint()
-      ..shader =
-          RadialGradient(
-            colors: [glow1, glow1.withValues(alpha: 0.0)],
-            stops: const [0.0, 0.7],
-          ).createShader(
-            Rect.fromCircle(
-              center: Offset(-size.width * 0.10, size.height * 0.06),
-              radius: 420,
-            ),
-          );
-    canvas.drawRect(Offset.zero & size, glow1Paint);
+    if (glow1.a > 0) {
+      final glow1Paint = Paint()
+        ..shader =
+            RadialGradient(
+              colors: [glow1, glow1.withValues(alpha: 0.0)],
+              stops: const [0.0, 0.7],
+            ).createShader(
+              Rect.fromCircle(
+                center: Offset(-size.width * 0.10, size.height * 0.06),
+                radius: 420,
+              ),
+            );
+      canvas.drawRect(Offset.zero & size, glow1Paint);
+    }
   }
 
   @override
@@ -607,23 +612,25 @@ class _NanoMyOrderPageState extends ConsumerState<NanoMyOrderPage> {
 
     final palette = _OrderPalette.fromBrightness(Theme.of(context).brightness);
     final orders = _filteredOrders;
+    final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
 
     return Scaffold(
-      backgroundColor: palette.bg,
+      backgroundColor: showDesktopBg ? Colors.transparent : palette.bg,
       body: Stack(
         children: [
-          // ── 背景径向光晕（独立 RepaintBoundary 缓存为 GPU 纹理） ──
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: OrderBackgroundPainter(
-                  bg: palette.bg,
-                  glow1: palette.glow1,
-                  glow2: palette.glow2,
+          // ── 背景径向光晕（独立 RepaintBoundary 缓存为 GPU 纹理，深色模式下取消） ──
+          if (!palette.isDark)
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: OrderBackgroundPainter(
+                    bg: showDesktopBg ? Colors.transparent : palette.bg,
+                    glow1: palette.glow1,
+                    glow2: palette.glow2,
+                  ),
                 ),
               ),
             ),
-          ),
 
           // ── 主内容滚动区域 ──
           SafeArea(
@@ -1679,12 +1686,12 @@ class _PendingActionsBar extends StatelessWidget {
               height: 36,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                gradient: NanoColors.storeBtnGradient,
-                boxShadow: const [
+                gradient: NanoColors.storeBtnGradientOf(context),
+                boxShadow: [
                   BoxShadow(
-                    color: NanoColors.storeBtnShadow,
+                    color: NanoColors.storeBtnShadowOf(context),
                     blurRadius: 8,
-                    offset: Offset(0, 3),
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
@@ -1759,8 +1766,8 @@ class _OrderPalette {
     return _OrderPalette(
       isDark: isDark,
       bg: isDark ? const Color(0xFF140F22) : const Color(0xFFF5F1FF),
-      glow1: isDark ? const Color(0xFF2B1E55) : const Color(0xFFE2D6FF),
-      glow2: isDark ? const Color(0xFF3A1F55) : const Color(0xFFF6E4FF),
+      glow1: isDark ? Colors.transparent : const Color(0xFFE2D6FF),
+      glow2: isDark ? Colors.transparent : const Color(0xFFF6E4FF),
       cardBg: isDark ? const Color(0xFF201A33) : Colors.white,
       ink: isDark ? const Color(0xFFF3EFFF) : const Color(0xFF241A45),
       sub: isDark ? const Color(0xFF9A92B8) : const Color(0xFF9188B0),

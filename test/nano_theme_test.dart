@@ -4,12 +4,20 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/theme.dart';
+import 'package:phantom/view/nano/pages/my/invite/widget/invite_theme.dart';
+import 'package:phantom/view/nano/pages/my/my_effects.dart';
+import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/connection_stats_card.dart';
 import 'package:phantom/view/nano/widgets/home_node_card.dart';
 import 'package:phantom/view/nano/widgets/home_subscription_card.dart';
+import 'package:phantom/view/nano/widgets/home_subscription_effects.dart';
 import 'package:phantom/view/nano/widgets/nano_bottom_nav.dart';
 import 'package:phantom/view/nano/widgets/nano_sidebar.dart';
+import 'package:phantom/view/nano/widgets/nano_sparkler_effect.dart';
+import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
+import 'package:phantom/view/nano/widgets/nano_traffic_progress_bar.dart';
+import 'package:phantom/view/nano/widgets/vpn_button_painters.dart';
 import 'package:phantom/view/nano/widgets/vpn_power_button.dart';
 import 'package:phantom/view/phantom/pages/my/settings/app/select_theme.dart';
 
@@ -95,6 +103,52 @@ void main() {
       expect(captured, isNotNull);
       expect(captured!.isDark, isTrue);
       expect(captured!.bgCanvas, NanoPalette.dark.bgCanvas);
+    });
+
+    testWidgets('Primary button gradients and shadows darken in dark mode', (tester) async {
+      late LinearGradient lightGrad;
+      late Color lightShadow;
+      late LinearGradient darkGrad;
+      late Color darkShadow;
+      late NanoStorePalette darkStore;
+      late InviteThemeColors darkInvite;
+
+      await tester.pumpWidget(
+        Column(
+          children: [
+            Theme(
+              data: NanoTheme.light(),
+              child: Builder(
+                builder: (context) {
+                  lightGrad = NanoColors.storeBtnGradientOf(context);
+                  lightShadow = NanoColors.storeBtnShadowOf(context);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+            Theme(
+              data: NanoTheme.dark(),
+              child: Builder(
+                builder: (context) {
+                  darkGrad = NanoColors.storeBtnGradientOf(context);
+                  darkShadow = NanoColors.storeBtnShadowOf(context);
+                  darkStore = NanoStoreTheme.of(context);
+                  darkInvite = InviteThemeColors.of(context);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ],
+        ),
+      );
+
+      expect(lightGrad, NanoColors.storeBtnGradient);
+      expect(lightShadow, NanoColors.storeBtnShadow);
+      expect(darkGrad, NanoColors.storeBtnGradientDark);
+      expect(darkShadow, NanoColors.storeBtnShadowDark);
+      expect(darkStore.btnGradient, NanoColors.storeBtnGradientDark);
+      expect(darkStore.btnShadow, NanoColors.storeBtnShadowDark);
+      expect(darkInvite.btnGrad, NanoColors.storeBtnGradientDark);
     });
   });
 
@@ -189,6 +243,96 @@ void main() {
       expect(find.byType(HomeSubscriptionCard), findsOneWidget);
       expect(find.byType(NanoBottomNav), findsOneWidget);
       expect(find.text('Hong Kong 01'), findsOneWidget);
+
+      // All decorative & glow effects are disabled in dark mode, with no ambient clock running
+      // while core UI widgets (including PlanSparklerProgressBar) remain rendered.
+      expect(NanoAmbientClock.instance.isRunning, isFalse);
+      expect(find.byType(CachedOrbitRing), findsNothing);
+      expect(find.byType(PlanCardBackground), findsNothing);
+      expect(find.byType(PlanSparklerProgressBar), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              (w.painter is IdleHaloPainter ||
+                  w.painter is ActiveHaloPainter ||
+                  w.painter is FaceGlarePainter ||
+                  w.painter is FaceGlowPainter ||
+                  w.painter is CornerSparksPainter ||
+                  w.painter is NanoSparklerPainter),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('VpnStateButton keeps connecting loading indicator while disabling effects in dark mode', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NanoTheme.light(),
+          darkTheme: NanoTheme.dark(),
+          themeMode: ThemeMode.dark,
+          home: const Scaffold(
+            body: Center(
+              child: VpnStateButton(
+                isRunning: false,
+                isTransitioning: true,
+                size: 140,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(CachedOrbitRing), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              (w.painter is ActiveHaloPainter ||
+                  w.painter is FaceGlarePainter ||
+                  w.painter is FaceGlowPainter ||
+                  w.painter is CornerSparksPainter),
+        ),
+        findsNothing,
+      );
+      // Connecting loading indicator remains active
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is BouncingDotsPainter,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('NanoTrafficProgressBar disables stripe flow and sparkler effects in dark mode', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NanoTheme.light(),
+          darkTheme: NanoTheme.dark(),
+          themeMode: ThemeMode.dark,
+          home: const Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 200,
+                child: NanoTrafficProgressBar(factor: 0.7),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1200));
+
+      expect(NanoAmbientClock.instance.isRunning, isFalse);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              (w.painter is ProgressFlowStripePainter ||
+                  w.painter is NanoSparklerPainter),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('NanoSidebar renders cleanly in ThemeMode.dark', (tester) async {
@@ -227,6 +371,17 @@ void main() {
       expect(find.byType(NanoSidebar), findsOneWidget);
       expect(find.text(t.menu.home), findsOneWidget);
       expect(find.text(t.menu.settings), findsOneWidget);
+      expect(NanoAmbientClock.instance.isRunning, isFalse);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              (w.painter is AvatarHaloPainter ||
+                  w.painter is AvatarHaloFxPainter ||
+                  w.painter is AvatarPendantFxPainter),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('Phantom SelectThemeDialog updates themeModeControllerProvider', (tester) async {

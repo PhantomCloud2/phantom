@@ -178,7 +178,11 @@ object PerAppProxyScanner {
         targetPackages: Set<String>? = null,
         onProgress: ((current: Int, total: Int) -> Unit)? = null
     ): Set<String> = withContext(Dispatchers.IO) {
-        val installed = getInstalledPackagesCompat(0)
+        val installed = InstalledPackageQuery.queryInstalledPackages(
+            packageManager = Application.packageManager,
+            selfPackage = Application.application.packageName,
+            includePermissions = false,
+        ).packages.map { it.first }
         val packagesToScan = if (targetPackages.isNullOrEmpty()) {
             installed
         } else {
@@ -425,27 +429,8 @@ object PerAppProxyScanner {
         return out.toByteArray()
     }
 
-    private fun getInstalledPackagesCompat(flags: Int): List<PackageInfo> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Application.packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(flags.toLong()))
-        } else {
-            @Suppress("DEPRECATION")
-            Application.packageManager.getInstalledPackages(flags)
-        }
-    }
-
     private fun getPackageInfoCompat(packageName: String, flags: Int): PackageInfo? {
-        return runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                Application.packageManager.getPackageInfo(
-                    packageName,
-                    PackageManager.PackageInfoFlags.of(flags.toLong())
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                Application.packageManager.getPackageInfo(packageName, flags)
-            }
-        }.getOrNull()
+        return InstalledPackageQuery.getPackageInfoCompat(Application.packageManager, packageName, flags)
     }
 
     private fun getPackageArchiveInfoCompat(

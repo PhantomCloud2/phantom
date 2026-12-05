@@ -163,6 +163,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              preferencesProvider.overrideWithValue(InMemoryPreferences()),
               globalStoreProvider.overrideWith(
                 (ref) => FakeGlobalStore(isLogin: false),
               ),
@@ -319,6 +320,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              preferencesProvider.overrideWithValue(InMemoryPreferences()),
               globalStoreProvider.overrideWith(
                 (ref) => FakeGlobalStore(isLogin: false),
               ),
@@ -382,6 +384,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              preferencesProvider.overrideWithValue(InMemoryPreferences()),
               globalStoreProvider.overrideWith(
                 (ref) => FakeGlobalStore(isLogin: false),
               ),
@@ -567,6 +570,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              preferencesProvider.overrideWithValue(InMemoryPreferences()),
               globalStoreProvider.overrideWith(
                 (ref) => FakeGlobalStore(isLogin: false),
               ),

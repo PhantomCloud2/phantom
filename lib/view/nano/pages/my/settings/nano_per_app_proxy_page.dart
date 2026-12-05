@@ -35,7 +35,8 @@ class NanoPerAppProxyPage extends ConsumerStatefulWidget {
       _NanoPerAppProxyPageState();
 }
 
-class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
+class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage>
+    with WidgetsBindingObserver {
   static const int _maxIconCacheSize = 120;
   static const double _appRowExtent = 66.0;
 
@@ -54,6 +55,8 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
   bool _isConfigLoading = true;
   bool _isAppsLoading = false;
   bool _hasLoadedApps = false;
+  bool _autoRequestedAppsPermission = false;
+  bool _isRequestingPermission = false;
   String? _appsLoadError;
   bool _isReloading = false;
   bool _exitReloadTriggered = false;
@@ -71,14 +74,28 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadInitialData();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _config.enabled &&
+        _hasLoadedApps &&
+        _allApps.isEmpty &&
+        !_isAppsLoading &&
+        !_isRequestingPermission) {
+      unawaited(_ensureAppsLoaded(forceRefresh: true));
+    }
   }
 
   bool get _hasPendingChanges =>
@@ -107,8 +124,12 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
 
   Future<void> _ensureAppsLoaded({bool forceRefresh = false}) async {
     if (_isAppsLoading) return;
-    if (!forceRefresh && _hasLoadedApps) return;
-    final shouldInvalidate = forceRefresh || _appsLoadError != null;
+    if (!forceRefresh && _hasLoadedApps && _allApps.isNotEmpty) return;
+    final wasEmptyBefore = _hasLoadedApps && _allApps.isEmpty;
+    final cachedEmpty =
+        ref.read(perAppInstalledAppsProvider).asData?.value.isEmpty == true;
+    final shouldInvalidate =
+        forceRefresh || _appsLoadError != null || cachedEmpty;
     setState(() {
       _isAppsLoading = true;
       _appsLoadError = null;
@@ -117,8 +138,23 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
       if (shouldInvalidate) {
         ref.invalidate(perAppInstalledAppsProvider);
       }
-      final apps = await ref.read(perAppInstalledAppsProvider.future);
+      var apps = await ref.read(perAppInstalledAppsProvider.future);
       if (!mounted) return;
+      var grantedAfterEmpty = false;
+      if (apps.isEmpty && !_autoRequestedAppsPermission) {
+        _autoRequestedAppsPermission = true;
+        final service = ref.read(perAppProxyServiceProvider);
+        final granted = await service
+            .requestInstalledAppsPermission()
+            .catchError((_) => false);
+        if (!mounted) return;
+        if (granted) {
+          grantedAfterEmpty = true;
+          ref.invalidate(perAppInstalledAppsProvider);
+          apps = await ref.read(perAppInstalledAppsProvider.future);
+          if (!mounted) return;
+        }
+      }
       setState(() {
         _allApps = apps;
         _appByPackage = {for (final app in apps) app.packageName: app};
@@ -127,12 +163,46 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
         _appsLoadError = null;
         _rebuildVisibleApps();
       });
+      if (apps.isNotEmpty &&
+          (wasEmptyBefore || grantedAfterEmpty) &&
+          _config.enabled &&
+          _config.managedMode &&
+          _config.managedPackages.isEmpty) {
+        unawaited(
+          _runChinaScan(saveToManaged: true, showResultDialog: false),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isAppsLoading = false;
         _appsLoadError = e.toString();
       });
+    }
+  }
+
+  Future<void> _requestPermissionAndReload() async {
+    if (_isAppsLoading || _isRequestingPermission) return;
+    _isRequestingPermission = true;
+    final service = ref.read(perAppProxyServiceProvider);
+    try {
+      await service.requestInstalledAppsPermission();
+    } catch (_) {
+      // Proceed to reload anyway; ROMs using Blank Pass may not show a dialog.
+    } finally {
+      _isRequestingPermission = false;
+    }
+    if (!mounted) return;
+    await _ensureAppsLoaded(forceRefresh: true);
+  }
+
+  Future<void> _openAppSettings() async {
+    try {
+      await ref.read(perAppProxyServiceProvider).openAppSettings();
+    } catch (e) {
+      if (mounted) {
+        showNanoSnackBar(context, e.toString(), isError: true);
+      }
     }
   }
 
@@ -456,7 +526,7 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
                         const SizedBox(width: 6),
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            gradient: NanoColors.storeBtnGradient,
+                            gradient: NanoColors.storeBtnGradientOf(context),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Material(
@@ -704,7 +774,9 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
                                     const SizedBox(height: 14),
                                     DecoratedBox(
                                       decoration: BoxDecoration(
-                                        gradient: NanoColors.storeBtnGradient,
+                                        gradient: NanoColors.storeBtnGradientOf(
+                                          context,
+                                        ),
                                         borderRadius:
                                             BorderRadius.circular(999),
                                       ),
@@ -739,7 +811,15 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
                               ),
                             ),
                           )
-                        else if (_config.enabled && _visibleApps.isEmpty)
+                        else if (_config.enabled &&
+                            _hasLoadedApps &&
+                            _allApps.isEmpty)
+                          SliverToBoxAdapter(
+                            child: _buildNoInstalledAppsCard(isDark),
+                          )
+                        else if (_config.enabled &&
+                            _hasLoadedApps &&
+                            _visibleApps.isEmpty)
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
@@ -991,6 +1071,119 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
     }
   }
 
+  Widget _buildNoInstalledAppsCard(bool isDark) {
+    final pp = t.settings.connection.perAppProxy;
+    final titleColor =
+        isDark ? const Color(0xFFF4F1FF) : const Color(0xFF241C4A);
+    final subColor = isDark ? const Color(0xFF9D98BC) : const Color(0xFF8F8AB0);
+    final secondaryBg =
+        isDark ? const Color(0x24FFFFFF) : const Color(0xFFF1EEFF);
+    final secondaryBorder =
+        isDark ? const Color(0x2EFFFFFF) : const Color(0xFFDAD3FA);
+    final secondaryText =
+        isDark ? const Color(0xFFE7DEFF) : const Color(0xFF5D42D6);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      child: NanoGlassCard(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.admin_panel_settings_outlined,
+              size: 32,
+              color: isDark
+                  ? const Color(0xFFA48FF6)
+                  : const Color(0xFF6D4AF0),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              pp.noInstalledAppsTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: titleColor,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              pp.noInstalledAppsDesc,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.45,
+                color: subColor,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.center,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: NanoColors.storeBtnGradientOf(context),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: _requestPermissionAndReload,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 9,
+                        ),
+                        child: Text(
+                          pp.grantAndRetry,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Material(
+                  color: secondaryBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    side: BorderSide(color: secondaryBorder, width: 1),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: _openAppSettings,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 9,
+                      ),
+                      child: Text(
+                        pp.openAppSettings,
+                        style: TextStyle(
+                          color: secondaryText,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPendingReloadBanner(bool isDark) {
     final pp = t.settings.connection.perAppProxy;
     return NanoGlassCard(
@@ -1017,7 +1210,7 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
           const SizedBox(width: 8),
           DecoratedBox(
             decoration: BoxDecoration(
-              gradient: NanoColors.storeBtnGradient,
+              gradient: NanoColors.storeBtnGradientOf(context),
               borderRadius: BorderRadius.circular(999),
             ),
             child: Material(
@@ -1156,7 +1349,7 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
           const SizedBox(width: 8),
           DecoratedBox(
             decoration: BoxDecoration(
-              gradient: NanoColors.storeBtnGradient,
+              gradient: NanoColors.storeBtnGradientOf(context),
               borderRadius: BorderRadius.circular(999),
             ),
             child: Material(
@@ -1336,13 +1529,13 @@ class _NanoPerAppProxyPageState extends ConsumerState<NanoPerAppProxyPage> {
               const SizedBox(width: 8),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: NanoColors.storeBtnGradient,
+                  gradient: NanoColors.storeBtnGradientOf(context),
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: const [
+                  boxShadow: [
                     BoxShadow(
-                      color: NanoColors.storeBtnShadow,
+                      color: NanoColors.storeBtnShadowOf(context),
                       blurRadius: 10,
-                      offset: Offset(0, 3),
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
@@ -1646,14 +1839,14 @@ class _ModePillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: selected ? NanoColors.storeBtnGradient : null,
+        gradient: selected ? NanoColors.storeBtnGradientOf(context) : null,
         borderRadius: BorderRadius.circular(999),
         boxShadow: selected
-            ? const [
+            ? [
                 BoxShadow(
-                  color: NanoColors.storeBtnShadow,
+                  color: NanoColors.storeBtnShadowOf(context),
                   blurRadius: 8,
-                  offset: Offset(0, 3),
+                  offset: const Offset(0, 3),
                 ),
               ]
             : null,

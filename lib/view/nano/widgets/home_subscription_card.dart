@@ -384,8 +384,8 @@ class HomeSubscriptionCard extends ConsumerWidget {
             clipBehavior: Clip.antiAlias,
             child: Stack(
               children: [
-                // 背景动态特效层 (.pa-bg)
-                const Positioned.fill(child: PlanCardBackground()),
+                // 背景动态特效层 (.pa-bg，深色模式下取消)
+                if (!isDark) const Positioned.fill(child: PlanCardBackground()),
 
                 // 前景内容层
                 Padding(
@@ -406,9 +406,11 @@ class HomeSubscriptionCard extends ConsumerWidget {
                             gradient: isLow
                                 ? _iconGradientLow
                                 : _iconGradientNormal,
-                            boxShadow: isLow
-                                ? _iconShadowsLow
-                                : _iconShadowsNormal,
+                            boxShadow: isDark
+                                ? null
+                                : (isLow
+                                      ? _iconShadowsLow
+                                      : _iconShadowsNormal),
                           ),
                           const SizedBox(width: 10),
                           Expanded(

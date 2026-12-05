@@ -11,6 +11,7 @@ import 'package:phantom/view/nano/pages/store/payment.dart';
 import 'package:phantom/view/nano/pages/store/widget/rules_sheet.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_split_layout.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_snackbar.dart';
 import 'package:phantom/view/nano/widgets/nano_status_dialog.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
@@ -87,13 +88,17 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
   }
 
   void _syncPulseAnimation() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    if (!disableAnimations && _pick == 'reset') {
+    if (!isDark && !disableAnimations && _pick == 'reset') {
       if (!_pulseController.isAnimating) {
         _pulseController.repeat(reverse: true);
       }
-    } else if (_pulseController.isAnimating) {
-      _pulseController.stop();
+    } else {
+      if (_pulseController.isAnimating) {
+        _pulseController.stop();
+      }
+      _pulseController.value = 1.0;
     }
   }
 
@@ -158,7 +163,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
 
     return Container(
       decoration: BoxDecoration(
-        gradient: st.pageBackground,
+        gradient: nanoPageGradient(context, st.pageBackground),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -422,7 +427,9 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
                     Row(
                       children: [
                         FadeTransition(
-                          opacity: _pulseController,
+                          opacity: st.isDark
+                              ? kAlwaysCompleteAnimation
+                              : _pulseController,
                           child: Container(
                             width: 8,
                             height: 8,
@@ -946,7 +953,7 @@ class _NanoCreateOrderPageState extends ConsumerState<NanoCreateOrderPage>
               ? null
               : [
                   BoxShadow(
-                    color: st.primary.withValues(alpha: 0.28),
+                    color: st.btnShadow,
                     blurRadius: 22,
                     offset: const Offset(0, 8),
                   ),

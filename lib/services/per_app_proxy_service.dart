@@ -237,6 +237,8 @@ abstract interface class PerAppProxyService {
     bool saveToManaged = false,
   });
   Future<bool> reloadVpn();
+  Future<bool> requestInstalledAppsPermission();
+  Future<bool> openAppSettings();
 }
 
 class AndroidPerAppProxyService implements PerAppProxyService {
@@ -324,5 +326,21 @@ class AndroidPerAppProxyService implements PerAppProxyService {
     if (!_isAndroid) return false;
     final reloaded = await _channel.invokeMethod<bool>('reload_vpn');
     return reloaded ?? false;
+  }
+
+  @override
+  Future<bool> requestInstalledAppsPermission() async {
+    if (!_isAndroid) return false;
+    final granted = await _channel.invokeMethod<bool>(
+      'request_installed_apps_permission',
+    );
+    return granted ?? false;
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    if (!_isAndroid) return false;
+    final opened = await _channel.invokeMethod<bool>('open_app_settings');
+    return opened ?? false;
   }
 }

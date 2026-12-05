@@ -197,6 +197,21 @@ class CheckStatus {
       _$CheckStatusFromJson(json);
 
   Map<String, dynamic> toJson() => _$CheckStatusToJson(this);
+
+  /// 判断今日是否已完成签到（兼容服务端 can_checkin 与 last_checkin_at 时间戳）
+  bool isCheckedInToday([DateTime? now]) {
+    if (!canCheckin) return true;
+    if (lastCheckinAt > 0) {
+      final lastDate = DateTime.fromMillisecondsSinceEpoch(
+        lastCheckinAt * 1000,
+      );
+      final current = now ?? DateTime.now();
+      return lastDate.year == current.year &&
+          lastDate.month == current.month &&
+          lastDate.day == current.day;
+    }
+    return false;
+  }
 }
 
 @JsonSerializable()

@@ -81,6 +81,7 @@ class _ConnectionStatsBarState extends State<ConnectionStatsBar> {
   late final _LiveDotPainter _liveDotPainter;
   bool _disableAnimations = false;
   bool _tickersEnabled = true;
+  bool _isDark = false;
 
   @override
   void initState() {
@@ -92,6 +93,7 @@ class _ConnectionStatsBarState extends State<ConnectionStatsBar> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isDark = NanoPalette.of(context).isDark;
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
     _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _syncClock();
@@ -111,6 +113,7 @@ class _ConnectionStatsBarState extends State<ConnectionStatsBar> {
         widget.isVisible &&
         widget.isActive &&
         !_disableAnimations &&
+        !_isDark &&
         _tickersEnabled;
     _clock.setEnabled(shouldAnimate);
   }
@@ -327,7 +330,7 @@ class _ConnectionStatsBarState extends State<ConnectionStatsBar> {
         ),
       );
     }
-    if (_disableAnimations) {
+    if (_disableAnimations || _isDark) {
       return const SizedBox(
         width: 14,
         height: 14,
@@ -442,7 +445,7 @@ class _ConnectionStatsBarState extends State<ConnectionStatsBar> {
       ),
     );
 
-    if (_disableAnimations) return staticBadge;
+    if (_disableAnimations || isDark) return staticBadge;
 
     // 静态缓存图标与阴影，仅做纯 GPU Transform.translate，避免逐帧重建动态 blurRadius
     return ValueListenableBuilder<double>(

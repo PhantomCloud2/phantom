@@ -28,6 +28,7 @@ class NanoStorePalette {
   final Color soldOutTagText;
   final Color soldOutNoticeBg;
   final LinearGradient btnGradient;
+  final Color btnShadow;
   final LinearGradient selectedPlanGradient;
   final LinearGradient pageBackground;
   final LinearGradient titleGradient;
@@ -55,6 +56,7 @@ class NanoStorePalette {
     required this.soldOutTagText,
     required this.soldOutNoticeBg,
     required this.btnGradient,
+    required this.btnShadow,
     required this.selectedPlanGradient,
     required this.pageBackground,
     required this.titleGradient,
@@ -83,6 +85,7 @@ class NanoStorePalette {
     soldOutTagText: NanoStoreTheme.soldOutTagText,
     soldOutNoticeBg: NanoStoreTheme.soldOutNoticeBg,
     btnGradient: NanoStoreTheme.btnGradient,
+    btnShadow: NanoColors.storeBtnShadow,
     selectedPlanGradient: NanoStoreTheme.selectedPlanGradient,
     pageBackground: NanoStoreTheme.pageBackground,
     titleGradient: NanoStoreTheme.titleGradient,
@@ -110,7 +113,8 @@ class NanoStorePalette {
     soldOutTagBg: Color(0xFF2F274F),
     soldOutTagText: Color(0xFFB7AED9),
     soldOutNoticeBg: Color(0xFF241D40),
-    btnGradient: NanoColors.storeBtnGradient,
+    btnGradient: NanoColors.storeBtnGradientDark,
+    btnShadow: NanoColors.storeBtnShadowDark,
     selectedPlanGradient: LinearGradient(
       colors: [Color(0xFF2B2152), Color(0xFF1E1838)],
       begin: Alignment.topLeft,
@@ -247,15 +251,18 @@ class NanoBrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final st = NanoStoreTheme.of(context);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        gradient: NanoStoreTheme.btnGradient,
+        gradient: st.btnGradient,
         boxShadow: [
           BoxShadow(
-            color: NanoStoreTheme.primary.withValues(alpha: 0.35),
+            color: st.isDark
+                ? NanoColors.storeBtnShadowDark
+                : NanoStoreTheme.primary.withValues(alpha: 0.35),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -287,13 +294,14 @@ class NanoStoreRetryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final st = NanoStoreTheme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: NanoStoreTheme.btnGradient,
+        gradient: st.btnGradient,
         borderRadius: BorderRadius.circular(999),
         boxShadow: [
           BoxShadow(
-            color: NanoStoreTheme.primary.withValues(alpha: 0.25),
+            color: st.btnShadow,
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),

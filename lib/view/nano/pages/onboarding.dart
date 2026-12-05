@@ -6,6 +6,7 @@ import 'package:phantom/state/providers.dart';
 import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/nano/pages/auth/nano_auth_widgets.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 
 /// Nano 专属新手引导页（立体柔光球体图标与紫蓝渐变操作按钮）
 class NanoOnboardingPage extends ConsumerStatefulWidget {
@@ -66,34 +67,38 @@ class _NanoOnboardingPageState extends ConsumerState<NanoOnboardingPage> {
     ];
 
     return Scaffold(
-      backgroundColor: p.bgCanvas,
+      backgroundColor: NanoDesktopBackgroundScope.isActiveOf(context)
+          ? Colors.transparent
+          : p.bgCanvas,
       body: Stack(
         children: [
-          // ── 背景微紫柔和漫反射环境光晕 ──
-          Positioned(
-            top: -60,
-            right: -60,
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: p.brandPrimary.withValues(alpha: p.isDark ? 0.14 : 0.05),
+          // ── 背景微紫柔和漫反射环境光晕（深色模式下取消） ──
+          if (!p.isDark) ...[
+            Positioned(
+              top: -60,
+              right: -60,
+              child: Container(
+                width: 260,
+                height: 260,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: p.brandPrimary.withValues(alpha: 0.05),
+                ),
               ),
             ),
-          ),
-          Positioned(
-            bottom: -80,
-            left: -80,
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: p.brandPrimary.withValues(alpha: p.isDark ? 0.10 : 0.04),
+            Positioned(
+              bottom: -80,
+              left: -80,
+              child: Container(
+                width: 280,
+                height: 280,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: p.brandPrimary.withValues(alpha: 0.04),
+                ),
               ),
             ),
-          ),
+          ],
 
           SafeArea(
             child: Column(

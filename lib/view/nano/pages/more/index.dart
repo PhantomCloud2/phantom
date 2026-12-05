@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/shared/presentation/links.dart';
 
 /// Nano 专属「更多 / 功能列表」页面（紫白高阶卡片风格，移动与桌面端自适应）
@@ -14,9 +15,10 @@ class NanoMorePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(globalStoreProvider);
     final p = NanoPalette.of(context);
+    final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
 
     return Scaffold(
-      backgroundColor: p.bgCanvas,
+      backgroundColor: showDesktopBg ? Colors.transparent : p.bgCanvas,
       appBar: AppBar(
         title: Text(t.menu.more.title),
         elevation: 0,

@@ -361,17 +361,19 @@ class _NanoCreateTicketPageState extends ConsumerState<NanoCreateTicketPage> {
                   height: 54,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: NanoColors.storeBtnGradient,
+                    gradient: NanoColors.storeBtnGradientOf(context),
                     border: Border.all(
-                      color: const Color(0x59FFFFFF), // 对齐 HTML inset 0 1px 0 rgba(255,255,255,.35)
+                      color: NanoPalette.of(context).isDark
+                          ? const Color(0x33A78BFF)
+                          : const Color(0x59FFFFFF), // 对齐 HTML inset 0 1px 0 rgba(255,255,255,.35)
                       width: 1,
                     ),
                     boxShadow: canSubmit
-                        ? const [
+                        ? [
                             BoxShadow(
-                              color: NanoColors.storeBtnShadow,
+                              color: NanoColors.storeBtnShadowOf(context),
                               blurRadius: 20,
-                              offset: Offset(0, 8),
+                              offset: const Offset(0, 8),
                             ),
                           ]
                         : null,

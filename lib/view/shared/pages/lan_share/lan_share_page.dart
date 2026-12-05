@@ -7,6 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/services/lan_ip_service.dart';
 import 'package:phantom/state/providers.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/shared/pages/lan_share/lan_share_colors.dart';
 
 /// 局域网共享页面进入 PC 横向双栏的内容区最小宽度（对齐商店 kNanoStoreSplitBreakpoint = 640）。
@@ -57,9 +58,10 @@ class _LanSharePageState extends ConsumerState<LanSharePage> {
       builder: (context, constraints) {
         final isDesktopSplit = constraints.maxWidth >= kLanShareSplitBreakpoint;
         final isCompactSplit = constraints.maxWidth < 760;
+        final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
 
         return Scaffold(
-          backgroundColor: colors.bg,
+          backgroundColor: showDesktopBg ? Colors.transparent : colors.bg,
           extendBodyBehindAppBar: !isDesktopSplit,
           appBar: isDesktopSplit
               ? null
@@ -86,8 +88,10 @@ class _LanSharePageState extends ConsumerState<LanSharePage> {
                     painter: _LanShareBackgroundPainter(
                       glow1: colors.glow1,
                       glow2: colors.glow2,
-                      soft: colors.soft,
-                      bg: colors.bg,
+                      soft: showDesktopBg
+                          ? colors.soft.withValues(alpha: 0.35)
+                          : colors.soft,
+                      bg: showDesktopBg ? Colors.transparent : colors.bg,
                     ),
                   ),
                 ),
@@ -659,7 +663,9 @@ class _StatusPulseDotState extends State<_StatusPulseDot>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations =
+        isDark || MediaQuery.disableAnimationsOf(context);
     if (disableAnimations) {
       if (_controller.isAnimating) {
         _controller.stop();
@@ -782,15 +788,17 @@ class _StatusPulseDotPainter extends CustomPainter {
       _paintWave(canvas, center, (t + 0.5) % 1.0);
     }
 
-    // 2. 呼吸柔光光晕（复用单位圆 Shader + 画布缩放，零帧内分配）
-    final haloRadius = 6.5 + 1.8 * breath;
-    final haloAlpha = animate ? 0.22 + 0.14 * breath : 0.25;
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(haloRadius);
-    _haloPaint.color = Color.fromRGBO(255, 255, 255, haloAlpha);
-    canvas.drawCircle(Offset.zero, 1.0, _haloPaint);
-    canvas.restore();
+    // 2. 呼吸柔光光晕（关闭动效/深色模式下取消）
+    if (animate) {
+      final haloRadius = 6.5 + 1.8 * breath;
+      final haloAlpha = 0.22 + 0.14 * breath;
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.scale(haloRadius);
+      _haloPaint.color = Color.fromRGBO(255, 255, 255, haloAlpha);
+      canvas.drawCircle(Offset.zero, 1.0, _haloPaint);
+      canvas.restore();
+    }
 
     // 3. 立体渐变核心圆点与左上角微高光点
     final coreScale = animate ? 1.0 + 0.09 * breath : 1.0;
@@ -1904,6 +1912,7 @@ class _LanShareBackgroundPainter extends CustomPainter {
       required Color color,
       double fadeFraction = 0.7,
     }) {
+      if (color.a == 0) return;
       canvas.save();
       canvas.translate(center.dx, center.dy);
       canvas.scale(rx, ry);

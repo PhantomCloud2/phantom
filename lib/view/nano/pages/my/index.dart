@@ -3,12 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:phantom/gen/translations.g.dart';
 import 'package:phantom/models/user.dart';
+import 'package:phantom/state/checkin.dart';
 import 'package:phantom/state/commerce.dart';
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/view/nano/pages/my/my_effects.dart';
 import 'package:phantom/view/nano/pages/store/widget/store_theme.dart';
 import 'package:phantom/view/nano/theme/nano_theme.dart';
 import 'package:phantom/view/nano/widgets/nano_bottom_nav.dart';
+import 'package:phantom/view/nano/widgets/nano_desktop_background.dart';
 import 'package:phantom/view/nano/widgets/nano_layout_helpers.dart';
 import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
@@ -35,7 +37,10 @@ typedef _MyPageSnapshot = ({
 
 /// Nano 专属个人中心页面（与 用户中心.html 视觉完全对齐，并深度自适应移动端与桌面端）
 class NanoMyInfoPage extends ConsumerStatefulWidget {
-  const NanoMyInfoPage({super.key});
+  @visibleForTesting
+  final ImageProvider? heroBackgroundImageOverride;
+
+  const NanoMyInfoPage({super.key, this.heroBackgroundImageOverride});
 
   @override
   ConsumerState<NanoMyInfoPage> createState() => _NanoMyInfoPageState();
@@ -44,11 +49,26 @@ class NanoMyInfoPage extends ConsumerStatefulWidget {
 class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
   /// 动效统一 20fps 共享节流时钟（秒）。各绘制器通过 `repaint:` 监听，仅重绘自身图层。
   late final NanoThrottledClock _clock;
-  late final PlanEdgePainter _planEdgePainter;
+  PlanEdgePainter? _planEdgePainter;
   late final QuickCardFxPainter _checkinFxPainter;
   late final QuickCardFxPainter _inviteFxPainter;
   ExpireDotFxPainter? _expireDotPainter;
   ExpireDotStatus? _expireDotStatus;
+  bool? _expireDotIsDark;
+  ProviderSubscription<(bool, bool)>? _authSubscription;
+  ProviderSubscription<int>? _sessionEpochSubscription;
+
+  static const _heroScrimDecoration = BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Color(0x66000000),
+        Color(0x33000000),
+        Colors.transparent,
+      ],
+    ),
+  );
 
   static const _checkinFx = QuickCardStyle(
     c1: Color(0xFF2DD4B0),
@@ -70,22 +90,58 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
     super.initState();
     _clock = NanoThrottledClock(targetFps: 20);
     final c = _clock.listenable;
-    _planEdgePainter = PlanEdgePainter(c);
     _checkinFxPainter = QuickCardFxPainter(c, _checkinFx);
     _inviteFxPainter = QuickCardFxPainter(c, _inviteFx);
+
+    _authSubscription = ref.listenManual(
+      globalStoreProvider.select((s) => (s.isLogin, s.isOfflineMode)),
+      (prev, next) {
+        if (next.$1 && !next.$2 && (prev == null || !prev.$1 || prev.$2)) {
+          _scheduleCheckinStatusRefresh();
+        }
+      },
+    );
+    _sessionEpochSubscription = ref.listenManual(sessionEpochProvider, (_, _) {
+      _scheduleCheckinStatusRefresh();
+    });
+    _scheduleCheckinStatusRefresh();
+  }
+
+  void _scheduleCheckinStatusRefresh() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _refreshCheckinStatus();
+    });
+  }
+
+  Future<void> _refreshCheckinStatus() async {
+    final store = ref.read(globalStoreProvider);
+    if (!store.isLogin || store.isOfflineMode) return;
+    if (ref.read(configurationControllerProvider).state.backendUrl.isEmpty) {
+      return;
+    }
+    final controller = ref.read(checkinControllerProvider);
+    if (controller.state.loading) return;
+    try {
+      await controller.refresh();
+    } catch (_) {
+      // 静默忽略网络异常，避免在个人中心弹出错误提示
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // 系统开启「减少动态效果」或 TickerMode 关闭时停止所有装饰动效（保持静态外观）
+    // 系统开启「减少动态效果」、TickerMode 关闭或深色模式下停止所有装饰动效
+    final isDark = NanoPalette.of(context).isDark;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final tickersEnabled = TickerMode.valuesOf(context).enabled;
-    _clock.setEnabled(!disableAnimations && tickersEnabled);
+    _clock.setEnabled(!isDark && !disableAnimations && tickersEnabled);
   }
 
   @override
   void dispose() {
+    _authSubscription?.close();
+    _sessionEpochSubscription?.close();
     _clock.dispose();
     super.dispose();
   }
@@ -114,9 +170,20 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
       }),
     );
 
+    final checkStatus = snap.isLogin && !snap.isOffline
+        ? ref.watch(checkinControllerProvider.select((c) => c.state.data))
+        : null;
+    final showCheckinDot = checkStatus != null && !checkStatus.isCheckedInToday();
+    final randomBg = ref.watch(
+      randomBackgroundControllerProvider.select(
+        (c) => (enabled: c.state, imageUrl: c.imageUrl),
+      ),
+    );
+    final showDesktopBg = NanoDesktopBackgroundScope.isActiveOf(context);
+
     final p = NanoPalette.of(context);
     return Scaffold(
-      backgroundColor: p.bgCanvas,
+      backgroundColor: showDesktopBg ? Colors.transparent : p.bgCanvas,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 640;
@@ -137,7 +204,14 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // ── 顶部紫白梦幻渐变 Hero 用户信息区 ──
-                      _buildHeroHeader(context, snap, isWide: isWide),
+                      _buildHeroHeader(
+                        context,
+                        snap,
+                        isWide: isWide,
+                        showMobileHeroBg:
+                            randomBg.enabled && !isWide && !showDesktopBg,
+                        randomBgUrl: randomBg.imageUrl,
+                      ),
 
                       // ── 浮动订阅套餐卡片（与 Hero 底部自然重叠融合，真实消除幽灵占位） ──
                       NanoOverlapShift(
@@ -152,7 +226,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
                               const SizedBox(height: 10),
 
                               // ── 快捷功能入口（每日签到 & 邀请赚钱） ──
-                              _buildQuickCards(context),
+                              _buildQuickCards(
+                                context,
+                                showCheckinDot: showCheckinDot,
+                              ),
                               const SizedBox(height: 10),
 
                               // ── 下半部分功能列表（桌面与移动统一：单卡片，一行一个） ──
@@ -183,6 +260,8 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
     BuildContext context,
     _MyPageSnapshot snap, {
     required bool isWide,
+    required bool showMobileHeroBg,
+    required String randomBgUrl,
   }) {
     final topInset = MediaQuery.paddingOf(context).top;
     final p = NanoPalette.of(context);
@@ -202,9 +281,9 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
           end: Alignment.bottomRight,
           colors: isDark
               ? const [
-                  Color(0xFF4A2CB5),
-                  Color(0xFF6341D8),
-                  Color(0xFF7C5CF5),
+                  Color(0xFF1E1348),
+                  Color(0xFF2B1C63),
+                  Color(0xFF372478),
                 ]
               : const [
                   Color(0xFF7C5CF5),
@@ -215,7 +294,9 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
         boxShadow: isWide
             ? [
                 BoxShadow(
-                  color: const Color(0xFF7C5CF5).withValues(alpha: 0.18),
+                  color: isDark
+                      ? const Color(0x47000000)
+                      : const Color(0xFF7C5CF5).withValues(alpha: 0.18),
                   blurRadius: 20,
                   offset: const Offset(0, 6),
                 ),
@@ -224,24 +305,40 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
       ),
       child: Stack(
         children: [
-          // 装饰背景柔光渐变覆盖层
+          // 装饰背景柔光渐变覆盖层（深色模式底部渐隐融入 #0E0B1C，避免白光洗亮）
           Positioned.fill(
-            child: ClipRRect(
-              borderRadius: heroRadius,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.04),
-                      Colors.white.withValues(alpha: 0.24),
-                    ],
-                  ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: heroRadius,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: isDark
+                      ? const [
+                          Color(0x14A78BFF),
+                          Color(0x6B0E0B1C),
+                        ]
+                      : const [
+                          Color(0x0AFFFFFF),
+                          Color(0x3DFFFFFF),
+                        ],
                 ),
               ),
             ),
           ),
+
+          // 浅色模式 + 移动端 + 开启随机背景：加载旧版 Nano 随机背景头图，加载中或失败时自动回退显示下方渐变背景
+          if (showMobileHeroBg && !isDark)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: ClipRRect(
+                    borderRadius: heroRadius,
+                    child: _buildMobileHeroBackground(p, randomBgUrl),
+                  ),
+                ),
+              ),
+            ),
 
           // 用户主体信息 Row
           Padding(
@@ -303,6 +400,51 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
           ),
         ],
       ),
+    );
+  }
+
+  /// 浅色模式移动端随机头图背景层：仅在首帧解码成功后显示图片与遮罩，失败时透明回退到现有紫色渐变。
+  Widget _buildMobileHeroBackground(NanoPalette p, String randomBgUrl) {
+    final provider =
+        widget.heroBackgroundImageOverride ?? NetworkImage(randomBgUrl);
+    return Image(
+      image: provider,
+      fit: BoxFit.cover,
+      alignment: Alignment.center,
+      gaplessPlayback: true,
+      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (!wasSynchronouslyLoaded && frame == null) {
+          return const SizedBox.shrink();
+        }
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            child,
+            // 顶部暗色可读性遮罩，确保亮色插画上白色状态栏、邮箱和头像光环依然清晰
+            const DecoratedBox(decoration: _heroScrimDecoration),
+            // 底部渐变融入页面浅色背景，还原旧版 Nano 个人中心头图融合效果
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 80,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      p.bgCanvas,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -375,11 +517,17 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
       dotStatus = ExpireDotStatus.inactive;
     }
 
-    if (_expireDotPainter == null || _expireDotStatus != dotStatus) {
+    final isDark = NanoPalette.of(context).isDark;
+
+    if (_expireDotPainter == null ||
+        _expireDotStatus != dotStatus ||
+        _expireDotIsDark != isDark) {
       _expireDotStatus = dotStatus;
+      _expireDotIsDark = isDark;
       _expireDotPainter = ExpireDotFxPainter(
         clock: _clock.listenable,
         status: dotStatus,
+        isDark: isDark,
       );
     }
 
@@ -390,12 +538,16 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isExpired ? const Color(0x424A1020) : const Color(0x57401CA0),
+          color: isExpired
+              ? const Color(0x424A1020)
+              : (isDark ? const Color(0x750E0B1C) : const Color(0x57401CA0)),
           borderRadius: BorderRadius.circular(99),
           border: Border.all(
             color: isExpired
                 ? const Color(0x66EF4444)
-                : Colors.white.withValues(alpha: 0.28),
+                : (isDark
+                      ? const Color(0x47A78BFF)
+                      : Colors.white.withValues(alpha: 0.28)),
             width: 1,
           ),
         ),
@@ -525,19 +677,21 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
               : const [Colors.white, Color(0xFFFBF9FF), Color(0xFFF0EAFF)],
           stops: const [0.0, 0.55, 1.0],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: isDark ? const Color(0x59000000) : const Color(0x2E7C5CF5),
-            blurRadius: 26,
-            offset: const Offset(0, 10),
-          ),
-          if (!isDark)
-            const BoxShadow(
-              color: Color(0x147C5CF5),
-              blurRadius: 6,
-              offset: Offset(0, 2),
-            ),
-        ],
+        border: isDark ? Border.all(color: p.border, width: 1) : null,
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x2E7C5CF5),
+                  blurRadius: 26,
+                  offset: Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: Color(0x147C5CF5),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -580,15 +734,19 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
               const SizedBox(width: 6),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: NanoColors.storeBtnGradient,
+                  gradient: isDark
+                      ? NanoColors.storeBtnGradientDark
+                      : NanoColors.storeBtnGradient,
                   borderRadius: BorderRadius.circular(999),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: NanoColors.storeBtnShadow,
-                      blurRadius: 10,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
+                  boxShadow: isDark
+                      ? null
+                      : const [
+                          BoxShadow(
+                            color: NanoColors.storeBtnShadow,
+                            blurRadius: 10,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
                 ),
                 child: Material(
                   color: Colors.transparent,
@@ -674,6 +832,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
       ),
     );
 
+    if (isDark) return card;
+
+    _planEdgePainter ??= PlanEdgePainter(_clock.listenable);
+
     // 流光描边（.plan::before：5s 旋转 conic-gradient，复用缓存绘制器）
     return Stack(
       children: [
@@ -750,7 +912,10 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
   // ===========================================================================
   // 3. 快捷卡片（对齐 HTML 中的 .quick、.q.a 每日签到与 .q.b 邀请赚钱）
   // ===========================================================================
-  Widget _buildQuickCards(BuildContext context) {
+  Widget _buildQuickCards(
+    BuildContext context, {
+    required bool showCheckinDot,
+  }) {
     final isDark = NanoPalette.of(context).isDark;
     return Row(
       children: [
@@ -773,7 +938,7 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
             cardShadow: isDark
                 ? const Color(0x40000000)
                 : const Color(0x140F9D84),
-            showDot: true,
+            showDot: showCheckinDot,
             onTap: () => context.push('/account/daily-checkIn'),
           ),
         ),
@@ -835,13 +1000,15 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
           stops: const [0.40, 1.0],
         ),
         border: isDark ? Border.all(color: p.borderSubtle, width: 1) : null,
-        boxShadow: [
-          BoxShadow(
-            color: cardShadow,
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: cardShadow,
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -869,13 +1036,15 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(11),
                           gradient: badgeGradient,
-                          boxShadow: [
-                            BoxShadow(
-                              color: badgeShadow,
-                              blurRadius: 10,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
+                          boxShadow: isDark
+                              ? null
+                              : [
+                                  BoxShadow(
+                                    color: badgeShadow,
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(11),
@@ -948,14 +1117,15 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
                 ),
               ),
 
-              // 动态斜向扫光（独立重绘层，复用缓存绘制器以保留 Shader 缓存）
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: CustomPaint(painter: fxPainter),
+              // 动态斜向扫光（深色模式下取消）
+              if (!isDark)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: RepaintBoundary(
+                      child: CustomPaint(painter: fxPainter),
+                    ),
                   ),
                 ),
-              ),
 
               // 右上角红点提示（.dot：top:9 right:10 8×8）
               if (showDot)
