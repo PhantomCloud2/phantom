@@ -124,6 +124,9 @@ class _NanoHomeViewState extends ConsumerState<NanoHomeView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(homeControllerProvider.notifier).initHomeData();
+        unawaited(
+          ref.read(singboxStateProvider).restoreDesktopConnectionIfNeeded(),
+        );
       }
     });
   }

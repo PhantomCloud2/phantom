@@ -1,7 +1,10 @@
 import 'dart:math';
 
-/// 个人中心顶部随机二次元背景图池（沿用旧版 Nano 与 Phantom 个人中心头图列表）
-const List<String> myHeroBackgroundUrls = [
+/// Touhou 随机背景图接口
+const String touhouRandomBackgroundUrl =
+    'https://img.paulzzh.com/touhou/random';
+
+const List<String> _legacyHeroBackgroundUrls = [
   'https://kycloud3.koyoo.cn/202507310988720250731010313385.jpg',
   'https://g.gtimg.cn/music/photo_new/T053XD01000fDYSK0ZvIKf.jpg',
   'https://kycloud3.koyoo.cn/2025073196016202507310105442120.jpg',
@@ -22,8 +25,51 @@ const List<String> myHeroBackgroundUrls = [
   'https://g.gtimg.cn/music/photo_new/T053XD01004deuaG4N49wb.png',
 ];
 
-/// 从 [myHeroBackgroundUrls] 中随机选取一张顶部背景图 URL
+/// 移动端个人中心顶部随机背景图池（包含原有固定图池与 Touhou 随机图接口）
+const List<String> myHeroBackgroundUrls = [
+  ..._legacyHeroBackgroundUrls,
+  touhouRandomBackgroundUrl,
+];
+
+int? _heroBackgroundTurn;
+
+/// 在原有固定图池与 [touhouRandomBackgroundUrl] 之间轮询选取一张背景图 URL
 String pickRandomHeroBackgroundUrl([Random? random]) {
   final rng = random ?? Random();
-  return myHeroBackgroundUrls[rng.nextInt(myHeroBackgroundUrls.length)];
+  final turn = _heroBackgroundTurn ??= rng.nextInt(2);
+  _heroBackgroundTurn = turn + 1;
+  if (turn.isOdd) {
+    return touhouRandomBackgroundUrl;
+  }
+  return _legacyHeroBackgroundUrls[rng.nextInt(_legacyHeroBackgroundUrls.length)];
+}
+
+/// 当当前背景图加载失败时，从 [myHeroBackgroundUrls] 中选择一张未失败过的候选图，
+/// 优先切换到与最近失败 URL 不同域名的静态图源，降低单站点抖动或限流的影响。
+String? pickFallbackHeroBackgroundUrl(
+  Set<String> failedUrls, {
+  String? lastFailedUrl,
+  Random? random,
+}) {
+  final rng = random ?? Random();
+  final lastHost = lastFailedUrl == null
+      ? null
+      : Uri.tryParse(lastFailedUrl)?.host;
+
+  final differentHostLegacy = <String>[
+    for (final url in _legacyHeroBackgroundUrls)
+      if (!failedUrls.contains(url) &&
+          (lastHost == null || Uri.tryParse(url)?.host != lastHost))
+        url,
+  ];
+  if (differentHostLegacy.isNotEmpty) {
+    return differentHostLegacy[rng.nextInt(differentHostLegacy.length)];
+  }
+
+  final remaining = <String>[
+    for (final url in myHeroBackgroundUrls)
+      if (!failedUrls.contains(url)) url,
+  ];
+  if (remaining.isEmpty) return null;
+  return remaining[rng.nextInt(remaining.length)];
 }

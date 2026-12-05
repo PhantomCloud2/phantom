@@ -834,10 +834,39 @@ void main() {
       expect((outerDec.border as Border).top.color, const Color(0x528B74D6));
     });
 
-    test('pickRandomHeroBackgroundUrl selects from legacy nano pool', () {
-      expect(myHeroBackgroundUrls, hasLength(18));
-      final url = pickRandomHeroBackgroundUrl(Random(0));
-      expect(myHeroBackgroundUrls, contains(url));
+    test('pickRandomHeroBackgroundUrl rotates between legacy pool and touhou random api', () {
+      expect(myHeroBackgroundUrls, hasLength(19));
+      expect(myHeroBackgroundUrls, contains(touhouRandomBackgroundUrl));
+      final first = pickRandomHeroBackgroundUrl(Random(0));
+      final second = pickRandomHeroBackgroundUrl(Random(0));
+      expect(myHeroBackgroundUrls, contains(first));
+      expect(myHeroBackgroundUrls, contains(second));
+      expect(
+        {first, second}.contains(touhouRandomBackgroundUrl),
+        isTrue,
+      );
+      expect(first == second, isFalse);
+
+      // Fallback prefers a different host than the failed URL
+      final fallback = pickFallbackHeroBackgroundUrl(
+        {touhouRandomBackgroundUrl},
+        lastFailedUrl: touhouRandomBackgroundUrl,
+        random: Random(0),
+      );
+      expect(fallback, isNotNull);
+      expect(fallback, isNot(touhouRandomBackgroundUrl));
+      expect(myHeroBackgroundUrls, contains(fallback));
+
+      final gtimgUrl = myHeroBackgroundUrls.firstWhere(
+        (u) => u.contains('g.gtimg.cn'),
+      );
+      final crossHostFallback = pickFallbackHeroBackgroundUrl(
+        {gtimgUrl},
+        lastFailedUrl: gtimgUrl,
+        random: Random(0),
+      );
+      expect(crossHostFallback, isNotNull);
+      expect(Uri.parse(crossHostFallback!).host, isNot('g.gtimg.cn'));
     });
 
     testWidgets(
@@ -987,10 +1016,14 @@ void main() {
       );
       expect(
         find.byWidgetPredicate(
-          (w) =>
-              w is Image &&
-              w.image is NetworkImage &&
-              myHeroBackgroundUrls.contains((w.image as NetworkImage).url),
+          (w) {
+            if (w is! Image) return false;
+            final provider = w.image is ResizeImage
+                ? (w.image as ResizeImage).imageProvider
+                : w.image;
+            return provider is NetworkImage &&
+                myHeroBackgroundUrls.contains(provider.url);
+          },
         ),
         findsOneWidget,
       );

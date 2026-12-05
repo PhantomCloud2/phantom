@@ -10,7 +10,6 @@ import 'package:phantom/services/tray.dart';
 import 'package:phantom/state/connection.dart' as connection;
 import 'package:phantom/state/providers.dart';
 import 'package:phantom/state/session.dart';
-import 'package:phantom/utils/platform_utils.dart';
 import 'package:phantom/view/nano/layout/responsive_layout.dart';
 import 'package:phantom/view/nano/pages/home/index.dart';
 import 'package:phantom/view/nano/pages/home/nodes.dart';
@@ -38,6 +37,7 @@ import 'package:phantom/view/nano/pages/splash.dart';
 import 'package:phantom/view/nano/pages/more/index.dart';
 import 'package:phantom/view/shared/dialogs/error_dialog.dart';
 import 'package:phantom/view/shared/presentation/errors.dart';
+import 'package:phantom/view/shared/presentation/hero_backgrounds.dart';
 import 'package:phantom/view/shared/widgets/app_scroll_behavior.dart';
 import 'package:phantom/view/shared/widgets/app_ticker_lifecycle_gate.dart';
 import 'package:phantom/view/shared/widgets/custom_title_bar.dart';
@@ -65,6 +65,9 @@ class _NanoAppState extends ConsumerState<NanoApp> {
   late final GoRouter _router;
   ProviderSubscription<SessionState>? _sessionSubscription;
   ProviderSubscription<connection.ConnectionSnapshot>? _connectionSubscription;
+  ProviderSubscription<(bool, String)>? _randomBgSubscription;
+  bool? _lastDesktopBgActive;
+  ImageProvider? _lastDesktopImageProvider;
   int _lastShellIndex = 1;
 
   @override
@@ -107,9 +110,32 @@ class _NanoAppState extends ConsumerState<NanoApp> {
         });
       },
     );
+    _randomBgSubscription = ref.listenManual(
+      randomBackgroundControllerProvider.select(
+        (controller) => (controller.state, controller.imageUrl),
+      ),
+      (previous, next) {
+        final os = ref.read(operatingSystemProvider);
+        final isDesktop = os == 'macos' || os == 'windows' || os == 'linux';
+        if (isDesktop) {
+          if (!next.$1 && previous?.$1 == true) {
+            ref.read(desktopBackgroundControllerProvider).reset();
+          }
+          return;
+        }
+        if (next.$1 &&
+            previous?.$1 != true &&
+            next.$2 == touhouRandomBackgroundUrl) {
+          PaintingBinding.instance.imageCache.evict(
+            NetworkImage(touhouRandomBackgroundUrl),
+          );
+        }
+      },
+    );
     final conn = ref.read(singboxStateProvider);
     TrayService().setSb(conn);
-    if (PlatformUtils.isDesktop) {
+    final os = ref.read(operatingSystemProvider);
+    if (os == 'macos' || os == 'windows' || os == 'linux') {
       ref.read(autoStartControllerProvider);
     }
     unawaited(
@@ -123,6 +149,12 @@ class _NanoAppState extends ConsumerState<NanoApp> {
   void dispose() {
     _sessionSubscription?.close();
     _connectionSubscription?.close();
+    _randomBgSubscription?.close();
+    final cachedProvider = _lastDesktopImageProvider;
+    _lastDesktopImageProvider = null;
+    if (cachedProvider is MemoryImage) {
+      PaintingBinding.instance.imageCache.evict(cachedProvider);
+    }
     super.dispose();
   }
 
@@ -155,13 +187,53 @@ class _NanoAppState extends ConsumerState<NanoApp> {
               final isDesktop =
                   os == 'macos' || os == 'windows' || os == 'linux';
               final isDark = Theme.of(context).brightness == Brightness.dark;
-              final randomBg = ref.watch(
-                randomBackgroundControllerProvider.select(
-                  (c) => (enabled: c.state, imageUrl: c.imageUrl),
-                ),
+              final randomBgEnabled = ref.watch(
+                randomBackgroundControllerProvider.select((c) => c.state),
               );
               final showDesktopRandomBg =
-                  isDesktop && randomBg.enabled && !isDark;
+                  isDesktop && randomBgEnabled && !isDark;
+
+              if (isDesktop &&
+                  widget.desktopBackgroundImageOverride == null &&
+                  _lastDesktopBgActive != showDesktopRandomBg) {
+                _lastDesktopBgActive = showDesktopRandomBg;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  final desktopBgController = ref.read(
+                    desktopBackgroundControllerProvider,
+                  );
+                  if (showDesktopRandomBg) {
+                    desktopBgController.ensureLoaded();
+                  } else {
+                    desktopBgController.pause();
+                  }
+                });
+              }
+
+              final desktopBgProvider = showDesktopRandomBg
+                  ? (widget.desktopBackgroundImageOverride ??
+                        ref.watch(
+                          desktopBackgroundControllerProvider.select(
+                            (c) => c.state.imageProvider,
+                          ),
+                        ))
+                  : null;
+
+              if (widget.desktopBackgroundImageOverride == null &&
+                  _lastDesktopImageProvider != desktopBgProvider) {
+                final previousProvider = _lastDesktopImageProvider;
+                _lastDesktopImageProvider = desktopBgProvider;
+                if (previousProvider is MemoryImage) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted &&
+                        _lastDesktopImageProvider != previousProvider) {
+                      PaintingBinding.instance.imageCache.evict(
+                        previousProvider,
+                      );
+                    }
+                  });
+                }
+              }
 
               final content = isDesktop
                   ? Column(
@@ -188,17 +260,32 @@ class _NanoAppState extends ConsumerState<NanoApp> {
                           child: showDesktopRandomBg
                               ? ColoredBox(
                                   color: const Color(0xFFFAF8FF),
-                                  child: IgnorePointer(
-                                    child: ExcludeSemantics(
-                                      child: RepaintBoundary(
-                                        child: NanoDesktopWindowBackground(
-                                          imageProvider:
-                                              widget.desktopBackgroundImageOverride ??
-                                              NetworkImage(randomBg.imageUrl),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                  child: desktopBgProvider != null
+                                      ? IgnorePointer(
+                                          child: ExcludeSemantics(
+                                            child: RepaintBoundary(
+                                              child: NanoDesktopWindowBackground(
+                                                imageProvider:
+                                                    desktopBgProvider,
+                                                onImageError:
+                                                    widget.desktopBackgroundImageOverride ==
+                                                        null
+                                                    ? () {
+                                                        if (!mounted) return;
+                                                        ref
+                                                            .read(
+                                                              desktopBackgroundControllerProvider,
+                                                            )
+                                                            .onImageDecodeFailed(
+                                                              desktopBgProvider,
+                                                            );
+                                                      }
+                                                    : null,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : const SizedBox.shrink(),
                                 )
                               : const SizedBox.shrink(),
                         ),

@@ -16,6 +16,7 @@ import 'package:phantom/view/nano/widgets/nano_scale_tap.dart';
 import 'package:phantom/view/nano/widgets/nano_throttled_clock.dart';
 import 'package:phantom/view/nano/widgets/nano_traffic_progress_bar.dart';
 import 'package:phantom/view/shared/presentation/formatters.dart';
+import 'package:phantom/view/shared/presentation/hero_backgrounds.dart';
 import 'package:phantom/view/shared/presentation/links.dart';
 
 typedef _MyPageSnapshot = ({
@@ -57,6 +58,12 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
   bool? _expireDotIsDark;
   ProviderSubscription<(bool, bool)>? _authSubscription;
   ProviderSubscription<int>? _sessionEpochSubscription;
+  String? _lastBaseHeroUrl;
+  String? _fallbackHeroUrl;
+  final Set<String> _failedHeroUrls = <String>{};
+  int _heroFallbackCount = 0;
+
+  static const int _maxHeroFallbacks = 3;
 
   static const _heroScrimDecoration = BoxDecoration(
     gradient: LinearGradient(
@@ -403,16 +410,62 @@ class _NanoMyInfoPageState extends ConsumerState<NanoMyInfoPage> {
     );
   }
 
-  /// 浅色模式移动端随机头图背景层：仅在首帧解码成功后显示图片与遮罩，失败时透明回退到现有紫色渐变。
+  /// 浅色模式移动端随机头图背景层：
+  /// - 使用按屏宽降采样的 [ResizeImage] 防止 5MB+ 原图在移动端解码 OOM / 超纹理上限；
+  /// - 仅在首帧解码成功后显示图片与遮罩；
+  /// - 失败时主动淘汰失效缓存并自动跨域名切换到图池下一张图（最多 3 次），全部失败后静默回退紫色渐变。
   Widget _buildMobileHeroBackground(NanoPalette p, String randomBgUrl) {
-    final provider =
-        widget.heroBackgroundImageOverride ?? NetworkImage(randomBgUrl);
+    if (_lastBaseHeroUrl != randomBgUrl) {
+      _lastBaseHeroUrl = randomBgUrl;
+      _fallbackHeroUrl = null;
+      _failedHeroUrls.clear();
+      _heroFallbackCount = 0;
+    }
+
+    final activeUrl = _fallbackHeroUrl ?? randomBgUrl;
+    final ImageProvider provider;
+    if (widget.heroBackgroundImageOverride != null) {
+      provider = widget.heroBackgroundImageOverride!;
+    } else {
+      final logicalWidth = MediaQuery.sizeOf(context).width;
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      final targetWidth = (logicalWidth * dpr).round().clamp(480, 1280);
+      provider = ResizeImage.resizeIfNeeded(
+        targetWidth,
+        null,
+        NetworkImage(activeUrl),
+      );
+    }
+
     return Image(
       image: provider,
       fit: BoxFit.cover,
       alignment: Alignment.center,
       gaplessPlayback: true,
-      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+      errorBuilder: (context, error, stackTrace) {
+        if (widget.heroBackgroundImageOverride == null &&
+            !_failedHeroUrls.contains(activeUrl)) {
+          _failedHeroUrls.add(activeUrl);
+          PaintingBinding.instance.imageCache.evict(provider);
+          PaintingBinding.instance.imageCache.evict(NetworkImage(activeUrl));
+          if (_heroFallbackCount < _maxHeroFallbacks) {
+            final nextUrl = pickFallbackHeroBackgroundUrl(
+              _failedHeroUrls,
+              lastFailedUrl: activeUrl,
+            );
+            if (nextUrl != null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted || _lastBaseHeroUrl != randomBgUrl) return;
+                setState(() {
+                  _heroFallbackCount++;
+                  _fallbackHeroUrl = nextUrl;
+                });
+              });
+            }
+          }
+        }
+        return const SizedBox.shrink();
+      },
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (!wasSynchronouslyLoaded && frame == null) {
           return const SizedBox.shrink();

@@ -32,10 +32,12 @@ class NanoDesktopWindowBackground extends StatelessWidget {
   static const double imageOpacity = 0.24;
 
   final ImageProvider imageProvider;
+  final VoidCallback? onImageError;
 
   const NanoDesktopWindowBackground({
     super.key,
     required this.imageProvider,
+    this.onImageError,
   });
 
   @override
@@ -46,7 +48,14 @@ class NanoDesktopWindowBackground extends StatelessWidget {
       alignment: Alignment.center,
       gaplessPlayback: true,
       opacity: const AlwaysStoppedAnimation<double>(imageOpacity),
-      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+      errorBuilder: (context, error, stackTrace) {
+        if (onImageError != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            onImageError?.call();
+          });
+        }
+        return const SizedBox.shrink();
+      },
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (!wasSynchronouslyLoaded && frame == null) {
           return const SizedBox.shrink();

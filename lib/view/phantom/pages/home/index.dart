@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:phantom/state/updates.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +46,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(homeControllerProvider.notifier).initHomeData();
+        unawaited(
+          ref.read(singboxStateProvider).restoreDesktopConnectionIfNeeded(),
+        );
       }
     });
   }

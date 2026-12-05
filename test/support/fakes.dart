@@ -359,6 +359,12 @@ class FakeConnectionController extends ChangeNotifier
   }
 
   @override
+  Future<void> restoreDesktopConnectionIfNeeded() async {}
+
+  @override
+  Future<void> stop({bool preserveAutoConnect = false}) async {}
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 

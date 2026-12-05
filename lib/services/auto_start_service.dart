@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
@@ -5,6 +6,19 @@ import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:phantom/config/brand_config.dart';
+
+String _escapeXmlText(String input) {
+  return input
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
+}
+
+String _escapeXml(String input) {
+  return _escapeXmlText(input)
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
+}
 
 /// 桌面端开机自启动管理接口。
 abstract interface class AutoStartService {
@@ -146,15 +160,6 @@ class MacosAutoStartService extends _FileAutoStartService {
     return [exe];
   }
 
-  static String _escapeXml(String input) {
-    return input
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&apos;');
-  }
-
   String buildPlistContent() {
     final argsXml = launchArguments
         .map((arg) => '    <string>${_escapeXml(arg)}</string>')
@@ -190,51 +195,212 @@ $argsXml
   }
 }
 
-/// Windows 开机自启动实现：通过当前用户注册表 `HKCU\...\Run` 读写启动项。
+typedef WindowsProcessRunner =
+    Future<ProcessResult> Function(String executable, List<String> arguments);
+
+/// Windows 开机自启动实现：通过任务计划程序（`schtasks`）注册登录触发且以最高权限运行的任务，
+/// 避免 `requireAdministrator` 清单导致 `HKCU\...\Run` 在 UAC 环境下被系统静默跳过。
 class WindowsAutoStartService implements AutoStartService {
-  static const String runSubKey =
-      r'Software\Microsoft\Windows\CurrentVersion\Run';
-  static const String startupApprovedSubKey =
-      r'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run';
+  static const String legacyRunSubKey =
+      r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
+  static const String legacyStartupApprovedSubKey =
+      r'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run';
 
   final AppBrandConfig brand;
   final String? _executablePathOverride;
-  final String? Function(String valueName) _readRunValue;
-  final void Function(String valueName, String data) _writeRunValue;
-  final void Function(String valueName) _deleteRunValue;
-  final bool Function(String valueName) _isStartupApprovedDisabled;
-  final void Function(String valueName) _clearStartupApproved;
+  final String? _userIdOverride;
+  final WindowsProcessRunner _runProcess;
+  String? _recentQueriedXml;
+  DateTime? _recentQueriedAt;
+  bool _legacyRegistryCleaned = false;
 
   WindowsAutoStartService({
     required this.brand,
     String? executablePath,
-    String? Function(String valueName)? readRunValue,
-    void Function(String valueName, String data)? writeRunValue,
-    void Function(String valueName)? deleteRunValue,
-    bool Function(String valueName)? isStartupApprovedDisabled,
-    void Function(String valueName)? clearStartupApproved,
+    String? userId,
+    WindowsProcessRunner? runProcess,
   }) : _executablePathOverride = executablePath,
-       _readRunValue = readRunValue ?? _WindowsRegistryBridge.readRunValue,
-       _writeRunValue = writeRunValue ?? _WindowsRegistryBridge.writeRunValue,
-       _deleteRunValue =
-           deleteRunValue ?? _WindowsRegistryBridge.deleteRunValue,
-       _isStartupApprovedDisabled =
-           isStartupApprovedDisabled ??
-           _WindowsRegistryBridge.isStartupApprovedDisabled,
-       _clearStartupApproved =
-           clearStartupApproved ?? _WindowsRegistryBridge.clearStartupApproved;
+       _userIdOverride = userId,
+       _runProcess = runProcess ?? _defaultRunProcess;
 
-  String get valueName => brand.appName;
+  String get taskName => '${brand.appName}AutoStart';
 
-  String get launchCommand =>
-      '"${_executablePathOverride ?? Platform.resolvedExecutable}"';
+  String get _executablePath =>
+      _executablePathOverride ?? Platform.resolvedExecutable;
+
+  String get launchCommand => '"$_executablePath"';
+
+  String get workingDirectory => p.windows.dirname(_executablePath);
+
+  String _systemExecutable(String name) {
+    final systemRoot = Platform.environment['SystemRoot'];
+    if (systemRoot != null && systemRoot.isNotEmpty) {
+      return p.windows.join(systemRoot, 'System32', name);
+    }
+    return name;
+  }
+
+  Future<String> _resolveCurrentUserId() async {
+    if (_userIdOverride != null && _userIdOverride.isNotEmpty) {
+      return _userIdOverride;
+    }
+    final user = Platform.environment['USERNAME'] ?? '';
+    final domain = Platform.environment['USERDOMAIN'] ?? '';
+    if (domain.isNotEmpty && user.isNotEmpty) {
+      return '$domain\\$user';
+    }
+    if (user.isNotEmpty) return user;
+
+    final whoamiRes = await _runProcess(
+      _systemExecutable('whoami.exe'),
+      const [],
+    );
+    if (whoamiRes.exitCode == 0) {
+      final out = whoamiRes.stdout.toString().trim();
+      if (out.isNotEmpty) return out;
+    }
+    throw StateError('Unable to resolve current Windows user');
+  }
+
+  String buildTaskXml({required String userId}) {
+    final escapedUser = _escapeXmlText(userId);
+    final escapedCommand = _escapeXmlText(launchCommand);
+    final escapedWorkDir = _escapeXmlText(workingDirectory);
+    final escapedDesc = _escapeXmlText('${brand.appName} Auto Start');
+    return '''<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>$escapedDesc</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <LogonTrigger>
+      <Enabled>true</Enabled>
+      <UserId>$escapedUser</UserId>
+    </LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>$escapedUser</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>false</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings>
+      <StopOnIdleEnd>false</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>7</Priority>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>$escapedCommand</Command>
+      <WorkingDirectory>$escapedWorkDir</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>
+''';
+  }
+
+  static Uint8List _encodeUtf16LeWithBom(String text) {
+    final units = text.codeUnits;
+    final bytes = Uint8List(2 + units.length * 2);
+    bytes[0] = 0xFF;
+    bytes[1] = 0xFE;
+    final byteData = ByteData.sublistView(bytes);
+    for (var i = 0; i < units.length; i++) {
+      byteData.setUint16(2 + i * 2, units[i], Endian.little);
+    }
+    return bytes;
+  }
+
+  static bool _isTaskXmlEnabled(String xml) {
+    return !RegExp(
+      r'<Enabled>\s*false\s*</Enabled>',
+      caseSensitive: false,
+    ).hasMatch(xml);
+  }
+
+  bool _isTaskXmlUpToDate(String xml) {
+    final normalizedXml = xml.toLowerCase();
+    final canonicalCommandTag =
+        '<command>${_escapeXmlText(launchCommand)}</command>'.toLowerCase();
+    final escapedQuoteCommandTag =
+        '<command>${_escapeXml(launchCommand)}</command>'.toLowerCase();
+    final hasMatchingCommand =
+        normalizedXml.contains(canonicalCommandTag) ||
+        normalizedXml.contains(escapedQuoteCommandTag);
+    return hasMatchingCommand &&
+        normalizedXml.contains('<runlevel>highestavailable</runlevel>') &&
+        normalizedXml.contains(
+          '<disallowstartifonbatteries>false</disallowstartifonbatteries>',
+        ) &&
+        normalizedXml.contains('<executiontimelimit>pt0s</executiontimelimit>');
+  }
+
+  Future<ProcessResult> _queryTaskXml() {
+    return _runProcess(_systemExecutable('schtasks.exe'), [
+      '/Query',
+      '/TN',
+      taskName,
+      '/XML',
+    ]);
+  }
+
+  String? _consumeRecentQueriedXml() {
+    final xml = _recentQueriedXml;
+    final at = _recentQueriedAt;
+    _recentQueriedXml = null;
+    _recentQueriedAt = null;
+    if (xml == null || at == null) return null;
+    if (DateTime.now().difference(at) > const Duration(seconds: 2)) {
+      return null;
+    }
+    return xml;
+  }
+
+  Future<void> _cleanupLegacyRegistryEntries() async {
+    if (_legacyRegistryCleaned) return;
+    _legacyRegistryCleaned = true;
+    final regExe = _systemExecutable('reg.exe');
+    await Future.wait([
+      for (final key in [legacyRunSubKey, legacyStartupApprovedSubKey])
+        _runProcess(regExe, [
+          'delete',
+          key,
+          '/v',
+          brand.appName,
+          '/f',
+        ]).catchError((_) => ProcessResult(0, 0, '', '')),
+    ]);
+  }
 
   @override
   Future<bool> isEnabled() async {
+    _recentQueriedXml = null;
+    _recentQueriedAt = null;
     try {
-      final value = _readRunValue(valueName);
-      if (value == null || value.trim().isEmpty) return false;
-      return !_isStartupApprovedDisabled(valueName);
+      final result = await _queryTaskXml();
+      if (result.exitCode != 0) return false;
+      final xml = result.stdout.toString();
+      final enabled = _isTaskXmlEnabled(xml);
+      if (enabled) {
+        _recentQueriedXml = xml;
+        _recentQueriedAt = DateTime.now();
+      }
+      return enabled;
     } catch (e) {
       debugPrint('WindowsAutoStartService: isEnabled failed: $e');
       return false;
@@ -243,29 +409,202 @@ class WindowsAutoStartService implements AutoStartService {
 
   @override
   Future<void> setEnabled(bool enabled) async {
+    _recentQueriedXml = null;
+    _recentQueriedAt = null;
+    final schtasks = _systemExecutable('schtasks.exe');
     if (enabled) {
-      _writeRunValue(valueName, launchCommand);
+      final userId = await _resolveCurrentUserId();
+      final xmlContent = buildTaskXml(userId: userId);
+      final tempDir = await Directory.systemTemp.createTemp('phantom_task_');
+      try {
+        final xmlFile = File(p.join(tempDir.path, '$taskName.xml'));
+        await xmlFile.writeAsBytes(
+          _encodeUtf16LeWithBom(xmlContent),
+          flush: true,
+        );
+        final res = await _runProcess(schtasks, [
+          '/Create',
+          '/TN',
+          taskName,
+          '/XML',
+          xmlFile.path,
+          '/F',
+        ]);
+        if (res.exitCode != 0) {
+          final detail = '${res.stderr} ${res.stdout}'.trim();
+          throw StateError(
+            'schtasks /Create failed (${res.exitCode}): $detail',
+          );
+        }
+      } finally {
+        try {
+          await tempDir.delete(recursive: true);
+        } catch (_) {}
+      }
     } else {
-      _deleteRunValue(valueName);
+      final res = await _runProcess(schtasks, [
+        '/Delete',
+        '/TN',
+        taskName,
+        '/F',
+      ]);
+      if (res.exitCode != 0) {
+        final query = await _queryTaskXml();
+        if (query.exitCode == 0) {
+          final detail = '${res.stderr} ${res.stdout}'.trim();
+          throw StateError(
+            'schtasks /Delete failed (${res.exitCode}): $detail',
+          );
+        }
+      }
     }
-    try {
-      _clearStartupApproved(valueName);
-    } catch (e) {
-      debugPrint('WindowsAutoStartService: clearStartupApproved ignored: $e');
-    }
+    await _cleanupLegacyRegistryEntries();
   }
 
   @override
   Future<void> syncIfEnabled() async {
     try {
-      final current = _readRunValue(valueName);
-      if (current == null || current.trim().isEmpty) return;
-      if (_isStartupApprovedDisabled(valueName)) return;
-      if (current != launchCommand) {
-        _writeRunValue(valueName, launchCommand);
+      String? xml = _consumeRecentQueriedXml();
+      if (xml == null) {
+        final result = await _queryTaskXml();
+        if (result.exitCode != 0) return;
+        xml = result.stdout.toString();
+      }
+      if (!_isTaskXmlEnabled(xml)) return;
+      if (!_isTaskXmlUpToDate(xml)) {
+        await setEnabled(true);
       }
     } catch (e) {
       debugPrint('WindowsAutoStartService: syncIfEnabled failed: $e');
+    }
+  }
+
+  static Future<ProcessResult> _defaultRunProcess(
+    String executable,
+    List<String> arguments,
+  ) async {
+    final raw = await Process.run(
+      executable,
+      arguments,
+      stdoutEncoding: null,
+      stderrEncoding: null,
+    );
+    return ProcessResult(
+      raw.pid,
+      raw.exitCode,
+      _decodeOutput(raw.stdout),
+      _decodeOutput(raw.stderr),
+    );
+  }
+
+  static String _decodeOutput(Object? data) {
+    if (data == null) return '';
+    if (data is String) return data;
+    if (data is List<int>) {
+      return decodeProcessBytes(data);
+    }
+    return data.toString();
+  }
+
+  /// 解码 Windows 控制台子进程输出：优先处理 UTF-16LE BOM 与 UTF-8，
+  /// 当中文等本地系统代码页（如 CP936）导致 UTF-8 解析失败时回退到 `CP_ACP`。
+  static String decodeProcessBytes(
+    List<int> data, {
+    String? Function(List<int> bytes)? acpDecoder,
+  }) {
+    if (data.isEmpty) return '';
+    if (data.length >= 2 && data[0] == 0xFF && data[1] == 0xFE) {
+      final units = <int>[];
+      for (var i = 2; i + 1 < data.length; i += 2) {
+        units.add(data[i] | (data[i + 1] << 8));
+      }
+      return String.fromCharCodes(units);
+    }
+    try {
+      return utf8.decode(data);
+    } on FormatException {
+      final decoder = acpDecoder ?? _decodeSystemAcp;
+      final decoded = decoder(data);
+      if (decoded != null) return decoded;
+      return utf8.decode(data, allowMalformed: true);
+    }
+  }
+
+  static String? _decodeSystemAcp(List<int> bytes) {
+    if (!Platform.isWindows) return null;
+    try {
+      return _WindowsAcpDecoder.decode(bytes);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+typedef _MultiByteToWideCharNative =
+    Int32 Function(
+      Uint32 codePage,
+      Uint32 dwFlags,
+      Pointer<Uint8> lpMultiByteStr,
+      Int32 cbMultiByte,
+      Pointer<Utf16> lpWideCharStr,
+      Int32 cchWideChar,
+    );
+typedef _MultiByteToWideCharDart =
+    int Function(
+      int codePage,
+      int dwFlags,
+      Pointer<Uint8> lpMultiByteStr,
+      int cbMultiByte,
+      Pointer<Utf16> lpWideCharStr,
+      int cchWideChar,
+    );
+
+class _WindowsAcpDecoder {
+  static const int _cpAcp = 0;
+  static DynamicLibrary? _kernel32;
+  static _MultiByteToWideCharDart? _multiByteToWideChar;
+
+  static String decode(List<int> bytes) {
+    if (bytes.isEmpty) return '';
+    _kernel32 ??= DynamicLibrary.open('kernel32.dll');
+    _multiByteToWideChar ??= _kernel32!
+        .lookupFunction<_MultiByteToWideCharNative, _MultiByteToWideCharDart>(
+          'MultiByteToWideChar',
+        );
+
+    final src = calloc<Uint8>(bytes.length);
+    try {
+      src.asTypedList(bytes.length).setAll(0, bytes);
+      final requiredChars = _multiByteToWideChar!(
+        _cpAcp,
+        0,
+        src,
+        bytes.length,
+        nullptr,
+        0,
+      );
+      if (requiredChars <= 0) {
+        throw StateError('MultiByteToWideChar size query failed');
+      }
+      final dst = calloc<Uint16>(requiredChars + 1);
+      try {
+        final written = _multiByteToWideChar!(
+          _cpAcp,
+          0,
+          src,
+          bytes.length,
+          dst.cast(),
+          requiredChars,
+        );
+        if (written <= 0) {
+          throw StateError('MultiByteToWideChar conversion failed');
+        }
+        return dst.cast<Utf16>().toDartString(length: written);
+      } finally {
+        calloc.free(dst);
+      }
+    } finally {
+      calloc.free(src);
     }
   }
 }
@@ -329,332 +668,5 @@ X-GNOME-Autostart-enabled=true
       r'^X-GNOME-Autostart-enabled\s*=\s*false\b',
       multiLine: true,
     ).hasMatch(content);
-  }
-}
-
-final int _hkeyCurrentUser = 0x80000001.toSigned(32);
-const int _keyQueryValue = 0x0001;
-const int _keySetValue = 0x0002;
-const int _regOptionNonVolatile = 0;
-const int _regSz = 1;
-const int _errorSuccess = 0;
-const int _errorFileNotFound = 2;
-
-typedef _RegOpenKeyExWNative =
-    Int32 Function(
-      IntPtr hKey,
-      Pointer<Utf16> lpSubKey,
-      Uint32 ulOptions,
-      Uint32 samDesired,
-      Pointer<IntPtr> phkResult,
-    );
-typedef _RegOpenKeyExWDart =
-    int Function(
-      int hKey,
-      Pointer<Utf16> lpSubKey,
-      int ulOptions,
-      int samDesired,
-      Pointer<IntPtr> phkResult,
-    );
-
-typedef _RegCreateKeyExWNative =
-    Int32 Function(
-      IntPtr hKey,
-      Pointer<Utf16> lpSubKey,
-      Uint32 reserved,
-      Pointer<Utf16> lpClass,
-      Uint32 dwOptions,
-      Uint32 samDesired,
-      Pointer<Void> lpSecurityAttributes,
-      Pointer<IntPtr> phkResult,
-      Pointer<Uint32> lpdwDisposition,
-    );
-typedef _RegCreateKeyExWDart =
-    int Function(
-      int hKey,
-      Pointer<Utf16> lpSubKey,
-      int reserved,
-      Pointer<Utf16> lpClass,
-      int dwOptions,
-      int samDesired,
-      Pointer<Void> lpSecurityAttributes,
-      Pointer<IntPtr> phkResult,
-      Pointer<Uint32> lpdwDisposition,
-    );
-
-typedef _RegQueryValueExWNative =
-    Int32 Function(
-      IntPtr hKey,
-      Pointer<Utf16> lpValueName,
-      Pointer<Uint32> lpReserved,
-      Pointer<Uint32> lpType,
-      Pointer<Uint8> lpData,
-      Pointer<Uint32> lpcbData,
-    );
-typedef _RegQueryValueExWDart =
-    int Function(
-      int hKey,
-      Pointer<Utf16> lpValueName,
-      Pointer<Uint32> lpReserved,
-      Pointer<Uint32> lpType,
-      Pointer<Uint8> lpData,
-      Pointer<Uint32> lpcbData,
-    );
-
-typedef _RegSetValueExWNative =
-    Int32 Function(
-      IntPtr hKey,
-      Pointer<Utf16> lpValueName,
-      Uint32 reserved,
-      Uint32 dwType,
-      Pointer<Uint8> lpData,
-      Uint32 cbData,
-    );
-typedef _RegSetValueExWDart =
-    int Function(
-      int hKey,
-      Pointer<Utf16> lpValueName,
-      int reserved,
-      int dwType,
-      Pointer<Uint8> lpData,
-      int cbData,
-    );
-
-typedef _RegDeleteValueWNative =
-    Int32 Function(IntPtr hKey, Pointer<Utf16> lpValueName);
-typedef _RegDeleteValueWDart =
-    int Function(int hKey, Pointer<Utf16> lpValueName);
-
-typedef _RegCloseKeyNative = Int32 Function(IntPtr hKey);
-typedef _RegCloseKeyDart = int Function(int hKey);
-
-class _WindowsRegistryBridge {
-  static DynamicLibrary? _advapi32;
-  static _RegOpenKeyExWDart? _regOpenKeyExW;
-  static _RegCreateKeyExWDart? _regCreateKeyExW;
-  static _RegQueryValueExWDart? _regQueryValueExW;
-  static _RegSetValueExWDart? _regSetValueExW;
-  static _RegDeleteValueWDart? _regDeleteValueW;
-  static _RegCloseKeyDart? _regCloseKey;
-
-  static void _ensureLoaded() {
-    if (!Platform.isWindows) {
-      throw UnsupportedError('Windows Registry is only available on Windows');
-    }
-    _advapi32 ??= DynamicLibrary.open('advapi32.dll');
-    _regOpenKeyExW ??= _advapi32!
-        .lookupFunction<_RegOpenKeyExWNative, _RegOpenKeyExWDart>(
-          'RegOpenKeyExW',
-        );
-    _regCreateKeyExW ??= _advapi32!
-        .lookupFunction<_RegCreateKeyExWNative, _RegCreateKeyExWDart>(
-          'RegCreateKeyExW',
-        );
-    _regQueryValueExW ??= _advapi32!
-        .lookupFunction<_RegQueryValueExWNative, _RegQueryValueExWDart>(
-          'RegQueryValueExW',
-        );
-    _regSetValueExW ??= _advapi32!
-        .lookupFunction<_RegSetValueExWNative, _RegSetValueExWDart>(
-          'RegSetValueExW',
-        );
-    _regDeleteValueW ??= _advapi32!
-        .lookupFunction<_RegDeleteValueWNative, _RegDeleteValueWDart>(
-          'RegDeleteValueW',
-        );
-    _regCloseKey ??= _advapi32!
-        .lookupFunction<_RegCloseKeyNative, _RegCloseKeyDart>('RegCloseKey');
-  }
-
-  static String? readRunValue(String valueName) {
-    final result = _queryValue(WindowsAutoStartService.runSubKey, valueName);
-    if (result == null || result.type != _regSz || result.bytes.isEmpty) {
-      return null;
-    }
-    final byteData = ByteData.sublistView(result.bytes);
-    final codeUnits = <int>[];
-    for (var i = 0; i + 1 < result.bytes.length; i += 2) {
-      final unit = byteData.getUint16(i, Endian.little);
-      if (unit == 0) break;
-      codeUnits.add(unit);
-    }
-    return String.fromCharCodes(codeUnits);
-  }
-
-  static bool isStartupApprovedDisabled(String valueName) {
-    final result = _queryValue(
-      WindowsAutoStartService.startupApprovedSubKey,
-      valueName,
-    );
-    if (result == null || result.bytes.isEmpty) return false;
-    final statusByte = result.bytes[0];
-    // Windows Task Manager stores 0x03/0x01 when a startup entry is disabled.
-    return statusByte == 0x03 || statusByte == 0x01;
-  }
-
-  static ({int type, Uint8List bytes})? _queryValue(
-    String subKey,
-    String valueName,
-  ) {
-    _ensureLoaded();
-    final subKeyPtr = subKey.toNativeUtf16();
-    final valueNamePtr = valueName.toNativeUtf16();
-    final hKeyPtr = calloc<IntPtr>();
-    final typePtr = calloc<Uint32>();
-    final sizePtr = calloc<Uint32>();
-    try {
-      final openRes = _regOpenKeyExW!(
-        _hkeyCurrentUser,
-        subKeyPtr,
-        0,
-        _keyQueryValue,
-        hKeyPtr,
-      );
-      if (openRes == _errorFileNotFound) return null;
-      if (openRes != _errorSuccess) {
-        throw StateError('RegOpenKeyExW($subKey) failed: $openRes');
-      }
-
-      final hKey = hKeyPtr.value;
-      try {
-        final querySizeRes = _regQueryValueExW!(
-          hKey,
-          valueNamePtr,
-          nullptr,
-          typePtr,
-          nullptr,
-          sizePtr,
-        );
-        if (querySizeRes == _errorFileNotFound) return null;
-        if (querySizeRes != _errorSuccess) {
-          throw StateError(
-            'RegQueryValueExW($subKey) size failed: $querySizeRes',
-          );
-        }
-        if (sizePtr.value == 0) {
-          return (type: typePtr.value, bytes: Uint8List(0));
-        }
-
-        final buf = calloc<Uint8>(sizePtr.value);
-        try {
-          final queryDataRes = _regQueryValueExW!(
-            hKey,
-            valueNamePtr,
-            nullptr,
-            typePtr,
-            buf,
-            sizePtr,
-          );
-          if (queryDataRes != _errorSuccess) {
-            throw StateError(
-              'RegQueryValueExW($subKey) data failed: $queryDataRes',
-            );
-          }
-          return (
-            type: typePtr.value,
-            bytes: Uint8List.fromList(buf.asTypedList(sizePtr.value)),
-          );
-        } finally {
-          calloc.free(buf);
-        }
-      } finally {
-        _regCloseKey!(hKey);
-      }
-    } finally {
-      calloc.free(sizePtr);
-      calloc.free(typePtr);
-      calloc.free(hKeyPtr);
-      calloc.free(valueNamePtr);
-      calloc.free(subKeyPtr);
-    }
-  }
-
-  static void writeRunValue(String valueName, String data) {
-    _ensureLoaded();
-    final subKeyPtr = WindowsAutoStartService.runSubKey.toNativeUtf16();
-    final valueNamePtr = valueName.toNativeUtf16();
-    final dataPtr = data.toNativeUtf16();
-    final hKeyPtr = calloc<IntPtr>();
-    try {
-      final createRes = _regCreateKeyExW!(
-        _hkeyCurrentUser,
-        subKeyPtr,
-        0,
-        nullptr,
-        _regOptionNonVolatile,
-        _keySetValue,
-        nullptr,
-        hKeyPtr,
-        nullptr,
-      );
-      if (createRes != _errorSuccess) {
-        throw StateError('RegCreateKeyExW failed: $createRes');
-      }
-
-      final hKey = hKeyPtr.value;
-      try {
-        final cbData = (data.length + 1) * sizeOf<Uint16>();
-        final setRes = _regSetValueExW!(
-          hKey,
-          valueNamePtr,
-          0,
-          _regSz,
-          dataPtr.cast(),
-          cbData,
-        );
-        if (setRes != _errorSuccess) {
-          throw StateError('RegSetValueExW failed: $setRes');
-        }
-      } finally {
-        _regCloseKey!(hKey);
-      }
-    } finally {
-      calloc.free(hKeyPtr);
-      calloc.free(dataPtr);
-      calloc.free(valueNamePtr);
-      calloc.free(subKeyPtr);
-    }
-  }
-
-  static void deleteRunValue(String valueName) {
-    _deleteValue(WindowsAutoStartService.runSubKey, valueName);
-  }
-
-  static void clearStartupApproved(String valueName) {
-    _deleteValue(WindowsAutoStartService.startupApprovedSubKey, valueName);
-  }
-
-  static void _deleteValue(String subKey, String valueName) {
-    _ensureLoaded();
-    final subKeyPtr = subKey.toNativeUtf16();
-    final valueNamePtr = valueName.toNativeUtf16();
-    final hKeyPtr = calloc<IntPtr>();
-    try {
-      final openRes = _regOpenKeyExW!(
-        _hkeyCurrentUser,
-        subKeyPtr,
-        0,
-        _keySetValue,
-        hKeyPtr,
-      );
-      if (openRes == _errorFileNotFound) return;
-      if (openRes != _errorSuccess) {
-        throw StateError('RegOpenKeyExW($subKey) failed: $openRes');
-      }
-
-      final hKey = hKeyPtr.value;
-      try {
-        final deleteRes = _regDeleteValueW!(hKey, valueNamePtr);
-        if (deleteRes != _errorSuccess && deleteRes != _errorFileNotFound) {
-          throw StateError('RegDeleteValueW($subKey) failed: $deleteRes');
-        }
-      } finally {
-        _regCloseKey!(hKey);
-      }
-    } finally {
-      calloc.free(hKeyPtr);
-      calloc.free(valueNamePtr);
-      calloc.free(subKeyPtr);
-    }
   }
 }

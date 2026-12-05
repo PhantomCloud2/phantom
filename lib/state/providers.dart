@@ -7,6 +7,7 @@ import 'package:phantom/state/auto_start.dart';
 import 'package:phantom/state/bootstrap.dart';
 import 'package:phantom/state/configuration.dart';
 import 'package:phantom/state/connection.dart';
+import 'package:phantom/state/desktop_background.dart';
 import 'package:phantom/state/preferences.dart';
 import 'package:phantom/state/session.dart';
 import 'package:phantom/state/settings.dart';
@@ -22,6 +23,7 @@ import 'package:phantom/services/apis/ticket.dart';
 import 'package:phantom/services/apis/user.dart';
 import 'package:phantom/services/auto_start_service.dart';
 import 'package:phantom/services/base_config.dart';
+import 'package:phantom/services/desktop_background_service.dart';
 import 'package:phantom/services/device_info.dart';
 import 'package:phantom/services/http_client.dart';
 import 'package:phantom/services/per_app_proxy_service.dart';
@@ -253,4 +255,25 @@ final themeModeControllerProvider = ChangeNotifierProvider<ThemeModeController>(
 final randomBackgroundControllerProvider =
     ChangeNotifierProvider<RandomBackgroundController>(
       (ref) => RandomBackgroundController(ref.read(preferencesProvider)),
+    );
+final desktopBackgroundServiceProvider = Provider<DesktopBackgroundService>((
+  ref,
+) {
+  final service = DesktopBackgroundService(
+    findProxy: (uri) {
+      if (!ref.read(singboxStateProvider.exists)) return 'DIRECT';
+      return HttpClient.formatMixedProxy(
+        uri,
+        ref.read(singboxStateProvider).activeMixedProxyPort,
+      );
+    },
+  );
+  ref.onDispose(service.dispose);
+  return service;
+});
+final desktopBackgroundControllerProvider =
+    ChangeNotifierProvider<DesktopBackgroundController>(
+      (ref) => DesktopBackgroundController(
+        ref.read(desktopBackgroundServiceProvider),
+      ),
     );
